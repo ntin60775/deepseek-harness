@@ -194,9 +194,9 @@ Upstream merges: [ritual](scripts/fork-merge-ritual.sh), [fork notes](packages/f
 <!-- BEGIN ontoship -->
 ## База знаний (OntoShip)
 
-- Точка входа в KB: [`docs/README.md`](docs/README.md).
+- Точка входа в KB — главный индекс: [`docs/README.md`](docs/README.md).
 - У каждой папки свой индекс `README.md`.
-- Ищи до ответа или перед записью: скилл `kb-search`.
+- Ищи до ответа или записи: загрузи скилл `kb-search`.
 - Движок: `.agents/skills/kb-search/gitmark.py`, корень — `.agents/skills`.
 - Новые и обновлённые документы: скилл `kb-curate`, сначала поиск, без дублей.
 - Сопровождение после правки документов:
@@ -207,14 +207,14 @@ Upstream merges: [ritual](scripts/fork-merge-ritual.sh), [fork notes](packages/f
   python3 .agents/skills/kb-search/gitmark.py map -o docs-map.html
   ```
 
-- KB — markdown + git: `.gitmark/`, `*-map.html`, `.scratch/` не коммитятся.
+- KB — markdown + git: `.gitmark/`, `*-map.html`, `.scratch/` — производные, не коммитятся.
 
 ## Вход в работу (OntoShip)
 
 - Изменения идут через ship-флоу: скилл `ship`, один тикет за запуск.
-- Запуск: `/ship` или «исполняй тикет N».
 - Правки в обход тикета не делаются; прямые решения оператора выше правила.
-- Запрос плана открывает draft-спеку через скилл `grilling`, режим плана харнесса не используется.
+- «стартуй юнит» — открыть draft-спеку через `grilling`; режим плана харнесса не используется.
+- «исполняй тикет N» или `/ship` — исполнить тикет.
+- «деплой и обновление [имя_проекта]» — скилл `deliver`.
 - Состояние и порядок работы: [docs/ops/continue.md](docs/ops/continue.md), оттуда же следующий тикет.
-- Деплой и обновление проекта: скилл `deliver`.
 <!-- END ontoship -->
