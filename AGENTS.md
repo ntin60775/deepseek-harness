@@ -207,7 +207,7 @@ Upstream merges: [ritual](scripts/fork-merge-ritual.sh), [fork notes](packages/f
   python3 .agents/skills/kb-search/gitmark.py map -o docs-map.html
   ```
 
-- KB — markdown + git: `.gitmark/`, `*-map.html`, `.scratch/` — производные, не коммитятся.
+- KB — markdown + git: `.gitmark/`, `*-map.html`, `.scratch/` — производные или эфемерные, не коммитятся.
 
 ## Вход в работу (OntoShip)
 
