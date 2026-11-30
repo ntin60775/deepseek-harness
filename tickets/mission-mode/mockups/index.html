@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Миссии — макет</title>
+<style>
+  /* ---------- токены ---------- */
+  :root{
+    /* цвета — gruvbox форка, снято пипеткой с живого GUI */
+    --bg:#2c2c2c; --panel:#232526; --panel2:#4b4943; --surface:#353333;
+    --line:rgba(235,219,178,.14); --hair:rgba(235,219,178,.07);
+    --ink:#fbf1c7; --ink2:#ebdbb2; --muted:#a89984;
+    --accent:#fe8019; --brand-fill:#fe8019; --brand-ink:#282828;
+    --ok:#b8bb26; --warn:#fabd2f; --err:#fb4934; --done:#d3869b;
+    --hover:rgba(235,219,178,.08);
+    /* типографика и геометрия — токены DSH (base.css + ui-radius.md) */
+    --f-text:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Helvetica Neue',Helvetica,Arial,sans-serif;
+    --f-brand:'Montserrat',var(--f-text);
+    --f-code:'SF Mono','JetBrains Mono','Fira Code',Consolas,'Liberation Mono',Menlo,Courier,monospace;
+    --r-xs:4px; --r-sm:8px; --r-md:12px; --r-lg:16px; --r-xl:20px;
+    --row-nav:28px; --row-session:32px;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font:14px/22px var(--f-text);-webkit-font-smoothing:antialiased}
+  .mono,code{font-family:var(--f-code)}
+  .hidden{display:none !important}
+  .grow{margin-left:auto}
+  .frame{display:grid;grid-template-columns:248px minmax(0,1fr);height:100vh}
+
+  /* ---------- левая панель: 6px 8px, строки 28/32, радиусы 8/12 ---------- */
+  .rail{background:var(--panel);border-right:1px solid var(--hair);display:flex;flex-direction:column;min-height:0;padding:6px 8px}
+  .brand{height:60px;padding:18px 10px 6px;display:flex;align-items:center;gap:8px;
+         font:500 14px/20px var(--f-brand);letter-spacing:.01em}
+  .brand .logo{width:16px;height:16px;border-radius:var(--r-xs);background:var(--accent)}
+  .rail-head{padding:0 2px 8px}
+  .new{height:36px;display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;
+       border:1px solid var(--hair);border-radius:var(--r-sm);color:var(--muted)}
+  .new b{color:var(--ink);font-weight:400}
+  .nav{display:flex;flex-direction:column;gap:1px;padding-bottom:4px}
+  .nav button{all:unset;display:flex;align-items:center;gap:8px;height:var(--row-nav);
+    padding:0 8px;border-radius:var(--r-sm);color:var(--ink2);font-size:14px;line-height:20px;cursor:pointer}
+  .nav button:hover{background:var(--hover)}
+  .nav button.on{background:var(--surface);color:var(--ink)}
+  .nav .ico{width:16px;height:16px;display:grid;place-items:center;color:var(--muted);flex:none}
+  .nav button.on .ico{color:var(--accent)}
+  .grp{margin:12px 10px 4px;color:var(--muted);font-size:12px;line-height:17px}
+  .ws{overflow:auto;flex:1}
+  .ws .row{height:var(--row-session);display:flex;align-items:center;gap:7px;padding:0 8px 0 12px;
+    border-radius:var(--r-md);color:var(--ink2);font-size:14px;line-height:20px;white-space:nowrap}
+  .ws .row:hover{background:var(--hover)}
+  .ws .row .nm{overflow:hidden;text-overflow:ellipsis}
+  .ws .row .mt{margin-left:auto;color:var(--muted);font-size:12px}
+  .rail-foot{border-top:1px solid var(--hair);padding:9px 6px;color:var(--muted);font-size:12px;
+    display:flex;gap:8px;align-items:center}
+  .avatar{width:18px;height:18px;border-radius:50%;background:#7c6f64}
+
+  /* ---------- main ---------- */
+  .main{min-width:0;display:flex;flex-direction:column}
+  .view{display:flex;flex-direction:column;min-height:0;flex:1}
+  .page-head{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--hair);flex-wrap:wrap}
+  .page-head h1{font-size:16px;line-height:24px;font-weight:500;margin:0}
+  .sep{color:var(--muted)}
+  .note{color:var(--muted);font-size:13px;line-height:20px}
+
+  .btn{font:400 13px/20px var(--f-text);padding:4px 10px;height:28px;border-radius:var(--r-sm);cursor:pointer;
+       border:1px solid var(--line);background:var(--surface);color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:var(--brand-fill);border-color:var(--brand-fill);color:var(--brand-ink);font-weight:500}
+  .btn.ghost{background:transparent;color:var(--muted)}
+
+  /* ---------- вкладки режима ---------- */
+  .tabs{display:flex;gap:2px;align-items:flex-end;padding:6px 10px 0;border-bottom:1px solid var(--hair);overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{all:unset;display:flex;align-items:center;gap:7px;cursor:pointer;padding:6px 12px;
+       border-radius:var(--r-sm) var(--r-sm) 0 0;color:var(--muted);font-size:13px;line-height:20px;
+       border:1px solid transparent;border-bottom:0;white-space:nowrap;max-width:260px}
+  .tab:hover{color:var(--ink2);background:var(--hover)}
+  .tab.on{color:var(--ink);background:var(--panel2);border-color:var(--hair)}
+  .tab .nm{overflow:hidden;text-overflow:ellipsis}
+  .tab .x{color:var(--muted);padding:0 2px;border-radius:var(--r-xs)}
+  .tab .x:hover{color:var(--ink);background:var(--hover)}
+  .tab.plus{padding:6px 10px;color:var(--muted)}
+
+  /* ---------- список миссий ---------- */
+  .list-wrap{padding:18px 20px;overflow:auto;display:grid;gap:10px;
+    grid-template-columns:repeat(auto-fill,minmax(320px,1fr));align-content:start}
+  .mcard{border:1px solid var(--hair);background:var(--panel2);border-radius:var(--r-md);padding:12px;
+    display:flex;flex-direction:column;gap:8px;cursor:pointer}
+  .mcard:hover{border-color:var(--line)}
+  .mcard .top{display:flex;align-items:center;gap:8px}
+  .mcard .t{font-size:14px;line-height:20px;font-weight:500}
+  .mcard .ph{margin-left:auto;font-size:12px;color:var(--muted)}
+  .mcard .apps{display:flex;gap:6px;flex-wrap:wrap}
+  .mcard .foot{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}
+  .mcard.new{background:transparent;border-style:dashed;color:var(--muted);align-items:center;
+    justify-content:center;min-height:128px;text-align:center}
+  .mcard.new:hover{color:var(--ink);border-color:var(--line)}
+
+  /* ---------- вид миссии ---------- */
+  .mission-body{display:grid;grid-template-columns:minmax(0,1fr) 336px;min-height:0;flex:1}
+  .canvas{overflow:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:12px}
+  .ctx{border-left:1px solid var(--hair);background:#212122;display:flex;flex-direction:column;min-height:0}
+
+  .phases{display:flex;gap:4px}
+  .phase{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;
+    padding:3px 10px;font:400 12px/18px var(--f-text);cursor:pointer}
+  .phase.done{color:var(--ink2);border-color:transparent;background:var(--surface)}
+  .phase.on{color:var(--brand-ink);background:var(--brand-fill);border-color:var(--brand-fill)}
+
+  .strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+    background:var(--surface);font-size:12px;line-height:18px;color:var(--ink2)}
+  .chip.ok{color:var(--ok)} .chip.warn{color:var(--warn)} .chip.acc{color:var(--accent)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+  .dot.run{background:var(--accent);animation:pulse 1.6s infinite}
+  .dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)}
+  .dot.err{background:var(--err)} .dot.done{background:var(--done)}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(254,128,25,.5)}70%{box-shadow:0 0 0 5px rgba(254,128,25,0)}100%{box-shadow:0 0 0 0 rgba(254,128,25,0)}}
+
+  .card{border:1px solid var(--hair);background:var(--panel2);border-radius:var(--r-md);overflow:hidden}
+  .card > header{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--hair);
+    font-size:13px;line-height:20px;color:var(--muted)}
+  .card > header .right{margin-left:auto;display:flex;gap:6px;align-items:center}
+  .card .body{padding:12px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:22px}
+  .card.collapsed .body{display:none}
+  .card.collapsed > header{cursor:pointer}
+  .card.collapsed > header::before{content:"▸";color:var(--muted);font-size:10px}
+  .card:not(.collapsed) > header::before{content:"▾";color:var(--muted);font-size:10px}
+
+  .app-line{display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:baseline}
+  .app-line code,.mono{font:12px/18px var(--f-code);color:var(--muted)}
+  .seam{border-left:2px solid var(--accent);padding-left:10px;color:var(--ink2);font-size:13px;line-height:20px}
+
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--hair);font-size:13px;line-height:20px}
+  th{color:var(--muted);font-weight:400;font-size:12px;line-height:17px}
+  tr:last-child td{border-bottom:0}
+  td .dot{display:inline-block;margin-right:6px;vertical-align:1px}
+
+  .gates{display:flex;gap:6px;flex-wrap:wrap}
+  .gate{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line);
+    border-radius:999px;font-size:12px;line-height:18px;color:var(--muted)}
+  .gate.ok{color:var(--ink2);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+  .gate .dot{width:6px;height:6px}
+
+  /* ---------- контекст справа ---------- */
+  .ctx-tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--hair)}
+  .ctx-tabs button{all:unset;cursor:pointer;padding:4px 10px;border-radius:var(--r-sm);
+    font-size:13px;line-height:20px;color:var(--muted)}
+  .ctx-tabs button.on{background:var(--surface);color:var(--ink)}
+  .ctx-body{overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px;flex:1}
+  .pcard{border:1px solid var(--hair);border-radius:var(--r-md);padding:9px 10px;display:flex;flex-direction:column;gap:7px;
+    background:color-mix(in srgb,var(--panel2) 38%,var(--panel))}
+  .pcard .top{display:flex;align-items:center;gap:7px}
+  .pcard .top .nm{font-weight:500;font-size:14px;line-height:20px}
+  .pcard .top .st{margin-left:auto;font-size:12px;line-height:17px;color:var(--muted)}
+  .pcard .sub{color:var(--muted);font-size:13px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pcard .foot{display:flex;gap:6px;align-items:center}
+  .pcard .foot .cost{margin-left:auto;color:var(--muted);font-size:12px}
+  .pcard.attn{border-color:color-mix(in srgb,var(--warn) 45%,var(--hair))}
+
+  .msg{border-radius:var(--r-md);padding:7px 10px;max-width:100%;font-size:13px;line-height:20px}
+  .msg.user{background:var(--surface);align-self:flex-end}
+  .msg.lead{background:color-mix(in srgb,var(--panel2) 30%,var(--panel))}
+  .composer{border-top:1px solid var(--hair);padding:8px 10px}
+  .composer .box{border:1px solid var(--line);border-radius:var(--r-md);padding:7px 10px;
+    background:var(--surface);color:var(--muted);font-size:14px;line-height:22px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-target" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+    <circle cx="8" cy="8" r="5.4"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-branch" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+    <path d="M8 3.9v2M8 5.9H4.7v3.4M8 5.9h3.3v3.4"/>
+    <circle cx="8" cy="2.6" r="1.3" fill="currentColor" stroke="none"/>
+    <circle cx="4.7" cy="10.6" r="1.3" fill="currentColor" stroke="none"/>
+    <circle cx="11.3" cy="10.6" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-fan" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+    <path d="M8 10.2 3.5 4.8M8 10.2V3.7M8 10.2l4.5-5.4"/>
+    <circle cx="8" cy="11.5" r="1.3" fill="currentColor" stroke="none"/>
+    <circle cx="3.5" cy="3.6" r="1.2" fill="currentColor" stroke="none"/>
+    <circle cx="8" cy="2.5" r="1.2" fill="currentColor" stroke="none"/>
+    <circle cx="12.5" cy="3.6" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+    <circle cx="8" cy="8" r="5.2"/>
+    <circle cx="8" cy="2.8" r="1.4" fill="currentColor" stroke="none"/>
+    <circle cx="3.5" cy="10.6" r="1.4" fill="currentColor" stroke="none"/>
+    <circle cx="12.5" cy="10.6" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-split" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+    <rect x="2.2" y="2.8" width="11.6" height="10.4" rx="2"/>
+    <path d="M6.4 2.8v10.4M6.4 8h7.4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M8 2.4 3 5.2l5 2.8 5-2.8-5-2.8Z"/><path d="M3 8.6 8 11.4l5-2.8"/><path d="M3 11.4 8 14.2l5-2.8" opacity=".55"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+    <rect x="6.2" y="1.8" width="3.6" height="2.8" rx="1"/>
+    <path d="M8 4.6v1.6M4.1 6.2h7.8M4.1 6.2v1.6M11.9 6.2v1.6"/>
+    <rect x="2.1" y="7.8" width="4" height="3" rx="1"/>
+    <rect x="9.9" y="7.8" width="4" height="3" rx="1"/></symbol>
+  <symbol id="i-columns" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+    <rect x="2.2" y="5.2" width="3.2" height="8.6" rx="1.2"/>
+    <rect x="6.4" y="2.2" width="3.2" height="11.6" rx="1.2"/>
+    <rect x="10.6" y="7" width="3.2" height="6.8" rx="1.2"/></symbol>
+</defs></svg>
+<div class="frame">
+
+  <aside class="rail">
+    <div class="brand"><span class="logo"></span>Локальная сборка DSH</div>
+    <div class="rail-head"><div class="new"><span>＋</span><b>Новая сессия</b></div></div>
+
+    <nav class="nav">
+      <button><span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="2.2" y="2.2" width="5" height="5" rx="1.3"/><rect x="8.8" y="2.2" width="5" height="5" rx="1.3"/><rect x="2.2" y="8.8" width="5" height="5" rx="1.3"/><rect x="8.8" y="8.8" width="5" height="5" rx="1.3"/></svg></span>Плагины</button>
+      <button><span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="8" cy="8" r="5.6"/><path d="M8 4.6V8l2.4 1.6"/></svg></span>Задачи автоматизации</button>
+      <button><span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 4.4 2.4 8l3.2 3.6M10.4 4.4 13.6 8l-3.2 3.6"/></svg></span>Код-ревью</button>
+      <button class="on" id="navMissions"><span class="ico"><svg width="16" height="16"><use href="#i-split"/></svg></span>Миссии</button>
+      <button><span class="ico"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.2" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.8" cy="8" r="1.2"/></svg></span>Ещё</button>
+    </nav>
+
+    <div class="grp">Рабочие пространства</div>
+    <div class="ws">
+      <div class="row"><span>▸</span><span class="nm">erp-main</span></div>
+      <div class="row"><span>▸</span><span class="nm">ut-10</span></div>
+      <div class="row"><span>▸</span><span class="nm">erp-mini</span></div>
+      <div class="row"><span>▸</span><span class="nm">Публикация базы 1С через ibcmd</span></div>
+      <div class="row"><span>▸</span><span class="nm">dealer-network-orders</span></div>
+      <div class="row"><span>▸</span><span class="nm">rh_torg</span></div>
+      <div class="row"><span>▸</span><span class="nm">ontoship-ntin</span></div>
+      <div class="row"><span>▸</span><span class="nm">deepseek-harness</span></div>
+    </div>
+
+    <div class="rail-foot"><span class="avatar"></span>Вошёл в DeepSeek</div>
+  </aside>
+
+  <main class="main">
+    <div class="tabs" id="tabs"></div>
+
+    <!-- ================= список миссий ================= -->
+    <section class="view" id="viewList">
+      <header class="page-head">
+        <h1>Миссии</h1>
+        <span class="note">одна задача → дизайн → нарезка по приложениям → сессии-исполнители</span>
+        <span class="grow"></span>
+        <a class="note" href="icons.html" target="_blank" style="text-decoration:none">варианты иконки →</a>
+        <button class="btn primary">＋ Новая миссия</button>
+      </header>
+      <div class="list-wrap" id="missionList"></div>
+    </section>
+
+    <!-- ================= вид миссии ================= -->
+    <section class="view hidden" id="viewMission">
+      <header class="page-head">
+        <h1 id="missionTitle">Биллинг на v2</h1>
+        <div class="phases" id="phases"></div>
+        <span class="grow"></span>
+        <button class="btn">Приостановить</button>
+        <button class="btn ghost">⋯</button>
+      </header>
+
+      <div class="mission-body">
+        <div class="canvas" id="canvas">
+
+          <div class="strip" id="strip">
+            <span class="chip acc">3 приложения</span>
+            <span class="chip">2 контракта</span>
+            <span class="chip" id="runChip">исполнители: —</span>
+            <span class="chip">ветка миссии: mission/billing</span>
+          </div>
+
+          <div class="card hidden" id="stub">
+            <header>Демо</header>
+            <div class="body"><div class="note">Экран этой миссии не прорисован — здесь были бы её дизайн, гейты и нарезка. Вкладки и фазы уже работают.</div></div>
+          </div>
+
+          <div class="card" data-need="0">
+            <header>Дизайн<span class="right"><span class="mono">docs/plans/billing-v2.md</span></span></header>
+            <div class="body">
+              <div class="app-line"><b>api</b><span>эндпоинты списаний и отмены, миграция</span><code>apps/api</code></div>
+              <div class="app-line"><b>web</b><span>форма оплаты, состояние заказа</span><code>apps/web</code></div>
+              <div class="app-line"><b>admin</b><span>права и ручные возвраты</span><code>apps/admin</code></div>
+              <div class="seam">
+                <b>Helpers</b> <span class="note">— межприложенческие контракты, их проектирует архитектор</span><br>
+                <span class="mono">POST /api/v2/charges</span> — владелец api, потребляют web и admin<br>
+                <span class="mono">Charge</span> в <span class="mono">packages/contracts</span> — один тикет-владелец<br>
+                порядок: api → web → admin
+              </div>
+              <div class="strip" id="designActions">
+                <button class="btn primary">Утвердить дизайн</button>
+                <button class="btn">Правки</button>
+                <button class="btn ghost">Открыть спеку</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" data-need="1">
+            <header>Гейты<span class="right"><span class="chip ok">нарезка закрыта</span></span></header>
+            <div class="body">
+              <div class="gates">
+                <span class="gate ok"><i class="dot"></i>logika · 00-logic-spec</span>
+                <span class="gate ok"><i class="dot"></i>план-гейт · оператор</span>
+                <span class="gate ok"><i class="dot"></i>critic · 3 маршрута</span>
+                <span class="gate ok"><i class="dot"></i>logika · 00-logic-report</span>
+                <span class="gate ok"><i class="dot"></i>validate --check</span>
+              </div>
+              <div class="note">Пять записей в <span class="mono">tickets/billing-v2/</span>. Без отчёта нарезка не идёт.</div>
+            </div>
+          </div>
+
+          <div class="card" data-need="2">
+            <header>Нарезка · тикет = приложение</header>
+            <div class="body">
+              <table>
+                <tr><th>тикет</th><th>приложение</th><th>блокеры</th><th>ветка</th></tr>
+                <tr><td>T1</td><td>api <span class="note">· владелец контракта</span></td><td>—</td><td class="mono">mission/billing/api</td></tr>
+                <tr><td>T2</td><td>web</td><td>T1</td><td class="mono">mission/billing/web</td></tr>
+                <tr><td>T3</td><td>admin</td><td>T1</td><td class="mono">mission/billing/admin</td></tr>
+              </table>
+              <div class="note">Мерж по рёбрам: T1 первым, T2 и T3 — сразу после.</div>
+            </div>
+          </div>
+
+          <div class="card" data-need="3">
+            <header>Исполнение · сессия на приложение</header>
+            <div class="body">
+              <table>
+                <tr><th>сессия</th><th>статус</th><th>последняя строка</th><th>worktree</th></tr>
+                <tr><td>apps/api</td><td><i class="dot ok"></i>готово</td><td>миграция и эндпоинты, 42 теста зелёные</td><td class="mono">billing-api</td></tr>
+                <tr><td>apps/web</td><td><i class="dot run"></i>пишет</td><td>правлю форму оплаты под Charge</td><td class="mono">billing-web</td></tr>
+                <tr><td>apps/admin</td><td><i class="dot warn"></i>нужен ответ</td><td>разрешать ли возврат без заказа?</td><td class="mono">billing-admin</td></tr>
+              </table>
+              <div class="note">Проход ship останавливается на «готов к merge» — мержит миссия.</div>
+            </div>
+          </div>
+
+          <div class="card" data-need="4">
+            <header>Мерж по рёбрам<span class="right"><span class="chip ok">2/3</span></span></header>
+            <div class="body">
+              <table>
+                <tr><th>шаг</th><th>ветка</th><th>состояние</th></tr>
+                <tr><td>1</td><td class="mono">mission/billing/api</td><td><i class="dot ok"></i>слито</td></tr>
+                <tr><td>2</td><td class="mono">mission/billing/web</td><td><i class="dot ok"></i>слито</td></tr>
+                <tr><td>3</td><td class="mono">mission/billing/admin</td><td><i class="dot warn"></i>ждёт ответа</td></tr>
+              </table>
+              <div class="note">Конфликт — не «слепить руками»: возврат архитектору, поехал контракт.</div>
+            </div>
+          </div>
+
+          <div class="card" data-need="5">
+            <header>Закрытие<span class="right"><span class="chip ok">юнит закрыт</span></span></header>
+            <div class="body">
+              <div class="gates">
+                <span class="gate ok"><i class="dot"></i>validate --closure · 00-closure.md</span>
+                <span class="gate ok"><i class="dot"></i>3/3 Г покрыты артефактами</span>
+                <span class="gate ok"><i class="dot"></i>3/3 ветки слиты</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="ctx">
+          <div class="ctx-tabs">
+            <button class="on" data-tab="lead">Лид</button>
+            <button data-tab="exec">Исполнители</button>
+            <button data-tab="arch">Архитектор</button>
+          </div>
+          <div class="ctx-body" id="ctxBody"></div>
+          <div class="composer"><div class="box">Сообщение лиду миссии…</div></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const PHASES = [
+  { name: 'дизайн' }, { name: 'гейты' }, { name: 'нарезка' },
+  { name: 'исполнение' }, { name: 'мерж' }, { name: 'закрытие' },
+];
+
+const MISSIONS = [
+  { name: 'Биллинг на v2', phase: 'исполнение', pi: 3, st: 'run', apps: [['api','ok'],['web','run'],['admin','warn']],
+    meta: '2/3 исполнителя · 24 мин · миссия #41' },
+  { name: 'Поиск по документам', phase: 'нарезка', pi: 2, st: 'idle', apps: [['search','idle'],['api','idle']],
+    meta: 'ждёт валидатора · 8 мин' },
+  { name: 'Экспорт отчётов в XLSX', phase: 'закрытие', pi: 5, st: 'ok', apps: [['api','ok'],['admin','ok']],
+    meta: 'закрыта 2ч назад · 3/3 Г' },
+];
+
+const state = { phase: 0, ctxTab: 'lead', tabs: [], active: 'home' };
+
+/* ---------- список ---------- */
+function renderList() {
+  const cards = MISSIONS.map((m, i) => `
+    <div class="mcard" data-m="${i}">
+      <div class="top"><i class="dot ${m.st}"></i><span class="t">${m.name}</span><span class="ph">${m.phase}</span></div>
+      <div class="apps">${m.apps.map(([n, s]) => `<span class="chip"><i class="dot ${s}"></i>${n}</span>`).join('')}</div>
+      <div class="foot">${m.meta}</div>
+    </div>`).join('');
+  document.getElementById('missionList').innerHTML = cards +
+    `<div class="mcard new" id="newMission"><div>＋ Новая миссия</div><div class="note">опиши задачу — архитектор разложит по приложениям</div></div>`;
+  document.querySelectorAll('[data-m]').forEach(el => el.onclick = () => openMission(+el.dataset.m));
+  document.getElementById('newMission').onclick = () => openMission(0);
+}
+
+function openMission(i) {
+  if (!state.tabs.includes(i)) state.tabs.push(i);
+  state.active = i;
+  state.phase = MISSIONS[i].pi ?? 0;
+  render();
+}
+
+function closeTab(i) {
+  state.tabs = state.tabs.filter(t => t !== i);
+  if (state.active === i) state.active = state.tabs.length ? state.tabs[state.tabs.length - 1] : 'home';
+  render();
+}
+
+function goHome() { state.active = 'home'; render(); }
+
+function renderTabs() {
+  const home = `<button class="tab ${state.active === 'home' ? 'on' : ''}" data-home><span class="nm">Миссии</span></button>`;
+  const tabs = state.tabs.map(i => `
+    <button class="tab ${state.active === i ? 'on' : ''}" data-open="${i}">
+      <i class="dot ${MISSIONS[i].st}"></i><span class="nm">${MISSIONS[i].name}</span>
+      <span class="x" data-close="${i}">×</span>
+    </button>`).join('');
+  const el = document.getElementById('tabs');
+  el.innerHTML = home + tabs + `<button class="tab plus" data-home>＋</button>`;
+  el.querySelectorAll('[data-home]').forEach(b => b.onclick = goHome);
+  el.querySelectorAll('[data-open]').forEach(b => b.onclick = e => {
+    if (e.target.dataset.close !== undefined) return;
+    state.active = +b.dataset.open; state.phase = MISSIONS[state.active].pi ?? 0; render();
+  });
+  el.querySelectorAll('[data-close]').forEach(x => x.onclick = e => { e.stopPropagation(); closeTab(+x.dataset.close); });
+}
+
+/* ---------- контекст ---------- */
+function renderCtx() {
+  const p = state.phase, tab = state.ctxTab;
+  if (state.active !== 0) {
+    document.getElementById('ctxBody').innerHTML =
+      '<div class="note">Контекст этой миссии не прорисован: здесь были бы лид, исполнители и архитектор именно её.</div>';
+    return;
+  }
+  document.querySelectorAll('.ctx-tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  let html = '';
+  if (tab === 'lead') {
+    html += `<div class="msg user">Перетащи биллинг на новый API: списания, отмена, история.</div>`;
+    if (p >= 1) html += `<div class="msg lead">Дизайн утверждён. Нарезал на три тикета, api — владелец контракта. Запускаю исполнителей.</div>`;
+    if (p >= 3) html += `<div class="msg lead">web пишет, api готов, admin спрашивает про возврат без заказа — жду ответа.</div>`;
+    html += `<div class="note" style="margin-top:auto">Чат лида — часть вида миссии, а не сессия в левой панели.</div>`;
+  }
+  if (tab === 'exec') {
+    const rows = [
+      ['apps/api', 'mission/billing/api', p < 3 ? ['idle','запланирован','ждёт нарезки'] : p === 3 ? ['ok','готово','42 теста зелёные'] : ['ok','слито','ветка слита']],
+      ['apps/web', 'mission/billing/web', p < 3 ? ['idle','запланирован','ждёт нарезки'] : p === 3 ? ['run','пишет','форма оплаты'] : ['ok','слито','ветка слита']],
+      ['apps/admin', 'mission/billing/admin', p < 3 ? ['idle','запланирован','ждёт нарезки'] : p === 3 ? ['warn','нужен ответ','возврат без заказа?'] : p === 4 ? ['warn','ждёт ответа','мерж стоит'] : ['ok','слито','ветка слита']],
+    ];
+    html = rows.map(([n, br, s]) => `
+      <div class="pcard ${s[0] === 'warn' ? 'attn' : ''}">
+        <div class="top"><i class="dot ${s[0]}"></i><span class="nm">${n}</span><span class="st">${s[1]}</span></div>
+        <div class="sub">${s[2]}</div>
+        <div class="foot"><button class="btn">Открыть сессию</button><button class="btn">Reply</button><span class="cost mono">${br.split('/').pop()}</span></div>
+      </div>`).join('');
+  }
+  if (tab === 'arch') {
+    html = `<div class="pcard">
+      <div class="top"><i class="dot ${p === 0 ? 'run' : 'ok'}"></i><span class="nm">архитектор</span><span class="st">${p === 0 ? 'пишет дизайн' : 'дизайн принят'}</span></div>
+      <div class="sub">${p === 0 ? 'читает реестр приложений' : '3 приложения · 2 контракта'}</div>
+      <div class="foot"><button class="btn">Открыть спеку</button><button class="btn">Reply</button></div>
+    </div>
+    <div class="note">Роль режима, не метода: маршрут из конфига режима (architect / lead / executor).</div>`;
+  }
+  document.getElementById('ctxBody').innerHTML = html;
+}
+
+/* ---------- рендер ---------- */
+function render() {
+  const p = state.phase;
+  const onMission = state.active !== 'home';
+  renderTabs();
+  document.getElementById('viewList').classList.toggle('hidden', onMission);
+  document.getElementById('viewMission').classList.toggle('hidden', !onMission);
+  if (onMission) {
+    document.getElementById('missionTitle').textContent = MISSIONS[state.active].name;
+  }
+
+  document.getElementById('phases').innerHTML = PHASES.map((ph, i) =>
+    `<button class="phase ${i === p ? 'on' : i < p ? 'done' : ''}" data-i="${i}">${i + 1}. ${ph.name}</button>`).join('');
+  document.querySelectorAll('#phases .phase').forEach(b => b.onclick = () => { state.phase = +b.dataset.i; render(); });
+
+  document.getElementById('strip').classList.toggle('hidden', state.active !== 0);
+  const stub = document.getElementById('stub');
+  stub.classList.toggle('hidden', state.active === 0);
+  document.querySelectorAll('#canvas [data-need]').forEach(el => {
+    const need = +el.dataset.need;
+    el.classList.toggle('hidden', state.active !== 0 || p < need);
+    el.classList.toggle('collapsed', need < p && !el.dataset.open);
+  });
+  document.querySelectorAll('#canvas .card > header').forEach(h => {
+    if (h.dataset.bound) return;
+    h.dataset.bound = '1';
+    h.onclick = () => {
+      const card = h.parentElement;
+      card.classList.toggle('collapsed');
+      card.dataset.open = card.classList.contains('collapsed') ? '' : '1';
+    };
+  });
+
+  const da = document.getElementById('designActions');
+  if (da) da.innerHTML = p >= 1 ? '<span class="chip ok">дизайн утверждён оператором</span>' : da.innerHTML;
+
+  document.getElementById('runChip').textContent = p < 3 ? 'исполнители: не запущены' :
+    p === 3 ? 'исполнители: 1 готов · 1 пишет · 1 ждёт' : p === 4 ? 'исполнители: 2 слито · 1 ждёт' : 'исполнители: 3 слито';
+
+  renderCtx();
+}
+
+document.getElementById('navMissions').onclick = goHome;
+document.querySelectorAll('.ctx-tabs button').forEach(b => b.onclick = () => { state.ctxTab = b.dataset.tab; renderCtx(); });
+
+renderList();
+render();
+</script>
+</body>
+</html>

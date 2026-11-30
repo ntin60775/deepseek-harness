@@ -3,7 +3,7 @@ node_type: index
 title: Draft specs and tickets
 service: _platform
 status: active
-updated: 2026-11-18
+updated: 2026-11-30
 tags: [kb, plans, tickets]
 links:
   part_of: [../README.md]
@@ -23,3 +23,4 @@ links:
 - [mermaid-shipped-default.md](mermaid-shipped-default.md) — enable the `ui-mermaid` row in the shipped web-app roster so diagrams render out of the box, with a promotion clause in the opt-in policy and an upgrade guide.
 - [mermaid-viewer-scale-zoom.md](mermaid-viewer-scale-zoom.md) — open the fullscreen mermaid viewer at the chat's live scale with vector SVG, overflow scrollbars, and +/− zoom; extract the lightbox chrome into a shared LightboxShell.
 - [gui-test-loop-policy.md](gui-test-loop-policy.md) — keep the plugin/UI edit-verify loop off the full `test:gui` lane: halved local vitest and gate worker budgets under the 48/12 caps, nice-19 priority for heavy local runs across parallel sessions, a `test:gui:changed` selector, and a fork-local loop policy that replaces the client check ladder's full-lane rung.
+- [mission-mode.md](mission-mode.md) — a Missions mode where one task becomes a unit: preflight verdict, architect design split across the application registry, executor Session per application in its own worktree, and merges by dependency edges performed by the mission.

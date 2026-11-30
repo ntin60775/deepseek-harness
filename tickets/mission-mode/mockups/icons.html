@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<title>Иконка режима «Миссии» — варианты</title>
+<style>
+  :root{
+    --bg:#2c2c2c; --panel:#232526; --panel2:#4b4943; --surface:#353333;
+    --line:rgba(235,219,178,.14); --hair:rgba(235,219,178,.07);
+    --ink:#fbf1c7; --ink2:#ebdbb2; --muted:#a89984;
+    --accent:#fe8019; --hover:rgba(235,219,178,.08);
+    --f-text:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei','Helvetica Neue',Arial,sans-serif;
+    --f-brand:'Montserrat',var(--f-text);
+    --f-code:'SF Mono','JetBrains Mono',Consolas,Menlo,monospace;
+    --r-xs:4px; --r-sm:8px; --r-md:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/22px var(--f-text);padding:24px 28px 40px}
+  h1{font-size:16px;font-weight:500;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:20px}
+  .mono{font-family:var(--f-code);font-size:12px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+  .v{border:1px solid var(--hair);background:var(--panel);border-radius:var(--r-md);padding:12px;display:flex;flex-direction:column;gap:10px}
+  .v .h{display:flex;align-items:baseline;gap:8px}
+  .v .name{font-weight:500}
+  .v .idea{color:var(--muted);font-size:12px}
+  .navprev{display:flex;flex-direction:column;gap:1px;border:1px solid var(--hair);border-radius:var(--r-sm);padding:4px;background:var(--panel)}
+  .navrow{height:28px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:var(--r-sm);color:var(--ink2);font-size:14px;line-height:20px}
+  .navrow.on{background:var(--surface);color:var(--ink)}
+  .navrow .ico{width:16px;height:16px;display:grid;place-items:center;color:var(--muted)}
+  .navrow.on .ico{color:var(--accent)}
+  .sizes{display:flex;align-items:center;gap:16px;color:var(--ink2)}
+  .sizes .box{display:grid;place-items:center;background:var(--bg);border:1px solid var(--hair);border-radius:var(--r-xs)}
+  .legend{display:flex;gap:14px;align-items:center;color:var(--muted);font-size:12px;margin-top:22px}
+  svg{display:block}
+</style>
+</head>
+<body>
+<h1>Иконка режима «Миссии» — варианты</h1>
+<div class="sub">Всё нарисовано сеткой 16×16, stroke 1.4, круглые концы, цвет наследуется от строки навигации. В контексте — рядом с соседними пунктами, чтобы видеть вес.</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- 1. цель -->
+    <symbol id="i-target" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <circle cx="8" cy="8" r="5.4"/><circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <!-- 2. ветка: задача расходится по приложениям -->
+    <symbol id="i-branch" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <path d="M8 3.9v2M8 5.9H4.7v3.4M8 5.9h3.3v3.4"/>
+      <circle cx="8" cy="2.6" r="1.3" fill="currentColor" stroke="none"/>
+      <circle cx="4.7" cy="10.6" r="1.3" fill="currentColor" stroke="none"/>
+      <circle cx="11.3" cy="10.6" r="1.3" fill="currentColor" stroke="none"/>
+    </symbol>
+    <!-- 3. веер: один вход, три исполнителя -->
+    <symbol id="i-fan" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <path d="M8 10.2 3.5 4.8M8 10.2V3.7M8 10.2l4.5-5.4"/>
+      <circle cx="8" cy="11.5" r="1.3" fill="currentColor" stroke="none"/>
+      <circle cx="3.5" cy="3.6" r="1.2" fill="currentColor" stroke="none"/>
+      <circle cx="8" cy="2.5" r="1.2" fill="currentColor" stroke="none"/>
+      <circle cx="12.5" cy="3.6" r="1.2" fill="currentColor" stroke="none"/>
+    </symbol>
+    <!-- 4. орбита: миссия и её сессии -->
+    <symbol id="i-orbit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+      <circle cx="8" cy="8" r="5.2"/>
+      <circle cx="8" cy="2.8" r="1.4" fill="currentColor" stroke="none"/>
+      <circle cx="3.5" cy="10.6" r="1.4" fill="currentColor" stroke="none"/>
+      <circle cx="12.5" cy="10.6" r="1.4" fill="currentColor" stroke="none"/>
+    </symbol>
+    <!-- 5. плитки приложений с общей вершиной -->
+    <symbol id="i-tiles" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+      <path d="M8 5.2V3.2M6.4 5.2h3.2"/>
+      <rect x="2" y="8.4" width="3.6" height="3.6" rx="1.1"/>
+      <rect x="6.2" y="8.4" width="3.6" height="3.6" rx="1.1"/>
+      <rect x="10.4" y="8.4" width="3.6" height="3.6" rx="1.1"/>
+    </symbol>
+    <!-- 6. стопка слоёв -->
+    <symbol id="i-layers" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M8 2.4 3 5.2l5 2.8 5-2.8-5-2.8Z"/>
+      <path d="M3 8.6 8 11.4l5-2.8"/>
+      <path d="M3 11.4 8 14.2l5-2.8" opacity=".55"/>
+    </symbol>
+      <symbol id="i-split" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+      <rect x="2.2" y="2.8" width="11.6" height="10.4" rx="2"/>
+      <path d="M6.4 2.8v10.4M6.4 8h7.4"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+      <rect x="6.2" y="1.8" width="3.6" height="2.8" rx="1"/>
+      <path d="M8 4.6v1.6M4.1 6.2h7.8M4.1 6.2v1.6M11.9 6.2v1.6"/>
+      <rect x="2.1" y="7.8" width="4" height="3" rx="1"/>
+      <rect x="9.9" y="7.8" width="4" height="3" rx="1"/></symbol>
+    <symbol id="i-columns" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+      <rect x="2.2" y="5.2" width="3.2" height="8.6" rx="1.2"/>
+      <rect x="6.4" y="2.2" width="3.2" height="11.6" rx="1.2"/>
+      <rect x="10.6" y="7" width="3.2" height="6.8" rx="1.2"/></symbol>
+  </defs>
+</svg>
+
+<div class="grid" id="grid"></div>
+
+<div class="legend">
+  <span>Соседние пункты нарисованы так же (stroke 1.4), чтобы иконка не выбивалась по весу.</span>
+</div>
+
+<script>
+const NAV_OTHERS = `
+  <div class="navrow"><span class="ico">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round">
+      <rect x="2.2" y="2.2" width="5" height="5" rx="1.3"/><rect x="8.8" y="2.2" width="5" height="5" rx="1.3"/>
+      <rect x="2.2" y="8.8" width="5" height="5" rx="1.3"/><rect x="8.8" y="8.8" width="5" height="5" rx="1.3"/>
+    </svg></span>Плагины</div>
+  <div class="navrow"><span class="ico">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <circle cx="8" cy="8" r="5.6"/><path d="M8 4.6V8l2.4 1.6"/>
+    </svg></span>Задачи автоматизации</div>
+  <div class="navrow"><span class="ico">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M5.6 4.4 2.4 8l3.2 3.6M10.4 4.4 13.6 8l-3.2 3.6"/>
+    </svg></span>Код-ревью</div>`;
+
+const VARIANTS = [
+  { id: 'i-target',  name: 'Цель',      idea: 'миссия как задача с фокусом; нейтрально, но не про разбиение' },
+  { id: 'i-branch',  name: 'Ветка',     idea: 'буквально «разбиение по приложениям»; читается как дерево задач — рекомендую' },
+  { id: 'i-fan',     name: 'Веер',      idea: 'один вход — три исполнителя; хорошо масштабируется, чуть плотнее' },
+  { id: 'i-orbit',   name: 'Орбита',    idea: 'сессии вокруг миссии; красиво, но слабее намёк на декомпозицию' },
+  { id: 'i-split',   name: 'Раскладка', idea: 'одна поверхность, разделённая на панели; нейтрально и чисто' },
+  { id: 'i-chart',   name: 'Схема',     idea: 'явное дерево: задача сверху, приложения снизу; буквальнее ветки' },
+  { id: 'i-columns', name: 'Колонки',   idea: 'приложения идут параллельно; ближе всего к «полосам работы»' },
+  { id: 'i-layers',  name: 'Слои',      idea: 'фазы миссии стопкой; про процесс, а не про приложения' },
+];
+
+document.getElementById('grid').innerHTML = VARIANTS.map(v => `
+  <div class="v">
+    <div class="h"><span class="name">${v.name}</span><span class="mono">${v.id}</span></div>
+    <div class="idea">${v.idea}</div>
+    <div class="navprev">
+      ${NAV_OTHERS}
+      <div class="navrow on"><span class="ico">
+        <svg width="16" height="16"><use href="#${v.id}"/></svg></span>Миссии</div>
+      <div class="navrow"><span class="ico">
+        <svg width="16" height="16"><use href="#${v.id}"/></svg></span>Миссии</div>
+    </div>
+    <div class="sizes">
+      <div class="box" style="width:24px;height:24px"><svg width="16" height="16"><use href="#${v.id}"/></svg></div>
+      <div class="box" style="width:32px;height:32px"><svg width="24" height="24"><use href="#${v.id}"/></svg></div>
+      <div class="box" style="width:48px;height:48px"><svg width="32" height="32"><use href="#${v.id}"/></svg></div>
+      <span class="mono">16 / 24 / 32 px</span>
+    </div>
+  </div>`).join('');
+</script>
+</body>
+</html>
