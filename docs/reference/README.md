@@ -3,7 +3,7 @@ node_type: index
 title: Fork-local capability references
 service: _platform
 status: active
-updated: 2026-11-19
+updated: 2026-12-01
 tags: [kb, reference, fork]
 links:
   part_of: [../README.md]
@@ -22,3 +22,4 @@ Each page here records one capability or adaptation this fork carries on top of 
 - [fork-gui-test-loop.md](fork-gui-test-loop.md) — the plugin/UI edit-verify loop off the full `test:gui` lane, the `test:gui:changed` selector, and the halved budgets plus nice-19 priority that let parallel sessions share the workstation.
 - [fork-profile-config-validation.md](fork-profile-config-validation.md) — a profile patch row replaces an entry's whole `config`, the 2026-11-18 preset-registry outage it caused, and the required-entry and schema-dump guards that now catch it.
 - [fork-package-adaptations.md](fork-package-adaptations.md) — the single-file differences in liveshare, conversation, feedback, both inspect catalogs, and the client test runtime, each traced to the fork's Session-deletion API.
+- [fork-known-red-baseline.md](fork-known-red-baseline.md) — which failures count as baseline reds, the green 2026-11-22 lane checkpoint after the rc.5 merge, and the conditions that bring a red back into the baseline.

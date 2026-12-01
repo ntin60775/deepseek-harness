@@ -40,6 +40,7 @@
     "docs/reference/fork-build-and-gate-adaptations.md",
     "docs/reference/fork-composer-model-picker.md",
     "docs/reference/fork-gui-test-loop.md",
+    "docs/reference/fork-known-red-baseline.md",
     "docs/reference/fork-merge-ritual.md",
     "docs/reference/fork-package-adaptations.md",
     "docs/reference/fork-profile-config-validation.md",
@@ -56,6 +57,7 @@
     "packages/client/ui-mermaid/README.md",
     "packages/fork/README.md",
     "packages/fork/web-search-zai/README.md",
-    "scripts/web-launcher/README.md"
+    "scripts/web-launcher/README.md",
+    "tickets/README.md"
   ]
 }
