@@ -3,6 +3,7 @@ node_type: plan
 title: Полноэкранный просмотрщик mermaid-диаграмм в масштабе чата с зумом
 service: _platform
 status: active
+unit: done
 updated: 2026-11-18
 tags: [ui, chat, mermaid, lightbox, ontoship]
 links:

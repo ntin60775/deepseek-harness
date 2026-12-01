@@ -3,6 +3,7 @@ node_type: plan
 title: Mermaid-диаграммы включены по умолчанию в web-профиле
 service: _platform
 status: active
+unit: done
 updated: 2026-11-17
 tags: [ui, chat, mermaid, bundle, ontoship]
 links:

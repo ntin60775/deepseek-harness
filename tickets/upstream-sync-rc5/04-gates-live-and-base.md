@@ -16,7 +16,7 @@
 4. **Классификатор темы.** Артефакт: `node ~/home/dev/dsh-plugins/theme-omp/verify/classify.mjs --checkout $PWD --strict`. Ожидание: exit code 0; каждый `NEW` имеет решение в отчёте. На базе: инвариант.
 5. **Живая проба.** Артефакт: лог старта, HTTP-код, скриншоты, `cordis_inspect_query`. Ожидание: `DSH_HOME=/home/prog7/.dsh-probe` той же глубины с `node_modules`; HTTP 200 на `:3081`; в логе нет `skipping profile bundle` и `patch: ... not found`; слот `conversation.composer.dock` занят виджетом темы; экраны шапки, композера, Plugins, Settings, `omp-demo-panel` и страницы ревью forge прочитаны в обеих схемах. На базе: второго инстанса нет.
 6. **База.** Артефакт: `packages/fork/upstream-base.json`. Ожидание: `{tag: "dsh-v0.2.2-rc.5", mergedAt: "2026-11-19"}` или дата фактического прогона; sha нет. На базе: записан `dsh-v0.2.2-rc.4`.
-7. **Доки и KB.** Артефакт: дифф [docs/ops/fork-upgrade.md](../../docs/ops/fork-upgrade.md), [docs/reference/fork-merge-ritual.md](../../docs/reference/fork-merge-ritual.md), [packages/fork/README.md](../../packages/fork/README.md), [.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md](../../.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md), [docs/ops/continue.md](../../docs/ops/continue.md) + `gitmark index`, `gitmark lint --strict`, `gitmark map -o docs-map.html`. Ожидание: диапазон от merge-base, новый генерируемый конфликт и флаг лайт-контура описаны; lint без `ERR`. На базе: доки описывают прежний диапазон.
+7. **Доки и KB.** Артефакт: дифф [docs/ops/fork-upgrade.md](../../docs/ops/fork-upgrade.md), [docs/reference/fork-merge-ritual.md](../../docs/reference/fork-merge-ritual.md), [packages/fork/README.md](../../packages/fork/README.md), [.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md](../../.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md), docs/ops/continue.md + `gitmark index`, `gitmark lint --strict`, `gitmark map -o docs-map.html`. Ожидание: диапазон от merge-base, новый генерируемый конфликт и флаг лайт-контура описаны; lint без `ERR`. На базе: доки описывают прежний диапазон.
 
 ## Охранники
 
@@ -54,7 +54,7 @@
 ### База и доки
 
 - `packages/fork/upstream-base.json` — `{ "tag": "dsh-v0.2.2-rc.5", "mergedAt": "2026-11-19" }`; запись сделана терминальной фазой ритуала в тикете 02, здесь проверена.
-- Обновлены [docs/ops/fork-upgrade.md](../../docs/ops/fork-upgrade.md), [docs/reference/fork-merge-ritual.md](../../docs/reference/fork-merge-ritual.md), [packages/fork/README.md](../../packages/fork/README.md), [.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md](../../.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md) и [docs/ops/continue.md](../../docs/ops/continue.md): диапазон от merge-base, персистентность базы, staged-пары, `FORK_SKIP_FULL_GUI`, новые фазы и состояние rc.5.
+- Обновлены [docs/ops/fork-upgrade.md](../../docs/ops/fork-upgrade.md), [docs/reference/fork-merge-ritual.md](../../docs/reference/fork-merge-ritual.md), [packages/fork/README.md](../../packages/fork/README.md), [.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md](../../.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md) и docs/ops/continue.md: диапазон от merge-base, персистентность базы, staged-пары, `FORK_SKIP_FULL_GUI`, новые фазы и состояние rc.5.
 - KB (после финального коммита): `gitmark index` — 1641 файл / 26302 чанка / 8801 ссылка; `gitmark lint --strict` — чисто; `gitmark map` — 1641 файл, 0 вне индекса.
 
 ### Пробелы контура

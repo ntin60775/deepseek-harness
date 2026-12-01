@@ -3,6 +3,7 @@ node_type: plan
 title: Политика тестового контура для разработки плагинов и UI-фич
 service: _platform
 status: active
+unit: done
 updated: 2026-11-18
 tags: [testing, gui, developer-loop, ontoship]
 links:

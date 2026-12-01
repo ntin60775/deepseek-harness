@@ -8,7 +8,7 @@ tags: [gates, docs, kb, ontoship]
 links:
   part_of: [README.md]
   documents: [../../scripts/verify-md-wrap.ts, ../../scripts/doc-budgets.manifest.json]
-  relates_to: [../ops/continue.md, ../ontology.md, ../../AGENTS.md]
+  relates_to: [../ontology.md, ../../AGENTS.md]
 ---
 
 # Сузить корпус verify-md-wrap под KB-оверлей

@@ -3,6 +3,7 @@ node_type: plan
 title: Mermaid-диаграммы в чате — единый режим A через fence-слой ui-mermaid
 service: _platform
 status: active
+unit: done
 updated: 2026-11-19
 tags: [ui, chat, mermaid, markdown, ontoship]
 links:

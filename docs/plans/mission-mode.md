@@ -3,6 +3,7 @@ node_type: plan
 title: Режим «Миссии» — дизайн по приложениям, сессии-исполнители, мерж миссией
 service: _platform
 status: active
+unit: open
 updated: 2026-11-30
 tags: [ui, sessions, mission, worktree, ontoship]
 links:
@@ -16,7 +17,6 @@ links:
     - ../../tickets/mission-mode/mockups/index.html
   relates_to:
     - subagent-route-visibility.md
-    - ../ops/continue.md
 ---
 
 # Режим «Миссии»

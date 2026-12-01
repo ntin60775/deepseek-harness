@@ -3,6 +3,7 @@ node_type: plan
 title: Маршрут субагента виден — строка в каталоге и чип в карточке спавна
 service: _platform
 status: active
+unit: done
 updated: 2026-11-13
 tags: [ui, subagent, model-selection, ontoship]
 links:

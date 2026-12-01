@@ -3,6 +3,7 @@ node_type: plan
 title: Читаемый транскрипт — контейнер процесса, карточка финала, живой список дел
 service: _platform
 status: active
+unit: done
 updated: 2026-11-12
 tags: [ui, chat, transcript, todo, ontoship]
 links:
