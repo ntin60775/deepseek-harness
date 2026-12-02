@@ -1,0 +1,24 @@
+# Test-only composition: mount the opt-in Mission mode host service and its
+# Missions page beside the shipped Chat surface. No shipped profile mounts
+# either package (the mode ships disabled), so this overlay is the only
+# real-Web composition that can render the page.
+- insert:
+    - id: mission
+      name: '@deepseek-ai/dsh-mission'
+      config:
+        repository: !!js process.cwd()
+        applications:
+          - name: workspace
+            path: .
+        roles:
+          architect: { provider: fixture, model: fixture, reasoningEffort: medium }
+          lead: { provider: fixture, model: fixture, reasoningEffort: medium }
+          executor: { provider: fixture, model: fixture, reasoningEffort: medium }
+        executor:
+          sandboxMode: workspace-write
+        validationPool:
+          - { provider: fixture, model: fixture-a, reasoningEffort: medium }
+          - { provider: fixture, model: fixture-b, reasoningEffort: high }
+          - { provider: fixture, model: fixture-c, reasoningEffort: low }
+    - id: ui-missions
+      name: '@deepseek-ai/dsh-client-ui-mission'

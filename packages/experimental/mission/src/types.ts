@@ -1,0 +1,80 @@
+/**
+ * Wire and record vocabulary shared by the Mission host service, its durable
+ * domain, and the Missions page.
+ * @module @deepseek-ai/dsh-mission/src/types
+ */
+
+import type { Branded } from '@deepseek-ai/dsh-brand'
+import type { MissionPhase, MissionTicketStatus } from './phases.ts'
+
+export type { MissionPhase, MissionTicketStatus } from './phases.ts'
+
+/** Host-generated identity of one stored Mission. */
+export type MissionId = Branded<'MissionId'>
+
+/** One entry of the application registry a Mission was opened against. */
+export interface MissionApplication {
+  /** Registry name, unique inside one Mission. */
+  readonly name: string
+  /** Path of the application, absolute or relative to the configured repository. */
+  readonly path: string
+  /** Agent preset the application's executor Session runs; the mode default when absent. */
+  readonly preset?: string
+}
+
+/** Index row of one ticket: identity, owning application, state, and blocker edges. */
+export interface MissionTicketIndex {
+  /** Ticket file stem inside the unit. */
+  readonly id: string
+  /** Application name that owns the ticket. */
+  readonly application: string
+  /** Execution state the page shows. */
+  readonly status: MissionTicketStatus
+  /** Ticket ids this ticket waits for. */
+  readonly blockers: readonly string[]
+}
+
+/** Session identities the Mission owns; no Session header points back at the Mission. */
+export interface MissionSessionIds {
+  /** Architect Session; present after mission creation in a later ticket. */
+  readonly architect?: string
+  /** Lead Session; present after the architect hands the Mission over. */
+  readonly lead?: string
+  /** Executor Session per application. */
+  readonly executors: readonly string[]
+}
+
+/** Return mark the merge conflict path writes so the architect resumes the named application and ticket. */
+export interface MissionReturnMark {
+  /** Application the conflict was found in. */
+  readonly application?: string
+  /** Ticket the conflict belongs to. */
+  readonly ticket?: string
+  /** Human-readable conflict reason recorded on the return. */
+  readonly reason?: string
+}
+
+/** One row of the Mission list: what the page renders without reading unit files. */
+export interface MissionSummary {
+  /** Stored identity. */
+  readonly id: MissionId
+  /** Operator-facing title. */
+  readonly title: string
+  /** Current workflow phase. */
+  readonly phase: MissionPhase
+  /** Application names of the registry snapshot, in registry order. */
+  readonly applications: readonly string[]
+  /** Last write time, milliseconds since the epoch. */
+  readonly updatedAt: number
+}
+
+/**
+ * Body of one create call: the task description the architect starts from.
+ * Surrounding whitespace of both fields is trimmed before the write.
+ */
+export interface MissionCreateRequest {
+  /** Operator-facing title. */
+  readonly title: string
+  /** Task text, trimmed before the write. */
+  readonly task: string
+}

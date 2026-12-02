@@ -1,0 +1,61 @@
+/**
+ * Durable Mission domain declaration: one record per Mission holding indexes
+ * and edges while ticket and spec content stays in the unit files.
+ * @module @deepseek-ai/dsh-mission/src/spec
+ */
+
+import { z } from 'zod'
+import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
+import { MISSION_PHASES, MISSION_TICKET_STATUSES } from './phases.ts'
+import type { MissionId } from './types.ts'
+
+const missionApplicationSchema = z.object({
+  name: z.string().min(1),
+  path: z.string().min(1),
+  preset: z.string().min(1).optional(),
+})
+
+const missionTicketIndexSchema = z.object({
+  id: z.string().min(1),
+  application: z.string().min(1),
+  status: z.enum([...MISSION_TICKET_STATUSES]),
+  blockers: z.array(z.string().min(1)),
+})
+
+const missionSessionIdsSchema = z.object({
+  architect: z.string().min(1).optional(),
+  lead: z.string().min(1).optional(),
+  executors: z.array(z.string().min(1)),
+})
+
+const missionReturnMarkSchema = z.object({
+  application: z.string().min(1).optional(),
+  ticket: z.string().min(1).optional(),
+  reason: z.string().min(1).optional(),
+})
+
+/** Stored Mission value; every write is validated against this schema at the durable boundary. */
+export const missionRecordSchema = z.object({
+  title: z.string().min(1),
+  task: z.string().min(1),
+  phase: z.enum([...MISSION_PHASES]),
+  applications: z.array(missionApplicationSchema),
+  tickets: z.array(missionTicketIndexSchema),
+  sessions: missionSessionIdsSchema,
+  specPath: z.string().min(1).optional(),
+  branch: z.string().min(1).optional(),
+  applicationBranches: z.record(z.string(), z.string()),
+  marks: missionReturnMarkSchema,
+  createdAt: z.number(),
+  updatedAt: z.number(),
+})
+
+/** Stored Mission value, derived from its schema. */
+export type MissionRecord = z.infer<typeof missionRecordSchema>
+
+/** The Mission domain: one `missions` table keyed by the Host-generated Mission identity. */
+export const missionDomain = defineDomain({
+  name: 'mission',
+  version: 1,
+  tables: { missions: domainTable<MissionId, MissionRecord>(missionRecordSchema) },
+})

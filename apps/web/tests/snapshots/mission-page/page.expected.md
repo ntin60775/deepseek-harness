@@ -1,0 +1,10 @@
+- region "Missions":
+  - heading "Missions" [level=1]
+  - paragraph: Plan and track missions from a single task description.
+  - button "New mission"
+  - list "Mission list":
+    - listitem:
+      - heading "Billing v2" [level=2]
+      - text: Design
+      - list "Applications":
+        - listitem: workspace

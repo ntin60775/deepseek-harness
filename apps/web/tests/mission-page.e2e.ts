@@ -1,0 +1,114 @@
+// Keyless assembled-browser coverage for the opt-in Mission mode page: the
+// experimental host service and its client plugin are mounted only by the test
+// overlay, so this Web composition is the package pair's user-visible evidence
+// outside the jsdom lane. The scenario creates a Mission, reloads the page, and
+// proves the list is read back from the durable domain.
+import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import type { Browser, Page } from 'playwright'
+import { chromium } from 'playwright'
+import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
+import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
+import {
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
+  launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
+} from './scaffold.ts'
+import { newEnglishPage, pinHostClock, saveFailureShot } from './support.ts'
+
+const SNAPSHOT_DIR = fileURLToPath(new URL('./snapshots/mission-page', import.meta.url))
+const PAGE_EXPECTED = join(SNAPSHOT_DIR, 'page.expected.md')
+const OVERLAY = fileURLToPath(new URL('./mission-page.overlay.yml', import.meta.url))
+const INSTALL_ANCHORS = [
+  fileURLToPath(new URL('../../../packages/experimental/mission/package.json', import.meta.url)),
+  fileURLToPath(new URL('../../../packages/experimental/client-ui-mission/package.json', import.meta.url)),
+]
+const MODE = webSnapshotMode()
+
+/** Mission title the scenario creates and later finds after a reload. */
+const TITLE = 'Billing v2'
+
+/** Task text the scenario submits with the title. */
+const TASK = 'Move billing to the v2 tariff model.'
+
+/** Overlay layer entries, for the composition guard below. */
+function profileEntries(path: string): unknown[] {
+  const parsed = parseEntryYaml(readFileSync(path, 'utf8'))
+  if (!Array.isArray(parsed)) throw new Error(`profile layer at ${path} must be a list`)
+  return parsed
+}
+
+describe('Mission mode overlay', () => {
+  it('mounts the experimental host service and its client plugin over the shipped Web surface', () => {
+    const [layer] = profileEntries(OVERLAY) as [{ insert?: { id?: string; name?: string }[] }]
+    expect(layer.insert?.map(entry => entry.id)).toEqual(['mission', 'ui-missions'])
+    expect(layer.insert?.map(entry => entry.name)).toEqual([
+      '@deepseek-ai/dsh-mission',
+      '@deepseek-ai/dsh-client-ui-mission',
+    ])
+  })
+})
+
+describe('web e2e: Missions page', () => {
+  let scaffold: WebScaffold
+  let browser: Browser
+  let page: Page
+  let tripwire: ReturnType<typeof watchConsole>
+  let clock: ReturnType<typeof pinHostClock>
+
+  beforeAll(async () => {
+    clock = pinHostClock()
+    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, extraInstallAnchors: INSTALL_ANCHORS })
+    browser = await chromium.launch()
+    page = await newEnglishPage(browser)
+    tripwire = watchConsole(page)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+  }, 180_000)
+
+  afterAll(async () => {
+    await browser?.close()
+    clock?.mockRestore()
+    await scaffold?.close()
+  })
+
+  it('lists missions, creates one, and reads it back after a reload', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-mission-page'))
+    const panel = page.getByRole('button', { name: 'Missions', exact: true })
+    await panel.waitFor({ timeout: 30_000 })
+    await panel.click()
+    const region = page.getByRole('region', { name: 'Missions', exact: true })
+    await region.waitFor({ timeout: 15_000 })
+    // The Host service may still be opening its domain when the page mounts, so
+    // the read can fail once; the page offers the retry it also offers a user.
+    const retry = region.getByRole('button', { name: 'Retry', exact: true })
+    if (await retry.isVisible().catch(() => false)) await retry.click()
+    await region.getByText('No missions yet. Create one to get started.').waitFor({ timeout: 15_000 })
+
+    await region.getByRole('button', { name: 'New mission', exact: true }).click()
+    await region.getByLabel('Title').fill(TITLE)
+    await region.getByLabel('Task').fill(TASK)
+    await region.getByRole('button', { name: 'Create mission', exact: true }).click()
+    await region.getByRole('heading', { name: TITLE, exact: true }).waitFor({ timeout: 15_000 })
+    expect(await region.getByText('Design', { exact: true }).count()).toBe(1)
+
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    const reloadedPanel = page.getByRole('button', { name: 'Missions', exact: true })
+    await reloadedPanel.waitFor({ timeout: 30_000 })
+    await reloadedPanel.click()
+    const reloadedRegion = page.getByRole('region', { name: 'Missions', exact: true })
+    const reloadedRetry = reloadedRegion.getByRole('button', { name: 'Retry', exact: true })
+    if (await reloadedRetry.isVisible().catch(() => false)) await reloadedRetry.click()
+    await reloadedRegion.getByRole('heading', { name: TITLE, exact: true }).waitFor({ timeout: 15_000 })
+    expect(await reloadedRegion.getByRole('list', { name: 'Mission list' }).count()).toBe(1)
+    expect(tripwire.pageErrors).toEqual([])
+    expect(tripwire.warnings).toEqual([])
+    const snapshot = await captureStableAria(page, '[data-missions-page]', scaffold.workspaceCwd)
+    await compareOrRefreshGolden(PAGE_EXPECTED, snapshot, MODE)
+  }, 120_000)
+
+  it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {
+    await assertFixtureInventory(SNAPSHOT_DIR, ['page.expected.md'])
+  })
+})

@@ -1,0 +1,35 @@
+# К1.3 — страница миссий (probe tickets/mission-mode/01-evidence/page-list.txt)
+
+Прогон 2026-12-02, реальная web-сборка (`pnpm run build:artifacts`) + overlay
+`apps/web/tests/mission-page.overlay.yml`, Chromium, английская локаль.
+
+## Команда и результат
+
+DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-page.e2e.ts
+
+ ✓ apps/web/tests/mission-page.e2e.ts (3 tests) 4493ms
+     ✓ lists missions, creates one, and reads it back after a reload  1042ms
+     ✓ mounts the experimental host service and its client plugin over the shipped Web surface
+     ✓ keeps the fixture inventory closed
+
+## Демо-путь сценария
+
+1. Пункт «Missions» в левой панели открывает страницу (`main`-слот с ключом `missions`).
+2. Пустой домен: страница показывает пустое состояние «No missions yet…».
+3. «New mission» → Title «Billing v2», Task «Move billing to the v2 tariff model.» →
+   «Create mission»: карточка появляется без перезагрузки, фаза «Design».
+4. Перезагрузка страницы: список читается из домена заново и содержит ту же миссию
+   (проверен `list "Mission list"` и заголовок карточки).
+
+## Голден ARIA (apps/web/tests/snapshots/mission-page/page.expected.md)
+
+- region "Missions":
+  - heading "Missions" [level=1]
+  - paragraph: Plan and track missions from a single task description.
+  - button "New mission"
+  - list "Mission list":
+    - listitem:
+      - heading "Billing v2" [level=2]
+      - text: Design
+      - list "Applications":
+        - listitem: workspace

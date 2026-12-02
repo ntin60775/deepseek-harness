@@ -1,0 +1,228 @@
+/**
+ * `mission.page` dictionaries for the Missions panel and the page it opens.
+ *
+ * Simplified Chinese is the key-set source of truth; every other dictionary is
+ * typed against it, so a missing or extra key fails at compile time.
+ */
+
+/** Dictionary namespace owned by this plugin. */
+export const NS = 'mission.page'
+
+/** Simplified Chinese dictionary (the key-set source of truth). */
+export const zh = {
+  'panel': '任务',
+  'title': '任务',
+  'subtitle': '用一段任务描述规划并跟踪任务。',
+  'empty': '暂无任务。创建一个任务即可开始。',
+  'create': '新建任务',
+  'form.heading': '新建任务',
+  'form.title': '标题',
+  'form.task': '任务内容',
+  'submit': '创建任务',
+  'cancel': '取消',
+  'submitting': '正在创建…',
+  'createFailed': '无法创建任务。已保留输入内容，请重试。',
+  'loadFailed': '无法加载任务。',
+  'loading': '正在加载任务…',
+  'retry': '重试',
+  'list.label': '任务列表',
+  'applications.label': '应用',
+  'phase.design': '设计',
+  'phase.gates': '评审',
+  'phase.slicing': '切分',
+  'phase.execution': '执行',
+  'phase.merge': '合并',
+  'phase.closed': '已关闭',
+} as const
+
+/** Key domain of the Missions page namespace. */
+export type MissionPageKey = keyof typeof zh
+
+/** English dictionary, key-identical to the Chinese source of truth. */
+export const en: Record<MissionPageKey, string> = {
+  'panel': 'Missions',
+  'title': 'Missions',
+  'subtitle': 'Plan and track missions from a single task description.',
+  'empty': 'No missions yet. Create one to get started.',
+  'create': 'New mission',
+  'form.heading': 'New mission',
+  'form.title': 'Title',
+  'form.task': 'Task',
+  'submit': 'Create mission',
+  'cancel': 'Cancel',
+  'submitting': 'Creating…',
+  'createFailed': 'Could not create the mission. Your input is preserved; try again.',
+  'loadFailed': 'Could not load missions.',
+  'loading': 'Loading missions…',
+  'retry': 'Retry',
+  'list.label': 'Mission list',
+  'applications.label': 'Applications',
+  'phase.design': 'Design',
+  'phase.gates': 'Gates',
+  'phase.slicing': 'Slicing',
+  'phase.execution': 'Execution',
+  'phase.merge': 'Merge',
+  'phase.closed': 'Closed',
+}
+
+/** Japanese dictionary, key-identical to the Chinese source of truth. */
+export const ja: Record<MissionPageKey, string> = {
+  'panel': 'ミッション',
+  'title': 'ミッション',
+  'subtitle': '1つのタスクの説明からミッションを計画し、進捗を追跡します。',
+  'empty': 'ミッションはまだありません。最初のミッションを作成してください。',
+  'create': '新しいミッション',
+  'form.heading': '新しいミッション',
+  'form.title': 'タイトル',
+  'form.task': 'タスク',
+  'submit': 'ミッションを作成',
+  'cancel': 'キャンセル',
+  'submitting': '作成中…',
+  'createFailed': 'ミッションを作成できませんでした。入力内容は保持されています。もう一度お試しください。',
+  'loadFailed': 'ミッションを読み込めませんでした。',
+  'loading': 'ミッションを読み込み中…',
+  'retry': '再試行',
+  'list.label': 'ミッション一覧',
+  'applications.label': 'アプリケーション',
+  'phase.design': '設計',
+  'phase.gates': 'ゲート',
+  'phase.slicing': 'スライス',
+  'phase.execution': '実行',
+  'phase.merge': 'マージ',
+  'phase.closed': '終了',
+}
+
+/** Spanish dictionary, key-identical to the Chinese source of truth. */
+export const es: Record<MissionPageKey, string> = {
+  'panel': 'Misiones',
+  'title': 'Misiones',
+  'subtitle': 'Planifica y sigue misiones a partir de una descripción de tarea.',
+  'empty': 'Aún no hay misiones. Crea una para empezar.',
+  'create': 'Nueva misión',
+  'form.heading': 'Nueva misión',
+  'form.title': 'Título',
+  'form.task': 'Tarea',
+  'submit': 'Crear misión',
+  'cancel': 'Cancelar',
+  'submitting': 'Creando…',
+  'createFailed': 'No se pudo crear la misión. La entrada se conserva; inténtalo de nuevo.',
+  'loadFailed': 'No se pudieron cargar las misiones.',
+  'loading': 'Cargando misiones…',
+  'retry': 'Reintentar',
+  'list.label': 'Lista de misiones',
+  'applications.label': 'Aplicaciones',
+  'phase.design': 'Diseño',
+  'phase.gates': 'Controles',
+  'phase.slicing': 'División',
+  'phase.execution': 'Ejecución',
+  'phase.merge': 'Fusión',
+  'phase.closed': 'Cerrada',
+}
+
+/** French dictionary, key-identical to the Chinese source of truth. */
+export const fr: Record<MissionPageKey, string> = {
+  'panel': 'Missions',
+  'title': 'Missions',
+  'subtitle': 'Planifiez et suivez des missions à partir d’une description de tâche.',
+  'empty': 'Aucune mission pour le moment. Créez-en une pour commencer.',
+  'create': 'Nouvelle mission',
+  'form.heading': 'Nouvelle mission',
+  'form.title': 'Titre',
+  'form.task': 'Tâche',
+  'submit': 'Créer la mission',
+  'cancel': 'Annuler',
+  'submitting': 'Création…',
+  'createFailed': 'Impossible de créer la mission. Votre saisie est conservée ; réessayez.',
+  'loadFailed': 'Impossible de charger les missions.',
+  'loading': 'Chargement des missions…',
+  'retry': 'Réessayer',
+  'list.label': 'Liste des missions',
+  'applications.label': 'Applications',
+  'phase.design': 'Conception',
+  'phase.gates': 'Validations',
+  'phase.slicing': 'Découpage',
+  'phase.execution': 'Exécution',
+  'phase.merge': 'Fusion',
+  'phase.closed': 'Fermée',
+}
+
+/** German dictionary, key-identical to the Chinese source of truth. */
+export const de: Record<MissionPageKey, string> = {
+  'panel': 'Missionen',
+  'title': 'Missionen',
+  'subtitle': 'Missionen aus einer Aufgabenbeschreibung planen und verfolgen.',
+  'empty': 'Noch keine Missionen. Erstellen Sie eine, um zu beginnen.',
+  'create': 'Neue Mission',
+  'form.heading': 'Neue Mission',
+  'form.title': 'Titel',
+  'form.task': 'Aufgabe',
+  'submit': 'Mission erstellen',
+  'cancel': 'Abbrechen',
+  'submitting': 'Wird erstellt…',
+  'createFailed': 'Die Mission konnte nicht erstellt werden. Ihre Eingabe bleibt erhalten; versuchen Sie es erneut.',
+  'loadFailed': 'Missionen konnten nicht geladen werden.',
+  'loading': 'Missionen werden geladen…',
+  'retry': 'Erneut versuchen',
+  'list.label': 'Missionenliste',
+  'applications.label': 'Anwendungen',
+  'phase.design': 'Entwurf',
+  'phase.gates': 'Prüfpunkte',
+  'phase.slicing': 'Zerlegung',
+  'phase.execution': 'Ausführung',
+  'phase.merge': 'Zusammenführung',
+  'phase.closed': 'Geschlossen',
+}
+
+/** Russian dictionary, key-identical to the Chinese source of truth. */
+export const ru: Record<MissionPageKey, string> = {
+  'panel': 'Миссии',
+  'title': 'Миссии',
+  'subtitle': 'Планируйте миссии и следите за ними по описанию задачи.',
+  'empty': 'Миссий пока нет. Создайте первую, чтобы начать.',
+  'create': 'Новая миссия',
+  'form.heading': 'Новая миссия',
+  'form.title': 'Название',
+  'form.task': 'Задача',
+  'submit': 'Создать миссию',
+  'cancel': 'Отмена',
+  'submitting': 'Создание…',
+  'createFailed': 'Не удалось создать миссию. Введённые данные сохранены; попробуйте ещё раз.',
+  'loadFailed': 'Не удалось загрузить миссии.',
+  'loading': 'Загрузка миссий…',
+  'retry': 'Повторить',
+  'list.label': 'Список миссий',
+  'applications.label': 'Приложения',
+  'phase.design': 'Проектирование',
+  'phase.gates': 'Контрольные точки',
+  'phase.slicing': 'Нарезка',
+  'phase.execution': 'Выполнение',
+  'phase.merge': 'Слияние',
+  'phase.closed': 'Закрыта',
+}
+
+/** Portuguese dictionary, key-identical to the Chinese source of truth. */
+export const pt: Record<MissionPageKey, string> = {
+  'panel': 'Missões',
+  'title': 'Missões',
+  'subtitle': 'Planeje e acompanhe missões a partir de uma descrição de tarefa.',
+  'empty': 'Ainda não há missões. Crie uma para começar.',
+  'create': 'Nova missão',
+  'form.heading': 'Nova missão',
+  'form.title': 'Título',
+  'form.task': 'Tarefa',
+  'submit': 'Criar missão',
+  'cancel': 'Cancelar',
+  'submitting': 'Criando…',
+  'createFailed': 'Não foi possível criar a missão. A entrada foi preservada; tente novamente.',
+  'loadFailed': 'Não foi possível carregar as missões.',
+  'loading': 'Carregando missões…',
+  'retry': 'Tentar novamente',
+  'list.label': 'Lista de missões',
+  'applications.label': 'Aplicações',
+  'phase.design': 'Desenho',
+  'phase.gates': 'Verificações',
+  'phase.slicing': 'Divisão',
+  'phase.execution': 'Execução',
+  'phase.merge': 'Mesclagem',
+  'phase.closed': 'Encerrada',
+}

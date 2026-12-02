@@ -1,0 +1,49 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/mission/README.md
+/:
+  en: ef348b982b4b05cf
+  zh: ad8bf44377a931bc
+/deepseek-ai-dsh-mission:
+  en: 99cffc838e5dc9da
+  zh: 2af4cf9d3e407c6b
+/deepseek-ai-dsh-mission/summary:
+  en: 1f903fed106f3ede
+  zh: 37296319339ea22f
+/deepseek-ai-dsh-mission/table-of-contents:
+  en: d152484eb41ac6b4
+  zh: b00dddf4c88f0a45
+/deepseek-ai-dsh-mission/use-this-package:
+  en: 4172db91382c186a
+  zh: 217361735679b08a
+/deepseek-ai-dsh-mission/use-this-package/remote-calls:
+  en: f51a895a9d55937a
+  zh: 642bf5912b3d4fec
+/deepseek-ai-dsh-mission/understand-the-implementation:
+  en: 8d68ea95e5b7f1e6
+  zh: b58c28b52ca9acc6
+/deepseek-ai-dsh-mission/further-exploration:
+  en: 8613b5f07cc33893
+  zh: ff30384347e10d70
+/deepseek-ai-dsh-mission/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/deepseek-ai-dsh-mission/model-experience/mission-page-calls:
+  en: d515075056e57ed0
+  zh: d6756ee2347a3777
+/deepseek-ai-dsh-mission/model-experience/mission-page-calls/what-the-model-sees:
+  en: e0b1477a6202fb6a
+  zh: 4ba5ee6d188643b5
+/deepseek-ai-dsh-mission/model-experience/mission-page-calls/token-effect:
+  en: e0ef2ab6e68bfbfa
+  zh: 75d52f2c0bc0b531
+/deepseek-ai-dsh-mission/model-experience/mission-page-calls/kv-cache-effect:
+  en: 67aa91397078af5d
+  zh: 9398dfaba94384cd
+/deepseek-ai-dsh-mission/known-limitations-and-deferred-work:
+  en: 80ba7400243ccbb1
+  zh: 2a8e8444eaec5e13
+/deepseek-ai-dsh-mission/known-limitations-and-deferred-work/dev-note:
+  en: b972dade257a32ca
+  zh: f8b94a8539139ac6

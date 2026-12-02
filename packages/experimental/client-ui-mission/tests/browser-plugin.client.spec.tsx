@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+import { Context } from '@deepseek-ai/cordis'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
+import { describe, expect, it, vi } from 'vitest'
+import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+import type { MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
+import { apply, inject } from '../src/client/index.ts'
+import { apply as applyNodeHalf } from '../src/index.ts'
+import { NS } from '../src/client/locales.ts'
+import { MissionIcon } from '../src/client/MissionIcon.tsx'
+import { MissionPage, type MissionPageInjected } from '../src/client/MissionPage.tsx'
+
+/** The generated contribution is a build artifact; the mount boundary is what this face test covers. */
+vi.mock('@deepseek-ai/dsh-mission/remote', () => ({ default: { package: '@deepseek-ai/dsh-mission', methods: {} } }))
+
+/** One stored Mission row for the scripted Remote namespace. */
+const stored: MissionSummary = {
+  id: 'mission-1' as MissionId, title: 'Ship release', phase: 'design', applications: [], updatedAt: 0,
+}
+
+/**
+ * Declare the two slots this plugin contributes to.
+ * @param slots - the test slot registry.
+ * @returns the disposer of the root declaration.
+ */
+function declare(slots: SlotRegistry): () => void {
+  return slots.register({
+    name: 'root',
+    children: {
+      'main': { kind: 'keyed', scope: 'root' },
+      'sidebar.panellist': { kind: 'list', scope: 'root' },
+    },
+  } as never, () => null)
+}
+
+/**
+ * Boot the browser plugin over a real slot registry and locale runtime, with a
+ * Remote carrier that installs the generated `mission` namespace on mount.
+ * @param declareSlots - whether the owning slots are declared before the plugin starts.
+ * @returns the mounted plugin and the scripted Remote facts.
+ */
+async function bench(declareSlots = true) {
+  const ctx = new Context()
+  await ctx.plugin(SlotRegistry).await()
+  const slots = ctx.get('slots') as SlotRegistry
+  const declaration = declareSlots ? declare(slots) : () => {}
+  ctx.provide('locale', new LocaleRuntime(ctx))
+  const mounted: unknown[] = []
+  const missionApi = {
+    list: vi.fn(async (): Promise<RemoteResult<MissionSummary[]>> => ({ ok: true, value: [] })),
+    create: vi.fn(async (): Promise<RemoteResult<MissionSummary>> => ({ ok: true, value: stored })),
+  }
+  ctx.provide('remote', {
+    $mount: async (contribution: unknown) => {
+      mounted.push(contribution)
+      ctx.provide('remote.mission', missionApi as never)
+      return async () => {}
+    },
+    mission: missionApi,
+  } as never)
+
+  const fiber = ctx.plugin({ inject: [...inject], apply })
+  await fiber.await()
+  return { ctx, slots, declaration, fiber, mounted, missionApi }
+}
+
+describe('Missions browser plugin', () => {
+  it('ships an empty node half', () => {
+    expect(typeof applyNodeHalf).toBe('function')
+    applyNodeHalf()
+  })
+
+  it('mounts the mission Remote, then registers the page and its sidebar entry', async () => {
+    const browser = await bench()
+    expect(inject).toEqual(['slots', 'locale', 'remote'])
+    expect(browser.mounted).toEqual([{ package: '@deepseek-ai/dsh-mission', methods: {} }])
+
+    const main = browser.slots.entries('main')[0]
+    expect(main?.component).toBe(MissionPage)
+    expect(main?.options).toMatchObject({ key: 'missions' })
+    expect(main?.locale).toBe(NS)
+    const injected = (main?.inject as (() => MissionPageInjected) | undefined)?.()
+    if (injected === undefined) throw new Error('The page registration must carry its injected face')
+    expect(injected.hooks.missions.getSnapshot()).toEqual({ status: 'idle', missions: [], submitting: false })
+    const stop = injected.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(browser.missionApi.list).toHaveBeenCalledTimes(1) })
+    await injected.onCreate({ title: 'Ship release', task: 'Ship it' })
+    expect(browser.missionApi.create).toHaveBeenCalledWith({ title: 'Ship release', task: 'Ship it' })
+    stop()
+
+    const panel = browser.slots.entries('sidebar.panellist')[0]
+    expect(panel?.component).toBe(MissionIcon)
+    expect(panel?.options).toMatchObject({ id: 'missions', order: 20 })
+    expect(panel?.locale).toBe(NS)
+    expect((panel?.options.label as () => string)()).toBe(browser.ctx.locale.bind(NS)('panel'))
+
+    // Both contributions belong to the plugin fiber and leave with it.
+    await browser.fiber.dispose()
+    expect(browser.slots.entries('main')).toHaveLength(0)
+    expect(browser.slots.entries('sidebar.panellist')).toHaveLength(0)
+    browser.declaration()
+    await browser.ctx.fiber.dispose()
+  })
+
+  it('waits for the owning slots to be declared before contributing', async () => {
+    const browser = await bench(false)
+    expect(browser.slots.entries('main')).toHaveLength(0)
+    expect(browser.slots.entries('sidebar.panellist')).toHaveLength(0)
+
+    const declaration = declare(browser.slots)
+    await vi.waitFor(() => {
+      expect(browser.slots.entries('main')).toHaveLength(1)
+      expect(browser.slots.entries('sidebar.panellist')).toHaveLength(1)
+    })
+
+    declaration()
+    await vi.waitFor(() => {
+      expect(browser.slots.entries('main')).toHaveLength(0)
+      expect(browser.slots.entries('sidebar.panellist')).toHaveLength(0)
+    })
+    await browser.fiber.dispose()
+    await browser.ctx.fiber.dispose()
+  })
+})

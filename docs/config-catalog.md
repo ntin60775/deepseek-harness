@@ -2782,6 +2782,73 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-message-feedback -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-mission -->
+<a id="deepseek-aidsh-mission"></a>
+
+## `@deepseek-ai/dsh-mission`
+
+- `inject`: `storageDomain`
+- `source`: [`packages/experimental/mission/src/config.ts:56`](../packages/experimental/mission/src/config.ts)
+
+```ts config-catalog
+/** Mission mode configuration as the Loader hands it to the service. */
+export interface Config {
+  /** Absolute repository root every application path resolves against. */
+  repository: string
+  /** Application registry the Mission slice is chosen from. */
+  applications: MissionApplicationConfig[]
+  /** Route per mode role. */
+  roles: MissionRoles
+  /** Executor policy. */
+  executor: MissionExecutorConfig
+  /** Projection-validation pool: exactly three distinct routes. */
+  validationPool: MissionRoute[]
+}
+
+/** Registry entry declaring one application the mode may change. */
+export interface MissionApplicationConfig {
+  /** Registry name, unique inside the configuration. */
+  name: string
+  /** Repository-relative or absolute path of the application root. */
+  path: string
+  /** Agent preset the application's executor Session runs; the mode default when absent. */
+  preset?: string
+}
+
+/** Roles the mode spawns, each pinned to one route. */
+export interface MissionRoles {
+  /** Verdict and design role. */
+  architect: MissionRoute
+  /** Slicing and merge-driving role. */
+  lead: MissionRoute
+  /** One Session per application. */
+  executor: MissionRoute
+}
+
+/** Policy the mode writes into every executor Session. */
+export interface MissionExecutorConfig {
+  /** Sandbox mode recorded on the executor Session. */
+  sandboxMode: string
+  /** Step limit the Mission domain enforces; unlimited when absent. */
+  maxSteps?: number
+  /** Duration limit in minutes the Mission domain enforces; unlimited when absent. */
+  maxMinutes?: number
+  /** Extra writable roots recorded on the executor Session. */
+  writableRoots?: string[]
+}
+
+/** One model route a mode role or the projection-validation pool runs on. */
+export interface MissionRoute {
+  /** LLM provider id. */
+  provider: string
+  /** Model id inside that provider. */
+  model: string
+  /** Reasoning effort id the route selects. */
+  reasoningEffort: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-mission -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-notion -->
 <a id="deepseek-aidsh-notion"></a>
 
@@ -5481,6 +5548,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-layout` | — | [`packages/client/ui-layout/src/index.ts`](../packages/client/ui-layout/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-mermaid` | `skills` | [`packages/client/ui-mermaid/src/index.ts`](../packages/client/ui-mermaid/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-message-feedback` | — | [`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts) |
+| `@deepseek-ai/dsh-client-ui-mission` | — | [`packages/experimental/client-ui-mission/src/index.ts`](../packages/experimental/client-ui-mission/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-model-selection` | — | [`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-open-in-app` | — | [`packages/client/ui-open-in-app/src/index.ts`](../packages/client/ui-open-in-app/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-permission-presets` | — | [`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts) |

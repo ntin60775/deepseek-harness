@@ -1,0 +1,25 @@
+# К1.2 — конфиг режима отвергается при загрузке (probe tickets/mission-mode/01-evidence/config-reject.txt)
+
+Прогон 2026-12-02, пакет packages/experimental/mission, `tests/config.spec.ts` (12 tests passed).
+
+Каждый отказ несёт `MissionConfigError` с названным кодом и сообщением, где указано
+отвергнутое значение; конструктор сервиса отвергает конфиг при загрузке, не на первом вызове.
+
+| случай | код |
+|---|---|
+| an application path that does not exist | `mission/config/application-path-missing` |
+| an application path outside the repository | `mission/config/application-outside-repository` |
+| an application path that is a file | `mission/config/application-path-missing` |
+| a validation pool of two routes | `mission/config/validation-pool-size` |
+| a validation pool of four routes | `mission/config/validation-pool-size` |
+| duplicate validation pool routes | `mission/config/validation-pool-duplicate` |
+| a relative repository | `mission/config/repository-not-absolute` |
+| a repository that does not exist | `mission/config/repository-missing` |
+| a repository that is a file | `mission/config/repository-missing` |
+| duplicate application names | `mission/config/application-duplicate` |
+
+Сообщение содержит код в квадратных скобках и значение, например:
+`[mission/config/application-path-missing] mission application "ghost" path "/.../ghost" does not exist or is not a directory`.
+
+Пул валидации — ровно три различных маршрута: два и четыре отвергаются кодом
+`mission/config/validation-pool-size`, повтор маршрута — `mission/config/validation-pool-duplicate`.

@@ -1,0 +1,46 @@
+# К1.1 — домен миссий (probe tickets/mission-mode/01-evidence/domain-spec.txt)
+
+Прогон 2026-12-02, worktree mission-01-domain-page, пакет packages/experimental/mission.
+
+## Команда и результат
+
+pnpm exec vitest run --coverage --coverage.include='packages/experimental/mission/src/**' packages/experimental/mission/tests
+
+✓ |thread-safe| packages/experimental/mission/tests/config.spec.ts (12 tests) 38ms
+ ✓ |thread-safe| packages/experimental/mission/tests/mission-service.spec.ts (7 tests) 43ms
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  13:44:11
+   Duration  702ms (transform 489ms, setup 127ms, import 687ms, tests 81ms, environment 0ms)
+
+## Покрытие per-file (гейт репозитория: 100 % по файлу)
+
+% Coverage report from v8
+-----------|---------|----------|---------|---------|-------------------
+File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+-----------|---------|----------|---------|---------|-------------------
+All files  |     100 |      100 |     100 |     100 |
+ config.ts |     100 |      100 |     100 |     100 |
+ index.ts  |     100 |      100 |     100 |     100 |
+ phases.ts |     100 |      100 |     100 |     100 |
+ spec.ts   |     100 |      100 |     100 |     100 |
+-----------|---------|----------|---------|---------|-------------------
+
+## Что доказано (имена спеков = утверждения)
+
+- it('stores a design record with the registry snapshot resolved to absolute paths', async () => {
+- it('reads every mission from one table pass and sorts newest first', async () => {
+- it('reports an empty list before any mission is created', async () => {
+- it('stores ticket indexes, blocker edges, branches, and return marks', async () => {
+- it('rejects a blank title or task with mission/input-invalid before writing', async () => {
+- it('reopens a stored mission on the same backend after the service stops', async () => {
+- it('closes the domain when the plugin is disposed', async () => {
+
+Носители:
+- `src/spec.ts` — домен `mission` v1, таблица `missions`; запись несёт title, task, phase,
+  реестр приложений среза, индексы тикетов с рёбрами-блокерами, id сессий ролей, ветки
+  приложений и отметки возврата; содержимое тикетов остаётся в файлах юнита.
+- `src/index.ts` — `remoteList` читает строки одним проходом `domain.table('missions').entries()`
+  и сортирует по `updatedAt`; `remoteCreate` пишет запись фазы `design` с реестром из конфига.
+- Рестарт: вторая проба открывает тот же backend и читает созданную миссию.
