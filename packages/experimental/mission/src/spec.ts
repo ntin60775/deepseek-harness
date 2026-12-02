@@ -28,6 +28,17 @@ const missionSessionIdsSchema = z.object({
   executors: z.array(z.string().min(1)),
 })
 
+const missionEntryPointSchema = z.object({
+  application: z.string().min(1),
+  entryPoints: z.array(z.string().min(1)).min(1),
+  result: z.string().min(1),
+})
+
+const missionPreflightSchema = z.discriminatedUnion('verdict', [
+  z.object({ verdict: z.literal('applicable'), applications: z.array(missionEntryPointSchema).min(1) }),
+  z.object({ verdict: z.literal('not_applicable'), reason: z.string().min(1) }),
+])
+
 const missionReturnMarkSchema = z.object({
   application: z.string().min(1).optional(),
   ticket: z.string().min(1).optional(),
@@ -42,6 +53,7 @@ export const missionRecordSchema = z.object({
   applications: z.array(missionApplicationSchema),
   tickets: z.array(missionTicketIndexSchema),
   sessions: missionSessionIdsSchema,
+  preflight: missionPreflightSchema.optional(),
   specPath: z.string().min(1).optional(),
   branch: z.string().min(1).optional(),
   applicationBranches: z.record(z.string(), z.string()),
@@ -56,6 +68,7 @@ export type MissionRecord = z.infer<typeof missionRecordSchema>
 /** The Mission domain: one `missions` table keyed by the Host-generated Mission identity. */
 export const missionDomain = defineDomain({
   name: 'mission',
-  version: 1,
+  version: 2,
+  compatibleVersions: [1],
   tables: { missions: domainTable<MissionId, MissionRecord>(missionRecordSchema) },
 })

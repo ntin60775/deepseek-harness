@@ -1,0 +1,54 @@
+# К2.4 — карточка дизайна и кнопки гейта на странице
+
+Прогон 2026-12-02, реальная web-сборка (`pnpm run build:artifacts`) + overlay
+`apps/web/tests/mission-page.overlay.yml`, Chromium, английская локаль.
+
+## Команда и результат
+
+DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-page.e2e.ts
+
+ ✓ apps/web/tests/mission-page.e2e.ts (3 tests)
+     ✓ lists missions, creates one, and reads it back after a reload
+     ✓ mounts the experimental host service and its client plugin over the shipped Web surface
+     ✓ keeps the fixture inventory closed
+
+## Демо-путь сценария
+
+1. Создание миссии через страницу: архитекторская durable-сессия заводится хостом,
+   миссия появляется в списке в фазе «Design».
+2. Перезагрузка страницы: список читается из домена и содержит ту же миссию.
+3. Хост записывает вердикт архитектора тем же сервисным вызовом, который делает
+   tool `mission_preflight`: применимо, приложение `workspace`, точка входа
+   `apps/web/src/client/mission-page.ts`, проверяемый результат «The Missions page
+   lists the mission and approves its design».
+4. Клик по строке открывает карточку дизайна: вердикт «Applicable», список приложений
+   с точками входа и проверяемым результатом (атрибут `data-mission-verdict="applicable"`).
+5. Кнопка «Approve design» переводит фазу в «Gates» без перезагрузки: строка списка и
+   карточка обновляются на месте, кнопка гейта исчезает; сценарий ни разу не вызывает
+   `page.reload()` после этого шага.
+
+## Голден ARIA (apps/web/tests/snapshots/mission-page/page.expected.md)
+
+- region "Missions":
+  - heading "Missions" [level=1]
+  - paragraph: Plan and track missions from a single task description.
+  - button "New mission"
+  - list "Mission list":
+    - listitem:
+      - button "Billing v2 Gates"
+      - list "Applications":
+        - listitem: workspace
+  - region "Design card":
+    - heading "Billing v2" [level=2]
+    - text: Gates Task
+    - paragraph: Move billing to the v2 tariff model.
+    - text: Verdict
+    - paragraph: Applicable
+    - list "Applications":
+      - listitem:
+        - heading "workspace" [level=3]
+        - text: Entry points
+        - list:
+          - listitem: apps/web/src/client/mission-page.ts
+        - text: Verifiable result
+        - paragraph: The Missions page lists the mission and approves its design

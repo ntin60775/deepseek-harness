@@ -89,7 +89,7 @@ describe('web e2e: Missions page', () => {
     await region.getByLabel('Title').fill(TITLE)
     await region.getByLabel('Task').fill(TASK)
     await region.getByRole('button', { name: 'Create mission', exact: true }).click()
-    await region.getByRole('heading', { name: TITLE, exact: true }).waitFor({ timeout: 15_000 })
+    await region.getByRole('button', { name: new RegExp(TITLE) }).waitFor({ timeout: 15_000 })
     expect(await region.getByText('Design', { exact: true }).count()).toBe(1)
 
     await page.reload({ waitUntil: 'load' })
@@ -98,8 +98,40 @@ describe('web e2e: Missions page', () => {
     await reloadedPanel.waitFor({ timeout: 30_000 })
     await reloadedPanel.click()
     const reloadedRegion = page.getByRole('region', { name: 'Missions', exact: true })
-    await reloadedRegion.getByRole('heading', { name: TITLE, exact: true }).waitFor({ timeout: 15_000 })
+    await reloadedRegion.getByRole('button', { name: new RegExp(TITLE) }).waitFor({ timeout: 15_000 })
     expect(await reloadedRegion.getByRole('list', { name: 'Mission list' }).count()).toBe(1)
+
+    // The architect Session is a durable Session that runs the model; the keyless
+    // lane records its verdict through the same service call the preflight tool
+    // makes, so the card and the operator gate are exercised on real Host state.
+    const mission = scaffold.ctx.get('mission')
+    if (mission === undefined) throw new Error('mission service was not mounted by the overlay')
+    const [row] = await mission.remoteList()
+    if (row === undefined) throw new Error('the created mission is missing from the Host list')
+    const created = await mission.remoteDetail(row.id)
+    if (created.architectSession === undefined) throw new Error('the created mission has no architect session')
+    await mission.recordPreflight(created.architectSession, {
+      verdict: 'applicable',
+      applications: [{
+        application: 'workspace',
+        entryPoints: ['apps/web/src/client/mission-page.ts'],
+        result: 'The Missions page lists the mission and approves its design',
+      }],
+    })
+
+    const rowButton = reloadedRegion.getByRole('button', { name: new RegExp(TITLE) })
+    await rowButton.click()
+    const card = reloadedRegion.getByRole('region', { name: 'Design card', exact: true })
+    await card.waitFor({ timeout: 15_000 })
+    expect(await card.locator('[data-mission-verdict]').getAttribute('data-mission-verdict')).toBe('applicable')
+    expect(await card.getByText('apps/web/src/client/mission-page.ts', { exact: true }).count()).toBe(1)
+    expect(await card.getByText('The Missions page lists the mission and approves its design', { exact: true }).count()).toBe(1)
+
+    // The gate updates the row and the card in place: the test never reloads here.
+    await card.getByRole('button', { name: 'Approve design', exact: true }).click()
+    await reloadedRegion.getByText('Gates', { exact: true }).first().waitFor({ timeout: 15_000 })
+    expect(await card.locator('[data-mission-gate]').count()).toBe(0)
+
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
     const snapshot = await captureStableAria(page, '[data-missions-page]', scaffold.workspaceCwd)

@@ -1,8 +1,13 @@
 /**
- * Mission service tests boot a real Cordis Context and a real domain facility
- * over an in-memory backend. Every harness owns a fresh temporary repository
- * with one existing directory per configured application, so configuration
- * resolution runs against the real filesystem instead of a mock.
+ * Mission service tests boot a real Cordis Context, a real domain facility over
+ * an in-memory backend, a real Session store, and the production Session
+ * Controller. Every harness owns a fresh temporary repository with one existing
+ * directory per configured application, so configuration resolution runs
+ * against the real filesystem instead of a mock.
+ *
+ * The Agent factory is the one deliberate fixture: it builds the same
+ * Session-backed `AgentModel` the production loop uses, but no loop driver
+ * runs, so a delivered prompt is written into the Session log directly.
  * @module
  */
 
@@ -10,11 +15,30 @@ import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { Context, Service } from '@deepseek-ai/cordis'
-import Storage from '@deepseek-ai/dsh-storage'
-import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
-import MissionService, { resolveMissionConfig } from '../src/index.ts'
+import AgentRegistry, { AgentModel, modelSelectionProjectionDefinition } from '@deepseek-ai/dsh-agent'
 import type {
-  Config, MissionApplicationConfig, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
+  Agent, AgentFactory, AgentHandle, AgentOptions, Inbox, InboxTarget,
+} from '@deepseek-ai/dsh-agent'
+import AgentDefaultModelConfig from '@deepseek-ai/dsh-agent-default-model'
+import SessionController from '@deepseek-ai/dsh-api-session-controller'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import LlmRuntime, { LlmAdapter } from '@deepseek-ai/dsh-llm'
+import type {
+  GenerateOptions, LlmModelInfo, LlmResolvedModelInfo, MessageId, ReasoningEffortId, StreamChunk, UserMessage,
+} from '@deepseek-ai/dsh-llm'
+import Storage from '@deepseek-ai/dsh-storage'
+import SessionStore from '@deepseek-ai/dsh-session'
+import type { CreateAgentOptions } from '@deepseek-ai/dsh-agent'
+import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
+import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
+import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import ToolRuntime from '@deepseek-ai/dsh-tools'
+import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
+import MissionService, { missionRecordSchema, resolveMissionConfig } from '../src/index.ts'
+import type {
+  Config, MissionApplicationConfig, MissionId, MissionRecord, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
 } from '../src/index.ts'
 import {
   MemoryMediaPool, MemoryStorageBackend,
@@ -29,6 +53,133 @@ const DEFAULT_APPLICATIONS: readonly MissionApplicationConfig[] = [
 /** One distinct, schema-valid route per role. */
 function route(role: string): MissionRoute {
   return { provider: 'test-provider', model: role, reasoningEffort: 'high' }
+}
+
+/** Provider route the test LLM adapter serves. */
+const TEST_PROVIDER = 'test-provider'
+
+/** Model catalog the test LLM adapter advertises for the configured routes. */
+const TEST_MODELS: readonly LlmModelInfo[] = [
+  ...['architect', 'lead', 'executor', 'validation-1', 'validation-2', 'validation-3', 'default-model'].map(model => ({
+    provider: TEST_PROVIDER,
+    id: model,
+    name: model,
+  })),
+]
+
+/**
+ * Test LLM routing: advertises the models the Mission configuration names and
+ * accepts every reasoning effort the configuration selects.
+ */
+class TestLlmAdapter extends LlmAdapter {
+  override providerInfo(provider: string): { id: string; name: string } {
+    return { id: provider, name: provider }
+  }
+
+  override listModels(): Promise<readonly LlmModelInfo[]> {
+    return Promise.resolve(TEST_MODELS)
+  }
+
+  override resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
+    return Promise.resolve({
+      provider,
+      id: model,
+      name: model,
+      reasoning: { efforts: [{ id: brandString<ReasoningEffortId>('high'), name: 'High' }] },
+    })
+  }
+
+  override async *stream(_options: GenerateOptions): AsyncIterable<StreamChunk> {
+    // The Mission tests never issue a model request.
+  }
+}
+
+/** Default model selection the controller reads for Agents without a recorded route. */
+class TestDefaultModel extends AgentDefaultModelConfig {
+  constructor(ctx: Context) {
+    super(ctx, {
+      provider: { get: () => TEST_PROVIDER },
+      model: { get: () => 'default-model' },
+      reasoningEffort: { get: () => undefined },
+    })
+  }
+}
+
+/** Concrete Session query for tests that exercise corpus and point reads only. */
+class TestSessionQuery extends SessionQueryEngine {
+  override searchSessions(): Promise<never> {
+    return Promise.reject(new Error('session search is not configured in this test'))
+  }
+
+  override searchEvents(): Promise<never> {
+    return Promise.reject(new Error('event search is not configured in this test'))
+  }
+
+  initialize(): Promise<void> {
+    return this[Service.init]()
+  }
+}
+
+/** Production controller with its protected initialization exposed to the harness. */
+class TestSessionController extends SessionController {
+  initialize(): Promise<void> {
+    return this[Service.init]()
+  }
+}
+
+/** In-memory pending-input lists for a fixture Agent; no driver claims them. */
+class TestInbox implements Inbox {
+  private turn: UserMessage[] = []
+  private step: UserMessage[] = []
+
+  get nextTurn(): readonly UserMessage[] {
+    return this.turn
+  }
+
+  get nextStep(): readonly UserMessage[] {
+    return this.step
+  }
+
+  clear(): void {
+    this.step = []
+    this.turn = []
+  }
+
+  append(target: InboxTarget, message: UserMessage): void {
+    this.list(target).push(message)
+  }
+
+  prepend(target: InboxTarget, message: UserMessage): void {
+    this.list(target).unshift(message)
+  }
+
+  replace(messageId: MessageId, message: UserMessage): boolean {
+    for (const list of [this.turn, this.step]) {
+      const index = list.findIndex(candidate => candidate.id === messageId)
+      if (index >= 0) {
+        list[index] = message
+        return true
+      }
+    }
+    return false
+  }
+
+  remove(messageId: MessageId): boolean {
+    const turn = this.turn.filter(message => message.id !== messageId)
+    const step = this.step.filter(message => message.id !== messageId)
+    const removed = turn.length !== this.turn.length || step.length !== this.step.length
+    this.turn = turn
+    this.step = step
+    return removed
+  }
+
+  splice(target: InboxTarget, start: number, deleteCount: number, inserted: UserMessage[]): UserMessage[] {
+    return this.list(target).splice(start, deleteCount, ...inserted)
+  }
+
+  private list(target: InboxTarget): UserMessage[] {
+    return target === 'next-turn' ? this.turn : this.step
+  }
 }
 
 /** Options that replace part of the valid fixture a harness builds. */
@@ -47,10 +198,12 @@ export interface MissionHarnessOptions {
 
 /** Booted Mission service and the fixture around it. */
 export interface MissionHarness {
-  /** Context hosting the storage hub, domain facility, and service. */
+  /** Context hosting storage, Session, tool, and controller services. */
   readonly ctx: Context
   /** Booted Mission service with its domain open. */
   readonly service: MissionService
+  /** Production Session Controller the service calls. */
+  readonly sessionController: SessionController
   /** Repository root the configuration resolves against. */
   readonly repository: string
   /** Application registry after path resolution, as the service sees it. */
@@ -63,13 +216,19 @@ export interface MissionHarness {
   readonly pool: MemoryMediaPool
   /** Backend serving the domain; reuse it to simulate a service restart. */
   readonly backend: MemoryStorageBackend
+  /** One stored record read back through the durable schema. */
+  readRecord(id: MissionId): MissionRecord
+  /** Live Sessions of every kind, in creation order. */
+  liveSessions(): readonly Session[]
+  /** Immutable events of one live Session at its current cut. */
+  sessionEvents(id: SessionId): Promise<readonly SessionEvent[]>
   /** Stop the service, close owned storage, and remove an owned repository. */
   dispose(): Promise<void>
 }
 
 /**
- * Boot a real storage hub, domain facility, and Mission service over a fresh
- * temporary repository.
+ * Boot a real storage hub, domain facility, Session stack, and Mission service
+ * over a fresh temporary repository.
  * @param options - Backend, repository, registry, or configuration overrides.
  * @returns the booted service and its fixture, plus the disposer.
  */
@@ -121,22 +280,101 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
         unmount()
       }
     })
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(LlmRuntime)
+    ctx.llm.registerAdapter([TEST_PROVIDER], new TestLlmAdapter())
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(AgentRegistry)
+    await ctx.plugin(SystemPrompt, {})
+    await ctx.plugin(ToolRuntime)
+    new TypertRegistry(ctx)
+    new TestDefaultModel(ctx)
+    await new TestSessionQuery(ctx).initialize()
+    ctx.provide('attachments', {
+      imageLimits: {
+        maxImageBytes: 5 * 1024 * 1024,
+        maxImagesPerMessage: 20,
+        maxMessageImageBytes: 100 * 1024 * 1024,
+        maxImagePixels: 40_000_000,
+        maxImageDimension: 2000,
+        mediaTypes: ['image/png'],
+      },
+      admitPromptContent: async (content: readonly unknown[]) => content,
+    } as never)
+    ctx.provide('fileUploads', {
+      registerAgentResolver: () => () => {},
+      resolve: () => undefined,
+      bindPrompt: () => ({ commit: () => {}, [Symbol.dispose]: () => {} }),
+      retirePrompt: () => {},
+    } as never)
+    ctx.agents.setFactory(missionAgentFactory(ctx))
+    const sessionController = new TestSessionController(ctx, {})
+    await sessionController.initialize()
     const service = new MissionService(ctx, requested)
     await service[Service.init]()
     const config = resolveMissionConfig(requested)
     return {
       ctx,
       service,
+      sessionController,
       repository,
       applications: config.applications,
       applicationRoots,
       config,
       pool: backend.pool,
       backend,
+      readRecord: id => missionRecordSchema.parse(
+        ctx.storageDomain.get('mission')?.table('missions').get(id),
+      ),
+      liveSessions: () => ctx.sessions.list(),
+      sessionEvents: async (id) => {
+        using observation = await ctx.sessionQuery.observeSession(id)
+        return [...observation.events]
+      },
       dispose,
     }
   } catch (error) {
     await dispose()
     throw error
+  }
+}
+
+/**
+ * Build the Agent factory that publishes one Session-backed Agent per create call.
+ * @param ctx - harness context owning Sessions, projections, and the Agent registry.
+ * @returns the factory the registry delegates to.
+ */
+function missionAgentFactory(ctx: Context): AgentFactory {
+  return {
+    async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
+      const session = ctx.sessions.create(
+        options.sessionId,
+        options.meta === undefined ? undefined : { meta: options.meta },
+      )
+      const projection = await ownerCtx.sessionProjections.register(modelSelectionProjectionDefinition)
+      const agentOptions: AgentOptions = options.agentOptions ?? {}
+      const model = new AgentModel(() => projection.stateOf(session), session, agentOptions)
+      const agent: Agent = {
+        id: session.id,
+        session,
+        ctx: ownerCtx,
+        options: agentOptions,
+        model,
+        inbox: new TestInbox(),
+        status: 'idle',
+        send: () => {},
+        // No loop driver runs in these tests: the delivered prompt is the Session's user message.
+        followup: (message) => { session.append('user/message', message, { surfaceOp: 'append' }) },
+        steer: () => {},
+        inject: (message) => { session.append('user/message', message, { surfaceOp: 'append' }) },
+        cancel: () => {},
+        whenIdle: () => Promise.resolve(),
+        runMaintenance: <T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> => task(new AbortController().signal),
+      }
+      await options.setup?.(ownerCtx, agent)
+      await ctx.agents.register(agent)
+      return { agent, dispose: () => Promise.resolve() }
+    },
+    resume: () => Promise.reject(new Error('the Mission test harness never resumes an Agent')),
   }
 }

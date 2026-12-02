@@ -1,0 +1,27 @@
+К2.3 — неприменимый вердикт preflight закрывает Mission без исполнителей и тикетов.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/preflight.spec.ts packages/experimental/mission/tests/gate.spec.ts
+
+Тесты (все прошли):
+  Mission preflight not-applicable verdict > stores the reason, closes the Mission, and leaves no executors or tickets
+  Mission preflight refusal > rejects a second verdict after the Mission closed as not applicable
+  Mission design gate confirmation > refuses confirmation of a not-applicable Mission with reason not-applicable
+
+Итог прогона:
+   Test Files  2 passed (2)
+        Tests  19 passed (19)
+
+Захваченный сохранённый вердикт (record.preflight после recordPreflight):
+  {"verdict":"not_applicable","reason":"the task is not software development"}
+
+Фаза после записи вердикта (record.phase):
+  "closed"
+
+Содержимое record.sessions.executors:
+  []
+
+Содержимое record.tickets:
+  []
+
+Закрытая Mission не получает ни исполнителей, ни тикетов; confirmDesign для неё отклоняется с mission/gate-invalid и reason "not-applicable".

@@ -76,7 +76,8 @@ describe('MissionService create', () => {
     ])
     expect(record.applications.every(application => isAbsolute(application.path))).toBe(true)
     expect(record.tickets).toEqual([])
-    expect(record.sessions).toEqual({ executors: [] })
+    expect(record.sessions.executors).toEqual([])
+    expect(record.sessions.architect).toBeDefined()
     expect(record.applicationBranches).toEqual({})
     expect(record.marks).toEqual({})
     expect(record.createdAt).toBe(record.updatedAt)
@@ -187,6 +188,34 @@ describe('MissionService input validation', () => {
     await expect(harness.service.remoteCreate({ title: '', task: '' }))
       .rejects.toMatchObject({ name: 'RemoteError', code: 'mission/input-invalid', details: { field: 'title' } })
     expect([...domainOf(harness).table('missions').entries()]).toEqual([])
+  })
+})
+
+describe('MissionService architect Session failure', () => {
+  it('reports a failed Session creation as mission/session-failed without storing a record', async () => {
+    const harness = await open()
+    vi.spyOn(harness.sessionController, 'create').mockRejectedValueOnce(new Error('session store offline'))
+
+    await expect(harness.service.remoteCreate({ title: 'Broken mission', task: 'Fail the Session.' }))
+      .rejects.toMatchObject({
+        name: 'RemoteError',
+        code: 'mission/session-failed',
+        details: { reason: 'session store offline' },
+      })
+    await expect(harness.service.remoteList()).resolves.toEqual([])
+  })
+
+  it('reports a non-Error Session failure with its string form', async () => {
+    const harness = await open()
+    vi.spyOn(harness.sessionController, 'create').mockRejectedValueOnce('route rejected')
+
+    await expect(harness.service.remoteCreate({ title: 'Broken mission', task: 'Fail the Session.' }))
+      .rejects.toMatchObject({
+        name: 'RemoteError',
+        code: 'mission/session-failed',
+        details: { reason: 'route rejected' },
+      })
+    await expect(harness.service.remoteList()).resolves.toEqual([])
   })
 })
 

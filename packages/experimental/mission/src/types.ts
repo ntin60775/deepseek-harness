@@ -19,7 +19,7 @@ export interface MissionApplication {
   /** Path of the application, absolute or relative to the configured repository. */
   readonly path: string
   /** Agent preset the application's executor Session runs; the mode default when absent. */
-  readonly preset?: string
+  readonly preset?: string | undefined
 }
 
 /** Index row of one ticket: identity, owning application, state, and blocker edges. */
@@ -68,8 +68,52 @@ export interface MissionSummary {
   readonly updatedAt: number
 }
 
-/**
- * Body of one create call: the task description the architect starts from.
+/** One application the applicable verdict claims, with the places the change lands in. */
+export interface MissionEntryPoint {
+  /** Application name from the Mission's registry snapshot. */
+  readonly application: string
+  /** Concrete entry points of the change: modules, routes, commands, or file paths. */
+  readonly entryPoints: string[]
+  /** Verifiable result the change must produce. */
+  readonly result: string
+}
+
+/** Architect verdict recorded once per Mission before any design work starts. */
+export type MissionPreflight =
+  | {
+    /** The task touches the registered applications and has a verifiable result. */
+    readonly verdict: 'applicable'
+    /** At least one application, each naming entry points and a verifiable result. */
+    readonly applications: MissionEntryPoint[]
+  }
+  | {
+    /** The task is not software work this mode can design, or nothing is affected. */
+    readonly verdict: 'not_applicable'
+    /** Named cause: not software development, no application affected, or no verifiable result. */
+    readonly reason: string
+  }
+
+/** Everything the mission detail card renders; ticket and spec content stays in the unit files. */
+export interface MissionDetail {
+  /** Stored identity. */
+  readonly id: MissionId
+  /** Operator-facing title. */
+  readonly title: string
+  /** Task text the architect started from. */
+  readonly task: string
+  /** Current workflow phase. */
+  readonly phase: MissionPhase
+  /** Registry snapshot of the Mission. */
+  readonly applications: readonly MissionApplication[]
+  /** Recorded verdict; absent until the architect submits one. */
+  readonly preflight?: MissionPreflight
+  /** Architect Session identity; absent only when the session was never created. */
+  readonly architectSession?: string
+  /** Last write time, milliseconds since the epoch. */
+  readonly updatedAt: number
+}
+
+/** Body of one create call: the task description the architect starts from.
  * Surrounding whitespace of both fields is trimmed before the write.
  */
 export interface MissionCreateRequest {

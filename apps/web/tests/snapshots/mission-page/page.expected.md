@@ -4,7 +4,20 @@
   - button "New mission"
   - list "Mission list":
     - listitem:
-      - heading "Billing v2" [level=2]
-      - text: Design
+      - button "Billing v2 Gates"
       - list "Applications":
         - listitem: workspace
+  - region "Design card":
+    - heading "Billing v2" [level=2]
+    - text: Gates Task
+    - paragraph: Move billing to the v2 tariff model.
+    - text: Verdict
+    - paragraph: Applicable
+    - list "Applications":
+      - listitem:
+        - heading "workspace" [level=3]
+        - text: Entry points
+        - list:
+          - listitem: apps/web/src/client/mission-page.ts
+        - text: Verifiable result
+        - paragraph: The Missions page lists the mission and approves its design

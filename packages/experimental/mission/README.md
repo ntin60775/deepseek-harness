@@ -52,7 +52,7 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
       - { provider: anthropic, model: claude-sonnet-4-5, reasoningEffort: high }
 ```
 
-`repository` must be an absolute existing directory. Application `path` values are repository-relative or absolute, must exist, and must stay inside `repository`; a missing `preset` means the mode default. `validationPool` must hold exactly three distinct routes, identified by provider, model, and reasoning effort. `resolveMissionConfig` checks those rules once when the service is constructed, so an invalid configuration fails the plugin at load instead of failing the first call.
+`repository` must be an absolute existing directory. Application `path` values are repository-relative or absolute, must exist, and must stay inside `repository`; a missing `preset` means the mode default. `validationPool` must hold exactly three distinct routes, identified by provider, model, and reasoning effort; a route may omit `reasoningEffort` for models that declare no effort tiers, and the role pin then records the route without one. `resolveMissionConfig` checks those rules once when the service is constructed, so an invalid configuration fails the plugin at load instead of failing the first call.
 
 ### Remote calls
 
@@ -60,8 +60,19 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 | --- | --- | --- |
 | `list` | none | every stored Mission, sorted by `updatedAt` newest first |
 | `create` | `{ title, task }` | the stored row in phase `design`, with the configured application registry snapshot |
+| `detail` | `{ id }` | task, registry, verdict, and architect Session of one Mission |
+| `confirmDesign` | `{ id }` | the same detail after the operator's plan gate moved the phase to `gates` |
 
-`create` rejects a blank title or task with the Remote error `mission/input-invalid`; its `details.field` names `title` or `task`, and no record is written. `list` iterates the `missions` table once per call and projects each record to the page row: id, title, phase, application names in registry order, and `updatedAt`.
+`create` rejects a blank title or task with the Remote error `mission/input-invalid`; its `details.field` names `title` or `task`, and no record is written. `list` iterates the `missions` table once per call and projects each record to the page row: id, title, phase, application names in registry order, and `updatedAt`. `confirmDesign` refuses with `mission/gate-invalid` and a named reason: `no-verdict`, `not-applicable`, or `wrong-phase`.
+
+### Architect Session and preflight
+
+Creating a Mission starts one durable architect Session: `ctx.sessionController.create({ cwd: repository })`, then `selectModel` with the configured `roles.architect` route, then the architect prompt as the first user message. The route is pinned by the durable `model/selection` event; the Session header carries no model field. The prompt makes the preflight verdict the first step and names the `mission_preflight` tool the architect must call exactly once:
+
+- `applicable` names at least one registered application with concrete entry points and the verifiable result; the Mission stays in `design` until the operator confirms the design at the plan gate.
+- `not_applicable` carries the reason and closes the Mission. No executor Session and no ticket is created.
+
+The tool refuses a caller that does not own the Mission's architect Session (`MISSION_PREFLIGHT_FOREIGN_SESSION`) and a verdict recorded outside `design` or failing the registry checks (`MISSION_PREFLIGHT_INVALID`).
 
 -----
 

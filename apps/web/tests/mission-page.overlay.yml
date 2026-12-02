@@ -11,7 +11,7 @@
           - name: workspace
             path: .
         roles:
-          architect: { provider: fixture, model: fixture, reasoningEffort: medium }
+          architect: { provider: deepseek-official, model: deepseek-v4-flash }
           lead: { provider: fixture, model: fixture, reasoningEffort: medium }
           executor: { provider: fixture, model: fixture, reasoningEffort: medium }
         executor:

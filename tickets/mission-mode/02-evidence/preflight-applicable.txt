@@ -1,0 +1,25 @@
+К2.2/K2.3 — применимый вердикт preflight и переход дизайна в gates.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/preflight.spec.ts packages/experimental/mission/tests/gate.spec.ts
+
+Тесты (все прошли):
+  Mission preflight applicable verdict > stores the verdict and keeps the Mission in the design phase
+  Mission preflight applicable verdict > trims the application, entry points, and result before storing
+  Mission design gate confirmation > moves an applicable design to gates and reports the complete detail card
+  Mission detail > reports the task, registry, verdict, and architect Session
+
+Итог прогона:
+   Test Files  2 passed (2)
+        Tests  19 passed (19)
+
+Захваченный сохранённый вердикт (record.preflight после recordPreflight):
+  {"verdict":"applicable","applications":[{"application":"alpha","entryPoints":["src/index.ts","src/preflight.ts"],"result":"the alpha host service records the verdict before design"}]}
+
+Фаза до подтверждения оператором (record.phase):
+  "design"
+
+Фаза после remoteConfirmDesign (record.phase):
+  "gates"
+
+Применимый вердикт оставляет Mission в design; переход в gates выполняет только confirmDesign, и повторный confirm получает mission/gate-invalid с reason "wrong-phase".

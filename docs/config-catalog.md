@@ -2787,7 +2787,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-mission`
 
-- `inject`: `storageDomain`
+- `inject`: `storageDomain` · `sessionController` · `sessions`
 - `source`: [`packages/experimental/mission/src/config.ts:56`](../packages/experimental/mission/src/config.ts)
 
 ```ts config-catalog
@@ -2843,8 +2843,8 @@ export interface MissionRoute {
   provider: string
   /** Model id inside that provider. */
   model: string
-  /** Reasoning effort id the route selects. */
-  reasoningEffort: string
+  /** Reasoning effort id the route selects; absent for models without effort tiers. */
+  reasoningEffort?: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-mission -->

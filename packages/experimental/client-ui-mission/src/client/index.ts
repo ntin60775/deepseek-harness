@@ -1,6 +1,7 @@
 /**
  * Missions page, browser half: the sidebar entry and the main-panel page that
- * lists stored Missions and creates one from a title and a task description.
+ * lists stored Missions, shows the selected Mission's design card, confirms its
+ * design gate, and creates one from a title and a task description.
  *
  * The Host side is an opt-in plugin and is not part of the default Remote
  * assembly, so this face mounts the generated `mission` Remote contribution
@@ -51,6 +52,8 @@ export async function apply(ctx: ClientContext): Promise<void> {
       const source = createMissionSource({
         list: () => scope.remote.mission.list(),
         create: request => scope.remote.mission.create(request),
+        detail: id => scope.remote.mission.detail(id),
+        confirmDesign: id => scope.remote.mission.confirmDesign(id),
       })
       scope.slots.inject('main', () => scope.slots.register({
         name: 'main',
@@ -61,6 +64,8 @@ export async function apply(ctx: ClientContext): Promise<void> {
           onCreate: source.create,
           onRetry: source.refresh,
           onClearFailure: source.clearFailure,
+          onSelect: source.select,
+          onConfirmDesign: source.confirmDesign,
         }),
       }, MissionPage))
       scope.slots.inject('sidebar.panellist', () => scope.slots.register({

@@ -1,22 +1,30 @@
 /**
  * Mission mode host half: the durable Mission domain behind the Missions page,
- * opened once per process and read with a single table pass.
+ * the architect Session a created Mission starts with, and the preflight
+ * verdict that decides whether the Mission proceeds or closes.
  *
- * The service owns record persistence, application-registry snapshots, and the
- * Typert Remote namespace `mission`. Role Sessions, worktrees, merges, and
- * ticket files belong to later slices; this one stores what the page lists.
+ * The service owns record persistence, application-registry snapshots, role
+ * Session creation, and the Typert Remote namespace `mission`. Worktrees,
+ * slicing, executors, and merges belong to later slices.
  * @module @deepseek-ai/dsh-mission
  */
 
 import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@deepseek-ai/cordis'
-import type { Domain } from '@deepseek-ai/dsh-storage-domain'
-import type { MissionId } from './types.ts'
-import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type { SessionController } from '@deepseek-ai/dsh-api-session-controller'
+import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { Domain } from '@deepseek-ai/dsh-storage-domain'
+import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { Config, resolveMissionConfig, type ResolvedMissionConfig } from './config.ts'
+import { MissionPreflightError, PREFLIGHT_CLOSED, validatePreflight } from './preflight.ts'
+import { architectPrompt } from './prompt.ts'
 import { missionDomain, type MissionRecord } from './spec.ts'
-import type { MissionCreateRequest, MissionSummary } from './types.ts'
+import { PREFLIGHT_FOREIGN_SESSION, missionPreflightTool } from './tool.ts'
+import type {
+  MissionApplication, MissionCreateRequest, MissionDetail, MissionId, MissionPreflight, MissionSummary,
+} from './types.ts'
 
 export { Config, MissionConfigError, resolveMissionConfig } from './config.ts'
 export type {
@@ -26,21 +34,32 @@ export type {
 export { missionDomain, missionRecordSchema } from './spec.ts'
 export type { MissionRecord } from './spec.ts'
 export { MISSION_PHASES, MISSION_TICKET_STATUSES } from './phases.ts'
+export { MissionPreflightError, PREFLIGHT_CLOSED, PREFLIGHT_INVALID, validatePreflight } from './preflight.ts'
+export type { MissionPreflightErrorCode } from './preflight.ts'
+export { PREFLIGHT_TOOL_NAME, architectPrompt } from './prompt.ts'
+export { PREFLIGHT_FOREIGN_SESSION, missionPreflightTool, preflightFromArgs } from './tool.ts'
+export type { PreflightRecorder } from './tool.ts'
 export type {
-  MissionApplication, MissionCreateRequest, MissionId, MissionPhase, MissionReturnMark, MissionSessionIds,
-  MissionSummary, MissionTicketIndex, MissionTicketStatus,
+  MissionApplication, MissionCreateRequest, MissionDetail, MissionEntryPoint, MissionId, MissionPhase,
+  MissionPreflight, MissionReturnMark, MissionSessionIds, MissionSummary, MissionTicketIndex, MissionTicketStatus,
 } from './types.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** A create call carried no title or no task text. */
     'mission/input-invalid': { readonly field: 'title' | 'task' }
+    /** No stored Mission carries the requested identity. */
+    'mission/not-found': { readonly missionId: string }
+    /** The design gate refused the requested transition. */
+    'mission/gate-invalid': { readonly reason: 'no-verdict' | 'not-applicable' | 'wrong-phase' }
+    /** The architect Session could not be started for a created Mission. */
+    'mission/session-failed': { readonly reason: string }
   }
 }
 
 declare module '@deepseek-ai/cordis' {
   interface Context {
-    /** Opt-in Mission mode: durable Mission records and the list/create Remote namespace. */
+    /** Opt-in Mission mode: durable Mission records and the list/create/detail Remote namespace. */
     mission: MissionService
   }
 }
@@ -56,9 +75,27 @@ function toSummary(id: MissionId, record: MissionRecord): MissionSummary {
   }
 }
 
-/** Mission mode host service: opens the domain once and serves the page's list and create calls. */
+/** One stored record projected to the detail card. */
+function toDetail(id: MissionId, record: MissionRecord): MissionDetail {
+  return {
+    id,
+    title: record.title,
+    task: record.task,
+    phase: record.phase,
+    applications: record.applications.map(application => ({
+      name: application.name,
+      path: application.path,
+      ...application.preset === undefined ? {} : { preset: application.preset },
+    })),
+    ...record.preflight === undefined ? {} : { preflight: record.preflight },
+    ...record.sessions.architect === undefined ? {} : { architectSession: record.sessions.architect },
+    updatedAt: record.updatedAt,
+  }
+}
+
+/** Mission mode host service: owns the domain, the architect Session, and the preflight gate. */
 export class MissionService extends TypertRemoteService {
-  static inject = ['storageDomain']
+  static inject = ['storageDomain', 'sessionController', 'sessions']
 
   static Config: typeof Config = Config
 
@@ -66,13 +103,16 @@ export class MissionService extends TypertRemoteService {
   private readonly ready: Promise<Domain<typeof missionDomain>>
 
   /**
-   * @param ctx - Host services owning the storage domain facility.
+   * @param ctx - Host services owning the domain, durable Sessions, and Session creation.
    * @param config - Mission mode configuration, validated here before the domain opens.
    */
   constructor(ctx: Context, config: Config) {
     super(ctx, 'mission')
     this.resolved = resolveMissionConfig(config)
     this.ready = this.openDomain()
+    ctx.inject(['tools'], (toolsCtx) => {
+      toolsCtx.effect(() => toolsCtx.tools.register(missionPreflightTool(this)), 'mission: preflight tool')
+    })
   }
 
   async [Service.init](): Promise<void> {
@@ -94,7 +134,17 @@ export class MissionService extends TypertRemoteService {
   }
 
   /**
-   * Store one Mission in the design phase against the configured application registry.
+   * Read one Mission with its verdict for the detail card.
+   * @param id - stored Mission identity.
+   * @returns the detail card value.
+   */
+  @Remote('detail')
+  async remoteDetail(id: MissionId): Promise<MissionDetail> {
+    return toDetail(id, await this.requireRecord(id))
+  }
+
+  /**
+   * Store one Mission in the design phase and start its architect Session.
    * @param request - title and task text the operator supplied.
    * @returns the stored row, as the list reports it.
    */
@@ -107,18 +157,19 @@ export class MissionService extends TypertRemoteService {
       throw new RemoteError('mission/input-invalid', `mission ${field} must not be empty`, { field })
     }
     const id = brandString<MissionId>(`mission-${randomUUID()}`)
+    const applications: MissionApplication[] = this.resolved.applications.map(application =>
+      application.preset === undefined
+        ? { name: application.name, path: application.path }
+        : { name: application.name, path: application.path, preset: application.preset })
+    const sessionId = await this.startArchitect(task, applications)
     const now = Date.now()
     const record: MissionRecord = {
       title,
       task,
       phase: 'design',
-      applications: this.resolved.applications.map(application => ({
-        name: application.name,
-        path: application.path,
-        ...application.preset === undefined ? {} : { preset: application.preset },
-      })),
+      applications,
       tickets: [],
-      sessions: { executors: [] },
+      sessions: { architect: sessionId, executors: [] },
       applicationBranches: {},
       marks: {},
       createdAt: now,
@@ -126,6 +177,109 @@ export class MissionService extends TypertRemoteService {
     }
     await (await this.ready).table('missions').put(id, record)
     return toSummary(id, record)
+  }
+
+  /**
+   * Confirm the approved design at the operator's plan gate.
+   * @param id - stored Mission identity.
+   * @returns the detail card after the transition.
+   */
+  @Remote('confirmDesign')
+  async remoteConfirmDesign(id: MissionId): Promise<MissionDetail> {
+    const record = await this.requireRecord(id)
+    if (record.preflight === undefined) {
+      throw new RemoteError('mission/gate-invalid', `mission ${id} has no preflight verdict to confirm`, {
+        reason: 'no-verdict',
+      })
+    }
+    if (record.preflight.verdict !== 'applicable') {
+      throw new RemoteError('mission/gate-invalid', `mission ${id} was closed as not applicable`, {
+        reason: 'not-applicable',
+      })
+    }
+    if (record.phase !== 'design') {
+      throw new RemoteError('mission/gate-invalid', `mission ${id} is in phase "${record.phase}", not "design"`, {
+        reason: 'wrong-phase',
+      })
+    }
+    const next: MissionRecord = { ...record, phase: 'gates', updatedAt: Date.now() }
+    await (await this.ready).table('missions').update(id, () => next)
+    return toDetail(id, next)
+  }
+
+  /**
+   * Store the architect's verdict for the Mission whose architect Session submitted it.
+   * @param sessionId - identity of the calling architect Session.
+   * @param preflight - verdict to validate and store.
+   * @returns the Mission row after the write.
+   * @throws MissionPreflightError when the caller owns no design-phase Mission or the verdict is invalid.
+   */
+  async recordPreflight(sessionId: string, preflight: MissionPreflight): Promise<MissionSummary> {
+    const domain = await this.ready
+    const table = domain.table('missions')
+    for (const [key, record] of table.entries()) {
+      if (record.sessions.architect !== sessionId) continue
+      if (record.phase !== 'design' || record.preflight !== undefined) {
+        throw new MissionPreflightError(
+          `mission ${key} is in phase "${record.phase}"; the verdict is recorded once, in "design"`,
+          PREFLIGHT_CLOSED,
+        )
+      }
+      const verdict = validatePreflight(record.applications, preflight)
+      const id = brandString<MissionId>(key)
+      const next: MissionRecord = {
+        ...record,
+        preflight: verdict,
+        phase: verdict.verdict === 'applicable' ? record.phase : 'closed',
+        updatedAt: Date.now(),
+      }
+      await table.update(id, () => next)
+      return toSummary(id, next)
+    }
+    throw new MissionPreflightError(
+      'mission_preflight may only be called by the architect Session of a Mission',
+      PREFLIGHT_FOREIGN_SESSION,
+    )
+  }
+
+  private async requireRecord(id: MissionId): Promise<MissionRecord> {
+    const record = (await this.ready).table('missions').get(id)
+    if (record === undefined) {
+      throw new RemoteError('mission/not-found', `mission "${id}" was not found`, { missionId: id })
+    }
+    return record
+  }
+
+  /** Create the architect Session, pin its configured route, and deliver the architect prompt. */
+  private async startArchitect(
+    task: string,
+    applications: readonly MissionApplication[],
+  ): Promise<SessionId> {
+    const controller: SessionController = this.ctx.sessionController
+    let sessionId: SessionId
+    try {
+      const created = await controller.create({ cwd: this.resolved.repository })
+      sessionId = created.sessionId
+      const route = this.resolved.roles.architect
+      await controller.selectModel({
+        sessionId,
+        provider: route.provider,
+        model: route.model,
+        ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort },
+      })
+      await controller.prompt({
+        requestId: brandString<SessionRequestId>(`mission-prompt-${randomUUID()}`),
+        sessionId,
+        mode: 'queue',
+        content: [{ type: 'text', text: architectPrompt(task, applications) }],
+      }, new AbortController().signal)
+      const session = this.ctx.sessions.get(sessionId)
+      if (session !== undefined) await this.ctx.sessions.flush(session)
+    } catch (error: unknown) {
+      const reason = error instanceof Error ? error.message : String(error)
+      throw new RemoteError('mission/session-failed', `mission architect Session failed: ${reason}`, { reason })
+    }
+    return sessionId
   }
 
   private openDomain(): Promise<Domain<typeof missionDomain>> {

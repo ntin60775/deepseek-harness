@@ -68,6 +68,10 @@
   .retry:hover {
     background: var(--dsw-alias-interactive-bg-hover);
   }
+
+  .cardSelect:hover .cardTitle {
+    color: var(--dsw-alias-state-business-primary);
+  }
 }
 
 .submit:disabled {
@@ -79,6 +83,7 @@
 .submit:focus-visible,
 .retry:focus-visible,
 .cancel:focus-visible,
+.cardSelect:focus-visible,
 .input:focus-visible,
 .textarea:focus-visible {
   outline: none;
@@ -201,6 +206,29 @@
   background: var(--dsw-alias-card-fill, var(--dsw-alias-bg-layer-1));
 }
 
+/* The selected row owns the card outline; the button inside stays a plain row. */
+.selected {
+  border-color: var(--dsw-alias-state-business-primary);
+}
+
+.cardSelect {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .cardHeading {
   display: flex;
   align-items: baseline;
@@ -248,6 +276,92 @@
   color: var(--dsw-alias-label-secondary);
   font-size: 11px;
   line-height: 16px;
+}
+
+/* Design card of the selected Mission, below the list. */
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg, 12px);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.detailField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detailLabel {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.detailText {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.verdictApplications {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.verdictApplication {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-base);
+}
+
+.applicationName {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.entryPoints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entryPoint {
+  box-sizing: border-box;
+  padding: 2px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm, 6px);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
 }
 
 /* Coarse pointers get the 16px floor that keeps iOS Safari from zooming on focus. */

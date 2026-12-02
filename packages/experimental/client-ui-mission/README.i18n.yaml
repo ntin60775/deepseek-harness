@@ -3,35 +3,35 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/client-ui-mission/README.md
 /:
-  en: fb26b1b14ad8de40
-  zh: edc4095aaac899a2
+  en: 831e0a9c1e5171d7
+  zh: 3495f94998be8e4a
 /deepseek-ai-dsh-client-ui-mission:
   en: 68600eba91aba379
   zh: e1cbfcf41bd9ea07
 /deepseek-ai-dsh-client-ui-mission/summary:
-  en: 095cf6ee23df6ca2
-  zh: a87379fe4f26ac87
+  en: cdf3380e16ab7dcd
+  zh: ef99df2ff7131f4a
 /deepseek-ai-dsh-client-ui-mission/table-of-contents:
   en: d152484eb41ac6b4
   zh: 2f8a621b991260a1
 /deepseek-ai-dsh-client-ui-mission/use-this-package:
-  en: 08094ed4e3851f1a
-  zh: b89f6641700067e1
+  en: 91c32ac6ff4fc8ce
+  zh: 249d55464510b504
 /deepseek-ai-dsh-client-ui-mission/understand-the-implementation:
-  en: 7419c3a85a5adc16
-  zh: f09557ada200ada4
+  en: 2b4516418f96d440
+  zh: a105af26425af8f8
 /deepseek-ai-dsh-client-ui-mission/further-exploration:
-  en: 2904b3adaf92afc5
-  zh: 3d322454c11f6e07
+  en: 8fee27a4e58e2efe
+  zh: ed7e0372d9bae534
 /deepseek-ai-dsh-client-ui-mission/model-experience:
-  en: e40c8d29121540e5
-  zh: fb2eb7da97b82e0c
+  en: e52b33f11b55a29a
+  zh: f6a297f340795a6a
 /deepseek-ai-dsh-client-ui-mission/model-experience/kv-cache-effect:
   en: 9050903f8acc593b
   zh: 66ff4bf5a9440aff
 /deepseek-ai-dsh-client-ui-mission/known-limitations-and-deferred-work:
-  en: b197d1b00f0a5cff
-  zh: cb8d614f63512bb4
+  en: 9f4586f0091c0550
+  zh: 9252be026019d24d
 /deepseek-ai-dsh-client-ui-mission/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: e88aeb617ffb74ea

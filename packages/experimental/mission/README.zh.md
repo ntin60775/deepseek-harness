@@ -52,7 +52,7 @@ kind: "package-reference"
       - { provider: anthropic, model: claude-sonnet-4-5, reasoningEffort: high }
 ```
 
-`repository` 必须是已存在的绝对目录。应用的 `path` 可以相对 `repository`，也可以是绝对路径，但必须存在且位于 `repository` 之内；省略 `preset` 表示使用模式默认值。`validationPool` 必须恰好包含三条不同路由，路由由 provider、model 和 reasoning effort 共同确定。`resolveMissionConfig` 在构造服务时一次性检查这些规则，因此非法配置会让插件在加载时失败，而不是拖到第一次调用才失败。
+`repository` 必须是已存在的绝对目录。应用的 `path` 可以相对 `repository`，也可以是绝对路径，但必须存在且位于 `repository` 之内；省略 `preset` 表示使用模式默认值。`validationPool` 必须恰好包含三条不同路由，路由由 provider、model 和 reasoning effort 共同确定；对于不声明 effort 档位的模型，路由可以省略 `reasoningEffort`，此时角色固定记录不带 effort 的路由。`resolveMissionConfig` 在构造服务时一次性检查这些规则，因此非法配置会让插件在加载时失败，而不是拖到第一次调用才失败。
 
 ### Remote 调用
 
@@ -60,8 +60,19 @@ kind: "package-reference"
 | --- | --- | --- |
 | `list` | 无 | 所有已存任务，按 `updatedAt` 从新到旧排序 |
 | `create` | `{ title, task }` | 处于 `design` 阶段的已存行，附带配置中的应用注册表快照 |
+| `detail` | `{ id }` | 单个任务的任务文本、注册表、结论与架构师会话 |
+| `confirmDesign` | `{ id }` | 操作员计划闸门把阶段推进到 `gates` 之后的同一详情 |
 
-`create` 对空白标题或空白任务返回 Remote 错误 `mission/input-invalid`，其 `details.field` 指出 `title` 或 `task`，并且不会写入记录。`list` 每次调用只遍历一遍 `missions` 表，把每条记录投影为页面行：id、标题、阶段、按注册表顺序排列的应用名，以及 `updatedAt`。
+`create` 对空白标题或空白任务返回 Remote 错误 `mission/input-invalid`，其 `details.field` 指出 `title` 或 `task`，并且不会写入记录。`list` 每次调用只遍历一遍 `missions` 表，把每条记录投影为页面行：id、标题、阶段、按注册表顺序排列的应用名，以及 `updatedAt`。`confirmDesign` 以 `mission/gate-invalid` 拒绝，并给出具名原因：`no-verdict`、`not-applicable` 或 `wrong-phase`。
+
+### 架构师会话与预检
+
+创建任务会启动一个持久架构师会话：先 `ctx.sessionController.create({ cwd: repository })`，再用配置中的 `roles.architect` 路由调用 `selectModel`，最后把架构师提示作为第一条用户消息投递。路由由持久事件 `model/selection` 固定；会话头部不携带模型字段。提示把预检结论作为第一步，并点名架构师必须恰好调用一次的 `mission_preflight` 工具：
+
+- `applicable` 至少点名一个已注册应用，给出具体入口与可验证结果；任务保持在 `design`，直到操作员在计划闸门确认设计。
+- `not_applicable` 携带原因并关闭任务。既不创建执行者会话，也不创建票据。
+
+工具拒绝并非该任务架构师会话的调用者（`MISSION_PREFLIGHT_FOREIGN_SESSION`），也拒绝在 `design` 之外记录或未通过注册表校验的结论（`MISSION_PREFLIGHT_INVALID`）。
 
 -----
 

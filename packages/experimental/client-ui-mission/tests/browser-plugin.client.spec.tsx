@@ -4,12 +4,13 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
+import type { MissionDetail, MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as applyNodeHalf } from '../src/index.ts'
 import { NS } from '../src/client/locales.ts'
 import { MissionIcon } from '../src/client/MissionIcon.tsx'
 import { MissionPage, type MissionPageInjected } from '../src/client/MissionPage.tsx'
+import { detail as storedDetail } from './remote-fixtures.client.ts'
 
 /** The generated contribution is a build artifact; the mount boundary is what this face test covers. */
 vi.mock('@deepseek-ai/dsh-mission/remote', () => ({ default: { package: '@deepseek-ai/dsh-mission', methods: {} } }))
@@ -50,6 +51,10 @@ async function bench(declareSlots = true) {
   const missionApi = {
     list: vi.fn(async (): Promise<RemoteResult<MissionSummary[]>> => ({ ok: true, value: [] })),
     create: vi.fn(async (): Promise<RemoteResult<MissionSummary>> => ({ ok: true, value: stored })),
+    detail: vi.fn(async (id: MissionId): Promise<RemoteResult<MissionDetail>> => ({ ok: true, value: storedDetail(id) })),
+    confirmDesign: vi.fn(async (id: MissionId): Promise<RemoteResult<MissionDetail>> => ({
+      ok: true, value: storedDetail(id, { phase: 'gates' }),
+    })),
   }
   ctx.provide('remote', {
     $mount: async (contribution: unknown) => {
@@ -82,11 +87,17 @@ describe('Missions browser plugin', () => {
     expect(main?.locale).toBe(NS)
     const injected = (main?.inject as (() => MissionPageInjected) | undefined)?.()
     if (injected === undefined) throw new Error('The page registration must carry its injected face')
-    expect(injected.hooks.missions.getSnapshot()).toEqual({ status: 'idle', missions: [], submitting: false })
+    expect(injected.hooks.missions.getSnapshot()).toEqual({
+      status: 'idle', missions: [], submitting: false, detail: { status: 'idle' }, confirming: false, gateFailed: false,
+    })
     const stop = injected.hooks.missions.subscribe(() => {})
     await vi.waitFor(() => { expect(browser.missionApi.list).toHaveBeenCalledTimes(1) })
     await injected.onCreate({ title: 'Ship release', task: 'Ship it' })
     expect(browser.missionApi.create).toHaveBeenCalledWith({ title: 'Ship release', task: 'Ship it' })
+    await injected.onSelect(stored.id)
+    expect(browser.missionApi.detail).toHaveBeenCalledWith(stored.id)
+    await injected.onConfirmDesign(stored.id)
+    expect(browser.missionApi.confirmDesign).toHaveBeenCalledWith(stored.id)
     stop()
 
     const panel = browser.slots.entries('sidebar.panellist')[0]

@@ -1,0 +1,22 @@
+К2.1 — выбор модели архитектора и заголовок Session.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/session-spawn.spec.ts
+
+Тесты (все прошли):
+  Mission architect Session spawn > creates exactly one Session in the configured repository with the pinned architect route
+  Mission architect Session spawn > records no model field on the Session header
+  Mission architect Session spawn > delivers the operator task and the preflight tool name as the first user message
+  Mission architect Session spawn > stores the architect Session identity on the Mission record
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  5 passed (5)
+
+Захваченное событие model/selection — единственное в логе созданной Session:
+  {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
+
+Ключи заголовка Session (Object.keys(session.header)):
+  ["version","id","createdAt","cwd","isSeeded"]
+
+В заголовке Session нет ни одного поля provider, model или reasoningEffort: маршрут хранится только записанным событием model/selection, а заголовок несёт лишь идентичность, версию формата, время создания, cwd и признак seed.

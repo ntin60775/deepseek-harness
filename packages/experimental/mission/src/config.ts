@@ -16,8 +16,8 @@ export interface MissionRoute {
   provider: string
   /** Model id inside that provider. */
   model: string
-  /** Reasoning effort id the route selects. */
-  reasoningEffort: string
+  /** Reasoning effort id the route selects; absent for models without effort tiers. */
+  reasoningEffort?: string
 }
 
 /** Registry entry declaring one application the mode may change. */
@@ -115,17 +115,17 @@ export const Config: z<Config> = z.object({
     architect: z.object({
       provider: z.string().min(1).required(),
       model: z.string().min(1).required(),
-      reasoningEffort: z.string().min(1).required(),
+      reasoningEffort: z.string().min(1),
     }).required(),
     lead: z.object({
       provider: z.string().min(1).required(),
       model: z.string().min(1).required(),
-      reasoningEffort: z.string().min(1).required(),
+      reasoningEffort: z.string().min(1),
     }).required(),
     executor: z.object({
       provider: z.string().min(1).required(),
       model: z.string().min(1).required(),
-      reasoningEffort: z.string().min(1).required(),
+      reasoningEffort: z.string().min(1),
     }).required(),
   }).required(),
   executor: z.object({
@@ -137,13 +137,13 @@ export const Config: z<Config> = z.object({
   validationPool: z.array(z.object({
     provider: z.string().min(1).required(),
     model: z.string().min(1).required(),
-    reasoningEffort: z.string().min(1).required(),
+    reasoningEffort: z.string().min(1),
   })).min(1).required(),
 })
 
 /** Route identity used to detect duplicates in the validation pool. */
 function routeIdentity(route: MissionRoute): string {
-  return `${route.provider}/${route.model}#${route.reasoningEffort}`
+  return `${route.provider}/${route.model}#${route.reasoningEffort ?? ''}`
 }
 
 /**
