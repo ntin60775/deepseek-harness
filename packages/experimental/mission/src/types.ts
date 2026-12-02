@@ -110,8 +110,26 @@ export interface MissionDetail {
   readonly preflight?: MissionPreflight
   /** Architect Session identity; absent only when the session was never created. */
   readonly architectSession?: SessionId
+  /** Route the architect Session carries in its log, or null before any selection; absent without a Session. */
+  readonly architectRoute?: MissionRoleRoute | null
   /** Last write time, milliseconds since the epoch. */
   readonly updatedAt: number
+}
+
+/** One role route as the page shows it: provider, model, and optional reasoning effort. */
+export interface MissionRoleRoute {
+  /** LLM provider id. */
+  readonly provider: string
+  /** Model id inside that provider. */
+  readonly model: string
+  /** Reasoning effort the route recorded; absent when the model declares no effort tiers. */
+  readonly reasoningEffort?: string | undefined
+}
+
+/** Body of one route change for the Mission architect Session. */
+export interface MissionRouteChangeRequest extends MissionRoleRoute {
+  /** Mission whose architect Session takes the new route. */
+  readonly id: MissionId
 }
 
 /** Body of one create call: the task description the architect starts from.

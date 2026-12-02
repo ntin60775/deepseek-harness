@@ -192,12 +192,16 @@ describe('MissionService input validation', () => {
 })
 
 describe('MissionService architect Session creation failure', () => {
-  it('propagates the Session creation error and stores no record', async () => {
+  it('reports a failed Session creation as mission/session-failed and stores no record', async () => {
     const harness = await open()
     vi.spyOn(harness.sessionController, 'create').mockRejectedValueOnce(new Error('session store offline'))
 
     await expect(harness.service.remoteCreate({ title: 'Broken mission', task: 'Fail the Session.' }))
-      .rejects.toThrow('session store offline')
+      .rejects.toMatchObject({
+        name: 'RemoteError',
+        code: 'mission/session-failed',
+        details: { reason: 'session store offline' },
+      })
     await expect(harness.service.remoteList()).resolves.toEqual([])
     expect(harness.liveSessions()).toEqual([])
   })

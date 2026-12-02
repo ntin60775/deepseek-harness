@@ -60,10 +60,15 @@ kind: "package-reference"
 | --- | --- | --- |
 | `list` | 无 | 所有已存任务，按 `updatedAt` 从新到旧排序 |
 | `create` | `{ title, task }` | 处于 `design` 阶段的已存行，附带配置中的应用注册表快照 |
-| `detail` | `{ id }` | 单个任务的任务文本、注册表、结论与架构师会话 |
+| `detail` | `{ id }` | 单个任务的任务文本、注册表、结论、架构师会话及其当前路由 |
 | `confirmDesign` | `{ id }` | 操作员计划闸门把阶段推进到 `gates` 之后的同一详情 |
+| `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | 架构师会话路由变更之后的详情卡片 |
 
 `create` 对空白标题或空白任务返回 Remote 错误 `mission/input-invalid`，其 `details.field` 指出 `title` 或 `task`，并且不会写入记录。`list` 每次调用只遍历一遍 `missions` 表，把每条记录投影为页面行：id、标题、阶段、按注册表顺序排列的应用名，以及 `updatedAt`。`confirmDesign` 是操作员唯一的计划闸门：可适用的设计进入 `gates`，不适用结论则以已存原因关闭任务。它以 `mission/gate-invalid` 拒绝，并给出具名原因：`no-verdict` 或 `wrong-phase`。
+
+### 角色路由
+
+`detail` 报告任务记录中的架构师路由：创建时从模式配置写入，`setArchitectRoute` 时替换，因此卡片读的是任务记录，既不是配置也不是实时 Agent。`setArchitectRoute` 交给 `sessionController.selectModel`，可用性校验与持久事件留在控制器。变更只作用于该任务：模式配置仍是之后新建任务的默认值。在会话自己的模型选择器里改模型不会更新卡片：卡片显示的是任务的固定路由。任务没有架构师会话时 `setArchitectRoute` 以 `mission/architect-unavailable` 失败。
 
 ### 架构师会话与预检
 

@@ -24,7 +24,8 @@ import { missionDomain, type MissionRecord } from './spec.ts'
 import { PREFLIGHT_FOREIGN_SESSION } from './preflight.ts'
 import { missionPreflightTool } from './tool.ts'
 import type {
-  MissionApplication, MissionCreateRequest, MissionDetail, MissionId, MissionPreflight, MissionSummary,
+  MissionApplication, MissionCreateRequest, MissionDetail, MissionId, MissionPreflight, MissionRoleRoute,
+  MissionRouteChangeRequest, MissionSummary,
 } from './types.ts'
 
 export { Config, MissionConfigError, resolveMissionConfig } from './config.ts'
@@ -44,7 +45,8 @@ export { missionPreflightTool, preflightFromArgs } from './tool.ts'
 export type { PreflightRecorder } from './tool.ts'
 export type {
   MissionApplication, MissionCreateRequest, MissionDetail, MissionEntryPoint, MissionId, MissionPhase,
-  MissionPreflight, MissionReturnMark, MissionSessionIds, MissionSummary, MissionTicketIndex, MissionTicketStatus,
+  MissionPreflight, MissionReturnMark, MissionRoleRoute, MissionRouteChangeRequest,
+  MissionSessionIds, MissionSummary, MissionTicketIndex, MissionTicketStatus,
 } from './types.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -57,6 +59,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'mission/gate-invalid': { readonly reason: 'no-verdict' | 'wrong-phase' }
     /** The architect Session could not be started for a created Mission. */
     'mission/session-failed': { readonly reason: string }
+    /** The Mission's architect Session cannot be resolved or has none. */
+    'mission/architect-unavailable': { readonly missionId: string }
   }
 }
 
@@ -99,6 +103,7 @@ function toDetail(id: MissionId, record: MissionRecord): MissionDetail {
     ...record.sessions.architect === undefined
       ? {}
       : { architectSession: brandString<SessionId>(record.sessions.architect) },
+    architectRoute: record.architectRoute ?? null,
     updatedAt: record.updatedAt,
   }
 }
@@ -154,6 +159,38 @@ export class MissionService extends TypertRemoteService {
   }
 
   /**
+   * Move the Mission's architect Session to another route.
+   * @param request - Mission identity plus the route to pin.
+   * @returns the detail card with the newly recorded route.
+   */
+  @Remote('setArchitectRoute')
+  async remoteSetArchitectRoute(request: MissionRouteChangeRequest): Promise<MissionDetail> {
+    const record = await this.requireRecord(request.id)
+    const sessionId = record.sessions.architect
+    if (sessionId === undefined) {
+      throw new RemoteError('mission/architect-unavailable', `mission ${request.id} has no architect Session`, {
+        missionId: request.id,
+      })
+    }
+    // The controller owns availability validation and writes the durable
+    // `model/selection`; this service owns only the Mission's view of it.
+    await this.ctx.sessionController.selectModel({
+      sessionId: brandString<SessionId>(sessionId),
+      provider: request.provider,
+      model: request.model,
+      ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+    })
+    const route: MissionRoleRoute = {
+      provider: request.provider,
+      model: request.model,
+      ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+    }
+    const next: MissionRecord = { ...record, architectRoute: route, updatedAt: Date.now() }
+    await (await this.ready).table('missions').update(request.id, () => next)
+    return toDetail(request.id, next)
+  }
+
+  /**
    * Store one Mission in the design phase and start its architect Session.
    * @param request - title and task text the operator supplied.
    * @returns the stored row, as the list reports it.
@@ -180,6 +217,13 @@ export class MissionService extends TypertRemoteService {
       applications,
       tickets: [],
       sessions: { architect: sessionId, executors: [] },
+      architectRoute: {
+        provider: this.resolved.roles.architect.provider,
+        model: this.resolved.roles.architect.model,
+        ...this.resolved.roles.architect.reasoningEffort === undefined
+          ? {}
+          : { reasoningEffort: this.resolved.roles.architect.reasoningEffort },
+      },
       applicationBranches: {},
       marks: {},
       createdAt: now,
@@ -219,6 +263,7 @@ export class MissionService extends TypertRemoteService {
       updatedAt: Date.now(),
     }
     await (await this.ready).table('missions').update(id, () => next)
+    // The gate answer carries the same card fields the page already shows.
     return toDetail(id, next)
   }
 

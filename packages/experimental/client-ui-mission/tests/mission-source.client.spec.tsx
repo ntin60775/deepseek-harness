@@ -3,14 +3,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { MissionDetail, MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
-import { createMissionSource, type MissionSnapshot } from '../src/client/mission-source.ts'
+import { createMissionSource, type MissionRouteFailure, type MissionSnapshot } from '../src/client/mission-source.ts'
+import type { MissionRouteChangeRequest } from '@deepseek-ai/dsh-mission/types'
 import {
-  applicable, deferred, detail, failed, gateRefused, mission, notApplicable, ok,
-  type CreateCall, type DetailCall, type GateCall, type ListCall,
+  applicable, deferred, detail, failed, gateRefused, mission, modelCatalog, notApplicable, ok, route,
+  type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 /** Snapshot fields every list assertion shares while no row is selected. */
-const idleDetail = { detail: { status: 'idle' }, confirming: false, gateFailed: false } as const
+const idleChannels = {
+  detail: { status: 'idle' }, confirming: false, gateFailed: false,
+  catalog: { status: 'idle' }, routeSaving: false, routeFailure: null,
+} as const
 
 /** Scripted Remote calls the source can address. */
 interface SourceBench {
@@ -18,6 +22,8 @@ interface SourceBench {
   readonly create?: CreateCall
   readonly read?: DetailCall
   readonly gate?: GateCall
+  readonly catalog?: CatalogCall
+  readonly route?: RouteCall
 }
 
 /**
@@ -30,11 +36,24 @@ function bench(calls: SourceBench = {}) {
   const createCall = vi.fn<CreateCall>(calls.create ?? (async () => ok(mission('created'))))
   const readCall = vi.fn<DetailCall>(calls.read ?? (async id => ok(detail(id))))
   const gateCall = vi.fn<GateCall>(calls.gate ?? (async id => ok(detail(id, { phase: 'gates' }))))
+  const catalogCall = vi.fn<CatalogCall>(calls.catalog ?? (async () => ok(modelCatalog)))
+  const routeCall = vi.fn<RouteCall>(calls.route ?? (async request => ok(detail(request.id, {
+    architectRoute: {
+      provider: request.provider,
+      model: request.model,
+      ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+    },
+  }))))
   const source = createMissionSource({
-    list: listCall, create: createCall, detail: readCall, confirmDesign: gateCall,
+    list: listCall,
+    create: createCall,
+    detail: readCall,
+    confirmDesign: gateCall,
+    modelCatalog: catalogCall,
+    setArchitectRoute: routeCall,
   })
   const snapshot = (): MissionSnapshot => source.hooks.missions.getSnapshot()
-  return { source, listCall, createCall, readCall, gateCall, snapshot }
+  return { source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, snapshot }
 }
 
 describe('mission source', () => {
@@ -42,7 +61,7 @@ describe('mission source', () => {
     const pending = deferred<RemoteResult<MissionSummary[]>>()
     const read = mission('read')
     const { source, listCall, snapshot } = bench({ list: () => pending.promise })
-    expect(snapshot()).toEqual({ status: 'idle', missions: [], submitting: false, ...idleDetail })
+    expect(snapshot()).toEqual({ status: 'idle', missions: [], submitting: false, ...idleChannels })
 
     const first = vi.fn()
     const second = vi.fn()
@@ -98,7 +117,7 @@ describe('mission source', () => {
     expect(snapshot().failure).toBe('load')
 
     await source.refresh()
-    expect(snapshot()).toEqual({ status: 'ready', missions: [read], submitting: false, ...idleDetail })
+    expect(snapshot()).toEqual({ status: 'ready', missions: [read], submitting: false, ...idleChannels })
     stop()
   })
 
@@ -152,7 +171,7 @@ describe('mission source', () => {
     earlier.reject(new Error('late transport failure'))
     await earlier.promise.catch(() => {})
     await Promise.resolve()
-    expect(snapshot()).toEqual({ status: 'ready', missions: [read], submitting: false, ...idleDetail })
+    expect(snapshot()).toEqual({ status: 'ready', missions: [read], submitting: false, ...idleChannels })
     stop()
   })
 
@@ -173,7 +192,7 @@ describe('mission source', () => {
 
     result = ok(stored)
     await expect(source.create({ title: 'title', task: 'task' })).resolves.toEqual({ ok: true })
-    expect(snapshot()).toEqual({ status: 'ready', missions: [stored], submitting: false, ...idleDetail })
+    expect(snapshot()).toEqual({ status: 'ready', missions: [stored], submitting: false, ...idleChannels })
     stop()
   })
 
@@ -407,6 +426,152 @@ describe('mission source', () => {
     expect(snapshot().missions).toEqual([{ ...first, phase: 'gates' }, second])
     expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
     expect(snapshot().confirming).toBe(false)
+    stop()
+  })
+
+  it('loads the model catalog for the route picker', async () => {
+    const { source, catalogCall, snapshot } = bench()
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+
+    const loading = source.loadCatalog()
+    expect(snapshot().catalog).toEqual({ status: 'loading' })
+    await loading
+    expect(snapshot().catalog).toEqual({ status: 'ready', value: modelCatalog })
+    expect(catalogCall).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('publishes a failed and a rejected catalog read', async () => {
+    let calls = 0
+    const { source, snapshot } = bench({
+      catalog: async () => {
+        calls += 1
+        if (calls === 1) return failed()
+        throw new Error('transport gone')
+      },
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+
+    await source.loadCatalog()
+    expect(snapshot().catalog).toEqual({ status: 'failed' })
+    await source.loadCatalog()
+    expect(snapshot().catalog).toEqual({ status: 'failed' })
+    stop()
+  })
+
+  it('stores one architect route and publishes the returned detail', async () => {
+    const card = detail('m-route', { architectRoute: route() })
+    const confirmed = detail('m-route', { architectRoute: route({ model: 'deepseek-reasoner', reasoningEffort: 'high' }) })
+    const { source, routeCall, listCall, snapshot } = bench({
+      list: async () => ok([mission('m-route', { phase: 'design' })]),
+      read: async () => ok(card),
+      route: async () => ok(confirmed),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    const request: MissionRouteChangeRequest = {
+      id: card.id, provider: 'deepseek', model: 'deepseek-reasoner', reasoningEffort: 'high',
+    }
+    const stored = source.setArchitectRoute(request)
+    expect(snapshot()).toMatchObject({ routeSaving: true, routeFailure: null })
+    await expect(stored).resolves.toBe(true)
+    expect(routeCall).toHaveBeenCalledWith(request)
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: confirmed })
+    expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: null })
+    expect(listCall).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('maps every route failure the Host names and clears it on the next selection', async () => {
+    const card = detail('m-route', { architectRoute: route() })
+    // Each row keeps its literal error code, so the tuple stays a namespace-specific RemoteResult failure.
+    const failures: readonly (readonly [RouteCall, MissionRouteFailure])[] = [
+      [async () => ({ ok: false, error: new RemoteError('mission/architect-unavailable', 'No session', { missionId: 'm-route' }) }), 'architect-unavailable'],
+      [async () => ({ ok: false, error: new RemoteError('mission/not-found', 'Gone', { missionId: 'm-route' }) }), 'not-found'],
+      [async () => ({ ok: false, error: new RemoteError('session/model-unavailable', 'Offline', { provider: 'deepseek', model: 'deepseek-chat' }) }), 'model-unavailable'],
+      [async () => ({ ok: false, error: new RemoteError('gateway/internal', 'Unavailable', {}) }), 'host'],
+    ]
+    for (const [route, expected] of failures) {
+      const { source, snapshot } = bench({ read: async () => ok(card), route })
+      const stop = source.hooks.missions.subscribe(() => {})
+      await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+      await source.select(card.id)
+
+      await expect(source.setArchitectRoute({ id: card.id, provider: 'deepseek', model: 'deepseek-chat' })).resolves.toBe(false)
+      expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: expected })
+      expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: card })
+
+      await source.select(card.id)
+      expect(snapshot().routeFailure).toBeNull()
+      stop()
+    }
+  })
+
+  it('reports a rejected route change as a host failure', async () => {
+    const card = detail('m-route', { architectRoute: route() })
+    const { source, snapshot } = bench({
+      read: async () => ok(card),
+      route: async () => { throw new Error('transport gone') },
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    await expect(source.setArchitectRoute({ id: card.id, provider: 'deepseek', model: 'deepseek-chat' })).resolves.toBe(false)
+    expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: 'host' })
+    stop()
+  })
+
+  it('keeps the card of a later selection when a route change settles', async () => {
+    const first = mission('m-first', { phase: 'design' })
+    const second = mission('m-second', { phase: 'design' })
+    const firstCard = detail('m-first', { architectRoute: route() })
+    const secondCard = detail('m-second')
+    const confirmed = detail('m-first', { architectRoute: route({ model: 'deepseek-reasoner', reasoningEffort: 'high' }) })
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { source, snapshot } = bench({
+      list: async () => ok([first, second]),
+      read: async id => ok(id === first.id ? firstCard : secondCard),
+      route: () => pending.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(first.id)
+
+    const saving = source.setArchitectRoute({ id: first.id, provider: 'deepseek', model: 'deepseek-reasoner' })
+    await source.select(second.id)
+    pending.resolve(ok(confirmed))
+    await expect(saving).resolves.toBe(true)
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
+    expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: null })
+    stop()
+  })
+
+  it('drops a route failure for a mission the operator has left', async () => {
+    const first = mission('m-first', { phase: 'design' })
+    const second = mission('m-second', { phase: 'design' })
+    const firstCard = detail('m-first', { architectRoute: route() })
+    const secondCard = detail('m-second')
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { source, snapshot } = bench({
+      list: async () => ok([first, second]),
+      read: async id => ok(id === first.id ? firstCard : secondCard),
+      route: () => pending.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(first.id)
+
+    const saving = source.setArchitectRoute({ id: first.id, provider: 'deepseek', model: 'deepseek-reasoner' })
+    await source.select(second.id)
+    pending.resolve({ ok: false, error: new RemoteError('mission/architect-unavailable', 'No session', { missionId: first.id }) })
+    await expect(saving).resolves.toBe(false)
+    expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: null })
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
     stop()
   })
 

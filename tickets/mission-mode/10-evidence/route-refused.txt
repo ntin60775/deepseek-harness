@@ -1,0 +1,30 @@
+К10.3 — недоступная пара provider/model/effort отвергается названной ошибкой контроллера, прежний пин сохраняется.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/role-route.spec.ts
+
+Тесты (все прошли):
+  К10.3 an unavailable route is refused > rejects an unknown model, keeps the previous pin, and reports the controller code
+  К10.3 an unavailable route is refused > rejects an unsupported reasoning effort, keeps the previous pin, and reports the controller code
+  architect route refusals > rejects a change for a stored record without an architect Session
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  13 passed (13)
+
+Захваченный отказ для неизвестной модели (missing-model):
+  {"name":"RemoteError","code":"session/model-unavailable","message":"Select an available model before sending a message.","details":{"provider":"test-provider","model":"missing-model"}}
+
+Захваченный отказ для неподдерживаемого reasoning effort "ultra" (model "lead"):
+  {"name":"RemoteError","code":"session/model-unavailable","message":"provider \"test-provider\" model \"lead\" does not support reasoning effort \"ultra\"","details":{"provider":"test-provider","model":"lead"}}
+
+Захваченный architectRoute после отказа (прежний пин сохранён):
+  {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+
+Захваченный отказ для неизвестной миссии:
+  {"name":"RemoteError","code":"mission/not-found","message":"mission \"mission-unknown\" was not found","details":{"missionId":"mission-unknown"}}
+
+Захваченный отказ для записи без сессии архитектора:
+  {"name":"RemoteError","code":"mission/architect-unavailable","message":"mission mission-no-architect has no architect Session","details":{"missionId":"mission-no-architect"}}
+
+Что доказывает: проверка доступности остаётся у Session Controller, ошибка приходит названным кодом `session/model-unavailable`, лог сессии не получает нового `model/selection`, запись миссии и карточка продолжают показывать прежний пин; запись без сессии архитектора отвечает `mission/architect-unavailable`.

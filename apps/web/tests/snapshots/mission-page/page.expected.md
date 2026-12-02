@@ -21,3 +21,5 @@
           - listitem: apps/web/src/client/mission-page.ts
         - text: Verifiable result
         - paragraph: The Missions page lists the mission and approves its design
+    - text: Architect deepseek-official / deepseek-v4-flash-vision-exp
+    - button "Change route"

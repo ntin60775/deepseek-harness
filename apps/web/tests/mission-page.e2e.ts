@@ -127,6 +127,20 @@ describe('web e2e: Missions page', () => {
     expect(await card.getByText('apps/web/src/client/mission-page.ts', { exact: true }).count()).toBe(1)
     expect(await card.getByText('The Missions page lists the mission and approves its design', { exact: true }).count()).toBe(1)
 
+    // The architect route row reports the route the Session carries, and the
+    // operator can pin another available model without leaving the page.
+    const route = card.locator('[data-mission-route]')
+    await route.waitFor({ timeout: 15_000 })
+    expect(await route.getAttribute('data-mission-route')).toBe('selected')
+    expect(await route.innerText()).toBe('deepseek-official / deepseek-v4-flash')
+    await card.getByRole('button', { name: 'Change route', exact: true }).click()
+    const routeForm = card.getByRole('form', { name: 'Architect route', exact: true })
+    await routeForm.waitFor({ timeout: 15_000 })
+    await routeForm.locator('[data-mission-route-model]').selectOption({ label: 'DeepSeek-V4-Flash-Vision-Exp' })
+    await routeForm.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect.poll(async () => await route.innerText(), { timeout: 15_000 })
+      .toBe('deepseek-official / deepseek-v4-flash-vision-exp')
+
     // The gate updates the row and the card in place: a page-lifetime sentinel
     // survives the phase change, so a page that reloaded to show the new phase
     // would fail this assertion.

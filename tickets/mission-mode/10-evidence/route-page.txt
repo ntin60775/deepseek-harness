@@ -1,0 +1,27 @@
+# К10.1/К10.2 — маршрут виден и меняется со страницы
+
+Прогон 2026-12-02, реальная web-сборка (`pnpm run build:artifacts`) + overlay
+`apps/web/tests/mission-page.overlay.yml`, Chromium, английская локаль.
+
+## Команда и результат
+
+DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-page.e2e.ts
+
+ ✓ apps/web/tests/mission-page.e2e.ts (3 tests)
+     ✓ lists missions, creates one, and reads it back after a reload
+
+## Что делает сценарий
+
+1. Открывает карточку дизайна созданной миссии: строка `[data-mission-route]` в состоянии
+   `selected` показывает `deepseek-official / deepseek-v4-flash` — маршрут, записанный
+   в лог сессии архитектора при создании.
+2. Нажимает «Change route», в форме `Architect route` выбирает модель
+   `DeepSeek-V4-Flash-Vision-Exp` и сохраняет.
+3. Дожидается, что та же строка без перезагрузки показывает
+   `deepseek-official / deepseek-v4-flash-vision-exp`; список миссий и карточка не
+   перезагружаются.
+
+## Хвост голдена (apps/web/tests/snapshots/mission-page/page.expected.md)
+
+    - text: Architect deepseek-official / deepseek-v4-flash-vision-exp
+    - button "Change route"

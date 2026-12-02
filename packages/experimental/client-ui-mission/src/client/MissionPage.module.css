@@ -72,6 +72,10 @@
   .cardSelect:hover .cardTitle {
     color: var(--dsw-alias-state-business-primary);
   }
+
+  .routeChange:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 .submit:disabled {
@@ -362,6 +366,59 @@
   font-size: 11px;
   line-height: 16px;
   overflow-wrap: anywhere;
+}
+
+/* Architect route row of the design card and its inline picker. */
+.routeRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.routeLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.routeValue {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.routeChange {
+  flex: none;
+  box-sizing: border-box;
+  padding: 3px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.routeForm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-base);
+}
+
+.routeHeading {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
 }
 
 /* Coarse pointers get the 16px floor that keeps iOS Safari from zooming on focus. */

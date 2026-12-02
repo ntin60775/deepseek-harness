@@ -1,7 +1,8 @@
 /**
  * Missions page, browser half: the sidebar entry and the main-panel page that
  * lists stored Missions, shows the selected Mission's design card, confirms its
- * design gate, and creates one from a title and a task description.
+ * design gate, changes the architect route, and creates one from a title and a
+ * task description.
  *
  * The Host side is an opt-in plugin and is not part of the default Remote
  * assembly, so this face mounts the generated `mission` Remote contribution
@@ -12,6 +13,7 @@
 
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import missionRemote from '@deepseek-ai/dsh-mission/remote'
+import type {} from '@deepseek-ai/dsh-api-session-controller/remote'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -29,8 +31,11 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 }
 
-/** Required browser services: slot registration, dictionaries, and the Remote carrier. */
-export const inject = ['slots', 'locale', 'remote']
+/**
+ * Required browser services: slot registration, dictionaries, the Remote carrier,
+ * and the Session namespace the route picker reads its catalog from.
+ */
+export const inject = ['slots', 'locale', 'remote', 'remote.session']
 
 const PANEL_ID = 'missions' as MainPanelId
 
@@ -54,6 +59,8 @@ export async function apply(ctx: ClientContext): Promise<void> {
         create: request => scope.remote.mission.create(request),
         detail: id => scope.remote.mission.detail(id),
         confirmDesign: id => scope.remote.mission.confirmDesign(id),
+        modelCatalog: () => scope.remote.session.modelCatalog(),
+        setArchitectRoute: request => scope.remote.mission.setArchitectRoute(request),
       })
       scope.slots.inject('main', () => scope.slots.register({
         name: 'main',
@@ -66,6 +73,8 @@ export async function apply(ctx: ClientContext): Promise<void> {
           onClearFailure: source.clearFailure,
           onSelect: source.select,
           onConfirmDesign: source.confirmDesign,
+          onLoadCatalog: source.loadCatalog,
+          onSetArchitectRoute: source.setArchitectRoute,
         }),
       }, MissionPage))
       scope.slots.inject('sidebar.panellist', () => scope.slots.register({

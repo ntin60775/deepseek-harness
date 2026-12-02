@@ -39,6 +39,12 @@ const missionPreflightSchema = z.discriminatedUnion('verdict', [
   z.object({ verdict: z.literal('not_applicable'), reason: z.string().min(1) }),
 ])
 
+const missionRoleRouteSchema = z.object({
+  provider: z.string().min(1),
+  model: z.string().min(1),
+  reasoningEffort: z.string().min(1).optional(),
+})
+
 const missionReturnMarkSchema = z.object({
   application: z.string().min(1).optional(),
   ticket: z.string().min(1).optional(),
@@ -53,6 +59,7 @@ export const missionRecordSchema = z.object({
   applications: z.array(missionApplicationSchema),
   tickets: z.array(missionTicketIndexSchema),
   sessions: missionSessionIdsSchema,
+  architectRoute: missionRoleRouteSchema.optional(),
   preflight: missionPreflightSchema.optional(),
   specPath: z.string().min(1).optional(),
   branch: z.string().min(1).optional(),

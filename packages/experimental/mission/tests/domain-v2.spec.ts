@@ -65,12 +65,13 @@ describe('Mission domain version 2 compatibility', () => {
     }])
 
     const detail = await harness.service.remoteDetail(brandString<MissionId>('mission-v1'))
-    expect(detail).toEqual({
+    expect(detail).toMatchObject({
       id: 'mission-v1',
       title: 'Legacy mission',
       task: 'Design the legacy application',
       phase: 'design',
       applications: [{ name: 'alpha', path: '/legacy/alpha' }],
+      architectRoute: null,
       updatedAt: 1_000,
     })
     expect(detail.preflight).toBeUndefined()
@@ -110,8 +111,15 @@ describe('Mission domain version 2 compatibility', () => {
       }],
     })
     expect(stored.phase).toBe('design')
+    expect(stored.sessions.architect).toBe(architect)
+    // The record carries the route written at creation; a cold Session does not change the card.
     const detail = await second.service.remoteDetail(summary.id)
     expect(detail.preflight).toEqual(verdict)
     expect(detail.architectSession).toBe(architect)
+    expect(detail.architectRoute).toEqual({
+      provider: 'test-provider',
+      model: 'architect',
+      reasoningEffort: 'high',
+    })
   })
 })

@@ -60,10 +60,15 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 | --- | --- | --- |
 | `list` | none | every stored Mission, sorted by `updatedAt` newest first |
 | `create` | `{ title, task }` | the stored row in phase `design`, with the configured application registry snapshot |
-| `detail` | `{ id }` | task, registry, verdict, and architect Session of one Mission |
+| `detail` | `{ id }` | task, registry, verdict, architect Session, and that Session's current route |
 | `confirmDesign` | `{ id }` | the same detail after the operator's plan gate moved the phase to `gates` |
+| `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | the detail card after the architect Session's route changed |
 
 `create` rejects a blank title or task with the Remote error `mission/input-invalid`; its `details.field` names `title` or `task`, and no record is written. `list` iterates the `missions` table once per call and projects each record to the page row: id, title, phase, application names in registry order, and `updatedAt`. `confirmDesign` is the operator's single plan gate: an applicable design moves to `gates`, and a not-applicable verdict closes the Mission with its stored reason. It refuses with `mission/gate-invalid` and a named reason: `no-verdict` or `wrong-phase`.
+
+### Role route
+
+`detail` reports the Mission's recorded architect route: written from the mode config when the Mission is created and replaced by `setArchitectRoute`, so the card reads the Mission record instead of the config or the live Agent. `setArchitectRoute` delegates to `sessionController.selectModel`, so availability validation and the durable event stay with the controller. A change applies to that Mission only: the mode config remains the default for Missions created later. A route change in the Session's own model selector does not update the card: it shows the Mission's pin. `setArchitectRoute` fails with `mission/architect-unavailable` when the Mission has no architect Session.
 
 ### Architect Session and preflight
 

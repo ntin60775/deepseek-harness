@@ -2,14 +2,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bindSnapshotSelector, makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { MissionDetail, MissionSummary } from '@deepseek-ai/dsh-mission/types'
 import { createMissionSource } from '../src/client/mission-source.ts'
 import { MissionPage, type MissionPageProps } from '../src/client/MissionPage.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import {
-  applicable, deferred, detail, failed, gateRefused, mission, notApplicable, ok,
-  type CreateCall, type DetailCall, type GateCall, type ListCall,
+  applicable, deferred, detail, emptyCatalog, failed, gateRefused, mission, modelCatalog, notApplicable, ok, route,
+  type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 type Dictionary = typeof en | typeof zh
@@ -20,6 +20,8 @@ interface PageBench {
   readonly create?: CreateCall
   readonly read?: DetailCall
   readonly gate?: GateCall
+  readonly catalog?: CatalogCall
+  readonly route?: RouteCall
   readonly dictionary?: Dictionary
 }
 
@@ -33,8 +35,21 @@ function mountPage(calls: PageBench = {}) {
   const createCall = vi.fn<CreateCall>(calls.create ?? (async () => ok(mission('created'))))
   const readCall = vi.fn<DetailCall>(calls.read ?? (async id => ok(detail(id))))
   const gateCall = vi.fn<GateCall>(calls.gate ?? (async id => ok(detail(id, { phase: 'gates' }))))
+  const catalogCall = vi.fn<CatalogCall>(calls.catalog ?? (async () => ok(modelCatalog)))
+  const routeCall = vi.fn<RouteCall>(calls.route ?? (async request => ok(detail(request.id, {
+    architectRoute: {
+      provider: request.provider,
+      model: request.model,
+      ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+    },
+  }))))
   const source = createMissionSource({
-    list: listCall, create: createCall, detail: readCall, confirmDesign: gateCall,
+    list: listCall,
+    create: createCall,
+    detail: readCall,
+    confirmDesign: gateCall,
+    modelCatalog: catalogCall,
+    setArchitectRoute: routeCall,
   })
   const props: MissionPageProps = {
     useMissions: bindSnapshotSelector(source.hooks.missions),
@@ -43,10 +58,12 @@ function mountPage(calls: PageBench = {}) {
     onClearFailure: source.clearFailure,
     onSelect: source.select,
     onConfirmDesign: source.confirmDesign,
+    onLoadCatalog: source.loadCatalog,
+    onSetArchitectRoute: source.setArchitectRoute,
     t: makeTranslate(calls.dictionary ?? en),
   }
   const view = render(<MissionPage {...props} />)
-  return { view, props, source, listCall, createCall, readCall, gateCall }
+  return { view, props, source, listCall, createCall, readCall, gateCall, catalogCall, routeCall }
 }
 
 /** Open the create form and fill both fields. */
@@ -77,6 +94,22 @@ async function findRow(id: string): Promise<HTMLElement> {
 async function selectRow(id: string): Promise<void> {
   const row = await findRow(id)
   fireEvent.click(within(row).getByRole('button'))
+}
+
+/** Text element of the architect route row in the design card. */
+function routeValue(): HTMLElement {
+  const value = detailRegion().querySelector<HTMLElement>('[data-mission-route]')
+  if (value === null) throw new Error('No architect route row')
+  return value
+}
+
+/**
+ * Open the architect-route picker of the selected Mission.
+ * @returns the picker form.
+ */
+async function openRouteForm(): Promise<HTMLElement> {
+  fireEvent.click(within(detailRegion()).getByRole('button', { name: en['route.change'] }))
+  return within(detailRegion()).findByRole('form', { name: en['route.form'] })
 }
 
 /** The design card region of the selected Mission. */
@@ -430,6 +463,271 @@ describe('Missions page', () => {
     const alert = await within(detailRegion()).findByRole('alert')
     expect(alert.textContent).toBe(en['detail.failed'])
     expect(within(detailRegion()).queryByRole('button', { name: en['gate.confirm'] })).toBeNull()
+  })
+
+  it('shows the architect route of the selected Mission', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { title: 'Routed release', architectRoute: route({ reasoningEffort: 'high' }) })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    const region = await findDetail(row.id)
+    expect(within(region).getByText(en['route.label'])).not.toBeNull()
+    expect(routeValue().getAttribute('data-mission-route')).toBe('selected')
+    expect(routeValue().textContent).toBe('deepseek / deepseek-chat · high')
+    expect(within(region).getByRole('button', { name: en['route.change'] })).not.toBeNull()
+  })
+
+  it('omits the effort of a route that records none', async () => {
+    const row = mission('m-plain', { title: 'Plain release', phase: 'design' })
+    const card = detail('m-plain', { architectRoute: route({ reasoningEffort: undefined }) })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    expect(routeValue().textContent).toBe('deepseek / deepseek-chat')
+  })
+
+  it('states that no architect route is selected', async () => {
+    const row = mission('m-none', { title: 'Unrouted release', phase: 'design' })
+    const card = detail('m-none', { architectRoute: null })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    const region = await findDetail(row.id)
+    expect(routeValue().getAttribute('data-mission-route')).toBe('none')
+    expect(routeValue().textContent).toBe(en['route.none'])
+    expect(within(region).getByRole('button', { name: en['route.change'] })).not.toBeNull()
+  })
+
+  it('states that the architect session is unavailable and offers no change', async () => {
+    const row = mission('m-gone', { title: 'Orphan release', phase: 'design' })
+    const card = detail('m-gone')
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    const region = await findDetail(row.id)
+    expect(routeValue().getAttribute('data-mission-route')).toBe('unavailable')
+    expect(routeValue().textContent).toBe(en['route.unavailable'])
+    expect(within(region).queryByRole('button', { name: en['route.change'] })).toBeNull()
+  })
+
+  it('opens the route picker on the recorded route', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { architectRoute: route({ reasoningEffort: 'high' }) })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    expect((await within(form).findByLabelText<HTMLSelectElement>(en['route.provider'])).value).toBe('deepseek')
+    expect(within(form).getByLabelText<HTMLSelectElement>(en['route.model']).value).toBe('deepseek-chat')
+    expect(within(form).getByLabelText<HTMLSelectElement>(en['route.effort']).value).toBe('high')
+  })
+
+  it('opens the route picker on the first catalog route when nothing is recorded', async () => {
+    const row = mission('m-none', { title: 'Unrouted release', phase: 'design' })
+    const card = detail('m-none', { architectRoute: null })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    expect((await within(form).findByLabelText<HTMLSelectElement>(en['route.provider'])).value).toBe('deepseek')
+    expect(within(form).getByLabelText<HTMLSelectElement>(en['route.model']).value).toBe('deepseek-chat')
+    expect(within(form).getByLabelText<HTMLSelectElement>(en['route.effort']).value).toBe('low')
+  })
+
+  it('follows the provider and model picks through the catalog', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { architectRoute: route() })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    const providers = await within(form).findByLabelText<HTMLSelectElement>(en['route.provider'])
+    expect(within(providers).queryByRole('option', { name: 'Hidden' })).toBeNull()
+    expect(within(form).queryByLabelText(en['route.effort'])).not.toBeNull()
+
+    fireEvent.change(within(form).getByLabelText(en['route.model']), { target: { value: 'deepseek-reasoner' } })
+    expect(within(form).queryByLabelText(en['route.effort'])).toBeNull()
+
+    fireEvent.change(within(form).getByLabelText(en['route.model']), { target: { value: 'deepseek-tiered' } })
+    expect(within(form).getByLabelText<HTMLSelectElement>(en['route.effort']).value).toBe('medium')
+
+    fireEvent.change(within(form).getByLabelText(en['route.model']), { target: { value: 'deepseek-tierless' } })
+    expect(within(form).queryByLabelText(en['route.effort'])).toBeNull()
+
+    fireEvent.change(within(form).getByLabelText(en['route.provider']), { target: { value: 'local' } })
+    expect(within(form).getByLabelText<HTMLSelectElement>(en['route.model']).value).toBe('qwen')
+    expect(within(form).queryByLabelText(en['route.effort'])).toBeNull()
+  })
+
+  it('saves the picked route and shows the returned detail without a list read', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { architectRoute: route() })
+    const stored = detail('m-route', { architectRoute: route({ reasoningEffort: 'high' }) })
+    const { routeCall, catalogCall, listCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      route: async () => ok(stored),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    await within(form).findByLabelText(en['route.effort'])
+    fireEvent.change(within(form).getByLabelText(en['route.effort']), { target: { value: 'high' } })
+    fireEvent.click(within(form).getByRole('button', { name: en['route.save'] }))
+
+    expect(routeCall).toHaveBeenCalledWith({
+      id: row.id, provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'high',
+    })
+    await waitFor(() => { expect(routeValue().textContent).toBe('deepseek / deepseek-chat · high') })
+    expect(screen.queryByRole('form', { name: en['route.form'] })).toBeNull()
+    expect(listCall).toHaveBeenCalledTimes(1)
+
+    // A picker that already holds the catalog opens without reading it again.
+    fireEvent.click(within(detailRegion()).getByRole('button', { name: en['route.change'] }))
+    expect(catalogCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('saves a model that declares no efforts without an effort field', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { architectRoute: route() })
+    const stored = detail('m-route', {
+      architectRoute: route({ model: 'deepseek-reasoner', reasoningEffort: undefined }),
+    })
+    const { routeCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      route: async () => ok(stored),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    await within(form).findByLabelText(en['route.model'])
+    fireEvent.change(within(form).getByLabelText(en['route.model']), { target: { value: 'deepseek-reasoner' } })
+    fireEvent.click(within(form).getByRole('button', { name: en['route.save'] }))
+
+    expect(routeCall).toHaveBeenCalledWith({ id: row.id, provider: 'deepseek', model: 'deepseek-reasoner' })
+    await waitFor(() => { expect(routeValue().textContent).toBe('deepseek / deepseek-reasoner') })
+  })
+
+  it('disables Save while the route change runs', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { architectRoute: route() })
+    const stored = detail('m-route', { architectRoute: route({ reasoningEffort: 'high' }) })
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { routeCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      route: () => pending.promise,
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    await within(form).findByLabelText(en['route.effort'])
+    fireEvent.click(within(form).getByRole('button', { name: en['route.save'] }))
+    expect(within(form).getByRole<HTMLButtonElement>('button', { name: en['route.saving'] }).disabled).toBe(true)
+    fireEvent.submit(form)
+    expect(routeCall).toHaveBeenCalledTimes(1)
+
+    pending.resolve(ok(stored))
+    await waitFor(() => { expect(routeValue().textContent).toBe('deepseek / deepseek-chat · high') })
+  })
+
+  it('reports a refused route change and keeps the old route', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { architectRoute: route() })
+    const { routeCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      route: async () => ({
+        ok: false,
+        error: new RemoteError('session/model-unavailable', 'Offline', { provider: 'deepseek', model: 'deepseek-chat' }),
+      }),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    await within(form).findByLabelText(en['route.model'])
+    fireEvent.click(within(form).getByRole('button', { name: en['route.save'] }))
+
+    const alert = await within(form).findByRole('alert')
+    expect(alert.textContent).toBe(en['route.failedModel'])
+    expect(routeValue().textContent).toBe('deepseek / deepseek-chat · low')
+    expect(screen.getByRole('form', { name: en['route.form'] })).not.toBeNull()
+    expect(routeCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('states that the catalog is loading and ignores Save meanwhile', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { architectRoute: route() })
+    const pending = deferred<RemoteResult<ModelCatalog>>()
+    const { routeCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      catalog: () => pending.promise,
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    expect(within(form).getByText(en['route.loading'])).not.toBeNull()
+    fireEvent.submit(form)
+    expect(routeCall).not.toHaveBeenCalled()
+
+    pending.resolve(ok(modelCatalog))
+    expect(await within(form).findByLabelText(en['route.provider'])).not.toBeNull()
+  })
+
+  it('reports a failed catalog read and retries when the picker reopens', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { architectRoute: route() })
+    let calls = 0
+    const { catalogCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      catalog: async () => {
+        calls += 1
+        return calls === 1 ? failed() : ok(modelCatalog)
+      },
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    const alert = await within(form).findByRole('alert')
+    expect(alert.textContent).toBe(en['route.catalogFailed'])
+    fireEvent.click(within(form).getByRole('button', { name: en.cancel }))
+    expect(screen.queryByRole('form', { name: en['route.form'] })).toBeNull()
+
+    const reopened = await openRouteForm()
+    expect(await within(reopened).findByLabelText(en['route.provider'])).not.toBeNull()
+    expect(catalogCall).toHaveBeenCalledTimes(2)
+  })
+
+  it('disables Save when the catalog offers no routable route', async () => {
+    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-route', { architectRoute: null })
+    const { routeCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      catalog: async () => ok(emptyCatalog),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    const save = await within(form).findByRole<HTMLButtonElement>('button', { name: en['route.save'] })
+    expect(save.disabled).toBe(true)
+    fireEvent.submit(form)
+    expect(routeCall).not.toHaveBeenCalled()
   })
 
   it('renders the design card copy in the active dictionary', async () => {

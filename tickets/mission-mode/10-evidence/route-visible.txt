@@ -1,0 +1,30 @@
+К10.1 — карточка показывает маршрут, записанный в самой миссии при создании; живой лог сессии на карточку не влияет.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/role-route.spec.ts
+
+Тесты (все прошли):
+  К10.1 architect route is visible on the Mission card > reports the configured route right after creation
+  К10.1 architect route is visible on the Mission card > keeps the Mission pin when the Session selector changes the running model
+  К10.1 architect route is visible on the Mission card > reports a null route for a record without a stored pin even when its Session is pinned
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  13 passed (13)
+
+Захваченный маршрут из конфига режима (config.roles.architect):
+  {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
+
+Захваченный architectRoute карточки сразу после создания:
+  {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
+
+Захваченный architectRoute записи миссии после создания (record.architectRoute):
+  {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
+
+После прямого selectModel через селектор сессии (model "lead") захваченный последний model/selection в логе:
+  {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+
+При этом architectRoute карточки и записи миссии остались прежними:
+  {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
+
+Что доказывает: значение provider/model/reasoningEffort карточка берёт из Mission record, куда remoteCreate записал config.roles.architect, а не из живого лога сессии; пин, сделанный напрямую через селектор сессии, карточку не меняет (зафиксированное ограничение тикета).

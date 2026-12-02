@@ -1,19 +1,52 @@
-/** Observable list, detail card, and design-gate state behind the Missions page. */
+/** Observable list, detail card, design-gate, and architect-route state behind the Missions page. */
 
-import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
 import type {
-  MissionCreateRequest, MissionDetail, MissionId, MissionSummary,
+  MissionCreateRequest, MissionDetail, MissionId, MissionRouteChangeRequest, MissionSummary,
 } from '@deepseek-ai/dsh-mission/types'
+import type { RemoteErrorCode } from '@deepseek-ai/dsh-typert-protocol'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {
     /** A create call carried no title or no task text. */
     'mission/input-invalid': { readonly field: 'title' | 'task' }
     /** The design gate refused the requested transition. */
-    'mission/gate-invalid': { readonly reason: 'no-verdict' | 'not-applicable' | 'wrong-phase' }
+    'mission/gate-invalid': { readonly reason: 'no-verdict' | 'wrong-phase' }
+    /** No stored Mission carries the requested identity. */
+    'mission/not-found': { readonly missionId: string }
+    /** The Mission's architect Session cannot be resolved or has none. */
+    'mission/architect-unavailable': { readonly missionId: string }
   }
 }
+
+/** Model catalog state the route picker reads. */
+export type MissionCatalogState =
+  | {
+    /** The picker has not asked for the catalog yet. */
+    readonly status: 'idle'
+  }
+  | {
+    /** The catalog read is in flight. */
+    readonly status: 'loading'
+  }
+  | {
+    /** The catalog the Host returned. */
+    readonly status: 'ready'
+    /** Routable provider groups and the deployment default. */
+    readonly value: ModelCatalog
+  }
+  | {
+    /** The latest catalog read failed. */
+    readonly status: 'failed'
+  }
+
+/** Why the latest architect-route change failed. */
+export type MissionRouteFailure =
+  | 'architect-unavailable'
+  | 'not-found'
+  | 'model-unavailable'
+  | 'host'
 
 /** Detail card state of the Mission the operator selected. */
 export type MissionDetailState =
@@ -58,6 +91,12 @@ export interface MissionSnapshot {
   readonly confirming: boolean
   /** Whether the latest design-gate call failed; a later selection or success clears it. */
   readonly gateFailed: boolean
+  /** Model catalog state of the architect-route picker. */
+  readonly catalog: MissionCatalogState
+  /** Whether an architect-route change is in flight. */
+  readonly routeSaving: boolean
+  /** Why the latest architect-route change failed, or `null` after a later success or selection. */
+  readonly routeFailure: MissionRouteFailure | null
 }
 
 /** How one create call settled for the page. */
@@ -73,6 +112,10 @@ export interface MissionSourceDependencies {
   readonly detail: (id: MissionId) => Promise<RemoteResult<MissionDetail>>
   /** Confirm the design gate, returning the detail card after the transition. */
   readonly confirmDesign: (id: MissionId) => Promise<RemoteResult<MissionDetail>>
+  /** Read the model catalog the architect-route picker offers. */
+  readonly modelCatalog: () => Promise<RemoteResult<ModelCatalog>>
+  /** Move the architect Session of one Mission to another route. */
+  readonly setArchitectRoute: (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>
 }
 
 /** Observable source plus the callbacks the page invokes. */
@@ -104,6 +147,17 @@ export interface MissionSource {
    */
   readonly confirmDesign: (id: MissionId) => Promise<void>
   /**
+   * Read the model catalog once for the architect-route picker.
+   * @returns Resolution after the read settled; failures remain in the snapshot.
+   */
+  readonly loadCatalog: () => Promise<void>
+  /**
+   * Move the architect Session of one Mission to another route.
+   * @param request - Mission identity plus the route the operator picked.
+   * @returns Whether the Host stored the route; failures remain in the snapshot.
+   */
+  readonly setArchitectRoute: (request: MissionRouteChangeRequest) => Promise<boolean>
+  /**
    * Drop the last failure so a reopened form starts without stale error copy.
    * @returns Nothing; later failures publish again.
    */
@@ -115,6 +169,18 @@ type ReadResult = RemoteResult<MissionSummary[]> | undefined
 
 /** What one detail read or gate reports; `undefined` when the Remote call rejected. */
 type DetailResult = RemoteResult<MissionDetail> | undefined
+
+/**
+ * Map one route-change failure code to the failure the page localizes.
+ * @param code - stable code of the failed Remote call.
+ * @returns the failure the card reports.
+ */
+function routeFailureOf(code: RemoteErrorCode): MissionRouteFailure {
+  if (code === 'mission/architect-unavailable') return 'architect-unavailable'
+  if (code === 'mission/not-found') return 'not-found'
+  if (code === 'session/model-unavailable') return 'model-unavailable'
+  return 'host'
+}
 
 /**
  * Create the Missions source. The first subscriber starts the initial read;
@@ -130,6 +196,9 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     detail: { status: 'idle' },
     confirming: false,
     gateFailed: false,
+    catalog: { status: 'idle' },
+    routeSaving: false,
+    routeFailure: null,
   }
   const listeners = new Set<() => void>()
   let epoch = 0
@@ -138,7 +207,16 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     snapshot = next
     for (const listener of listeners) listener()
   }
-  /** Publish one list change; the detail card and gate state are untouched. */
+  /** Channels a list publish leaves untouched. */
+  const kept = () => ({
+    detail: snapshot.detail,
+    confirming: snapshot.confirming,
+    gateFailed: snapshot.gateFailed,
+    catalog: snapshot.catalog,
+    routeSaving: snapshot.routeSaving,
+    routeFailure: snapshot.routeFailure,
+  })
+  /** Publish one list change; every other channel keeps its current value. */
   const publishList = (
     status: MissionSnapshot['status'],
     missions: MissionSummary[],
@@ -146,10 +224,8 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     failure?: 'load' | 'create',
   ): void => {
     publish(failure === undefined
-      ? { status, missions, submitting, detail: snapshot.detail, confirming: snapshot.confirming, gateFailed: snapshot.gateFailed }
-      : {
-        status, missions, submitting, failure, detail: snapshot.detail, confirming: snapshot.confirming, gateFailed: snapshot.gateFailed,
-      })
+      ? { ...kept(), status, missions, submitting }
+      : { ...kept(), status, missions, submitting, failure })
   }
   const read = async (current: number): Promise<void> => {
     let result: ReadResult
@@ -209,7 +285,13 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
   }
   const select = (id: MissionId): Promise<void> => {
     const current = ++detailEpoch
-    publish({ ...snapshot, detail: { status: 'loading', selected: id }, confirming: false, gateFailed: false })
+    publish({
+      ...snapshot,
+      detail: { status: 'loading', selected: id },
+      confirming: false,
+      gateFailed: false,
+      routeFailure: null,
+    })
     return readDetail(id, current)
   }
   const confirmDesign = async (id: MissionId): Promise<void> => {
@@ -239,6 +321,51 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
         : snapshot.detail,
     })
   }
+  const loadCatalog = async (): Promise<void> => {
+    publish({ ...snapshot, catalog: { status: 'loading' } })
+    let result: RemoteResult<ModelCatalog> | undefined
+    try {
+      result = await deps.modelCatalog()
+    } catch (_error: unknown) {
+      // A rejected read leaves the catalog unavailable; the picker offers the same retry.
+      result = undefined
+    }
+    publish({
+      ...snapshot,
+      catalog: result === undefined || !result.ok ? { status: 'failed' } : { status: 'ready', value: result.value },
+    })
+  }
+  const setArchitectRoute = async (request: MissionRouteChangeRequest): Promise<boolean> => {
+    const current = ++detailEpoch
+    publish({ ...snapshot, routeSaving: true, routeFailure: null })
+    let result: RemoteResult<MissionDetail> | undefined
+    try {
+      result = await deps.setArchitectRoute(request)
+    } catch (_error: unknown) {
+      // A rejected call does not establish whether the Host stored the route.
+      result = undefined
+    }
+    if (result === undefined || !result.ok) {
+      publish({
+        ...snapshot,
+        routeSaving: false,
+        // A route change the operator superseded by another selection reports nothing on the new card.
+        routeFailure: current === detailEpoch ? (result === undefined ? 'host' : routeFailureOf(result.error.code)) : null,
+      })
+      return false
+    }
+    const detail = result.value
+    publish({
+      ...snapshot,
+      routeSaving: false,
+      routeFailure: null,
+      missions: snapshot.missions.map(row => (row.id === detail.id ? { ...row, phase: detail.phase } : row)),
+      detail: current === detailEpoch
+        ? { status: 'ready', selected: detail.id, value: detail }
+        : snapshot.detail,
+    })
+    return true
+  }
   const clearFailure = (): void => {
     if (snapshot.failure === undefined) return
     publishList(snapshot.status, snapshot.missions, snapshot.submitting)
@@ -258,6 +385,8 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     create,
     select,
     confirmDesign,
+    loadCatalog,
+    setArchitectRoute,
     clearFailure,
   }
 }

@@ -1,9 +1,9 @@
 /** Scripted Remote results shared by the Missions page and source specs. */
 
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
-import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type {
-  MissionDetail, MissionId, MissionPreflight, MissionSummary,
+  MissionDetail, MissionId, MissionPreflight, MissionRoleRoute, MissionRouteChangeRequest, MissionSummary,
 } from '@deepseek-ai/dsh-mission/types'
 
 /** One stored Mission row for the cases below. */
@@ -16,6 +16,48 @@ export function detail(id: string, overrides: Partial<MissionDetail> = {}): Miss
   return {
     id: id as MissionId, title: id, task: 'Do the work', phase: 'design', applications: [], updatedAt: 0, ...overrides,
   }
+}
+
+/** One architect route for the cases below. */
+export function route(overrides: Partial<MissionRoleRoute> = {}): MissionRoleRoute {
+  return { provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'low', ...overrides }
+}
+
+/** Model catalog the route picker reads: two routable providers and one hidden group. */
+export const modelCatalog: ModelCatalog = {
+  default: { provider: 'deepseek', model: 'deepseek-chat' },
+  routableProviders: ['deepseek', 'local'],
+  groups: [
+    {
+      id: 'deepseek',
+      name: 'DeepSeek',
+      models: [
+        {
+          id: 'deepseek-chat',
+          name: 'DeepSeek Chat',
+          reasoning: { efforts: [{ id: 'low', name: 'Low' }, { id: 'high', name: 'High' }], defaultEffort: 'low' },
+        },
+        { id: 'deepseek-reasoner', name: 'DeepSeek Reasoner' },
+        {
+          id: 'deepseek-tiered',
+          name: 'DeepSeek Tiered',
+          reasoning: { efforts: [{ id: 'medium', name: 'Medium' }] },
+        },
+        { id: 'deepseek-tierless', name: 'DeepSeek Tierless', reasoning: { efforts: [] } },
+      ],
+    },
+    { id: 'local', name: 'Local', models: [{ id: 'qwen', name: 'Qwen' }] },
+    { id: 'hidden', name: 'Hidden', models: [{ id: 'secret', name: 'Secret' }] },
+  ],
+  failures: [],
+}
+
+/** Model catalog with no routable provider. */
+export const emptyCatalog: ModelCatalog = {
+  default: { provider: 'deepseek', model: 'deepseek-chat' },
+  routableProviders: [],
+  groups: [],
+  failures: [],
 }
 
 /** Applicable verdict naming one application with its entry points and result. */
@@ -70,3 +112,9 @@ export type DetailCall = (id: MissionId) => Promise<RemoteResult<MissionDetail>>
 
 /** Design-gate call the source under test addresses. */
 export type GateCall = (id: MissionId) => Promise<RemoteResult<MissionDetail>>
+
+/** Model-catalog call the page and source address. */
+export type CatalogCall = () => Promise<RemoteResult<ModelCatalog>>
+
+/** Architect-route call the page and source address. */
+export type RouteCall = (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>

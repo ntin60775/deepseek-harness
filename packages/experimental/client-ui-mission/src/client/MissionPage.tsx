@@ -1,16 +1,19 @@
 /** Missions page body: the mission list, the selected design card, and the create form. */
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import type { ModelCatalog, ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type {
-  MissionCreateRequest, MissionDetail, MissionId, MissionPhase,
+  MissionCreateRequest, MissionDetail, MissionId, MissionPhase, MissionRouteChangeRequest,
 } from '@deepseek-ai/dsh-mission/types'
-import type { MissionCreateOutcome, MissionSnapshot } from './mission-source.ts'
+import type {
+  MissionCatalogState, MissionCreateOutcome, MissionRouteFailure, MissionSnapshot,
+} from './mission-source.ts'
 import type { MissionPageKey } from './locales.ts'
 import css from './MissionPage.module.css'
 
 /** Injected mission state and the operations the page invokes. */
 export interface MissionPageInjected {
-  /** Mission list and detail state shared with the page render. */
+  /** Mission list, detail, catalog, and route state shared with the page render. */
   readonly hooks: { readonly missions: HostObservable<MissionSnapshot> }
   /**
    * Create one Mission from the form values.
@@ -37,6 +40,17 @@ export interface MissionPageInjected {
    * @returns Resolution after the gate settled.
    */
   readonly onConfirmDesign: (id: MissionId) => Promise<void>
+  /**
+   * Read the model catalog the architect-route picker offers.
+   * @returns Resolution after the catalog read settled.
+   */
+  readonly onLoadCatalog: () => Promise<void>
+  /**
+   * Move the architect Session of one Mission to another route.
+   * @param request - Mission identity plus the route the operator picked.
+   * @returns Whether the Host stored the route.
+   */
+  readonly onSetArchitectRoute: (request: MissionRouteChangeRequest) => Promise<boolean>
 }
 
 /** Props of the Missions page, from the locale and inject shares it reads. */
@@ -50,6 +64,24 @@ const PHASE_KEYS: Record<MissionPhase, MissionPageKey> = {
   execution: 'phase.execution',
   merge: 'phase.merge',
   closed: 'phase.closed',
+}
+
+/** Locale key of each architect-route failure the picker reports. */
+const ROUTE_FAILURE_KEYS: Record<MissionRouteFailure, MissionPageKey> = {
+  'architect-unavailable': 'route.failedUnavailable',
+  'not-found': 'route.failedMissing',
+  'model-unavailable': 'route.failedModel',
+  'host': 'route.failed',
+}
+
+/** Draft of the architect-route form: the provider, model, and effort the operator picked. */
+interface RouteDraft {
+  /** Provider id the picker shows. */
+  readonly provider: string
+  /** Model id inside that provider. */
+  readonly model: string
+  /** Effort id the picker shows; empty when the model declares no effort tiers. */
+  readonly effort: string
 }
 
 /**
@@ -82,6 +114,231 @@ function gateLabels(preflight: MissionDetail['preflight']): GateLabels | undefin
     : { action: 'gate.close', busy: 'gate.closing' }
 }
 
+/**
+ * Provider groups the route picker offers, in catalog order.
+ * @param catalog - catalog the Host returned.
+ * @returns the groups the Host marks routable.
+ */
+function routableGroups(catalog: ModelCatalog): ModelProviderGroup[] {
+  return catalog.groups.filter(group => catalog.routableProviders.includes(group.id))
+}
+
+/**
+ * Effort the form starts on: the recorded one, the model default, or its first tier.
+ * @param model - model the draft addresses, or `undefined` when the catalog no longer lists it.
+ * @param recorded - effort the route recorded, absent before any selection.
+ * @returns the effort id, or an empty string when the model declares no effort tiers.
+ */
+function initialEffort(model: ModelCatalogModel | undefined, recorded: string | undefined): string {
+  if (recorded !== undefined) return recorded
+  const reasoning = model?.reasoning
+  if (reasoning === undefined) return ''
+  return reasoning.defaultEffort ?? reasoning.efforts[0]?.id ?? ''
+}
+
+/**
+ * Draft one route on a model, seeding the effort from the model metadata.
+ * @param provider - provider id the model belongs to.
+ * @param model - model the operator picked.
+ * @param recorded - effort to keep when the operator only changes the model.
+ * @returns the draft the form edits.
+ */
+function draftFor(provider: string, model: ModelCatalogModel, recorded?: string): RouteDraft {
+  return { provider, model: model.id, effort: initialEffort(model, recorded) }
+}
+
+/**
+ * Draft the form opens on: the Mission route when the catalog lists it, otherwise
+ * the first routable catalog route.
+ * @param route - route the architect Session carries, or null/absent when it carries none.
+ * @param catalog - catalog the picker offers.
+ * @returns the draft the form starts from.
+ */
+function createRouteDraft(route: MissionDetail['architectRoute'], catalog: ModelCatalog): RouteDraft {
+  const groups = routableGroups(catalog)
+  const provider = route?.provider ?? groups[0]?.id ?? ''
+  const models = groups.find(group => group.id === provider)?.models ?? []
+  const model = route?.model ?? models[0]?.id ?? ''
+  const effort = initialEffort(models.find(item => item.id === model), route?.reasoningEffort)
+  return { provider, model, effort }
+}
+
+/** Props of the architect route row and its inline picker. */
+interface ArchitectRouteProps {
+  /** Mission whose route the picker changes. */
+  readonly id: MissionId
+  /** Route the architect Session carries, or null/absent when it carries none. */
+  readonly route: MissionDetail['architectRoute']
+  /** Model catalog state the picker reads. */
+  readonly catalog: MissionCatalogState
+  /** Whether a route change is in flight. */
+  readonly saving: boolean
+  /** Why the latest route change failed, or `null` when it did not. */
+  readonly failure: MissionRouteFailure | null
+  /** Read the catalog when the picker opens without one. */
+  readonly onLoadCatalog: () => Promise<void>
+  /** Save one route change. */
+  readonly onSave: (request: MissionRouteChangeRequest) => Promise<boolean>
+  /** Localized copy. */
+  readonly t: MissionPageProps['t']
+}
+
+/**
+ * Render the architect route of the selected Mission and the inline picker that
+ * changes it.
+ * @param props - the recorded route, catalog state, save state, and localized copy.
+ * @returns the route row with its open picker.
+ */
+function ArchitectRoute({
+  id, route, catalog, saving, failure, onLoadCatalog, onSave, t,
+}: ArchitectRouteProps) {
+  const [open, setOpen] = useState(false)
+  const [edited, setEdited] = useState<RouteDraft | undefined>(undefined)
+  const headingId = useId()
+  const providerId = useId()
+  const modelId = useId()
+  const effortId = useId()
+  const picker = catalog.status === 'ready'
+    ? { draft: edited ?? createRouteDraft(route, catalog.value), catalog: catalog.value }
+    : undefined
+  const draft = picker?.draft
+  const groups = picker === undefined ? [] : routableGroups(picker.catalog)
+  const group = draft === undefined ? undefined : groups.find(item => item.id === draft.provider)
+  const models = group?.models ?? []
+  const model = draft === undefined ? undefined : models.find(item => item.id === draft.model)
+  const efforts = model?.reasoning?.efforts ?? []
+  const canSave = draft !== undefined && draft.model !== '' && !saving
+
+  const openForm = (): void => {
+    setOpen(true)
+    setEdited(undefined)
+    if (catalog.status !== 'ready') void onLoadCatalog()
+  }
+  const closeForm = (): void => {
+    setOpen(false)
+    setEdited(undefined)
+  }
+  const selectProvider = (provider: string): void => {
+    const selected = groups.find(item => item.id === provider)
+    /* v8 ignore next -- the provider select only lists catalog groups */
+    if (selected === undefined) return
+    const first = selected.models[0]
+    /* v8 ignore next -- the catalog builder drops provider groups without models */
+    if (first === undefined) return
+    setEdited(draftFor(provider, first))
+  }
+  const selectModel = (current: RouteDraft, model: string): void => {
+    const selected = models.find(item => item.id === model)
+    /* v8 ignore next -- the model select only lists the current provider's models */
+    if (selected === undefined) return
+    setEdited(draftFor(current.provider, selected))
+  }
+  const selectEffort = (current: RouteDraft, effort: string): void => {
+    setEdited({ provider: current.provider, model: current.model, effort })
+  }
+  const save = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault()
+    if (draft === undefined || draft.model === '' || saving) return
+    const request: MissionRouteChangeRequest = {
+      id,
+      provider: draft.provider,
+      model: draft.model,
+      ...(draft.effort === '' ? {} : { reasoningEffort: draft.effort }),
+    }
+    void onSave(request).then((stored) => {
+      if (stored) closeForm()
+    })
+  }
+
+  return (
+    <>
+      <div className={css.routeRow} data-mission-route-row="">
+        <span className={css.detailLabel}>{t('route.label')}</span>
+        <div className={css.routeLine}>
+          <span
+            className={css.routeValue}
+            data-mission-route={route === undefined ? 'unavailable' : route === null ? 'none' : 'selected'}
+          >
+            {route === undefined && t('route.unavailable')}
+            {route === null && t('route.none')}
+            {route !== undefined && route !== null && (
+              <>
+                {`${route.provider} / ${route.model}`}
+                {route.reasoningEffort !== undefined && ` · ${route.reasoningEffort}`}
+              </>
+            )}
+          </span>
+          {route !== undefined && !open && (
+            <button type="button" className={css.routeChange} data-mission-route-change="" onClick={openForm}>
+              {t('route.change')}
+            </button>
+          )}
+        </div>
+      </div>
+      {open && (
+        <form className={css.routeForm} aria-labelledby={headingId} data-mission-route-form="" onSubmit={save} noValidate>
+          <h3 id={headingId} className={css.routeHeading}>{t('route.form')}</h3>
+          {picker === undefined
+            ? (catalog.status === 'failed'
+              ? <p className={css.error} role="alert">{t('route.catalogFailed')}</p>
+              : <p className={css.note} role="status">{t('route.loading')}</p>)
+            : (
+              <>
+                <label className={css.field} htmlFor={providerId}>
+                  <span className={css.fieldLabel}>{t('route.provider')}</span>
+                  <select
+                    id={providerId}
+                    className={css.input}
+                    data-mission-route-provider=""
+                    value={picker.draft.provider}
+                    onChange={(event) => { selectProvider(event.target.value) }}
+                  >
+                    {groups.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>
+                <label className={css.field} htmlFor={modelId}>
+                  <span className={css.fieldLabel}>{t('route.model')}</span>
+                  <select
+                    id={modelId}
+                    className={css.input}
+                    data-mission-route-model=""
+                    value={picker.draft.model}
+                    onChange={(event) => { selectModel(picker.draft, event.target.value) }}
+                  >
+                    {models.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>
+                {efforts.length > 0 && (
+                  <label className={css.field} htmlFor={effortId}>
+                    <span className={css.fieldLabel}>{t('route.effort')}</span>
+                    <select
+                      id={effortId}
+                      className={css.input}
+                      data-mission-route-effort=""
+                      value={picker.draft.effort}
+                      onChange={(event) => { selectEffort(picker.draft, event.target.value) }}
+                    >
+                      {efforts.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                    </select>
+                  </label>
+                )}
+              </>
+            )}
+          {failure !== null && <p className={css.error} role="alert">{t(ROUTE_FAILURE_KEYS[failure])}</p>}
+          <div className={css.actions}>
+            <button type="submit" className={css.submit} data-mission-route-save="" disabled={!canSave}>
+              {t(saving ? 'route.saving' : 'route.save')}
+            </button>
+            <button type="button" className={css.cancel} onClick={closeForm}>
+              {t('cancel')}
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  )
+}
+
 /** Props of the design card the page renders for the selected Mission. */
 interface DesignCardProps {
   /** Detail the Host returned for the selected Mission. */
@@ -94,6 +351,8 @@ interface DesignCardProps {
   readonly onConfirm: (id: MissionId) => void
   /** Localized copy. */
   readonly t: MissionPageProps['t']
+  /** Sections the page composes between the verdict and the gate. */
+  readonly children?: ReactNode
 }
 
 /**
@@ -102,7 +361,7 @@ interface DesignCardProps {
  * @param props - the Mission detail, gate state, and localized copy.
  * @returns the design card body.
  */
-function DesignCard({ detail, confirming, gateFailed, onConfirm, t }: DesignCardProps) {
+function DesignCard({ detail, confirming, gateFailed, onConfirm, t, children }: DesignCardProps) {
   const preflight = detail.preflight
   const gate = gateLabels(preflight)
   return (
@@ -152,6 +411,7 @@ function DesignCard({ detail, confirming, gateFailed, onConfirm, t }: DesignCard
           ))}
         </ul>
       )}
+      {children}
       {detail.phase === 'design' && gate !== undefined && (
         <button
           type="button"
@@ -171,13 +431,14 @@ function DesignCard({ detail, confirming, gateFailed, onConfirm, t }: DesignCard
 /**
  * Render the mission list, the design card of the selected Mission, and the
  * create form. The first subscriber reads the list; a successful creation
- * closes the form and shows the returned row without a reload, and a confirmed
- * design gate updates the row and the card in place.
- * @param props - localized copy, the mission snapshot hook, and the list, detail, and gate callbacks.
+ * closes the form and shows the returned row without a reload, a confirmed
+ * design gate updates the row and the card in place, and a saved architect
+ * route republishes the returned detail the same way.
+ * @param props - localized copy, the mission snapshot hook, and the list, detail, gate, and route callbacks.
  * @returns the Missions page body.
  */
 export function MissionPage({
-  t, useMissions, onCreate, onRetry, onClearFailure, onSelect, onConfirmDesign,
+  t, useMissions, onCreate, onRetry, onClearFailure, onSelect, onConfirmDesign, onLoadCatalog, onSetArchitectRoute,
 }: MissionPageProps) {
   const snapshot = useMissions(value => value)
   const detail = snapshot.detail
@@ -320,7 +581,19 @@ export function MissionPage({
                 gateFailed={snapshot.gateFailed}
                 onConfirm={(id) => { void onConfirmDesign(id) }}
                 t={t}
-              />
+              >
+                <ArchitectRoute
+                  key={detail.value.id}
+                  id={detail.value.id}
+                  route={detail.value.architectRoute}
+                  catalog={snapshot.catalog}
+                  saving={snapshot.routeSaving}
+                  failure={snapshot.routeFailure}
+                  onLoadCatalog={onLoadCatalog}
+                  onSave={onSetArchitectRoute}
+                  t={t}
+                />
+              </DesignCard>
             )}
           </section>
         )}

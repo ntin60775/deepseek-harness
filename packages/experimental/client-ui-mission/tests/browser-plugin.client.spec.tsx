@@ -3,14 +3,16 @@ import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { describe, expect, it, vi } from 'vitest'
-import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { MissionDetail, MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
+import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+import type {
+  MissionDetail, MissionId, MissionRouteChangeRequest, MissionSummary,
+} from '@deepseek-ai/dsh-mission/types'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as applyNodeHalf } from '../src/index.ts'
 import { NS } from '../src/client/locales.ts'
 import { MissionIcon } from '../src/client/MissionIcon.tsx'
 import { MissionPage, type MissionPageInjected } from '../src/client/MissionPage.tsx'
-import { detail as storedDetail } from './remote-fixtures.client.ts'
+import { detail as storedDetail, modelCatalog } from './remote-fixtures.client.ts'
 
 /** The generated contribution is a build artifact; the mount boundary is what this face test covers. */
 vi.mock('@deepseek-ai/dsh-mission/remote', () => ({ default: { package: '@deepseek-ai/dsh-mission', methods: {} } }))
@@ -55,7 +57,21 @@ async function bench(declareSlots = true) {
     confirmDesign: vi.fn(async (id: MissionId): Promise<RemoteResult<MissionDetail>> => ({
       ok: true, value: storedDetail(id, { phase: 'gates' }),
     })),
+    setArchitectRoute: vi.fn(async (request: MissionRouteChangeRequest): Promise<RemoteResult<MissionDetail>> => ({
+      ok: true,
+      value: storedDetail(request.id, {
+        architectRoute: {
+          provider: request.provider,
+          model: request.model,
+          ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+        },
+      }),
+    })),
   }
+  const sessionApi = {
+    modelCatalog: vi.fn(async (): Promise<RemoteResult<ModelCatalog>> => ({ ok: true, value: modelCatalog })),
+  }
+  ctx.provide('remote.session', sessionApi as never)
   ctx.provide('remote', {
     $mount: async (contribution: unknown) => {
       mounted.push(contribution)
@@ -63,11 +79,12 @@ async function bench(declareSlots = true) {
       return async () => {}
     },
     mission: missionApi,
+    session: sessionApi,
   } as never)
 
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
-  return { ctx, slots, declaration, fiber, mounted, missionApi }
+  return { ctx, slots, declaration, fiber, mounted, missionApi, sessionApi }
 }
 
 describe('Missions browser plugin', () => {
@@ -78,7 +95,7 @@ describe('Missions browser plugin', () => {
 
   it('mounts the mission Remote, then registers the page and its sidebar entry', async () => {
     const browser = await bench()
-    expect(inject).toEqual(['slots', 'locale', 'remote'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.session'])
     expect(browser.mounted).toEqual([{ package: '@deepseek-ai/dsh-mission', methods: {} }])
 
     const main = browser.slots.entries('main')[0]
@@ -88,7 +105,15 @@ describe('Missions browser plugin', () => {
     const injected = (main?.inject as (() => MissionPageInjected) | undefined)?.()
     if (injected === undefined) throw new Error('The page registration must carry its injected face')
     expect(injected.hooks.missions.getSnapshot()).toEqual({
-      status: 'idle', missions: [], submitting: false, detail: { status: 'idle' }, confirming: false, gateFailed: false,
+      status: 'idle',
+      missions: [],
+      submitting: false,
+      detail: { status: 'idle' },
+      confirming: false,
+      gateFailed: false,
+      catalog: { status: 'idle' },
+      routeSaving: false,
+      routeFailure: null,
     })
     const stop = injected.hooks.missions.subscribe(() => {})
     await vi.waitFor(() => { expect(browser.missionApi.list).toHaveBeenCalledTimes(1) })
@@ -98,6 +123,12 @@ describe('Missions browser plugin', () => {
     expect(browser.missionApi.detail).toHaveBeenCalledWith(stored.id)
     await injected.onConfirmDesign(stored.id)
     expect(browser.missionApi.confirmDesign).toHaveBeenCalledWith(stored.id)
+    await injected.onLoadCatalog()
+    expect(browser.sessionApi.modelCatalog).toHaveBeenCalledTimes(1)
+    await injected.onSetArchitectRoute({ id: stored.id, provider: 'deepseek', model: 'deepseek-chat' })
+    expect(browser.missionApi.setArchitectRoute).toHaveBeenCalledWith({
+      id: stored.id, provider: 'deepseek', model: 'deepseek-chat',
+    })
     stop()
 
     const panel = browser.slots.entries('sidebar.panellist')[0]

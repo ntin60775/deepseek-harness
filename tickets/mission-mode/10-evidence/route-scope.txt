@@ -1,0 +1,22 @@
+К10.4 — смена маршрута действует только на текущую миссию: новая миссия стартует на маршруте из конфига.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/role-route.spec.ts
+
+Тесты (все прошли):
+  К10.4 a route change is scoped to one Mission > starts a new Mission on the config route after another Mission changed its own
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  13 passed (13)
+
+Захваченный architectRoute первой миссии после смены:
+  {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+
+Захваченный architectRoute новой (второй) миссии:
+  {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
+
+Захваченный маршрут конфига режима (config.roles.architect) после обеих операций:
+  {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
+
+Что доказывает: пин живёт в записи конкретной миссии, создание следующей миссии берёт маршрут из конфига режима, и config.roles.architect за время смены не мутирует.
