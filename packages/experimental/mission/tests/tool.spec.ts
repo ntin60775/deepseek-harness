@@ -1,5 +1,5 @@
 /**
- * Model-facing `mission_preflight` tool through the real tool pipeline: a
+ * Acceptance K2.2/K2.3 at the tool boundary: the model-facing `mission_preflight` tool through the real tool pipeline: a
  * valid applicable call records the verdict, a foreign Session and an invalid
  * payload come back as error results carrying stable refusal codes, and the
  * tool refuses to run without an owning Agent.
@@ -114,6 +114,25 @@ describe('mission_preflight execution', () => {
     if (block?.type !== 'text') throw new Error('expected a text tool result')
     expect(block.text).toContain(id)
     expect(block.text).toContain('design')
+  })
+
+  it('records a not-applicable verdict and reports the design phase', async () => {
+    const harness = await open()
+    const { id, agent } = await createMission(harness)
+
+    const result = await call(harness, {
+      verdict: 'not_applicable',
+      reason: '  the task is not software development ',
+    }, agent)
+
+    expect(result.isError).toBe(false)
+    expect(result.value).toEqual({ missionId: id, verdict: 'not_applicable', phase: 'design' })
+    const record = harness.readRecord(id)
+    expect(record.phase).toBe('design')
+    expect(record.preflight).toEqual({
+      verdict: 'not_applicable',
+      reason: 'the task is not software development',
+    })
   })
 
   it('returns an error result naming MISSION_PREFLIGHT_FOREIGN_SESSION for another Agent', async () => {

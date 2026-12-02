@@ -1,10 +1,11 @@
 /**
- * Domain compatibility: a stored version-1 Mission record without a preflight
+ * Invariant guard for K2.2/K2.3 storage: a stored version-1 Mission record without a preflight
  * verdict still opens and lists under the version-2 Mission domain, and a
  * version-2 verdict survives a reopen on the same medium.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { MissionId, MissionPreflight, MissionRecord } from '../src/index.ts'
 import { missionDomain } from '../src/index.ts'
 import {
@@ -93,7 +94,7 @@ describe('Mission domain version 2 compatibility', () => {
         result: 'beta ships the change',
       }],
     }
-    await first.service.recordPreflight(architect, verdict)
+    await first.service.recordPreflight(brandString<SessionId>(architect), verdict)
     expect(pool.versions.get('mission')).toBe(2)
     await first.ctx.fiber.dispose()
 

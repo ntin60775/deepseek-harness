@@ -127,10 +127,14 @@ describe('web e2e: Missions page', () => {
     expect(await card.getByText('apps/web/src/client/mission-page.ts', { exact: true }).count()).toBe(1)
     expect(await card.getByText('The Missions page lists the mission and approves its design', { exact: true }).count()).toBe(1)
 
-    // The gate updates the row and the card in place: the test never reloads here.
+    // The gate updates the row and the card in place: a page-lifetime sentinel
+    // survives the phase change, so a page that reloaded to show the new phase
+    // would fail this assertion.
+    await page.evaluate(() => { Reflect.set(window, '__missionGateSentinel', 'before-gate') })
     await card.getByRole('button', { name: 'Approve design', exact: true }).click()
     await reloadedRegion.getByText('Gates', { exact: true }).first().waitFor({ timeout: 15_000 })
     expect(await card.locator('[data-mission-gate]').count()).toBe(0)
+    expect(await page.evaluate(() => String(Reflect.get(window, '__missionGateSentinel')))).toBe('before-gate')
 
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])

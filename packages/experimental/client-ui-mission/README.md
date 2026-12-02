@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, shows each mission's workflow phase and applications, opens the selected mission's design card, and confirms its design gate without leaving the page. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
+The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, shows each mission's workflow phase and applications, opens the selected mission's design card, and runs its single plan gate without leaving the page. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
 
 ## Table of Contents
 
@@ -31,9 +31,9 @@ The page reads the stored Missions once when it first renders and lists the newe
 
 New mission reveals a form with a title field and a task text area. Submit stays disabled while either field is blank and while a create call runs, when it reads Creating…. Cancel closes the form and clears both fields. A successful creation closes the form and adds the returned mission to the list immediately without reading the list again; a failed creation keeps the form and its values, states the failure, and allows another attempt.
 
-Selecting a mission's row reads its design card below the list and marks the row as current. The card shows the task text, the workflow phase, and the architect's verdict. An applicable verdict lists every application the change touches with its entry points and the verifiable result it must produce. A not-applicable verdict shows the reason and states that the mission is closed. A mission without a verdict states that the architect has not answered yet.
+Selecting a mission's row reads its design card below the list and marks the row as current. The card shows the task text, the workflow phase, and the architect's verdict. An applicable verdict lists every application the change touches with its entry points and the verifiable result it must produce. A not-applicable verdict shows the reason and states that no later stages follow. A mission without a verdict states that the architect has not answered yet.
 
-Approve design appears only for a mission in the design phase with an applicable verdict. The button stays disabled and reads Approving… while the call runs. A successful confirmation updates the phase shown for the row and for the card to Gates without reading the list again. A refused confirmation states that the design could not be approved and keeps the card and its phase.
+The single plan gate appears for every mission in the design phase that carries a verdict. It reads Approve design for an applicable verdict and Close mission for a not-applicable one, and stays disabled while the call runs, reading Approving… or Closing…. A successful approval moves the row and the card to Gates; a successful close moves both to Closed and preserves the recorded reason. Neither action reads the list again. A refused gate states that the mission is unchanged and keeps the card and its phase.
 
 Every visible string, including the sidebar label, form labels, phase names, verdict names, and failure messages, follows the application language: Chinese, English, Japanese, Spanish, French, German, Russian, or Portuguese.
 
@@ -80,7 +80,7 @@ None; the package contributes no request tokens and therefore cannot invalidate 
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Only the design gate** — the page lists Missions, opens their design cards, confirms the design gate, and creates Missions. Gate, slicing, execution, and merge cards, role Sessions, tickets, and the remaining phase transitions belong to later slices; the page offers no delete or open-session action.
+- **Only the design gate** — the page lists Missions, opens their design cards, runs the single plan gate, and creates Missions. Gate, slicing, execution, and merge cards, role Sessions, tickets, and the remaining phase transitions belong to later slices; the page offers no delete or open-session action.
 - **Reads happen on demand** — the page reads the list once per subscriber and on Retry, and reads one detail card per selection. A Mission changed in another browser appears only after a later read or a remount; the page does not poll.
 - **No pagination or search** — the page renders every row the Host returns and offers no filter. A large catalog stays one list.
 

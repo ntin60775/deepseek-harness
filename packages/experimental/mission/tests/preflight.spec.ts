@@ -1,13 +1,18 @@
 /**
  * Acceptance K2.2/K2.3: the architect's preflight verdict is validated against
- * the Mission registry, stored once, and decides whether the Mission keeps the
- * design phase or closes with no executors and no tickets.
+ * the Mission registry and stored once; it never moves the Mission by itself.
+ * The operator's single plan gate confirms an applicable verdict into `gates`
+ * and closes a not-applicable Mission with its stored reason.
  */
 import { afterEach, describe, expect, it } from 'vitest'
+import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import {
   MissionPreflightError, type MissionId, type MissionPreflight,
 } from '../src/index.ts'
+import type { MissionRecord } from '../src/index.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
+import { MemoryMediaPool, type MemoryMedium } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 
 const active: MissionHarness[] = []
 
@@ -22,20 +27,41 @@ async function open(): Promise<MissionHarness> {
   return harness
 }
 
+/** A medium holding one version-1 record already past the design phase. */
+function gatePhaseMedium(): MemoryMediaPool {
+  const record: Omit<MissionRecord, 'preflight'> = {
+    title: 'Already gated',
+    task: 'Design the gated application',
+    phase: 'gates',
+    applications: [{ name: 'alpha', path: '/legacy/alpha' }],
+    tickets: [],
+    sessions: { architect: brandString<SessionId>('mission-architect'), executors: [] },
+    applicationBranches: {},
+    marks: {},
+    createdAt: 1_000,
+    updatedAt: 1_000,
+  }
+  const medium: MemoryMedium = { tables: new Map([['missions', new Map([['mission-gated', record]])]]), global: null }
+  const pool = new MemoryMediaPool()
+  pool.media.set('mission', medium)
+  pool.versions.set('mission', 1)
+  return pool
+}
+
 /** Create one Mission and return its identity and architect Session. */
 async function createMission(
   harness: MissionHarness,
-): Promise<{ id: MissionId; architect: string }> {
+): Promise<{ id: MissionId; architect: SessionId }> {
   const summary = await harness.service.remoteCreate({ title: 'Preflight mission', task: 'Add a preflight verdict.' })
   const architect = harness.readRecord(summary.id).sessions.architect
   if (architect === undefined) throw new Error('expected the created Mission to own an architect Session')
-  return { id: summary.id, architect }
+  return { id: summary.id, architect: brandString<SessionId>(architect) }
 }
 
 /** Run one verdict and return its rejection. */
 async function rejectionOf(
   harness: MissionHarness,
-  architect: string,
+  architect: SessionId,
   preflight: MissionPreflight,
 ): Promise<MissionPreflightError> {
   try {
@@ -104,7 +130,7 @@ describe('Mission preflight applicable verdict', () => {
 })
 
 describe('Mission preflight not-applicable verdict', () => {
-  it('stores the reason, closes the Mission, and leaves no executors or tickets', async () => {
+  it('stores the reason in design and closes only at the operator gate', async () => {
     const harness = await open()
     const { id, architect } = await createMission(harness)
 
@@ -113,27 +139,39 @@ describe('Mission preflight not-applicable verdict', () => {
       reason: '  the task is not software development  ',
     })
 
-    expect(summary).toMatchObject({ id, phase: 'closed' })
-    const record = harness.readRecord(id)
-    expect(record.phase).toBe('closed')
-    expect(record.preflight).toEqual({
+    expect(summary).toMatchObject({ id, phase: 'design' })
+    const recorded = harness.readRecord(id)
+    expect(recorded.phase).toBe('design')
+    expect(recorded.preflight).toEqual({
       verdict: 'not_applicable',
       reason: 'the task is not software development',
     })
-    expect(record.sessions.executors).toEqual([])
-    expect(record.tickets).toEqual([])
-    expect(record.sessions).toEqual({ architect, executors: [] })
+    expect(recorded.sessions.executors).toEqual([])
+    expect(recorded.tickets).toEqual([])
+
+    const detail = await harness.service.remoteConfirmDesign(id)
+
+    expect(detail.phase).toBe('closed')
+    expect(detail.preflight).toEqual({
+      verdict: 'not_applicable',
+      reason: 'the task is not software development',
+    })
+    const closed = harness.readRecord(id)
+    expect(closed.phase).toBe('closed')
+    expect(closed.sessions.executors).toEqual([])
+    expect(closed.tickets).toEqual([])
+    expect(closed.sessions).toEqual({ architect, executors: [] })
   })
 })
 
 describe('Mission preflight refusal', () => {
-  it('rejects a Session that is not the Mission architect', async () => {
+  it('rejects a Session that does not exist on any Mission', async () => {
     const harness = await open()
     const { id } = await createMission(harness)
 
     const rejection = await rejectionOf(
       harness,
-      'session-not-the-architect',
+      brandString<SessionId>('session-not-on-any-mission'),
       APPLICABLE,
     )
 
@@ -141,7 +179,21 @@ describe('Mission preflight refusal', () => {
     expect(harness.readRecord(id).preflight).toBeUndefined()
   })
 
-  it('rejects a second verdict after the Mission closed as not applicable', async () => {
+  it('rejects a second verdict once the applicable verdict is recorded', async () => {
+    const harness = await open()
+    const { id, architect } = await createMission(harness)
+    await harness.service.recordPreflight(architect, APPLICABLE)
+
+    const rejection = await rejectionOf(harness, architect, {
+      verdict: 'not_applicable',
+      reason: 'a late change of mind',
+    })
+
+    expect(rejection.code).toBe('MISSION_PREFLIGHT_CLOSED')
+    expect(harness.readRecord(id).preflight).toEqual(APPLICABLE)
+  })
+
+  it('rejects a second verdict after a not-applicable verdict while still in design', async () => {
     const harness = await open()
     const { id, architect } = await createMission(harness)
     await harness.service.recordPreflight(architect, {
@@ -158,19 +210,14 @@ describe('Mission preflight refusal', () => {
     })
   })
 
-  it('rejects a second verdict while the Mission is still in the design phase', async () => {
-    const harness = await open()
-    const { id, architect } = await createMission(harness)
-    await harness.service.recordPreflight(architect, APPLICABLE)
+  it('rejects a verdict for a stored record that already left the design phase', async () => {
+    const harness = await missionHarness({ pool: gatePhaseMedium() })
+    active.push(harness)
 
-    const rejection = await rejectionOf(harness, architect, {
-      verdict: 'not_applicable',
-      reason: 'changed my mind',
-    })
+    const rejection = await rejectionOf(harness, brandString<SessionId>('mission-architect'), APPLICABLE)
 
     expect(rejection.code).toBe('MISSION_PREFLIGHT_CLOSED')
-    expect(harness.readRecord(id).phase).toBe('design')
-    expect(harness.readRecord(id).preflight).toEqual(APPLICABLE)
+    expect(rejection.message).toContain('phase "gates"')
   })
 
   it('rejects a verdict after the Mission left the design phase', async () => {

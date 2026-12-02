@@ -107,6 +107,19 @@ const rejections: readonly RejectionCase[] = [
     }),
   },
   {
+    name: 'duplicate validation pool routes without a reasoning effort',
+    code: 'mission/config/validation-pool-duplicate',
+    value: () => 'same/same#',
+    config: base => ({
+      ...base,
+      validationPool: [
+        { provider: 'same', model: 'same' },
+        { provider: 'same', model: 'same' },
+        { provider: 'other', model: 'other' },
+      ],
+    }),
+  },
+  {
     name: 'a relative repository',
     code: 'mission/config/repository-not-absolute',
     value: () => 'relative-repository',
@@ -151,6 +164,19 @@ describe('resolveMissionConfig', () => {
       { name: 'beta', path: harness.applicationRoots['beta'], preset: 'ship' },
     ])
     expect(resolved.applications.every(application => isAbsolute(application.path))).toBe(true)
+  })
+
+  it('accepts a route that omits the reasoning effort', () => {
+    const resolved = resolveMissionConfig({
+      ...base,
+      roles: {
+        ...base.roles,
+        architect: { provider: 'test-provider', model: 'architect' },
+      },
+    })
+
+    expect(resolved.roles.architect).toEqual({ provider: 'test-provider', model: 'architect' })
+    expect(Object.hasOwn(resolved.roles.architect, 'reasoningEffort')).toBe(false)
   })
 
   it('accepts the repository itself as an application root', async () => {

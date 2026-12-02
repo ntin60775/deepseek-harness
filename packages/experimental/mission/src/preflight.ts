@@ -7,12 +7,13 @@
 
 import { HarnessError } from '@deepseek-ai/dsh-error'
 import type { MissionApplication, MissionEntryPoint, MissionPreflight } from './types.ts'
-import { PREFLIGHT_FOREIGN_SESSION } from './tool.ts'
 
 /** Refusal codes the preflight path reports to the architect. */
 export const PREFLIGHT_INVALID = 'MISSION_PREFLIGHT_INVALID'
 /** Refusal code for a verdict submitted outside the design phase. */
 export const PREFLIGHT_CLOSED = 'MISSION_PREFLIGHT_CLOSED'
+/** Refusal code for a caller that does not own an architect Session. */
+export const PREFLIGHT_FOREIGN_SESSION = 'MISSION_PREFLIGHT_FOREIGN_SESSION'
 
 /** Refusal codes the preflight path reports. */
 export type MissionPreflightErrorCode = typeof PREFLIGHT_INVALID | typeof PREFLIGHT_CLOSED | typeof PREFLIGHT_FOREIGN_SESSION
@@ -23,7 +24,7 @@ export class MissionPreflightError extends HarnessError {
    * @param message - complete description naming the rejected value.
    * @param code - stable refusal code the tool result carries.
    */
-  constructor(message: string, code: string = PREFLIGHT_INVALID) {
+  constructor(message: string, code: MissionPreflightErrorCode = PREFLIGHT_INVALID) {
     super(message, code)
   }
 }

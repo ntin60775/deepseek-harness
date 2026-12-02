@@ -42,9 +42,13 @@ export function failed(): RemoteResult<never> {
   return { ok: false, error: new RemoteError('gateway/internal', 'Unavailable', {}) }
 }
 
-/** One design gate refusal as the Host reports it. */
-export function gateRefused(): RemoteResult<never> {
-  return { ok: false, error: new RemoteError('mission/gate-invalid', 'Gate refused', { reason: 'wrong-phase' }) }
+/**
+ * One design gate refusal as the Host reports it.
+ * @param reason - the refusal the Host names: no verdict recorded, or the Mission already left design.
+ * @returns the failed Remote result the page renders.
+ */
+export function gateRefused(reason: 'no-verdict' | 'wrong-phase' = 'wrong-phase'): RemoteResult<never> {
+  return { ok: false, error: new RemoteError('mission/gate-invalid', 'Gate refused', { reason }) }
 }
 
 /** A promise whose settlement the case controls. */

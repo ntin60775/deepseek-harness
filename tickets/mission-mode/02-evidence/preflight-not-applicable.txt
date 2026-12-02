@@ -1,27 +1,51 @@
-К2.3 — неприменимый вердикт preflight закрывает Mission без исполнителей и тикетов.
+К2.3 — неприменимый вердикт preflight: причина сохранена, Mission закрывает гейт оператора без исполнителей и тикетов.
 
 Команда:
   pnpm exec vitest run packages/experimental/mission/tests/preflight.spec.ts packages/experimental/mission/tests/gate.spec.ts
 
 Тесты (все прошли):
-  Mission preflight not-applicable verdict > stores the reason, closes the Mission, and leaves no executors or tickets
-  Mission preflight refusal > rejects a second verdict after the Mission closed as not applicable
-  Mission design gate confirmation > refuses confirmation of a not-applicable Mission with reason not-applicable
+  Mission preflight not-applicable verdict > stores the reason in design and closes only at the operator gate
+  Mission design gate confirmation > closes a not-applicable Mission at the operator gate with its reason preserved
+  Mission preflight refusal > rejects a second verdict after a not-applicable verdict while still in design
 
 Итог прогона:
    Test Files  2 passed (2)
-        Tests  19 passed (19)
+        Tests  21 passed (21)
 
 Захваченный сохранённый вердикт (record.preflight после recordPreflight):
   {"verdict":"not_applicable","reason":"the task is not software development"}
 
-Фаза после записи вердикта (record.phase):
+Фаза сразу после записи вердикта (record.phase) — Mission остаётся в design, вердикт сам её не закрывает:
+  "design"
+
+Фаза после гейта оператора remoteConfirmDesign (record.phase):
   "closed"
 
-Содержимое record.sessions.executors:
+Содержимое record.sessions.executors после закрытия:
   []
 
-Содержимое record.tickets:
+Содержимое record.tickets после закрытия:
   []
 
-Закрытая Mission не получает ни исполнителей, ни тикетов; confirmDesign для неё отклоняется с mission/gate-invalid и reason "not-applicable".
+Закрытая Mission не получает ни исполнителей, ни тикетов; причина вердикта сохраняется в домене, а гейт оператора — единственный переход в closed.
+
+Красное на базовом коммите
+Коммит до среза (HEAD^) не содержит записи вердикта preflight:
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c recordPreflight
+  0
+
+  $ git show HEAD^:packages/experimental/mission/src/preflight.ts
+  fatal: path 'packages/experimental/mission/src/preflight.ts' exists on disk, but not in 'HEAD^'
+
+## Пробелы, названные честно
+
+- With-key прогон живой моделью здесь не исполнялся: доказательство строится на реальном
+  Session Controller и реальном логе Session, а вердикт записывается тем же сервисным вызовом,
+  который делает tool. Живой прогон демо-миссии с сохранённым доказательством — носитель Г17,
+  он входит в тикет 09.
+- `agentPreset` при создании сессии не передаётся: контракт конфига (Г2) не содержит пресета роли,
+  поэтому сессия идёт на настроенном по умолчанию пресете профиля; явный пресет роли — отдельное
+  решение, если понадобится.
+- `reasoningEffort` в маршруте роли необязателен: моделям без градаций effort (например,
+  `deepseek-v4-flash` в keyless-контуре) он не передаётся, и пин `model/selection` не содержит поля.

@@ -5,6 +5,7 @@
  */
 
 import type { Branded } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { MissionPhase, MissionTicketStatus } from './phases.ts'
 
 export type { MissionPhase, MissionTicketStatus } from './phases.ts'
@@ -36,12 +37,12 @@ export interface MissionTicketIndex {
 
 /** Session identities the Mission owns; no Session header points back at the Mission. */
 export interface MissionSessionIds {
-  /** Architect Session; present after mission creation in a later ticket. */
-  readonly architect?: string
+  /** Architect Session created with the Mission. */
+  readonly architect?: SessionId
   /** Lead Session; present after the architect hands the Mission over. */
-  readonly lead?: string
+  readonly lead?: SessionId
   /** Executor Session per application. */
-  readonly executors: readonly string[]
+  readonly executors: readonly SessionId[]
 }
 
 /** Return mark the merge conflict path writes so the architect resumes the named application and ticket. */
@@ -108,7 +109,7 @@ export interface MissionDetail {
   /** Recorded verdict; absent until the architect submits one. */
   readonly preflight?: MissionPreflight
   /** Architect Session identity; absent only when the session was never created. */
-  readonly architectSession?: string
+  readonly architectSession?: SessionId
   /** Last write time, milliseconds since the epoch. */
   readonly updatedAt: number
 }

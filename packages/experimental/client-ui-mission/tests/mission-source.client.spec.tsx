@@ -5,7 +5,7 @@ import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { MissionDetail, MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
 import { createMissionSource, type MissionSnapshot } from '../src/client/mission-source.ts'
 import {
-  applicable, deferred, detail, failed, gateRefused, mission, ok,
+  applicable, deferred, detail, failed, gateRefused, mission, notApplicable, ok,
   type CreateCall, type DetailCall, type GateCall, type ListCall,
 } from './remote-fixtures.client.ts'
 
@@ -311,6 +311,27 @@ describe('mission source', () => {
     expect(snapshot().detail).toEqual({ status: 'ready', selected: row.id, value: confirmed })
     expect(snapshot()).toMatchObject({ confirming: false, gateFailed: false })
     expect(listCall).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('closes a not-applicable mission and publishes the closed detail', async () => {
+    const row = mission('m-close', { phase: 'design' })
+    const card = detail('m-close', { preflight: notApplicable })
+    const closed = detail('m-close', { phase: 'closed', preflight: notApplicable })
+    const { source, gateCall, snapshot } = bench({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      gate: async () => ok(closed),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(row.id)
+
+    await source.confirmDesign(row.id)
+    expect(gateCall).toHaveBeenCalledWith(row.id)
+    expect(snapshot().missions).toEqual([{ ...row, phase: 'closed' }])
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: row.id, value: closed })
+    expect(snapshot()).toMatchObject({ confirming: false, gateFailed: false })
     stop()
   })
 

@@ -4,13 +4,11 @@
  * @module @deepseek-ai/dsh-mission/src/tool
  */
 
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import { ToolContextUnavailableError, defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import type { MissionPreflight, MissionSummary } from './types.ts'
 import { PREFLIGHT_TOOL_NAME } from './prompt.ts'
-
-/** Refusal code for a caller that does not own an architect Session. */
-export const PREFLIGHT_FOREIGN_SESSION = 'MISSION_PREFLIGHT_FOREIGN_SESSION'
 
 /** Model-facing description of the verdict tool. */
 const DESCRIPTION = [
@@ -58,7 +56,7 @@ export interface PreflightRecorder {
    * @param preflight - verdict to validate and store.
    * @returns the Mission row after the write.
    */
-  recordPreflight(sessionId: string, preflight: MissionPreflight): Promise<MissionSummary>
+  recordPreflight(sessionId: SessionId, preflight: MissionPreflight): Promise<MissionSummary>
 }
 
 /**

@@ -1,4 +1,4 @@
-К2.2/K2.3 — применимый вердикт preflight и переход дизайна в gates.
+К2.2 — применимый вердикт preflight и переход дизайна в gates на гейте оператора.
 
 Команда:
   pnpm exec vitest run packages/experimental/mission/tests/preflight.spec.ts packages/experimental/mission/tests/gate.spec.ts
@@ -11,7 +11,7 @@
 
 Итог прогона:
    Test Files  2 passed (2)
-        Tests  19 passed (19)
+        Tests  21 passed (21)
 
 Захваченный сохранённый вердикт (record.preflight после recordPreflight):
   {"verdict":"applicable","applications":[{"application":"alpha","entryPoints":["src/index.ts","src/preflight.ts"],"result":"the alpha host service records the verdict before design"}]}
@@ -22,4 +22,28 @@
 Фаза после remoteConfirmDesign (record.phase):
   "gates"
 
-Применимый вердикт оставляет Mission в design; переход в gates выполняет только confirmDesign, и повторный confirm получает mission/gate-invalid с reason "wrong-phase".
+Применимый вердикт оставляет Mission в design; в gates её переводит только гейт оператора confirmDesign, и повторный confirm получает mission/gate-invalid с reason "wrong-phase".
+
+Красное на базовом коммите
+Коммит до среза (HEAD^) не содержит ни записи вердикта, ни гейта подтверждения дизайна:
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c recordPreflight
+  0
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c confirmDesign
+  0
+
+  $ git show HEAD^:packages/experimental/mission/src/preflight.ts
+  fatal: path 'packages/experimental/mission/src/preflight.ts' exists on disk, but not in 'HEAD^'
+
+## Пробелы, названные честно
+
+- With-key прогон живой моделью здесь не исполнялся: доказательство строится на реальном
+  Session Controller и реальном логе Session, а вердикт записывается тем же сервисным вызовом,
+  который делает tool. Живой прогон демо-миссии с сохранённым доказательством — носитель Г17,
+  он входит в тикет 09.
+- `agentPreset` при создании сессии не передаётся: контракт конфига (Г2) не содержит пресета роли,
+  поэтому сессия идёт на настроенном по умолчанию пресете профиля; явный пресет роли — отдельное
+  решение, если понадобится.
+- `reasoningEffort` в маршруте роли необязателен: моделям без градаций effort (например,
+  `deepseek-v4-flash` в keyless-контуре) он не передаётся, и пин `model/selection` не содержит поля.

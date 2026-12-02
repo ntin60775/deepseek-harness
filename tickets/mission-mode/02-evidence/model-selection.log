@@ -8,15 +8,41 @@
   Mission architect Session spawn > records no model field on the Session header
   Mission architect Session spawn > delivers the operator task and the preflight tool name as the first user message
   Mission architect Session spawn > stores the architect Session identity on the Mission record
+  Mission architect route without a reasoning effort > spawns the Session and logs a selection with no reasoningEffort key
 
 Итог прогона:
    Test Files  1 passed (1)
-        Tests  5 passed (5)
+        Tests  12 passed (12)
 
 Захваченное событие model/selection — единственное в логе созданной Session:
   {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
+
+Событие для маршрута без градаций усилия (reasoningEffort не задан в конфиге):
+  {"provider":"test-provider","model":"architect"}
+  Ключа reasoningEffort в данных события нет; маршрут без градаций пишется без него.
 
 Ключи заголовка Session (Object.keys(session.header)):
   ["version","id","createdAt","cwd","isSeeded"]
 
 В заголовке Session нет ни одного поля provider, model или reasoningEffort: маршрут хранится только записанным событием model/selection, а заголовок несёт лишь идентичность, версию формата, время создания, cwd и признак seed.
+
+Красное на базовом коммите
+Коммит до среза (HEAD^) не содержит ни запуска архитектурной Session, ни инструмента вердикта:
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c startArchitectSession
+  0
+
+  $ git show HEAD^:packages/experimental/mission/src/tool.ts
+  fatal: path 'packages/experimental/mission/src/tool.ts' exists on disk, but not in 'HEAD^'
+
+## Пробелы, названные честно
+
+- With-key прогон живой моделью здесь не исполнялся: доказательство строится на реальном
+  Session Controller и реальном логе Session, а вердикт записывается тем же сервисным вызовом,
+  который делает tool. Живой прогон демо-миссии с сохранённым доказательством — носитель Г17,
+  он входит в тикет 09.
+- `agentPreset` при создании сессии не передаётся: контракт конфига (Г2) не содержит пресета роли,
+  поэтому сессия идёт на настроенном по умолчанию пресете профиля; явный пресет роли — отдельное
+  решение, если понадобится.
+- `reasoningEffort` в маршруте роли необязателен: моделям без градаций effort (например,
+  `deepseek-v4-flash` в keyless-контуре) он не передаётся, и пин `model/selection` не содержит поля.

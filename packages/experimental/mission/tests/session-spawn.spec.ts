@@ -3,10 +3,14 @@
  * the configured repository, pins the configured architect route as the
  * Session's single logged model selection, records no model field in the
  * header, delivers the architect prompt, and stores the Session identity.
+ *
+ * Failure paths keep the spawn honest: a route that cannot be pinned removes
+ * the Session and stores no Mission; a prompt that is not acknowledged fails
+ * after the durable record exists.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { missionHarness, type MissionHarness } from './harness.ts'
+import { missionHarness, type MissionHarness, type MissionHarnessOptions } from './harness.ts'
 
 const active: MissionHarness[] = []
 
@@ -15,8 +19,8 @@ afterEach(async () => {
 })
 
 /** Boot a harness whose cleanup survives a failing test. */
-async function open(): Promise<MissionHarness> {
-  const harness = await missionHarness()
+async function open(options?: MissionHarnessOptions): Promise<MissionHarness> {
+  const harness = await missionHarness(options)
   active.push(harness)
   return harness
 }
@@ -85,7 +89,172 @@ describe('Mission architect Session spawn', () => {
     expect(text).toContain('mission_preflight')
   })
 
-  it('records the Mission when its Session is no longer live before the flush', async () => {
+  it('stores the architect Session identity on the Mission record', async () => {
+    const harness = await open()
+    const summary = await harness.service.remoteCreate({ title: 'Linked mission', task: 'Link the Session.' })
+
+    const [session] = harness.liveSessions()
+    if (session === undefined) throw new Error('expected the architect Session to be live')
+    const record = harness.readRecord(summary.id)
+    expect(record.sessions.architect).toBe(session.id)
+    expect(record.sessions.executors).toEqual([])
+  })
+})
+
+describe('Mission architect route without a reasoning effort', () => {
+  it('spawns the Session and logs a selection with no reasoningEffort key', async () => {
+    const harness = await open({
+      configure: base => ({
+        repository: base.repository,
+        applications: base.applications,
+        roles: {
+          architect: { provider: 'test-provider', model: 'architect' },
+          lead: base.roles.lead,
+          executor: base.roles.executor,
+        },
+        executor: base.executor,
+        validationPool: base.validationPool,
+      }),
+    })
+
+    const summary = await harness.service.remoteCreate({
+      title: 'Effortless route',
+      task: 'Start a Session on a model without effort tiers.',
+    })
+
+    const [session] = harness.liveSessions()
+    if (session === undefined) throw new Error('expected the architect Session to be live')
+    const events = await harness.sessionEvents(session.id)
+    const selections = events.filter(event => event.type === 'model/selection')
+    expect(selections).toHaveLength(1)
+    const selection = selections[0]
+    if (selection === undefined || selection.type !== 'model/selection') {
+      throw new Error('expected one model/selection event')
+    }
+    expect(selection.data).toEqual({ provider: 'test-provider', model: 'architect' })
+    expect(Object.hasOwn(selection.data, 'reasoningEffort')).toBe(false)
+    expect(harness.readRecord(summary.id).sessions.architect).toBe(session.id)
+  })
+})
+
+describe('Mission architect Session failure', () => {
+  it('reports a Session that could not be created as a named Remote failure', async () => {
+    const harness = await open()
+    vi.spyOn(harness.sessionController, 'create').mockRejectedValueOnce(new Error('repository is not writable'))
+
+    const rejection = await harness.service.remoteCreate({ title: 'Release', task: 'Ship it' })
+      .then(() => undefined, (error: unknown) => error)
+
+    expect(rejection).toMatchObject({
+      name: 'RemoteError',
+      code: 'mission/session-failed',
+      details: { reason: 'repository is not writable' },
+    })
+    expect(await harness.service.remoteList()).toEqual([])
+  })
+
+  it('removes the created Session and stores no Mission when the route cannot be pinned', async () => {
+    const harness = await open({
+      configure: base => ({
+        repository: base.repository,
+        applications: base.applications,
+        roles: {
+          architect: { provider: 'test-provider', model: 'architect', reasoningEffort: 'ultra' },
+          lead: base.roles.lead,
+          executor: base.roles.executor,
+        },
+        executor: base.executor,
+        validationPool: base.validationPool,
+      }),
+    })
+    const remove = vi.spyOn(harness.sessionController, 'delete')
+
+    await expect(harness.service.remoteCreate({ title: 'Bad route', task: 'Fail the route.' }))
+      .rejects.toMatchObject({
+        name: 'RemoteError',
+        code: 'mission/session-failed',
+        details: { reason: 'provider "test-provider" model "architect" does not support reasoning effort "ultra"' },
+      })
+
+    const [deletion] = remove.mock.calls
+    const sessionId = deletion?.[0]?.sessionId
+    if (sessionId === undefined) throw new Error('expected the failed Session to be deleted')
+    expect(harness.ctx.sessions.get(sessionId)).toBeUndefined()
+    expect(harness.liveSessions()).toEqual([])
+    await expect(harness.service.remoteList()).resolves.toEqual([])
+  })
+
+  it('reports a Session that could not be removed together with the route failure', async () => {
+    const harness = await open({
+      configure: base => ({
+        repository: base.repository,
+        applications: base.applications,
+        roles: {
+          architect: { provider: 'test-provider', model: 'architect', reasoningEffort: 'ultra' },
+          lead: base.roles.lead,
+          executor: base.roles.executor,
+        },
+        executor: base.executor,
+        validationPool: base.validationPool,
+      }),
+    })
+    vi.spyOn(harness.sessionController, 'delete').mockRejectedValueOnce(new Error('session is locked'))
+
+    const failure = await harness.service.remoteCreate({ title: 'Bad route', task: 'Fail the route.' })
+      .then(() => undefined, (error: unknown) => error)
+
+    expect(failure).toMatchObject({
+      name: 'RemoteError',
+      code: 'mission/session-failed',
+      details: { reason: 'provider "test-provider" model "architect" does not support reasoning effort "ultra"' },
+    })
+    expect(String(failure)).toContain('could not be removed: session is locked')
+    expect(harness.liveSessions()).toHaveLength(1)
+  })
+
+  it('reports a non-Error route failure with its string form', async () => {
+    const harness = await open()
+    vi.spyOn(harness.sessionController, 'selectModel').mockRejectedValueOnce('route rejected')
+
+    await expect(harness.service.remoteCreate({ title: 'Bad route', task: 'Fail the route.' }))
+      .rejects.toMatchObject({
+        name: 'RemoteError',
+        code: 'mission/session-failed',
+        details: { reason: 'route rejected' },
+      })
+    await expect(harness.service.remoteList()).resolves.toEqual([])
+  })
+
+  it('rejects after the record exists when the prompt flush is not acknowledged', async () => {
+    const harness = await open()
+    vi.spyOn(harness.ctx.sessions, 'flush').mockResolvedValueOnce(false)
+
+    const failure = await harness.service.remoteCreate({ title: 'Unflushed mission', task: 'Lose the flush.' })
+      .then(() => undefined, (error: unknown) => error)
+    expect(failure).toMatchObject({ name: 'RemoteError', code: 'mission/session-failed' })
+    expect(String(failure)).toContain('did not acknowledge the durable flush')
+
+    const rows = await harness.service.remoteList()
+    expect(rows).toHaveLength(1)
+    const [row] = rows
+    if (row === undefined) throw new Error('expected the durable record to survive the prompt failure')
+    expect(harness.readRecord(row.id).phase).toBe('design')
+  })
+
+  it('rejects after the record exists when the prompt transport fails', async () => {
+    const harness = await open()
+    vi.spyOn(harness.sessionController, 'prompt').mockRejectedValueOnce(new Error('prompt transport offline'))
+
+    await expect(harness.service.remoteCreate({ title: 'Unprompted mission', task: 'Lose the prompt.' }))
+      .rejects.toMatchObject({
+        name: 'RemoteError',
+        code: 'mission/session-failed',
+        details: { reason: 'prompt transport offline' },
+      })
+    await expect(harness.service.remoteList()).resolves.toHaveLength(1)
+  })
+
+  it('rejects after the record exists when the Session vanished before the flush', async () => {
     const harness = await open()
     let prompted = false
     harness.ctx.on('session/event', (_session, event) => {
@@ -98,20 +267,10 @@ describe('Mission architect Session spawn', () => {
       return prompted ? undefined : session
     })
 
-    const summary = await harness.service.remoteCreate({ title: 'Detached mission', task: 'Skip the flush.' })
-
-    expect(summary.phase).toBe('design')
-    expect(harness.readRecord(summary.id).sessions.architect).toBeDefined()
-  })
-
-  it('stores the architect Session identity on the Mission record', async () => {
-    const harness = await open()
-    const summary = await harness.service.remoteCreate({ title: 'Linked mission', task: 'Link the Session.' })
-
-    const [session] = harness.liveSessions()
-    if (session === undefined) throw new Error('expected the architect Session to be live')
-    const record = harness.readRecord(summary.id)
-    expect(record.sessions.architect).toBe(session.id)
-    expect(record.sessions.executors).toEqual([])
+    const failure = await harness.service.remoteCreate({ title: 'Detached mission', task: 'Lose the Session.' })
+      .then(() => undefined, (error: unknown) => error)
+    expect(failure).toMatchObject({ name: 'RemoteError', code: 'mission/session-failed' })
+    expect(String(failure)).toContain('is not registered in the Session store')
+    await expect(harness.service.remoteList()).resolves.toHaveLength(1)
   })
 })

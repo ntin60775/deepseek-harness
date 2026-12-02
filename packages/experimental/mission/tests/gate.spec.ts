@@ -1,11 +1,13 @@
 /**
- * Operator design gate: only an applicable verdict on a design-phase Mission
- * reaches `gates`, and the detail card carries everything the operator decides
- * with; unknown identities stay not-found.
+ * Operator plan gate: only an applicable verdict on a design-phase Mission
+ * reaches `gates`, a not-applicable verdict closes the Mission with its
+ * reason, and the detail card carries everything the operator decides with;
+ * unknown identities stay not-found.
  */
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { MissionId, MissionPreflight } from '../src/index.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
@@ -25,11 +27,11 @@ async function open(): Promise<MissionHarness> {
 /** Create one Mission and return its identity and architect Session. */
 async function createMission(
   harness: MissionHarness,
-): Promise<{ id: MissionId; architect: string }> {
+): Promise<{ id: MissionId; architect: SessionId }> {
   const summary = await harness.service.remoteCreate({ title: 'Gate mission', task: 'Add a design gate.' })
   const architect = harness.readRecord(summary.id).sessions.architect
   if (architect === undefined) throw new Error('expected the created Mission to own an architect Session')
-  return { id: summary.id, architect }
+  return { id: summary.id, architect: brandString<SessionId>(architect) }
 }
 
 /** One applicable verdict naming the alpha application. */
@@ -78,20 +80,23 @@ describe('Mission design gate confirmation', () => {
     expect(harness.readRecord(id).phase).toBe('design')
   })
 
-  it('refuses confirmation of a not-applicable Mission with reason not-applicable', async () => {
+  it('closes a not-applicable Mission at the operator gate with its reason preserved', async () => {
     const harness = await open()
     const { id, architect } = await createMission(harness)
     await harness.service.recordPreflight(architect, {
       verdict: 'not_applicable',
       reason: 'nothing to design',
     })
+    expect(harness.readRecord(id).phase).toBe('design')
 
-    await expect(harness.service.remoteConfirmDesign(id)).rejects.toMatchObject({
-      name: 'RemoteError',
-      code: 'mission/gate-invalid',
-      details: { reason: 'not-applicable' },
-    })
-    expect(harness.readRecord(id).phase).toBe('closed')
+    const detail = await harness.service.remoteConfirmDesign(id)
+
+    expect(detail.phase).toBe('closed')
+    expect(detail.preflight).toEqual({ verdict: 'not_applicable', reason: 'nothing to design' })
+    const record = harness.readRecord(id)
+    expect(record.phase).toBe('closed')
+    expect(record.sessions.executors).toEqual([])
+    expect(record.tickets).toEqual([])
   })
 
   it('refuses a second confirmation with reason wrong-phase', async () => {

@@ -332,7 +332,7 @@ describe('Missions page', () => {
     expect(within(region).getByText(en['detail.notApplicable'])).not.toBeNull()
     expect(within(region).getByText('The task is not software work.')).not.toBeNull()
     expect(within(region).getByText(en['detail.closed'])).not.toBeNull()
-    expect(within(region).queryByRole('button', { name: en['gate.confirm'] })).toBeNull()
+    expect(within(region).queryByRole('button')).toBeNull()
   })
 
   it('renders a waiting note before the architect returns a verdict', async () => {
@@ -344,7 +344,7 @@ describe('Missions page', () => {
     const region = await findDetail(row.id)
     expect(within(region).getByText(en['detail.waiting'])).not.toBeNull()
     expect(within(region).getByText(en['detail.waitingNote'])).not.toBeNull()
-    expect(within(region).queryByRole('button', { name: en['gate.confirm'] })).toBeNull()
+    expect(within(region).queryByRole('button')).toBeNull()
   })
 
   it('confirms the design and shows the Gates phase without reading the list again', async () => {
@@ -383,10 +383,34 @@ describe('Missions page', () => {
     expect(await within(region).findByText(en['phase.gates'])).not.toBeNull()
   })
 
-  it('shows the localized refusal beside the unchanged design', async () => {
+  it('closes the mission from a not-applicable design verdict', async () => {
+    const row = mission('m-close', { title: 'Close release', phase: 'design' })
+    const card = detail('m-close', { title: 'Close release', phase: 'design', preflight: notApplicable })
+    const closed = detail('m-close', { title: 'Close release', phase: 'closed', preflight: notApplicable })
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { gateCall, listCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      gate: () => pending.promise,
+    })
+
+    await selectRow(row.id)
+    const region = await findDetail(row.id)
+    fireEvent.click(within(region).getByRole('button', { name: en['gate.close'] }))
+    expect(within(region).getByRole<HTMLButtonElement>('button', { name: en['gate.closing'] }).disabled).toBe(true)
+    expect(gateCall).toHaveBeenCalledWith(row.id)
+
+    pending.resolve(ok(closed))
+    expect(await within(region).findByText(en['phase.closed'])).not.toBeNull()
+    expect(within(await findRow(row.id)).getByText(en['phase.closed'])).not.toBeNull()
+    expect(within(region).queryByRole('button')).toBeNull()
+    expect(listCall).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['no-verdict', 'wrong-phase'] as const)('shows the localized refusal when the gate reports %s', async (reason) => {
     const row = mission('m-gate', { title: 'Gate release', phase: 'design' })
     const card = detail('m-gate', { title: 'Gate release', phase: 'design', preflight: applicable })
-    mountPage({ list: async () => ok([row]), read: async () => ok(card), gate: async () => gateRefused() })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card), gate: async () => gateRefused(reason) })
 
     await selectRow(row.id)
     const region = await findDetail(row.id)

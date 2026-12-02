@@ -50,9 +50,13 @@ const DEFAULT_APPLICATIONS: readonly MissionApplicationConfig[] = [
   { name: 'beta', path: 'beta', preset: 'ship' },
 ]
 
-/** One distinct, schema-valid route per role. */
-function route(role: string): MissionRoute {
-  return { provider: 'test-provider', model: role, reasoningEffort: 'high' }
+/** One distinct, schema-valid route per role; an omitted effort models a model without effort tiers. */
+function route(role: string, reasoningEffort: string | undefined = 'high'): MissionRoute {
+  return {
+    provider: 'test-provider',
+    model: role,
+    ...reasoningEffort === undefined ? {} : { reasoningEffort },
+  }
 }
 
 /** Provider route the test LLM adapter serves. */
@@ -281,6 +285,16 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       }
     })
     await ctx.plugin(SessionStore)
+    // A durability participant makes the Session store acknowledge a flush; the
+    // Mission service treats an unacknowledged flush as a failed delivery.
+    ctx.on('session/flush', () => undefined)
+    ctx.provide('sessionPersistence', {
+      delete: async () => true,
+    } as never)
+    ctx.provide('workspaceRegistry', {
+      archivedSessionIds: [],
+      forgetSession: async () => {},
+    } as never)
     await ctx.plugin(LlmRuntime)
     ctx.llm.registerAdapter([TEST_PROVIDER], new TestLlmAdapter())
     await ctx.plugin(SessionProjectionRegistry)
@@ -347,10 +361,14 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
 function missionAgentFactory(ctx: Context): AgentFactory {
   return {
     async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
-      const session = ctx.sessions.create(
+      const session = ctx.sessions.prepare(
         options.sessionId,
         options.meta === undefined ? undefined : { meta: options.meta },
       )
+      // The handle owns the Session lifecycle so a controller delete really
+      // removes the Session from the store, as the production factory does.
+      const detachSession = ctx.sessions.enter(session)
+      ctx.sessions.announce(session)
       const projection = await ownerCtx.sessionProjections.register(modelSelectionProjectionDefinition)
       const agentOptions: AgentOptions = options.agentOptions ?? {}
       const model = new AgentModel(() => projection.stateOf(session), session, agentOptions)
@@ -372,8 +390,15 @@ function missionAgentFactory(ctx: Context): AgentFactory {
         runMaintenance: <T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> => task(new AbortController().signal),
       }
       await options.setup?.(ownerCtx, agent)
-      await ctx.agents.register(agent)
-      return { agent, dispose: () => Promise.resolve() }
+      const unregisterAgent = ctx.agents.register(agent)
+      await unregisterAgent
+      return {
+        agent,
+        dispose: async () => {
+          await unregisterAgent()
+          detachSession()
+        },
+      }
     },
     resume: () => Promise.reject(new Error('the Mission test harness never resumes an Agent')),
   }

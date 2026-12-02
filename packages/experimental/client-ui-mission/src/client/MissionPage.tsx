@@ -62,6 +62,26 @@ function verdictKey(preflight: MissionDetail['preflight']): MissionPageKey {
   return preflight.verdict === 'applicable' ? 'detail.applicable' : 'detail.notApplicable'
 }
 
+/** Captions of the single plan gate: the resting action and its in-flight text. */
+interface GateLabels {
+  /** Caption of the resting gate button. */
+  readonly action: MissionPageKey
+  /** Caption shown while the gate call runs. */
+  readonly busy: MissionPageKey
+}
+
+/**
+ * Captions of the plan gate one verdict opens; absent before the architect answers.
+ * @param preflight - recorded verdict, absent until the architect submits one.
+ * @returns the resting and in-flight captions, or `undefined` without a verdict.
+ */
+function gateLabels(preflight: MissionDetail['preflight']): GateLabels | undefined {
+  if (preflight === undefined) return undefined
+  return preflight.verdict === 'applicable'
+    ? { action: 'gate.confirm', busy: 'gate.confirming' }
+    : { action: 'gate.close', busy: 'gate.closing' }
+}
+
 /** Props of the design card the page renders for the selected Mission. */
 interface DesignCardProps {
   /** Detail the Host returned for the selected Mission. */
@@ -77,14 +97,14 @@ interface DesignCardProps {
 }
 
 /**
- * Render one Mission's task, phase, and verdict, plus the design gate when the
- * verdict allows it.
+ * Render one Mission's task, phase, and verdict, plus the single plan gate while
+ * the Mission is still in design.
  * @param props - the Mission detail, gate state, and localized copy.
  * @returns the design card body.
  */
 function DesignCard({ detail, confirming, gateFailed, onConfirm, t }: DesignCardProps) {
   const preflight = detail.preflight
-  const gateOpen = detail.phase === 'design' && preflight?.verdict === 'applicable'
+  const gate = gateLabels(preflight)
   return (
     <>
       <div className={css.cardHeading}>
@@ -132,7 +152,7 @@ function DesignCard({ detail, confirming, gateFailed, onConfirm, t }: DesignCard
           ))}
         </ul>
       )}
-      {gateOpen && (
+      {detail.phase === 'design' && gate !== undefined && (
         <button
           type="button"
           className={css.submit}
@@ -140,7 +160,7 @@ function DesignCard({ detail, confirming, gateFailed, onConfirm, t }: DesignCard
           disabled={confirming}
           onClick={() => { onConfirm(detail.id) }}
         >
-          {t(confirming ? 'gate.confirming' : 'gate.confirm')}
+          {t(confirming ? gate.busy : gate.action)}
         </button>
       )}
       {gateFailed && <p className={css.error} role="alert">{t('gate.refused')}</p>}

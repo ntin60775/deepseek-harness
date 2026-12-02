@@ -1,5 +1,5 @@
 ---
-description: "Mission mode host half: the durable Mission domain, its application-registry Config, and the Typert Remote list/create namespace behind the Missions page."
+description: "Mission mode host half: the durable Mission domain, the architect Session a created Mission starts, the preflight verdict tool, and the Typert Remote namespace behind the Missions page."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The host half of Mission mode stores one durable record per Mission: title, task text, workflow phase, the application registry the Mission was opened against, ticket indexes with blocker edges, role Session ids, branch names, and return marks. A single domain read serves the Missions page, which lists records newest first and creates them in the design phase. This slice owns persistence and the Remote list/create calls; role Sessions, worktrees, merges, and ticket files belong to later slices.
+The host half of Mission mode stores one durable record per Mission: title, task, phase, application registry, the architect's preflight verdict, ticket indexes with blocker edges, role Session ids, branches, and return marks. Creating a Mission starts a durable architect Session on the configured route with the `mission_preflight` tool; the verdict keeps the Mission in `design` until the operator's plan gate approves the design or closes the Mission with the reason, and no executor or ticket exists before it. One domain read serves the Missions page.
 
 ## Table of Contents
 
@@ -63,14 +63,14 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 | `detail` | `{ id }` | task, registry, verdict, and architect Session of one Mission |
 | `confirmDesign` | `{ id }` | the same detail after the operator's plan gate moved the phase to `gates` |
 
-`create` rejects a blank title or task with the Remote error `mission/input-invalid`; its `details.field` names `title` or `task`, and no record is written. `list` iterates the `missions` table once per call and projects each record to the page row: id, title, phase, application names in registry order, and `updatedAt`. `confirmDesign` refuses with `mission/gate-invalid` and a named reason: `no-verdict`, `not-applicable`, or `wrong-phase`.
+`create` rejects a blank title or task with the Remote error `mission/input-invalid`; its `details.field` names `title` or `task`, and no record is written. `list` iterates the `missions` table once per call and projects each record to the page row: id, title, phase, application names in registry order, and `updatedAt`. `confirmDesign` is the operator's single plan gate: an applicable design moves to `gates`, and a not-applicable verdict closes the Mission with its stored reason. It refuses with `mission/gate-invalid` and a named reason: `no-verdict` or `wrong-phase`.
 
 ### Architect Session and preflight
 
 Creating a Mission starts one durable architect Session: `ctx.sessionController.create({ cwd: repository })`, then `selectModel` with the configured `roles.architect` route, then the architect prompt as the first user message. The route is pinned by the durable `model/selection` event; the Session header carries no model field. The prompt makes the preflight verdict the first step and names the `mission_preflight` tool the architect must call exactly once:
 
 - `applicable` names at least one registered application with concrete entry points and the verifiable result; the Mission stays in `design` until the operator confirms the design at the plan gate.
-- `not_applicable` carries the reason and closes the Mission. No executor Session and no ticket is created.
+- `not_applicable` carries the reason; the operator's plan gate then closes the Mission, and no executor Session or ticket is created.
 
 The tool refuses a caller that does not own the Mission's architect Session (`MISSION_PREFLIGHT_FOREIGN_SESSION`) and a verdict recorded outside `design` or failing the registry checks (`MISSION_PREFLIGHT_INVALID`).
 
@@ -82,17 +82,20 @@ The tool refuses a caller that does not own the Mission's architect Session (`MI
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-`MissionService` extends `TypertRemoteService` and declares `static inject = ['storageDomain']`. Its constructor validates the configuration and starts one domain open; `[Service.init]` awaits that open, and an effect registered in the same path closes the domain when the plugin fiber is disposed. The facility's single-open rule means a second `mission` domain cannot be opened while this service is mounted.
+`MissionService` extends `TypertRemoteService` and declares `static inject = ['storageDomain', 'sessionController', 'sessions']`. Its constructor validates the configuration and starts one domain open; `[Service.init]` awaits that open, and an effect registered in the same path closes the domain when the plugin fiber is disposed. The facility's single-open rule means a second `mission` domain cannot be opened while this service is mounted.
 
 | Source | Contents |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list` and `create`, domain open and close |
+| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list`/`create`/`detail`/`confirmDesign`, architect spawn, verdict persistence, domain lifecycle |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`, `resolveMissionConfig`, `MissionConfigError` and its codes |
-| [`src/spec.ts`](src/spec.ts) | `mission` domain declaration, `missions` table, record schema |
+| [`src/spec.ts`](src/spec.ts) | `mission` domain declaration, `missions` table, record schema with the verdict |
+| [`src/preflight.ts`](src/preflight.ts) | `validatePreflight`, `MissionPreflightError`, refusal codes |
+| [`src/prompt.ts`](src/prompt.ts) | the architect's first message, including the tool name and the verdict rule |
+| [`src/tool.ts`](src/tool.ts) | model-facing `mission_preflight` tool, argument mapping, caller check |
 | [`src/types.ts`](src/types.ts) | wire and record vocabulary |
 | [`src/phases.ts`](src/phases.ts) | `MISSION_PHASES` and `MISSION_TICKET_STATUSES` runtime vocabulary |
 
-The domain is `mission` version 1 with one `missions` table keyed by `MissionId`. A record carries the phase, the resolved application snapshot, ticket indexes (`id`, `application`, `status`, `blockers`), role Session ids, optional spec path and mission branch, per-application branches, return marks, and creation/update timestamps. Ticket file contents stay in the unit; the record stores only indexes and edges. Records are validated by the domain schema on every durable write and on open, so a record written directly through the domain handle must satisfy the same shape.
+The domain is `mission` version 2 with one `missions` table keyed by `MissionId`; version 1 records stay readable because `preflight` is optional and `compatibleVersions` lists 1. A record carries the phase, the resolved application snapshot, the optional preflight verdict, ticket indexes (`id`, `application`, `status`, `blockers`), role Session ids, optional spec path and mission branch, per-application branches, return marks, and creation/update timestamps. Ticket file contents stay in the unit; the record stores only indexes and edges. Records are validated by the domain schema on every durable write and on open, so a record written directly through the domain handle must satisfy the same shape.
 
 `resolveMissionConfig` runs in order: repository absolute and existing, then each application's unique name, existing directory, and containment in the repository, then the validation pool size and route distinctness. Each failure throws `MissionConfigError` with one of `mission/config/repository-not-absolute`, `mission/config/repository-missing`, `mission/config/application-duplicate`, `mission/config/application-path-missing`, `mission/config/application-outside-repository`, `mission/config/validation-pool-size`, or `mission/config/validation-pool-duplicate`.
 
@@ -117,25 +120,26 @@ The domain is `mission` version 1 with one `missions` table keyed by `MissionId`
 
 #### What the model sees
 
-Nothing. This package registers no tool, prompt section, Session event, or other model-facing surface; its `mission` Remote namespace serves the browser list and create calls only.
+The architect Session is created by this package and receives one prompt as its first user message: the operator's task text, the application registry, and the verdict rule naming the `mission_preflight` tool. That same tool is registered for the whole composition, described once in the tool list the request carries; its arguments (`verdict`, `applications`, `reason`) and its result (mission id, verdict, phase) are the only other model-visible values. No mission record is pasted into a request outside that prompt, and the other mode roles are later slices.
 
 #### Token effect
 
-Zero direct tokens: no model request reads a Mission record, and the service appends nothing to a prompt.
+The architect prompt is one user message per Mission creation: the task text plus a fixed instruction and the registry lines. The `mission_preflight` tool definition is one entry of the request's tool list for every Session in the composition, whether or not it calls the tool.
 
 #### KV Cache effect
 
-None. The package never adds to, replaces, or reorders model request tokens, so it cannot invalidate a reusable prefix.
+The prompt and the tool definition are stable for a Mission: the same text and schema are sent on each architect turn, so a cached prefix holds. Creating another Mission sends a different first message, which invalidates the prefix for that Session only. Tool results append after the cached prefix and do not rewrite it.
 
 ## Known Limitations and Deferred Work
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **No role Sessions or worktrees** — this slice stores records and registry snapshots only. Architect, lead, and executor Sessions, worktree creation, branch setup, merges, and return handling are later slices; the record already carries the fields they will fill.
-- **List and create only** — the Remote namespace exposes no open, rename, phase transition, or delete call yet. The page reads summaries from `list`; every record mutation beyond creation has no service API.
+- **Architect only** — one role Session exists. The lead Session, executor Sessions, worktree creation, branch setup, merges, and return handling are later slices; the record already carries the fields they will fill.
+- **No design artefact** — the verdict is recorded, but the design document, the `logika` and `critic` gates, and the slicing stay in later slices. The plan gate confirms the verdict, not a spec file.
+- **Bounded Remote set** — `list`, `create`, `detail`, and `confirmDesign` only. There is no rename, phase rollback, delete, or return call yet.
 - **Unbounded list** — `list` reads every Mission in one table pass and returns the complete set; there is no pagination or filter because the page lists all Missions.
 - **Load-time configuration only** — the repository, application registry, role routes, executor policy, and validation pool are fixed for the life of the plugin. Changing them requires reloading the plugin.
-- **No model-facing surface** — nothing in this package reaches a model request; any future Mission tool or prompt contribution belongs to the slice that introduces it.
+- **Verdict refusal for close calls** — the tool refuses a caller that is not the Mission's architect Session and a second verdict; a verdict submitted after the Mission left `design` is refused with `MISSION_PREFLIGHT_CLOSED`.
 
 <a id="dev-note"></a>
 ### Dev Note

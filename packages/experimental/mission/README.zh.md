@@ -1,5 +1,5 @@
 ---
-description: "任务模式 Host 端：持久化任务领域、应用注册表 Config，以及 Missions 页面背后的 Typert Remote list/create 命名空间。"
+description: "任务模式 Host 端：持久化任务领域、创建任务时启动的架构师会话、预检结论工具，以及 Missions 页面背后的 Typert Remote 命名空间。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-任务模式（Mission mode）的 Host 端为每个任务持久化一条记录：标题、任务正文、工作流阶段、创建时采用的应用注册表、带阻塞边的票据索引、各角色的会话 id、分支名和返回标记。页面通过一次领域读取拿到全部任务，按最后写入时间从新到旧排列，并在设计阶段创建任务。本切片只负责持久化和 Remote 的 list/create 调用；角色会话、worktree、合并与票据文件属于后续切片。
+任务模式的 Host 端为每个任务保存一条持久记录：标题、任务正文、阶段、应用注册表、架构师的预检结论、带阻塞边的票据索引、角色会话 id、分支与返回标记。创建任务会按配置路由启动持久架构师会话并交给它 `mission_preflight` 工具；结论让任务保留在 `design`，直到操作员计划闸门批准设计或以原因关闭任务，闸门之前不存在执行者与票据。页面通过一次领域读取取得数据。
 
 ## 目录
 
@@ -63,14 +63,14 @@ kind: "package-reference"
 | `detail` | `{ id }` | 单个任务的任务文本、注册表、结论与架构师会话 |
 | `confirmDesign` | `{ id }` | 操作员计划闸门把阶段推进到 `gates` 之后的同一详情 |
 
-`create` 对空白标题或空白任务返回 Remote 错误 `mission/input-invalid`，其 `details.field` 指出 `title` 或 `task`，并且不会写入记录。`list` 每次调用只遍历一遍 `missions` 表，把每条记录投影为页面行：id、标题、阶段、按注册表顺序排列的应用名，以及 `updatedAt`。`confirmDesign` 以 `mission/gate-invalid` 拒绝，并给出具名原因：`no-verdict`、`not-applicable` 或 `wrong-phase`。
+`create` 对空白标题或空白任务返回 Remote 错误 `mission/input-invalid`，其 `details.field` 指出 `title` 或 `task`，并且不会写入记录。`list` 每次调用只遍历一遍 `missions` 表，把每条记录投影为页面行：id、标题、阶段、按注册表顺序排列的应用名，以及 `updatedAt`。`confirmDesign` 是操作员唯一的计划闸门：可适用的设计进入 `gates`，不适用结论则以已存原因关闭任务。它以 `mission/gate-invalid` 拒绝，并给出具名原因：`no-verdict` 或 `wrong-phase`。
 
 ### 架构师会话与预检
 
 创建任务会启动一个持久架构师会话：先 `ctx.sessionController.create({ cwd: repository })`，再用配置中的 `roles.architect` 路由调用 `selectModel`，最后把架构师提示作为第一条用户消息投递。路由由持久事件 `model/selection` 固定；会话头部不携带模型字段。提示把预检结论作为第一步，并点名架构师必须恰好调用一次的 `mission_preflight` 工具：
 
 - `applicable` 至少点名一个已注册应用，给出具体入口与可验证结果；任务保持在 `design`，直到操作员在计划闸门确认设计。
-- `not_applicable` 携带原因并关闭任务。既不创建执行者会话，也不创建票据。
+- `not_applicable` 携带原因，随后由操作员计划闸门关闭任务；既不创建执行者会话，也不创建票据。
 
 工具拒绝并非该任务架构师会话的调用者（`MISSION_PREFLIGHT_FOREIGN_SESSION`），也拒绝在 `design` 之外记录或未通过注册表校验的结论（`MISSION_PREFLIGHT_INVALID`）。
 
@@ -82,17 +82,20 @@ kind: "package-reference"
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-`MissionService` 继承 `TypertRemoteService`，声明 `static inject = ['storageDomain']`。构造函数校验配置并启动一次领域打开；`[Service.init]` 等待该打开完成，同一路径注册的 effect 在插件 fiber 被释放时关闭领域。facility 的单次打开规则意味着本服务挂载期间不能再打开第二个 `mission` 领域。
+`MissionService` 继承 `TypertRemoteService`，声明 `static inject = ['storageDomain', 'sessionController', 'sessions']`。构造函数校验配置并启动一次领域打开；`[Service.init]` 等待该打开完成，同一路径注册的 effect 在插件 fiber 被释放时关闭领域。facility 的单次打开规则意味着本服务挂载期间不能再打开第二个 `mission` 领域。
 
 | 源文件 | 内容 |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list` 与 `create`、领域的打开与关闭 |
+| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list`/`create`/`detail`/`confirmDesign`、架构师启动、结论持久化、领域生命周期 |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`、`resolveMissionConfig`、`MissionConfigError` 及其错误码 |
-| [`src/spec.ts`](src/spec.ts) | `mission` 领域声明、`missions` 表、记录 schema |
+| [`src/spec.ts`](src/spec.ts) | `mission` 领域声明、`missions` 表、带结论的记录 schema |
+| [`src/preflight.ts`](src/preflight.ts) | `validatePreflight`、`MissionPreflightError` 与拒绝码 |
+| [`src/prompt.ts`](src/prompt.ts) | 架构师的第一条消息：工具名与结论规则 |
+| [`src/tool.ts`](src/tool.ts) | 面向模型的 `mission_preflight` 工具、参数映射、调用者校验 |
 | [`src/types.ts`](src/types.ts) | wire 与记录共用的数据类型 |
 | [`src/phases.ts`](src/phases.ts) | `MISSION_PHASES` 与 `MISSION_TICKET_STATUSES` 运行时词表 |
 
-领域名为 `mission`，版本 1，只含一张以 `MissionId` 为键的 `missions` 表。记录包含阶段、已解析的应用快照、票据索引（`id`、`application`、`status`、`blockers`）、角色会话 id、可选的规格路径与任务分支、各应用分支、返回标记，以及创建和更新时间戳。票据文件内容留在单元目录中，记录只保存索引与边。领域 schema 在每次持久化写入和打开时校验记录，因此直接通过领域句柄写入的记录也必须满足同一形状。
+领域名为 `mission`，版本 2，只含一张以 `MissionId` 为键的 `missions` 表；因为 `preflight` 可选且 `compatibleVersions` 列出 1，版本 1 的记录仍可读取。记录包含阶段、已解析的应用快照、可选的预检结论、票据索引（`id`、`application`、`status`、`blockers`）、角色会话 id、可选的规格路径与任务分支、各应用分支、返回标记，以及创建和更新时间戳。票据文件内容留在单元目录中，记录只保存索引与边。领域 schema 在每次持久化写入和打开时校验记录，因此直接通过领域句柄写入的记录也必须满足同一形状。
 
 `resolveMissionConfig` 按顺序检查：仓库为绝对且已存在；每个应用名唯一、目录存在且位于仓库内；校验池大小与路由唯一性。任何失败都抛出带以下错误码之一 `MissionConfigError`：`mission/config/repository-not-absolute`、`mission/config/repository-missing`、`mission/config/application-duplicate`、`mission/config/application-path-missing`、`mission/config/application-outside-repository`、`mission/config/validation-pool-size` 或 `mission/config/validation-pool-duplicate`。
 
@@ -117,25 +120,26 @@ kind: "package-reference"
 
 #### 模型看到的内容
 
-没有。本包不注册工具、提示词段落、会话事件或任何其他面向模型的表面；它的 `mission` Remote 命名空间只服务浏览器的 list 与 create 调用。
+架构师会话由本包创建，并收到一条提示作为第一条用户消息：操作员的任务正文、应用注册表，以及点名 `mission_preflight` 工具的结论规则。该工具为整个组合注册，在请求携带的工具列表中只描述一次；其参数（`verdict`、`applications`、`reason`）与结果（任务 id、结论、阶段）是仅有的其他模型可见值。除该提示外，任务记录不会被拼进请求；其他模式角色属于后续切片。
 
 #### Token 影响
 
-直接 token 为零：没有任何模型请求会读取任务记录，服务也不会向提示词追加内容。
+架构师提示是每次创建任务的一条用户消息：任务正文加上固定指令与注册表行。`mission_preflight` 工具定义在组合中每个会话的请求工具列表里各占一项，无论是否调用。
 
 #### KV 缓存影响
 
-没有影响。本包从不增加、替换或重排模型请求的 token，因此不会让可复用的前缀失效。
+提示与工具定义对同一任务是稳定的：每次架构师回合都发送相同文本与 schema，因此缓存前缀成立。创建另一个任务会发送不同的首条消息，只让该会话的前缀失效；工具结果追加在缓存前缀之后，不会重写它。
 
 ## 已知限制与后续工作
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **尚无角色会话与 worktree** — 本切片只保存记录和注册表快照。架构师、负责人和执行者会话、worktree 创建、分支准备、合并与返回处理属于后续切片；记录中已经预留了它们要填写的字段。
-- **只有 list 与 create** — Remote 命名空间尚未暴露打开、重命名、阶段推进或删除调用。页面从 `list` 读取摘要；创建之外的每次记录变更都还没有服务 API。
+- **只有架构师** — 只存在一个角色会话。负责人会话、执行者会话、worktree 创建、分支准备、合并与返回处理属于后续切片；记录中已经预留了它们要填写的字段。
+- **没有设计产物** — 结论已记录，但设计文档、`logika` 与 `critic` 闸门以及切分留在后续切片。计划闸门确认的是结论，而不是规格文件。
+- **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`，尚无重命名、阶段回退、删除或返回调用。
 - **列表无界** — `list` 在一次表遍历中读取全部任务并返回完整集合；页面列出所有任务，因此没有分页或过滤。
 - **配置仅在加载时确定** — 仓库、应用注册表、角色路由、执行者策略和校验池在插件生命周期内固定不变。修改它们需要重新加载插件。
-- **没有面向模型的表面** — 本包没有任何内容进入模型请求；将来若要增加任务工具或提示词贡献，应由引入它的切片一并实现。
+- **拒绝条件** — 工具拒绝并非该任务架构师会话的调用者，也拒绝第二次结论；任务离开 `design` 后提交的结论以 `MISSION_PREFLIGHT_CLOSED` 拒绝。
 
 <a id="dev-note"></a>
 ### 开发备注
