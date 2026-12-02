@@ -10,6 +10,7 @@ import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
+import type {} from '@deepseek-ai/dsh-mission'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
@@ -74,15 +75,14 @@ describe('web e2e: Missions page', () => {
 
   it('lists missions, creates one, and reads it back after a reload', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-mission-page'))
+    // Open the page only once the Host service exists: the plugin loads beside
+    // the shipped surface, and the first read must not race its activation.
+    await expect.poll(() => scaffold.ctx.get('mission') !== undefined, { timeout: 30_000 }).toBe(true)
     const panel = page.getByRole('button', { name: 'Missions', exact: true })
     await panel.waitFor({ timeout: 30_000 })
     await panel.click()
     const region = page.getByRole('region', { name: 'Missions', exact: true })
     await region.waitFor({ timeout: 15_000 })
-    // The Host service may still be opening its domain when the page mounts, so
-    // the read can fail once; the page offers the retry it also offers a user.
-    const retry = region.getByRole('button', { name: 'Retry', exact: true })
-    if (await retry.isVisible().catch(() => false)) await retry.click()
     await region.getByText('No missions yet. Create one to get started.').waitFor({ timeout: 15_000 })
 
     await region.getByRole('button', { name: 'New mission', exact: true }).click()
@@ -98,8 +98,6 @@ describe('web e2e: Missions page', () => {
     await reloadedPanel.waitFor({ timeout: 30_000 })
     await reloadedPanel.click()
     const reloadedRegion = page.getByRole('region', { name: 'Missions', exact: true })
-    const reloadedRetry = reloadedRegion.getByRole('button', { name: 'Retry', exact: true })
-    if (await reloadedRetry.isVisible().catch(() => false)) await reloadedRetry.click()
     await reloadedRegion.getByRole('heading', { name: TITLE, exact: true }).waitFor({ timeout: 15_000 })
     expect(await reloadedRegion.getByRole('list', { name: 'Mission list' }).count()).toBe(1)
     expect(tripwire.pageErrors).toEqual([])

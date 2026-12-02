@@ -49,6 +49,11 @@ export interface MissionSource {
    * @returns Whether the Host stored the Mission, or why it did not.
    */
   readonly create: (request: MissionCreateRequest) => Promise<MissionCreateOutcome>
+  /**
+   * Drop the last failure so a reopened form starts without stale error copy.
+   * @returns Nothing; later failures publish again.
+   */
+  readonly clearFailure: () => void
 }
 
 /** What one read reports; `undefined` when the Remote call rejected. */
@@ -109,6 +114,10 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     publish({ status: 'ready', missions: [...snapshot.missions, result.value], submitting: false })
     return { ok: true }
   }
+  const clearFailure = (): void => {
+    if (snapshot.failure === undefined) return
+    publish({ status: snapshot.status, missions: snapshot.missions, submitting: snapshot.submitting })
+  }
   return {
     hooks: {
       missions: {
@@ -122,5 +131,6 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     },
     refresh,
     create,
+    clearFailure,
   }
 }

@@ -3,36 +3,13 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bindSnapshotSelector, makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
+import type { MissionSummary } from '@deepseek-ai/dsh-mission/types'
 import { createMissionSource } from '../src/client/mission-source.ts'
 import { MissionPage, type MissionPageProps } from '../src/client/MissionPage.tsx'
 import { en, zh } from '../src/client/locales.ts'
 
-type ListCall = () => Promise<RemoteResult<MissionSummary[]>>
-type CreateCall = () => Promise<RemoteResult<MissionSummary>>
 type Dictionary = typeof en | typeof zh
-
-/** One stored Mission row for the cases below. */
-function mission(id: string, overrides: Partial<MissionSummary> = {}): MissionSummary {
-  return { id: id as MissionId, title: id, phase: 'design', applications: [], updatedAt: 0, ...overrides }
-}
-
-/** Resolve a value through the Remote success branch. */
-function ok<T>(value: T): RemoteResult<T> {
-  return { ok: true, value }
-}
-
-/** One Remote failure in the carrier branch. */
-function failed(): RemoteResult<never> {
-  return { ok: false, error: new RemoteError('gateway/internal', 'Unavailable', {}) }
-}
-
-/** A promise whose settlement the case controls. */
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((accept) => { resolve = accept })
-  return { promise, resolve }
-}
+import { deferred, failed, mission, ok, type CreateCall, type ListCall } from './remote-fixtures.client.ts'
 
 /**
  * Render the page over a real source with scripted Remote calls.
@@ -53,6 +30,7 @@ function mountPage(
     useMissions: bindSnapshotSelector(source.hooks.missions),
     onCreate: source.create,
     onRetry: source.refresh,
+    onClearFailure: source.clearFailure,
     t: makeTranslate(dictionary),
   }
   const view = render(<MissionPage {...props} />)
@@ -212,6 +190,20 @@ describe('Missions page', () => {
     expect(await screen.findByRole('heading', { name: created.title })).not.toBeNull()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(createCall).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops stale failure copy when the operator reopens the form', async () => {
+    mountPage(undefined, async () => failed())
+    await screen.findByText(en.empty)
+    fillForm('Stale release', 'Try again later')
+    fireEvent.click(screen.getByRole('button', { name: en.submit }))
+    expect(await screen.findByRole('alert')).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: en.cancel }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.create }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('form', { name: en['form.heading'] })).not.toBeNull()
   })
 
   it('cancels the form and clears its values', async () => {

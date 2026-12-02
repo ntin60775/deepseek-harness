@@ -2,34 +2,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
+import type { MissionSummary } from '@deepseek-ai/dsh-mission/types'
 import { createMissionSource, type MissionSnapshot } from '../src/client/mission-source.ts'
-
-type ListCall = () => Promise<RemoteResult<MissionSummary[]>>
-type CreateCall = () => Promise<RemoteResult<MissionSummary>>
-
-/** One stored Mission row for the cases below. */
-function mission(id: string, overrides: Partial<MissionSummary> = {}): MissionSummary {
-  return { id: id as MissionId, title: id, phase: 'design', applications: [], updatedAt: 0, ...overrides }
-}
-
-/** Resolve a value through the Remote success branch. */
-function ok<T>(value: T): RemoteResult<T> {
-  return { ok: true, value }
-}
-
-/** One Remote failure in the carrier branch. */
-function failed(): RemoteResult<never> {
-  return { ok: false, error: new RemoteError('gateway/internal', 'Unavailable', {}) }
-}
-
-/** A promise whose settlement the case controls. */
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  let reject!: (reason: unknown) => void
-  const promise = new Promise<T>((accept, decline) => { resolve = accept; reject = decline })
-  return { promise, resolve, reject }
-}
+import { deferred, failed, mission, ok, type CreateCall, type ListCall } from './remote-fixtures.client.ts'
 
 /**
  * Build a source with scripted Remote calls.
@@ -69,6 +44,27 @@ describe('mission source', () => {
     stopFirst()
     stopSecond()
     expect(snapshot().missions).toEqual([read])
+  })
+
+  it('clears the last create failure on demand and stays quiet without one', async () => {
+    const { source, snapshot } = bench(async () => failed(), async () => failed())
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('failed') })
+    const outcome = await source.create({ title: 'Release', task: 'Ship it' })
+    expect(outcome).toEqual({ ok: false, reason: 'host' })
+    expect(snapshot().failure).toBe('create')
+
+    const listener = vi.fn()
+    const stopSecond = source.hooks.missions.subscribe(listener)
+    source.clearFailure()
+    expect(snapshot().failure).toBeUndefined()
+    expect(snapshot().status).toBe('failed')
+    // Nothing to clear: a second dismissal publishes nothing.
+    listener.mockClear()
+    source.clearFailure()
+    expect(listener).not.toHaveBeenCalled()
+    stopSecond()
+    stop()
   })
 
   it('publishes a Remote failure as a failed read and recovers on refresh', async () => {

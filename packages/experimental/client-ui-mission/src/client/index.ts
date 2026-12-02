@@ -60,6 +60,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
           hooks: source.hooks,
           onCreate: source.create,
           onRetry: source.refresh,
+          onClearFailure: source.clearFailure,
         }),
       }, MissionPage))
       scope.slots.inject('sidebar.panellist', () => scope.slots.register({

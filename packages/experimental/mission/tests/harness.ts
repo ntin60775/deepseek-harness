@@ -53,8 +53,10 @@ export interface MissionHarness {
   readonly service: MissionService
   /** Repository root the configuration resolves against. */
   readonly repository: string
-  /** Application registry after path resolution. */
+  /** Application registry after path resolution, as the service sees it. */
   readonly applications: readonly ResolvedMissionApplication[]
+  /** Absolute root of each application directory this harness created, keyed by registry name. */
+  readonly applicationRoots: Readonly<Record<string, string>>
   /** Configuration after every load-time check passed. */
   readonly config: ResolvedMissionConfig
   /** Medium the backend reads and writes; share it to reopen stored records. */
@@ -78,8 +80,13 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
   const repository = providedRepository ?? await realpath(await mkdtemp(join(tmpdir(), 'dsh-mission-')))
   const ownsRepository = providedRepository === undefined
   const applications = options.applications ?? DEFAULT_APPLICATIONS
+  const applicationRoots: Record<string, string> = {}
   if (ownsRepository) {
-    for (const application of applications) await mkdir(resolve(repository, application.path), { recursive: true })
+    for (const application of applications) {
+      const root = resolve(repository, application.path)
+      await mkdir(root, { recursive: true })
+      applicationRoots[application.name] = await realpath(root)
+    }
   }
   const base: Config = {
     repository,
@@ -122,6 +129,7 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       service,
       repository,
       applications: config.applications,
+      applicationRoots,
       config,
       pool: backend.pool,
       backend,

@@ -27,20 +27,15 @@ All files  |     100 |      100 |     100 |     100 |
  spec.ts   |     100 |      100 |     100 |     100 |
 -----------|---------|----------|---------|---------|-------------------
 
-## Что доказано (имена спеков = утверждения)
+## Красное на базовом коммите
 
-- it('stores a design record with the registry snapshot resolved to absolute paths', async () => {
-- it('reads every mission from one table pass and sorts newest first', async () => {
-- it('reports an empty list before any mission is created', async () => {
-- it('stores ticket indexes, blocker edges, branches, and return marks', async () => {
-- it('rejects a blank title or task with mission/input-invalid before writing', async () => {
-- it('reopens a stored mission on the same backend after the service stops', async () => {
-- it('closes the domain when the plugin is disposed', async () => {
+Пакет — зелёное поле: на базе 8e974f44c1 его нет, поэтому оба спека
+падают по построению (модуль не резолвится), а не по поведению. Проверка отсутствия:
 
-Носители:
-- `src/spec.ts` — домен `mission` v1, таблица `missions`; запись несёт title, task, phase,
-  реестр приложений среза, индексы тикетов с рёбрами-блокерами, id сессий ролей, ветки
-  приложений и отметки возврата; содержимое тикетов остаётся в файлах юнита.
-- `src/index.ts` — `remoteList` читает строки одним проходом `domain.table('missions').entries()`
-  и сортирует по `updatedAt`; `remoteCreate` пишет запись фазы `design` с реестром из конфига.
-- Рестарт: вторая проба открывает тот же backend и читает созданную миссию.
+```
+$ git ls-tree 8e974f44c1 --name-only packages/experimental/mission packages/experimental/client-ui-mission
+(empty: neither package exists at the base commit)
+
+$ git show 8e974f44c1:packages/experimental/mission/src/index.ts
+fatal: path 'packages/experimental/mission/src/index.ts' exists on disk, but not in '8e974f44c1'
+```

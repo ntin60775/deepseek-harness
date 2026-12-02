@@ -102,6 +102,8 @@ Promotion requires a named product role, documented public behavior and limitati
 | [`forge-session`](forge-session/README.md) | Binds change requests to the Sessions that created, pushed, or tracked them | `ctx.forgeSession` |
 | [`client-ui-forge`](client-ui-forge/README.md) | GUI panel for a Session's Git checkout, worktrees, and bound pull requests | `ctx.forgePanel` |
 | [`forge-bundle`](forge-bundle/README.md) | Default-disabled pull request and worktree panel composition | — |
+| [`mission`](mission/README.md) | Opt-in Mission mode host: durable Mission records, mode Config, and the list/create Remote namespace | `ctx.mission` |
+| [`client-ui-mission`](client-ui-mission/README.md) | Missions sidebar entry and page for the opt-in Mission mode | — |
 
 -----
 

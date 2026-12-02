@@ -21,6 +21,8 @@ export interface MissionPageInjected {
    * @returns Resolution after the read settled.
    */
   readonly onRetry: () => Promise<void>
+  /** Drop a stale create failure when the form reopens. */
+  readonly onClearFailure: () => void
 }
 
 /** Props of the Missions page, from the locale and inject shares it reads. */
@@ -43,7 +45,7 @@ const PHASE_KEYS: Record<MissionPhase, MissionPageKey> = {
  * @param props - localized copy, the mission snapshot hook, and create/retry callbacks.
  * @returns the Missions page body.
  */
-export function MissionPage({ t, useMissions, onCreate, onRetry }: MissionPageProps) {
+export function MissionPage({ t, useMissions, onCreate, onRetry, onClearFailure }: MissionPageProps) {
   const snapshot = useMissions(value => value)
   const [formOpen, setFormOpen] = useState(false)
   const [title, setTitle] = useState('')
@@ -75,7 +77,11 @@ export function MissionPage({ t, useMissions, onCreate, onRetry }: MissionPagePr
           <p className={css.subtitle}>{t('subtitle')}</p>
         </header>
         {!formOpen && (
-          <button type="button" className={css.create} onClick={() => { setFormOpen(true) }}>
+          <button type="button" className={css.create} onClick={() => {
+            // A previous attempt's error copy belongs to the attempt, not to this form.
+            onClearFailure()
+            setFormOpen(true)
+          }}>
             {t('create')}
           </button>
         )}

@@ -133,7 +133,33 @@ describe('Mission record vocabulary', () => {
     await domainOf(harness).table('missions').put(id, record)
 
     const stored = recordOf(harness, id)
-    expect(stored).toEqual(record)
+    // Expected value written out by hand from the domain contract, not taken from
+    // the record this test just stored: the schema, the store, and the read path
+    // must all agree with the declared vocabulary.
+    expect(stored).toEqual({
+      title: 'Seeded mission',
+      task: 'Seeded task',
+      phase: 'execution',
+      applications: [],
+      tickets: [
+        { id: '01-domain', application: 'alpha', status: 'merged', blockers: [] },
+        { id: '02-page', application: 'beta', status: 'pending', blockers: ['01-domain'] },
+      ],
+      sessions: {
+        architect: 'architect-session',
+        lead: 'lead-session',
+        executors: ['executor-alpha', 'executor-beta'],
+      },
+      specPath: 'tickets/mission-mode.md',
+      branch: 'mission/mission-shaped',
+      applicationBranches: {
+        alpha: 'mission/mission-shaped/alpha',
+        beta: 'mission/mission-shaped/beta',
+      },
+      marks: { application: 'beta', ticket: '02-page', reason: 'merge conflict' },
+      createdAt: 1_000,
+      updatedAt: 1_000,
+    })
     expect(stored.tickets).toHaveLength(2)
     expect(stored.tickets.at(0)).toMatchObject({ status: 'merged', blockers: [] })
     expect(stored.tickets.at(1)).toMatchObject({ status: 'pending', blockers: ['01-domain'] })

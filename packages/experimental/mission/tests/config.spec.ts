@@ -144,9 +144,11 @@ describe('resolveMissionConfig', () => {
 
     expect(resolved).not.toBe(base)
     expect(resolved.repository).toBe(base.repository)
+    // The fixture created these directories itself; the resolved paths must land on
+    // exactly those roots rather than on a path the resolution logic recomputed.
     expect(resolved.applications).toEqual([
-      { name: 'alpha', path: join(base.repository, 'alpha') },
-      { name: 'beta', path: join(base.repository, 'beta'), preset: 'ship' },
+      { name: 'alpha', path: harness.applicationRoots['alpha'] },
+      { name: 'beta', path: harness.applicationRoots['beta'], preset: 'ship' },
     ])
     expect(resolved.applications.every(application => isAbsolute(application.path))).toBe(true)
   })

@@ -7,8 +7,8 @@
 
 DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-page.e2e.ts
 
- ✓ apps/web/tests/mission-page.e2e.ts (3 tests) 4493ms
-     ✓ lists missions, creates one, and reads it back after a reload  1042ms
+ ✓ apps/web/tests/mission-page.e2e.ts (3 tests) 6144ms
+     ✓ lists missions, creates one, and reads it back after a reload  882ms
      ✓ mounts the experimental host service and its client plugin over the shipped Web surface
      ✓ keeps the fixture inventory closed
 
@@ -33,3 +33,40 @@ DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/
       - text: Design
       - list "Applications":
         - listitem: workspace
+
+## Unit-доказательство клиентской половины
+
+pnpm exec vitest run --coverage --coverage.include='packages/experimental/client-ui-mission/src/**' packages/experimental/client-ui-mission/tests
+
+4 files, 27 tests passed.
+
+% Coverage report from v8
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+-------------------|---------|----------|---------|---------|-------------------
+All files          |     100 |      100 |     100 |     100 |
+ src               |       0 |        0 |       0 |       0 |
+  css-modules.d.ts |       0 |        0 |       0 |       0 |
+  index.ts         |       0 |        0 |       0 |       0 |
+ src/client        |     100 |      100 |     100 |     100 |
+  MissionIcon.tsx  |     100 |      100 |     100 |     100 |
+  ...ge.module.css |       0 |        0 |       0 |       0 |
+  MissionPage.tsx  |     100 |      100 |     100 |     100 |
+  index.ts         |     100 |      100 |     100 |     100 |
+  locales.ts       |     100 |      100 |     100 |     100 |
+  ...ion-source.ts |     100 |      100 |     100 |     100 |
+-------------------|---------|----------|---------|---------|-------------------
+
+## Красное на базовом коммите
+
+Пакеты появляются этим изменением, поэтому overlay
+`mission-page.overlay.yml` на базе 8e974f44c1 не резолвится и сценарий падает при загрузке
+композиции — красное по построению, не по поведению.
+
+```
+$ git ls-tree 8e974f44c1 --name-only packages/experimental/mission packages/experimental/client-ui-mission
+(empty: neither package exists at the base commit)
+
+$ git show 8e974f44c1:packages/experimental/mission/src/index.ts
+fatal: path 'packages/experimental/mission/src/index.ts' exists on disk, but not in '8e974f44c1'
+```
