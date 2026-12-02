@@ -26,14 +26,15 @@
 
 ## Красное на базовом коммите
 
-Спека конфига не существует на базе 8e974f44c1: `resolveMissionConfig` и `MissionConfigError`
+Спека конфига не существует на базовом коммите среза: `resolveMissionConfig` и `MissionConfigError`
 появляются этим изменением, поэтому каждая проба красная по построению.
 Проверка отсутствия пакета на базе:
 
 ```
-$ git ls-tree 8e974f44c1 --name-only packages/experimental/mission packages/experimental/client-ui-mission
+# BASE — коммит до среза, его хеш в git log
+$ git ls-tree BASE --name-only packages/experimental/mission packages/experimental/client-ui-mission
 (empty: neither package exists at the base commit)
 
-$ git show 8e974f44c1:packages/experimental/mission/src/index.ts
-fatal: path 'packages/experimental/mission/src/index.ts' exists on disk, but not in '8e974f44c1'
+$ git show BASE:packages/experimental/mission/src/index.ts
+fatal: path 'packages/experimental/mission/src/index.ts' exists on disk, but not in 'BASE'
 ```

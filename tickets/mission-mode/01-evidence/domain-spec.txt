@@ -29,13 +29,14 @@ All files  |     100 |      100 |     100 |     100 |
 
 ## Красное на базовом коммите
 
-Пакет — зелёное поле: на базе 8e974f44c1 его нет, поэтому оба спека
+Пакет — зелёное поле: на базовом коммите среза его нет, поэтому оба спека
 падают по построению (модуль не резолвится), а не по поведению. Проверка отсутствия:
 
 ```
-$ git ls-tree 8e974f44c1 --name-only packages/experimental/mission packages/experimental/client-ui-mission
+# BASE — коммит до среза, его хеш в git log
+$ git ls-tree BASE --name-only packages/experimental/mission packages/experimental/client-ui-mission
 (empty: neither package exists at the base commit)
 
-$ git show 8e974f44c1:packages/experimental/mission/src/index.ts
-fatal: path 'packages/experimental/mission/src/index.ts' exists on disk, but not in '8e974f44c1'
+$ git show BASE:packages/experimental/mission/src/index.ts
+fatal: path 'packages/experimental/mission/src/index.ts' exists on disk, but not in 'BASE'
 ```
