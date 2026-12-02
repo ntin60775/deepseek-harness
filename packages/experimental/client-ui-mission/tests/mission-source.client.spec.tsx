@@ -6,14 +6,15 @@ import type { MissionDetail, MissionId, MissionSummary } from '@deepseek-ai/dsh-
 import { createMissionSource, type MissionRouteFailure, type MissionSnapshot } from '../src/client/mission-source.ts'
 import type { MissionRouteChangeRequest } from '@deepseek-ai/dsh-mission/types'
 import {
-  applicable, deferred, detail, failed, gateRefused, mission, modelCatalog, notApplicable, ok, route,
+  applicable, deferred, detail, failed, gateRefused, leadSession, mission, modelCatalog, notApplicable, ok, route,
   type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 /** Snapshot fields every list assertion shares while no row is selected. */
 const idleChannels = {
   detail: { status: 'idle' }, confirming: false, gateFailed: false,
-  catalog: { status: 'idle' }, routeSaving: false, routeFailure: null,
+  catalog: { status: 'idle' },
+  routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
 } as const
 
 /** Scripted Remote calls the source can address. */
@@ -24,6 +25,7 @@ interface SourceBench {
   readonly gate?: GateCall
   readonly catalog?: CatalogCall
   readonly route?: RouteCall
+  readonly lead?: RouteCall
 }
 
 /**
@@ -44,6 +46,14 @@ function bench(calls: SourceBench = {}) {
       ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
     },
   }))))
+  const leadCall = vi.fn<RouteCall>(calls.lead ?? (async request => ok(detail(request.id, {
+    leadSession,
+    leadRoute: {
+      provider: request.provider,
+      model: request.model,
+      ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+    },
+  }))))
   const source = createMissionSource({
     list: listCall,
     create: createCall,
@@ -51,9 +61,10 @@ function bench(calls: SourceBench = {}) {
     confirmDesign: gateCall,
     modelCatalog: catalogCall,
     setArchitectRoute: routeCall,
+    setLeadRoute: leadCall,
   })
   const snapshot = (): MissionSnapshot => source.hooks.missions.getSnapshot()
-  return { source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, snapshot }
+  return { source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, snapshot }
 }
 
 describe('mission source', () => {
@@ -477,11 +488,11 @@ describe('mission source', () => {
       id: card.id, provider: 'deepseek', model: 'deepseek-reasoner', reasoningEffort: 'high',
     }
     const stored = source.setArchitectRoute(request)
-    expect(snapshot()).toMatchObject({ routeSaving: true, routeFailure: null })
+    expect(snapshot()).toMatchObject({ routes: { architect: { saving: true, failure: null } } })
     await expect(stored).resolves.toBe(true)
     expect(routeCall).toHaveBeenCalledWith(request)
     expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: confirmed })
-    expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: null })
+    expect(snapshot()).toMatchObject({ routes: { architect: { saving: false, failure: null } } })
     expect(listCall).toHaveBeenCalledTimes(1)
     stop()
   })
@@ -502,11 +513,11 @@ describe('mission source', () => {
       await source.select(card.id)
 
       await expect(source.setArchitectRoute({ id: card.id, provider: 'deepseek', model: 'deepseek-chat' })).resolves.toBe(false)
-      expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: expected })
+      expect(snapshot()).toMatchObject({ routes: { architect: { saving: false, failure: expected } } })
       expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: card })
 
       await source.select(card.id)
-      expect(snapshot().routeFailure).toBeNull()
+      expect(snapshot().routes.architect.failure).toBeNull()
       stop()
     }
   })
@@ -522,7 +533,7 @@ describe('mission source', () => {
     await source.select(card.id)
 
     await expect(source.setArchitectRoute({ id: card.id, provider: 'deepseek', model: 'deepseek-chat' })).resolves.toBe(false)
-    expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: 'host' })
+    expect(snapshot()).toMatchObject({ routes: { architect: { saving: false, failure: 'host' } } })
     stop()
   })
 
@@ -547,7 +558,56 @@ describe('mission source', () => {
     pending.resolve(ok(confirmed))
     await expect(saving).resolves.toBe(true)
     expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
-    expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: null })
+    expect(snapshot()).toMatchObject({ routes: { architect: { saving: false, failure: null } } })
+    stop()
+  })
+
+  it('stores the lead route and publishes the returned detail', async () => {
+    const card = detail('m-lead', { leadSession, leadRoute: route() })
+    const confirmed = detail('m-lead', { leadSession, leadRoute: route({ model: 'deepseek-reasoner', reasoningEffort: 'high' }) })
+    const { source, leadCall, routeCall, listCall, snapshot } = bench({
+      list: async () => ok([mission('m-lead', { phase: 'design' })]),
+      read: async () => ok(card),
+      lead: async () => ok(confirmed),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    const request: MissionRouteChangeRequest = {
+      id: card.id, provider: 'deepseek', model: 'deepseek-reasoner', reasoningEffort: 'high',
+    }
+    const stored = source.setLeadRoute(request)
+    expect(snapshot()).toMatchObject({ routes: { lead: { saving: true, failure: null } } })
+    await expect(stored).resolves.toBe(true)
+    expect(leadCall).toHaveBeenCalledWith(request)
+    expect(routeCall).not.toHaveBeenCalled()
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: confirmed })
+    expect(snapshot()).toMatchObject({ routes: { lead: { saving: false, failure: null } } })
+    expect(listCall).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('maps a missing lead session and clears it on the next selection', async () => {
+    const card = detail('m-lead', { leadSession, leadRoute: route() })
+    const { source, snapshot } = bench({
+      read: async () => ok(card),
+      lead: async () => ({
+        ok: false,
+        error: new RemoteError('mission/lead-unavailable', 'No lead', { missionId: 'm-lead' }),
+      }),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    await expect(source.setLeadRoute({ id: card.id, provider: 'deepseek', model: 'deepseek-chat' })).resolves.toBe(false)
+    expect(snapshot()).toMatchObject({ routes: { lead: { saving: false, failure: 'lead-unavailable' } } })
+    expect(snapshot().routes.architect.failure).toBeNull()
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: card })
+
+    await source.select(card.id)
+    expect(snapshot().routes.lead.failure).toBeNull()
     stop()
   })
 
@@ -570,7 +630,7 @@ describe('mission source', () => {
     await source.select(second.id)
     pending.resolve({ ok: false, error: new RemoteError('mission/architect-unavailable', 'No session', { missionId: first.id }) })
     await expect(saving).resolves.toBe(false)
-    expect(snapshot()).toMatchObject({ routeSaving: false, routeFailure: null })
+    expect(snapshot()).toMatchObject({ routes: { architect: { saving: false, failure: null } } })
     expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
     stop()
   })

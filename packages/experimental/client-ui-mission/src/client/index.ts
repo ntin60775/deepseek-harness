@@ -61,6 +61,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
         confirmDesign: id => scope.remote.mission.confirmDesign(id),
         modelCatalog: () => scope.remote.session.modelCatalog(),
         setArchitectRoute: request => scope.remote.mission.setArchitectRoute(request),
+        setLeadRoute: request => scope.remote.mission.setLeadRoute(request),
       })
       scope.slots.inject('main', () => scope.slots.register({
         name: 'main',
@@ -75,6 +76,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
           onConfirmDesign: source.confirmDesign,
           onLoadCatalog: source.loadCatalog,
           onSetArchitectRoute: source.setArchitectRoute,
+          onSetLeadRoute: source.setLeadRoute,
         }),
       }, MissionPage))
       scope.slots.inject('sidebar.panellist', () => scope.slots.register({

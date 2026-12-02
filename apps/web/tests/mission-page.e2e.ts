@@ -157,6 +157,36 @@ describe('web e2e: Missions page', () => {
     expect(await card.locator('[data-mission-gate]').count()).toBe(0)
     expect(await page.evaluate(() => String(Reflect.get(window, '__missionGateSentinel')))).toBe('before-gate')
 
+    // The lead appears after the handover, and its route row is the architect's
+    // twin: the same catalog-driven change, proven on the record again.
+    await mission.handover(created.architectSession)
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    const leadPanel = page.getByRole('button', { name: 'Missions', exact: true })
+    await leadPanel.waitFor({ timeout: 30_000 })
+    await leadPanel.click()
+    const leadRegion = page.getByRole('region', { name: 'Missions', exact: true })
+    const leadRowButton = leadRegion.getByRole('button', { name: new RegExp(TITLE) })
+    await leadRowButton.waitFor({ timeout: 15_000 })
+    await leadRowButton.click()
+    const leadCard = leadRegion.getByRole('region', { name: 'Design card', exact: true })
+    const leadRoute = leadCard.locator('[data-mission-lead-route]')
+    await leadRoute.waitFor({ timeout: 15_000 })
+    expect(await leadRoute.getAttribute('data-mission-lead-route')).toBe('selected')
+    expect(await leadRoute.innerText()).toBe('deepseek-official / deepseek-v4-flash')
+    await leadCard.locator('[data-mission-lead-route-change]').click()
+    const leadForm = leadCard.locator('[data-mission-lead-route-form]')
+    await leadForm.waitFor({ timeout: 15_000 })
+    await leadForm.locator('[data-mission-lead-route-model]').selectOption({ label: 'DeepSeek-V4-Flash-Vision-Exp' })
+    await leadForm.locator('[data-mission-lead-route-save]').click()
+    await expect.poll(async () => await leadRoute.innerText(), { timeout: 15_000 })
+      .toBe('deepseek-official / deepseek-v4-flash-vision-exp')
+    const leadPersisted = await mission.remoteDetail(row.id)
+    expect(leadPersisted.leadRoute).toEqual({
+      provider: 'deepseek-official',
+      model: 'deepseek-v4-flash-vision-exp',
+    })
+
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
     const snapshot = await captureStableAria(page, '[data-missions-page]', scaffold.workspaceCwd)

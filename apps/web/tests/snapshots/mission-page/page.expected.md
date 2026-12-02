@@ -23,3 +23,5 @@
         - paragraph: The Missions page lists the mission and approves its design
     - text: Architect deepseek-official / deepseek-v4-flash-vision-exp
     - button "Change route"
+    - text: Lead deepseek-official / deepseek-v4-flash-vision-exp
+    - button "Change route"

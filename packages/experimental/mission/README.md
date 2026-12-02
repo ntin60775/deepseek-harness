@@ -63,6 +63,7 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 | `detail` | `{ id }` | task, registry, verdict, architect Session, and the recorded architect route |
 | `confirmDesign` | `{ id }` | the same detail after the operator's plan gate moved the phase to `gates` |
 | `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | the detail card after the architect Session's route changed |
+| `setLeadRoute` | `{ id, provider, model, reasoningEffort? }` | the detail card after the lead Session's route changed |
 
 `create` rejects a blank title or task with the Remote error `mission/input-invalid`; its `details.field` names `title` or `task`, and no record is written. `list` iterates the `missions` table once per call and projects each record to the page row: id, title, phase, application names in registry order, and `updatedAt`. `confirmDesign` is the operator's single plan gate: an applicable design moves to `gates`, and a not-applicable verdict closes the Mission with its stored reason. It refuses with `mission/gate-invalid` and a named reason: `no-verdict` or `wrong-phase`.
 
@@ -72,7 +73,7 @@ After the plan gate the architect calls the `mission_handover` tool once. The se
 
 ### Role route
 
-`detail` reports the Mission's recorded architect route: written from the mode config when the Mission is created and replaced by `setArchitectRoute`, so the card reads the Mission record instead of the config or the live Agent. `setArchitectRoute` delegates to `sessionController.selectModel`, so availability validation and the durable event stay with the controller. A change applies to that Mission only: the mode config remains the default for Missions created later. A route change in the Session's own model selector does not update the card: it shows the Mission's pin. `setArchitectRoute` fails with `mission/architect-unavailable` when the Mission has no architect Session.
+`detail` reports the Mission's recorded role routes: the architect pin is written from the mode config when the Mission is created and the lead pin when the handover starts the lead; `setArchitectRoute` and `setLeadRoute` replace them, so the card reads the Mission record instead of the config or the live Agent. Both setters delegate to `sessionController.selectModel`, so availability validation and the durable event stay with the controller, and the deployment default selection that call also stores is restored. A change applies to that Mission only: the mode config remains the default for Missions created later. A route change in the Session's own model selector does not update the card: it shows the Mission's pin. `setArchitectRoute` fails with `mission/architect-unavailable` when the Mission has no architect Session, and `setLeadRoute` fails with `mission/lead-unavailable` before the handover.
 
 ### Architect Session and preflight
 
@@ -146,7 +147,7 @@ The prompt and the tool definition are stable for a Mission: the same text and s
 
 - **Architect and lead only** — executor Sessions, worktree creation, branch setup, merges, and return handling are later slices; the record already carries the fields they will fill.
 - **Gate artefacts are prompts, not service writes** — the `logika` spec, the consilium records, and the projection report are written by the role Sessions following the prompts; this service does not parse or validate those files. Slicing and the operator's per-ticket acceptance stay in later slices.
-- **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, and `setArchitectRoute` only. There is no rename, phase rollback, delete, or return call yet.
+- **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, `setArchitectRoute`, and `setLeadRoute` only. There is no rename, phase rollback, delete, or return call yet.
 - **Unbounded list** — `list` reads every Mission in one table pass and returns the complete set; there is no pagination or filter because the page lists all Missions.
 - **Load-time configuration only** — the repository, application registry, role routes, executor policy, and validation pool are fixed for the life of the plugin. Changing them requires reloading the plugin.
 - **Verdict refusal for close calls** — the tool refuses a caller that is not the Mission's architect Session and a second verdict; a verdict submitted after the Mission left `design` is refused with `MISSION_PREFLIGHT_CLOSED`.

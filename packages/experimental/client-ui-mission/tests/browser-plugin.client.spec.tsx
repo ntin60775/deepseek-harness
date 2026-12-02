@@ -67,6 +67,16 @@ async function bench(declareSlots = true) {
         },
       }),
     })),
+    setLeadRoute: vi.fn(async (request: MissionRouteChangeRequest): Promise<RemoteResult<MissionDetail>> => ({
+      ok: true,
+      value: storedDetail(request.id, {
+        leadRoute: {
+          provider: request.provider,
+          model: request.model,
+          ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+        },
+      }),
+    })),
   }
   const sessionApi = {
     modelCatalog: vi.fn(async (): Promise<RemoteResult<ModelCatalog>> => ({ ok: true, value: modelCatalog })),
@@ -112,8 +122,7 @@ describe('Missions browser plugin', () => {
       confirming: false,
       gateFailed: false,
       catalog: { status: 'idle' },
-      routeSaving: false,
-      routeFailure: null,
+      routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
     })
     const stop = injected.hooks.missions.subscribe(() => {})
     await vi.waitFor(() => { expect(browser.missionApi.list).toHaveBeenCalledTimes(1) })
@@ -127,6 +136,10 @@ describe('Missions browser plugin', () => {
     expect(browser.sessionApi.modelCatalog).toHaveBeenCalledTimes(1)
     await injected.onSetArchitectRoute({ id: stored.id, provider: 'deepseek', model: 'deepseek-chat' })
     expect(browser.missionApi.setArchitectRoute).toHaveBeenCalledWith({
+      id: stored.id, provider: 'deepseek', model: 'deepseek-chat',
+    })
+    await injected.onSetLeadRoute({ id: stored.id, provider: 'deepseek', model: 'deepseek-chat' })
+    expect(browser.missionApi.setLeadRoute).toHaveBeenCalledWith({
       id: stored.id, provider: 'deepseek', model: 'deepseek-chat',
     })
     stop()

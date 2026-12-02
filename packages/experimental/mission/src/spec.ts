@@ -60,6 +60,7 @@ export const missionRecordSchema = z.object({
   tickets: z.array(missionTicketIndexSchema),
   sessions: missionSessionIdsSchema,
   architectRoute: missionRoleRouteSchema.optional(),
+  leadRoute: missionRoleRouteSchema.optional(),
   criticDecision: z.string().min(1).optional(),
   preflight: missionPreflightSchema.optional(),
   specPath: z.string().min(1).optional(),

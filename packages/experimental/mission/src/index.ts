@@ -71,6 +71,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'mission/session-failed': { readonly reason: string }
     /** The Mission's architect Session cannot be resolved or has none. */
     'mission/architect-unavailable': { readonly missionId: string }
+    /** The Mission has no lead Session yet. */
+    'mission/lead-unavailable': { readonly missionId: string }
   }
 }
 
@@ -113,7 +115,9 @@ function toDetail(id: MissionId, record: MissionRecord): MissionDetail {
     ...record.sessions.architect === undefined
       ? {}
       : { architectSession: brandString<SessionId>(record.sessions.architect) },
+    ...record.sessions.lead === undefined ? {} : { leadSession: brandString<SessionId>(record.sessions.lead) },
     architectRoute: record.architectRoute ?? null,
+    leadRoute: record.leadRoute ?? null,
     updatedAt: record.updatedAt,
   }
 }
@@ -185,24 +189,11 @@ export class MissionService extends TypertRemoteService {
     }
     // The controller owns availability validation and writes the durable
     // `model/selection`; this service owns only the Mission's view of it.
-    // That call also makes the route the deployment default, which a Mission
-    // role pin must not do, so the previous default is restored afterwards.
-    const previousDefault = this.ctx.agentDefaultModel.currentSelection()
-    await this.ctx.sessionController.selectModel({
-      sessionId: brandString<SessionId>(sessionId),
-      provider: request.provider,
-      model: request.model,
-      ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
-    })
+    await this.pinRoleRoute(brandString<SessionId>(sessionId), request)
     const route: MissionRoleRoute = {
       provider: request.provider,
       model: request.model,
       ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
-    }
-    try {
-      await this.ctx.agentDefaultModel.saveSelection(previousDefault)
-    } catch (error: unknown) {
-      this.ctx.logger.warn(`mission: restored default model selection failed: ${messageOf(error)}`)
     }
     // The updater reads the current record so a concurrent verdict or gate
     // transition is not overwritten by this route write.
@@ -241,13 +232,7 @@ export class MissionService extends TypertRemoteService {
       applications,
       tickets: [],
       sessions: { architect: sessionId, executors: [] },
-      architectRoute: {
-        provider: this.resolved.roles.architect.provider,
-        model: this.resolved.roles.architect.model,
-        ...this.resolved.roles.architect.reasoningEffort === undefined
-          ? {}
-          : { reasoningEffort: this.resolved.roles.architect.reasoningEffort },
-      },
+      architectRoute: this.roleRoute('architect'),
       applicationBranches: {},
       marks: {},
       createdAt: now,
@@ -383,6 +368,7 @@ export class MissionService extends TypertRemoteService {
         next = await table.update(id, current => ({
           ...current,
           sessions: { ...current.sessions, lead: leadSession },
+          leadRoute: this.roleRoute('lead'),
           ...decision === undefined ? {} : { criticDecision: decision },
           updatedAt: Date.now(),
         }))
@@ -404,6 +390,65 @@ export class MissionService extends TypertRemoteService {
       'mission_handover may only be called by the architect Session of a Mission',
       HANDOVER_FOREIGN_SESSION,
     )
+  }
+
+  /**
+   * Move the Mission's lead Session to another route.
+   * @param request - Mission identity plus the route to pin.
+   * @returns the detail card with the newly recorded route.
+   */
+  @Remote('setLeadRoute')
+  async remoteSetLeadRoute(request: MissionRouteChangeRequest): Promise<MissionDetail> {
+    const record = await this.requireRecord(request.id)
+    const sessionId = record.sessions.lead
+    if (sessionId === undefined) {
+      throw new RemoteError('mission/lead-unavailable', `mission ${request.id} has no lead Session`, {
+        missionId: request.id,
+      })
+    }
+    await this.pinRoleRoute(brandString<SessionId>(sessionId), request)
+    const next = await (await this.ready).table('missions').update(request.id, current => ({
+      ...current,
+      leadRoute: {
+        provider: request.provider,
+        model: request.model,
+        ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+      },
+      updatedAt: Date.now(),
+    }))
+    return toDetail(request.id, next)
+  }
+
+  /** Configured route of one role, ready to store on the record. */
+  private roleRoute(role: 'architect' | 'lead'): MissionRoleRoute {
+    const route = this.resolved.roles[role]
+    return {
+      provider: route.provider,
+      model: route.model,
+      ...route.reasoningEffort === undefined ? {} : { reasoningEffort: route.reasoningEffort },
+    }
+  }
+
+  /**
+   * Pin one role Session's route without changing the deployment default.
+   * @param sessionId - Session whose durable selection is written.
+   * @param request - provider, model, and optional effort to select.
+   */
+  private async pinRoleRoute(sessionId: SessionId, request: MissionRoleRoute): Promise<void> {
+    // That call also makes the route the deployment default, which a Mission
+    // role pin must not do, so the previous default is restored afterwards.
+    const previousDefault = this.ctx.agentDefaultModel.currentSelection()
+    await this.ctx.sessionController.selectModel({
+      sessionId,
+      provider: request.provider,
+      model: request.model,
+      ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+    })
+    try {
+      await this.ctx.agentDefaultModel.saveSelection(previousDefault)
+    } catch (error: unknown) {
+      this.ctx.logger.warn(`mission: restored default model selection failed: ${messageOf(error)}`)
+    }
   }
 
   private async requireRecord(id: MissionId): Promise<MissionRecord> {

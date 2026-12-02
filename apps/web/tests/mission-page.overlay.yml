@@ -12,7 +12,7 @@
             path: .
         roles:
           architect: { provider: deepseek-official, model: deepseek-v4-flash }
-          lead: { provider: fixture, model: fixture, reasoningEffort: medium }
+          lead: { provider: deepseek-official, model: deepseek-v4-flash }
           executor: { provider: fixture, model: fixture, reasoningEffort: medium }
         executor:
           sandboxMode: workspace-write

@@ -6,7 +6,7 @@ import type {
   MissionCreateRequest, MissionDetail, MissionId, MissionPhase, MissionRouteChangeRequest,
 } from '@deepseek-ai/dsh-mission/types'
 import type {
-  MissionCatalogState, MissionCreateOutcome, MissionRouteFailure, MissionSnapshot,
+  MissionCatalogState, MissionCreateOutcome, MissionRouteFailure, MissionRouteRole, MissionSnapshot,
 } from './mission-source.ts'
 import type { MissionPageKey } from './locales.ts'
 import css from './MissionPage.module.css'
@@ -41,7 +41,7 @@ export interface MissionPageInjected {
    */
   readonly onConfirmDesign: (id: MissionId) => Promise<void>
   /**
-   * Read the model catalog the architect-route picker offers.
+   * Read the model catalog the route pickers offer.
    * @returns Resolution after the catalog read settled.
    */
   readonly onLoadCatalog: () => Promise<void>
@@ -51,6 +51,12 @@ export interface MissionPageInjected {
    * @returns Whether the Host stored the route.
    */
   readonly onSetArchitectRoute: (request: MissionRouteChangeRequest) => Promise<boolean>
+  /**
+   * Move the lead Session of one Mission to another route.
+   * @param request - Mission identity plus the route the operator picked.
+   * @returns Whether the Host stored the route.
+   */
+  readonly onSetLeadRoute: (request: MissionRouteChangeRequest) => Promise<boolean>
 }
 
 /** Props of the Missions page, from the locale and inject shares it reads. */
@@ -69,9 +75,68 @@ const PHASE_KEYS: Record<MissionPhase, MissionPageKey> = {
 /** Locale key of each architect-route failure the picker reports. */
 const ROUTE_FAILURE_KEYS: Record<MissionRouteFailure, MissionPageKey> = {
   'architect-unavailable': 'route.failedUnavailable',
+  'lead-unavailable': 'leadRoute.failedUnavailable',
   'not-found': 'route.failedMissing',
   'model-unavailable': 'route.failedModel',
   'host': 'route.failed',
+}
+
+/** Localized captions one role's route row renders. */
+interface RouteCopy {
+  /** Row label naming the role. */
+  readonly label: MissionPageKey
+  /** Action that opens the picker. */
+  readonly change: MissionPageKey
+  /** Heading of the inline picker. */
+  readonly form: MissionPageKey
+  /** Note shown while the role records no route. */
+  readonly none: MissionPageKey
+}
+
+/** Captions of each role's route row. */
+const ROUTE_COPY: Record<MissionRouteRole, RouteCopy> = {
+  architect: {
+    label: 'route.label', change: 'route.change', form: 'route.form', none: 'route.none',
+  },
+  lead: {
+    label: 'leadRoute.label', change: 'leadRoute.change', form: 'leadRoute.form', none: 'leadRoute.none',
+  },
+}
+
+/** Data hooks one role's route row exposes to end-to-end tests. */
+interface RouteHooks {
+  readonly row: string
+  readonly value: string
+  readonly change: string
+  readonly form: string
+  readonly provider: string
+  readonly model: string
+  readonly effort: string
+  readonly save: string
+}
+
+/** End-to-end hooks of each role's route row and picker. */
+const ROUTE_HOOKS: Record<MissionRouteRole, RouteHooks> = {
+  architect: {
+    row: 'data-mission-route-row',
+    value: 'data-mission-route',
+    change: 'data-mission-route-change',
+    form: 'data-mission-route-form',
+    provider: 'data-mission-route-provider',
+    model: 'data-mission-route-model',
+    effort: 'data-mission-route-effort',
+    save: 'data-mission-route-save',
+  },
+  lead: {
+    row: 'data-mission-lead-route-row',
+    value: 'data-mission-lead-route',
+    change: 'data-mission-lead-route-change',
+    form: 'data-mission-lead-route-form',
+    provider: 'data-mission-lead-route-provider',
+    model: 'data-mission-lead-route-model',
+    effort: 'data-mission-lead-route-effort',
+    save: 'data-mission-lead-route-save',
+  },
 }
 
 /** Draft of the architect-route form: the provider, model, and effort the operator picked. */
@@ -147,9 +212,9 @@ function draftFor(provider: string, model: ModelCatalogModel): RouteDraft {
 }
 
 /**
- * Draft the form opens on: the Mission route when the catalog lists it, otherwise
+ * Draft the form opens on: the role route when the catalog lists it, otherwise
  * the first routable catalog route.
- * @param route - route the architect Session carries, or null/absent when it carries none.
+ * @param route - route the role records, or null when it records none.
  * @param catalog - catalog the picker offers.
  * @returns the draft the form starts from.
  */
@@ -162,13 +227,15 @@ function createRouteDraft(route: MissionDetail['architectRoute'], catalog: Model
   return { provider, model, effort }
 }
 
-/** Props of the architect route row and its inline picker. */
-interface ArchitectRouteProps {
+/** Props of one role's route row and its inline picker. */
+interface RoleRouteProps {
+  /** Role whose route the row shows and changes. */
+  readonly role: MissionRouteRole
   /** Mission whose route the picker changes. */
   readonly id: MissionId
-  /** Route the Mission recorded for the architect role, or null when it records none. */
+  /** Route the Mission recorded for this role, or null when it records none. */
   readonly route: MissionDetail['architectRoute']
-  /** Whether the Mission has an architect Session to change the route on. */
+  /** Whether the Mission has a Session of this role to change the route on. */
   readonly sessionAvailable: boolean
   /** Model catalog state the picker reads. */
   readonly catalog: MissionCatalogState
@@ -185,20 +252,22 @@ interface ArchitectRouteProps {
 }
 
 /**
- * Render the architect route of the selected Mission and the inline picker that
+ * Render one role's route of the selected Mission and the inline picker that
  * changes it.
- * @param props - the recorded route, catalog state, save state, and localized copy.
+ * @param props - the role, its recorded route, catalog state, save state, and localized copy.
  * @returns the route row with its open picker.
  */
-function ArchitectRoute({
-  id, route, sessionAvailable, catalog, saving, failure, onLoadCatalog, onSave, t,
-}: ArchitectRouteProps) {
+function RoleRoute({
+  role, id, route, sessionAvailable, catalog, saving, failure, onLoadCatalog, onSave, t,
+}: RoleRouteProps) {
   const [open, setOpen] = useState(false)
   const [edited, setEdited] = useState<RouteDraft | undefined>(undefined)
   const headingId = useId()
   const providerId = useId()
   const modelId = useId()
   const effortId = useId()
+  const copy = ROUTE_COPY[role]
+  const hooks = ROUTE_HOOKS[role]
   const picker = catalog.status === 'ready'
     ? { draft: edited ?? createRouteDraft(route, catalog.value), catalog: catalog.value }
     : undefined
@@ -253,14 +322,14 @@ function ArchitectRoute({
 
   return (
     <>
-      <div className={css.routeRow} data-mission-route-row="">
-        <span className={css.detailLabel}>{t('route.label')}</span>
+      <div className={css.routeRow} {...{ [hooks.row]: '' }}>
+        <span className={css.detailLabel}>{t(copy.label)}</span>
         <div className={css.routeLine}>
           <span
             className={css.routeValue}
-            data-mission-route={route === null ? 'none' : 'selected'}
+            {...{ [hooks.value]: route === null ? 'none' : 'selected' }}
           >
-            {route === null && t('route.none')}
+            {route === null && t(copy.none)}
             {route !== null && (
               <>
                 {`${route.provider} / ${route.model}`}
@@ -269,15 +338,15 @@ function ArchitectRoute({
             )}
           </span>
           {sessionAvailable && !open && (
-            <button type="button" className={css.routeChange} data-mission-route-change="" onClick={openForm}>
-              {t('route.change')}
+            <button type="button" className={css.routeChange} {...{ [hooks.change]: '' }} onClick={openForm}>
+              {t(copy.change)}
             </button>
           )}
         </div>
       </div>
       {open && (
-        <form className={css.routeForm} aria-labelledby={headingId} data-mission-route-form="" onSubmit={save} noValidate>
-          <h3 id={headingId} className={css.routeHeading}>{t('route.form')}</h3>
+        <form className={css.routeForm} aria-labelledby={headingId} {...{ [hooks.form]: '' }} onSubmit={save} noValidate>
+          <h3 id={headingId} className={css.routeHeading}>{t(copy.form)}</h3>
           {picker === undefined
             ? (catalog.status === 'failed'
               ? <p className={css.error} role="alert">{t('route.catalogFailed')}</p>
@@ -289,7 +358,7 @@ function ArchitectRoute({
                   <select
                     id={providerId}
                     className={css.input}
-                    data-mission-route-provider=""
+                    {...{ [hooks.provider]: '' }}
                     value={picker.draft.provider}
                     onChange={(event) => { selectProvider(event.target.value) }}
                   >
@@ -301,7 +370,7 @@ function ArchitectRoute({
                   <select
                     id={modelId}
                     className={css.input}
-                    data-mission-route-model=""
+                    {...{ [hooks.model]: '' }}
                     value={picker.draft.model}
                     onChange={(event) => { selectModel(picker.draft, event.target.value) }}
                   >
@@ -314,7 +383,7 @@ function ArchitectRoute({
                     <select
                       id={effortId}
                       className={css.input}
-                      data-mission-route-effort=""
+                      {...{ [hooks.effort]: '' }}
                       value={picker.draft.effort}
                       onChange={(event) => { selectEffort(picker.draft, event.target.value) }}
                     >
@@ -326,7 +395,7 @@ function ArchitectRoute({
             )}
           {failure !== null && <p className={css.error} role="alert">{t(ROUTE_FAILURE_KEYS[failure])}</p>}
           <div className={css.actions}>
-            <button type="submit" className={css.submit} data-mission-route-save="" disabled={!canSave}>
+            <button type="submit" className={css.submit} {...{ [hooks.save]: '' }} disabled={!canSave}>
               {t(saving ? 'route.saving' : 'route.save')}
             </button>
             <button type="button" className={css.cancel} onClick={closeForm}>
@@ -432,13 +501,22 @@ function DesignCard({ detail, confirming, gateFailed, onConfirm, t, children }: 
  * Render the mission list, the design card of the selected Mission, and the
  * create form. The first subscriber reads the list; a successful creation
  * closes the form and shows the returned row without a reload, a confirmed
- * design gate updates the row and the card in place, and a saved architect
- * route republishes the returned detail the same way.
+ * design gate updates the row and the card in place, and a saved role route
+ * republishes the returned detail the same way.
  * @param props - localized copy, the mission snapshot hook, and the list, detail, gate, and route callbacks.
  * @returns the Missions page body.
  */
 export function MissionPage({
-  t, useMissions, onCreate, onRetry, onClearFailure, onSelect, onConfirmDesign, onLoadCatalog, onSetArchitectRoute,
+  t,
+  useMissions,
+  onCreate,
+  onRetry,
+  onClearFailure,
+  onSelect,
+  onConfirmDesign,
+  onLoadCatalog,
+  onSetArchitectRoute,
+  onSetLeadRoute,
 }: MissionPageProps) {
   const snapshot = useMissions(value => value)
   const detail = snapshot.detail
@@ -582,16 +660,30 @@ export function MissionPage({
                 onConfirm={(id) => { void onConfirmDesign(id) }}
                 t={t}
               >
-                <ArchitectRoute
-                  key={detail.value.id}
+                <RoleRoute
+                  key={`architect:${detail.value.id}`}
+                  role="architect"
                   id={detail.value.id}
                   route={detail.value.architectRoute}
                   sessionAvailable={detail.value.architectSession !== undefined}
                   catalog={snapshot.catalog}
-                  saving={snapshot.routeSaving}
-                  failure={snapshot.routeFailure}
+                  saving={snapshot.routes.architect.saving}
+                  failure={snapshot.routes.architect.failure}
                   onLoadCatalog={onLoadCatalog}
                   onSave={onSetArchitectRoute}
+                  t={t}
+                />
+                <RoleRoute
+                  key={`lead:${detail.value.id}`}
+                  role="lead"
+                  id={detail.value.id}
+                  route={detail.value.leadRoute}
+                  sessionAvailable={detail.value.leadSession !== undefined}
+                  catalog={snapshot.catalog}
+                  saving={snapshot.routes.lead.saving}
+                  failure={snapshot.routes.lead.failure}
+                  onLoadCatalog={onLoadCatalog}
+                  onSave={onSetLeadRoute}
                   t={t}
                 />
               </DesignCard>

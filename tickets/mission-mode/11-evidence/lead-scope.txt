@@ -1,0 +1,37 @@
+К11.4 — смена маршрута лида действует только на текущую миссию: новая миссия поднимает лида на маршруте из конфига, дефолт развёртывания восстановлен.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/lead-route.spec.ts
+
+Тест (прошёл):
+  К11.4 a lead route change is scoped to one Mission > starts a new Mission lead from the config route and restores the deployment default
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  10 passed (10)
+
+Захваченный leadRoute первой миссии после смены:
+  {"provider":"test-provider","model":"executor","reasoningEffort":"high"}
+
+Захваченный leadRoute лида новой (второй) миссии:
+  {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+
+Захваченный маршрут конфига режима (config.roles.lead) после обеих операций:
+  {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+
+Захваченный дефолт развёртывания (agentDefaultModel.currentSelection()) до и после смены пина:
+  {"provider":"test-provider","model":"default-model"}
+  {"provider":"test-provider","model":"default-model"}
+
+Захваченная последовательность saveSelection во время смены пина:
+  [{"provider":"test-provider","model":"executor","reasoningEffort":"high"},{"provider":"test-provider","model":"default-model"}]
+
+Что доказывает: пин лида живёт в записи конкретной миссии, создание следующей миссии поднимает лида на config.roles.lead, конфиг за время смены не мутирует, а дефолт развёртывания восстанавливается после вызова контроллера и остаётся прежним.
+
+Красное на базовом коммите (коммит до среза, HEAD^) — поля маршрута лида ещё нет:
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c leadRoute
+  0
+
+  $ git show HEAD^:packages/experimental/mission/src/types.ts | grep -c leadRoute
+  0

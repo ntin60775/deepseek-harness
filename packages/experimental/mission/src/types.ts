@@ -110,8 +110,12 @@ export interface MissionDetail {
   readonly preflight?: MissionPreflight
   /** Architect Session identity; absent only when the session was never created. */
   readonly architectSession?: SessionId
-  /** Route the architect Session carries in its log, or null before any selection; absent without a Session. */
+  /** Lead Session identity; absent until the architect handed the Mission over. */
+  readonly leadSession?: SessionId
+  /** Route the Mission record keeps for the architect role; null when it carries none. */
   readonly architectRoute: MissionRoleRoute | null
+  /** Route the Mission record keeps for the lead role; null until a lead exists. */
+  readonly leadRoute: MissionRoleRoute | null
   /** Last write time, milliseconds since the epoch. */
   readonly updatedAt: number
 }

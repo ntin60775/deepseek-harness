@@ -63,6 +63,7 @@ kind: "package-reference"
 | `detail` | `{ id }` | 单个任务的任务文本、注册表、结论、架构师会话及其已记录路由 |
 | `confirmDesign` | `{ id }` | 操作员计划闸门把阶段推进到 `gates` 之后的同一详情 |
 | `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | 架构师会话路由变更之后的详情卡片 |
+| `setLeadRoute` | `{ id, provider, model, reasoningEffort? }` | lead 会话路由变更之后的详情卡片 |
 
 `create` 对空白标题或空白任务返回 Remote 错误 `mission/input-invalid`，其 `details.field` 指出 `title` 或 `task`，并且不会写入记录。`list` 每次调用只遍历一遍 `missions` 表，把每条记录投影为页面行：id、标题、阶段、按注册表顺序排列的应用名，以及 `updatedAt`。`confirmDesign` 是操作员唯一的计划闸门：可适用的设计进入 `gates`，不适用结论则以已存原因关闭任务。它以 `mission/gate-invalid` 拒绝，并给出具名原因：`no-verdict` 或 `wrong-phase`。
 
@@ -72,7 +73,7 @@ kind: "package-reference"
 
 ### 角色路由
 
-`detail` 报告任务记录中的架构师路由：创建时从模式配置写入，`setArchitectRoute` 时替换，因此卡片读的是任务记录，既不是配置也不是实时 Agent。`setArchitectRoute` 交给 `sessionController.selectModel`，可用性校验与持久事件留在控制器。变更只作用于该任务：模式配置仍是之后新建任务的默认值。在会话自己的模型选择器里改模型不会更新卡片：卡片显示的是任务的固定路由。任务没有架构师会话时 `setArchitectRoute` 以 `mission/architect-unavailable` 失败。
+`detail` 报告任务记录中的角色路由：架构师固定在创建时从模式配置写入，lead 固定在移交启动 lead 时写入；`setArchitectRoute` 与 `setLeadRoute` 负责替换，因此卡片读的是任务记录，既不是配置也不是实时 Agent。两者都交给 `sessionController.selectModel`，可用性校验与持久事件留在控制器，该调用顺带写入的部署默认选择会被恢复。变更只作用于该任务：模式配置仍是之后新建任务的默认值。在会话自己的模型选择器里改模型不会更新卡片：卡片显示的是任务的固定路由。任务没有架构师会话时 `setArchitectRoute` 以 `mission/architect-unavailable` 失败；移交之前 `setLeadRoute` 以 `mission/lead-unavailable` 失败。
 
 ### 架构师会话与预检
 
@@ -146,7 +147,7 @@ kind: "package-reference"
 
 - **只有架构师与 lead** — 执行者会话、worktree 创建、分支准备、合并与返回处理属于后续切片；记录中已经预留了它们要填写的字段。
 - **闸门产物是提示，不是服务写入** — `logika` 规格、consilium 记录与投影报告由角色会话按提示写出；本服务不解析也不校验这些文件。切分与操作员逐票验收留在后续切片。
-- **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`，尚无重命名、阶段回退、删除或返回调用。
+- **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`、`setLeadRoute`，尚无重命名、阶段回退、删除或返回调用。
 - **列表无界** — `list` 在一次表遍历中读取全部任务并返回完整集合；页面列出所有任务，因此没有分页或过滤。
 - **配置仅在加载时确定** — 仓库、应用注册表、角色路由、执行者策略和校验池在插件生命周期内固定不变。修改它们需要重新加载插件。
 - **拒绝条件** — 工具拒绝并非该任务架构师会话的调用者，也拒绝第二次结论；任务离开 `design` 后提交的结论以 `MISSION_PREFLIGHT_CLOSED` 拒绝。

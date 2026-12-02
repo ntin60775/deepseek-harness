@@ -1,0 +1,40 @@
+К11.2 — смена маршрута лида пишет ровно одно durable-событие model/selection в сессию лида (не архитектора) и обновляет карточку и запись.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/lead-route.spec.ts
+
+Тесты (прошли):
+  К11.2 operator changes the lead route > appends exactly one model/selection to the lead Session and returns the new route
+  К11.2 operator changes the lead route > records a route without a reasoning effort when the model has no effort tiers
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  10 passed (10)
+
+Захваченное число событий model/selection в сессии лида до смены:
+  1
+
+Захваченное число событий model/selection в сессии лида после смены:
+  2
+
+Захваченный leadRoute карточки из ответа remoteSetLeadRoute:
+  {"provider":"test-provider","model":"executor","reasoningEffort":"high"}
+
+Захваченный leadRoute записи миссии после смены (record.leadRoute):
+  {"provider":"test-provider","model":"executor","reasoningEffort":"high"}
+
+Захваченный leadRoute для модели без градаций усилия (ключа reasoningEffort нет):
+  {"provider":"test-provider","model":"default-model"}
+
+Захваченное последнее событие model/selection в сессии лида для той же смены:
+  {"provider":"test-provider","model":"default-model"}
+
+Что доказывает: remoteSetLeadRoute проводит запрос через sessionController.selectModel для сессии лида, добавляет одно новое событие в лог именно этой сессии (лог архитектора не меняется), сохраняет маршрут в leadRoute записи миссии и возвращает карточку с новым маршрутом; для модели без effort поле не пишется ни в событие, ни в запись.
+
+Красное на базовом коммите (коммит до среза, HEAD^) — поля и remote маршрута лида ещё нет:
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c setLeadRoute
+  0
+
+  $ git show HEAD^:packages/experimental/mission/src/spec.ts | grep -c leadRoute
+  0

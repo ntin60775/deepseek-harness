@@ -1,0 +1,36 @@
+К11.3 — недоступная пара для лида отвергается кодом контроллера, пин не меняется; миссия без лида отвечает mission/lead-unavailable.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/lead-route.spec.ts
+
+Тесты (прошли):
+  К11.3 an unavailable lead route is refused > rejects an unknown model, keeps the previous pin, and reports the controller code
+  К11.3 an unavailable lead route is refused > rejects an unsupported reasoning effort and keeps the previous pin
+  К11.3 an unavailable lead route is refused > rejects a change for a Mission without a lead Session
+  К11.3 an unavailable lead route is refused > rejects an unknown Mission identity with mission/not-found
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  10 passed (10)
+
+Захваченный отказ для неизвестной модели (missing-model):
+  {"name":"RemoteError","code":"session/model-unavailable","message":"Select an available model before sending a message.","details":{"provider":"test-provider","model":"missing-model"}}
+
+Захваченный отказ для неподдерживаемого reasoning effort "ultra" (model "lead"):
+  {"name":"RemoteError","code":"session/model-unavailable","message":"provider \"test-provider\" model \"lead\" does not support reasoning effort \"ultra\"","details":{"provider":"test-provider","model":"lead"}}
+
+Захваченный leadRoute после отказов (прежний пин сохранён):
+  {"provider":"test-provider","model":"default-model"}
+
+Захваченный отказ для миссии без лида:
+  {"name":"RemoteError","code":"mission/lead-unavailable","message":"mission mission-9fd5c846-3d05-42cb-a34a-4cea529b6e34 has no lead Session","details":{"missionId":"mission-9fd5c846-3d05-42cb-a34a-4cea529b6e34"}}
+
+Захваченный отказ для неизвестной миссии:
+  {"name":"RemoteError","code":"mission/not-found","message":"mission \"mission-unknown\" was not found","details":{"missionId":"mission-unknown"}}
+
+Что доказывает: проверка доступности пары остаётся у Session Controller, ошибка приходит названным кодом `session/model-unavailable`, лог сессии лида не получает нового model/selection, а запись миссии сохраняет прежний пин; миссия без лида отвергается `mission/lead-unavailable`, неизвестный id — `mission/not-found`.
+
+Красное на базовом коммите (коммит до среза, HEAD^) — remote смены маршрута лида ещё нет:
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c setLeadRoute
+  0

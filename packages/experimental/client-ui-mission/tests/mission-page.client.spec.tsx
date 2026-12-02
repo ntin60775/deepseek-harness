@@ -8,8 +8,8 @@ import { createMissionSource } from '../src/client/mission-source.ts'
 import { MissionPage, type MissionPageProps } from '../src/client/MissionPage.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import {
-  applicable, deferred, detail, detailWithoutArchitectSession, emptyCatalog, failed, gateRefused, mission, modelCatalog,
-  notApplicable, ok, route,
+  applicable, deferred, detail, detailWithoutArchitectSession, emptyCatalog, failed, gateRefused, leadSession, mission,
+  modelCatalog, notApplicable, ok, route,
   type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
@@ -23,6 +23,7 @@ interface PageBench {
   readonly gate?: GateCall
   readonly catalog?: CatalogCall
   readonly route?: RouteCall
+  readonly lead?: RouteCall
   readonly dictionary?: Dictionary
 }
 
@@ -44,6 +45,14 @@ function mountPage(calls: PageBench = {}) {
       ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
     },
   }))))
+  const leadCall = vi.fn<RouteCall>(calls.lead ?? (async request => ok(detail(request.id, {
+    leadSession,
+    leadRoute: {
+      provider: request.provider,
+      model: request.model,
+      ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
+    },
+  }))))
   const source = createMissionSource({
     list: listCall,
     create: createCall,
@@ -51,6 +60,7 @@ function mountPage(calls: PageBench = {}) {
     confirmDesign: gateCall,
     modelCatalog: catalogCall,
     setArchitectRoute: routeCall,
+    setLeadRoute: leadCall,
   })
   const props: MissionPageProps = {
     useMissions: bindSnapshotSelector(source.hooks.missions),
@@ -61,10 +71,11 @@ function mountPage(calls: PageBench = {}) {
     onConfirmDesign: source.confirmDesign,
     onLoadCatalog: source.loadCatalog,
     onSetArchitectRoute: source.setArchitectRoute,
+    onSetLeadRoute: source.setLeadRoute,
     t: makeTranslate(calls.dictionary ?? en),
   }
   const view = render(<MissionPage {...props} />)
-  return { view, props, source, listCall, createCall, readCall, gateCall, catalogCall, routeCall }
+  return { view, props, source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall }
 }
 
 /** Open the create form and fill both fields. */
@@ -97,20 +108,55 @@ async function selectRow(id: string): Promise<void> {
   fireEvent.click(within(row).getByRole('button'))
 }
 
-/** Text element of the architect route row in the design card. */
-function routeValue(): HTMLElement {
-  const value = detailRegion().querySelector<HTMLElement>('[data-mission-route]')
-  if (value === null) throw new Error('No architect route row')
+/** Data hooks and captions of each role's route row and picker. */
+const ROUTE_HOOKS = {
+  architect: {
+    row: 'data-mission-route-row',
+    value: 'data-mission-route',
+    change: 'route.change',
+    form: 'route.form',
+  },
+  lead: {
+    row: 'data-mission-lead-route-row',
+    value: 'data-mission-lead-route',
+    change: 'leadRoute.change',
+    form: 'leadRoute.form',
+  },
+} as const
+
+/** One role whose route row the page renders. */
+type RouteRole = keyof typeof ROUTE_HOOKS
+
+/**
+ * Route-row element of one role.
+ * @param role - role whose row to read.
+ * @returns the row element.
+ */
+function routeRow(role: RouteRole): HTMLElement {
+  const row = detailRegion().querySelector<HTMLElement>(`[${ROUTE_HOOKS[role].row}]`)
+  if (row === null) throw new Error(`No ${role} route row`)
+  return row
+}
+
+/**
+ * Text element of one role's route row.
+ * @param role - role whose row to read.
+ * @returns the value element of that row.
+ */
+function routeValue(role: RouteRole = 'architect'): HTMLElement {
+  const value = routeRow(role).querySelector<HTMLElement>(`[${ROUTE_HOOKS[role].value}]`)
+  if (value === null) throw new Error(`No ${role} route value`)
   return value
 }
 
 /**
- * Open the architect-route picker of the selected Mission.
+ * Open one role's route picker.
+ * @param role - role whose picker to open.
  * @returns the picker form.
  */
-async function openRouteForm(): Promise<HTMLElement> {
-  fireEvent.click(within(detailRegion()).getByRole('button', { name: en['route.change'] }))
-  return within(detailRegion()).findByRole('form', { name: en['route.form'] })
+async function openRouteForm(role: RouteRole = 'architect'): Promise<HTMLElement> {
+  fireEvent.click(within(routeRow(role)).getByRole('button', { name: en[ROUTE_HOOKS[role].change] }))
+  return within(detailRegion()).findByRole('form', { name: en[ROUTE_HOOKS[role].form] })
 }
 
 /** The design card region of the selected Mission. */
@@ -759,6 +805,115 @@ describe('Missions page', () => {
     expect(save.disabled).toBe(true)
     fireEvent.submit(form)
     expect(routeCall).not.toHaveBeenCalled()
+  })
+
+  it('shows the lead route of the selected Mission', async () => {
+    const row = mission('m-lead', { title: 'Lead release', phase: 'design' })
+    const card = detail('m-lead', { leadSession, leadRoute: route({ reasoningEffort: 'high' }) })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    expect(routeValue('lead').getAttribute('data-mission-lead-route')).toBe('selected')
+    expect(routeValue('lead').textContent).toBe('deepseek / deepseek-chat · high')
+    expect(within(routeRow('lead')).getByRole('button', { name: en['leadRoute.change'] })).not.toBeNull()
+  })
+
+  it('states that no lead route is selected and offers no change without a lead session', async () => {
+    const row = mission('m-nolead', { title: 'Waiting release', phase: 'design' })
+    const card = detail('m-nolead')
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    expect(routeValue('lead').getAttribute('data-mission-lead-route')).toBe('none')
+    expect(routeValue('lead').textContent).toBe(en['leadRoute.none'])
+    expect(within(routeRow('lead')).queryByRole('button', { name: en['leadRoute.change'] })).toBeNull()
+  })
+
+  it('states that no lead route is selected and offers a change with a lead session', async () => {
+    const row = mission('m-nolead', { title: 'Waiting release', phase: 'design' })
+    const card = detail('m-nolead', { leadSession })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    expect(routeValue('lead').getAttribute('data-mission-lead-route')).toBe('none')
+    expect(within(routeRow('lead')).getByRole('button', { name: en['leadRoute.change'] })).not.toBeNull()
+  })
+
+  it('pins the first catalog route for the lead when the Mission records none', async () => {
+    const row = mission('m-nolead', { title: 'Waiting release', phase: 'design' })
+    const card = detail('m-nolead', { leadSession })
+    const stored = detail('m-nolead', { leadSession, leadRoute: route({ reasoningEffort: 'low' }) })
+    const { leadCall, routeCall, listCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      lead: async () => ok(stored),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm('lead')
+    expect((await within(form).findByLabelText<HTMLSelectElement>(en['route.provider'])).value).toBe('deepseek')
+    expect(within(form).getByLabelText<HTMLSelectElement>(en['route.model']).value).toBe('deepseek-chat')
+    expect(within(form).getByLabelText<HTMLSelectElement>(en['route.effort']).value).toBe('low')
+    fireEvent.click(within(form).getByRole('button', { name: en['route.save'] }))
+
+    expect(leadCall).toHaveBeenCalledWith({
+      id: row.id, provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'low',
+    })
+    expect(routeCall).not.toHaveBeenCalled()
+    await waitFor(() => { expect(routeValue('lead').textContent).toBe('deepseek / deepseek-chat · low') })
+    expect(screen.queryByRole('form', { name: en['leadRoute.form'] })).toBeNull()
+    expect(listCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a refused lead route change and keeps the old route', async () => {
+    const row = mission('m-lead', { title: 'Lead release', phase: 'design' })
+    const card = detail('m-lead', { leadSession, leadRoute: route() })
+    const { leadCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      lead: async () => ({
+        ok: false,
+        error: new RemoteError('mission/lead-unavailable', 'No lead', { missionId: 'm-lead' }),
+      }),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm('lead')
+    await within(form).findByLabelText(en['route.model'])
+    fireEvent.click(within(form).getByRole('button', { name: en['route.save'] }))
+
+    const alert = await within(form).findByRole('alert')
+    expect(alert.textContent).toBe(en['leadRoute.failedUnavailable'])
+    expect(routeValue('lead').textContent).toBe('deepseek / deepseek-chat · low')
+    expect(screen.getByRole('form', { name: en['leadRoute.form'] })).not.toBeNull()
+    expect(leadCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps each role picker independent and shares one catalog', async () => {
+    const row = mission('m-both', { title: 'Both release', phase: 'design' })
+    const card = detail('m-both', { architectRoute: route(), leadSession, leadRoute: route() })
+    const { catalogCall } = mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const architectForm = await openRouteForm('architect')
+    await within(architectForm).findByLabelText(en['route.model'])
+    expect(catalogCall).toHaveBeenCalledTimes(1)
+    fireEvent.change(within(architectForm).getByLabelText(en['route.model']), { target: { value: 'deepseek-reasoner' } })
+
+    fireEvent.click(within(routeRow('lead')).getByRole('button', { name: en['leadRoute.change'] }))
+    const leadForm = await within(detailRegion()).findByRole('form', { name: en['leadRoute.form'] })
+    expect(catalogCall).toHaveBeenCalledTimes(1)
+    expect(within(architectForm).getByLabelText<HTMLSelectElement>(en['route.model']).value).toBe('deepseek-reasoner')
+
+    fireEvent.click(within(leadForm).getByRole('button', { name: en.cancel }))
+    expect(screen.queryByRole('form', { name: en['leadRoute.form'] })).toBeNull()
+    expect(screen.getByRole('form', { name: en['route.form'] })).not.toBeNull()
   })
 
   it('renders the design card copy in the active dictionary', async () => {

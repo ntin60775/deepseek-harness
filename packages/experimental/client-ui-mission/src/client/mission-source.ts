@@ -1,4 +1,4 @@
-/** Observable list, detail card, design-gate, and architect-route state behind the Missions page. */
+/** Observable list, detail card, design-gate, and role-route state behind the Missions page. */
 
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
@@ -17,6 +17,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'mission/not-found': { readonly missionId: string }
     /** The Mission's architect Session cannot be resolved or has none. */
     'mission/architect-unavailable': { readonly missionId: string }
+    /** The Mission has no lead Session to take the route. */
+    'mission/lead-unavailable': { readonly missionId: string }
   }
 }
 
@@ -41,12 +43,24 @@ export type MissionCatalogState =
     readonly status: 'failed'
   }
 
-/** Why the latest architect-route change failed. */
+/** Why the latest role-route change failed. */
 export type MissionRouteFailure =
   | 'architect-unavailable'
+  | 'lead-unavailable'
   | 'not-found'
   | 'model-unavailable'
   | 'host'
+
+/** One Mission role whose route the page shows and changes. */
+export type MissionRouteRole = 'architect' | 'lead'
+
+/** Save state of one role-route change. */
+export interface MissionRouteSave {
+  /** Whether a route change for this role is in flight. */
+  readonly saving: boolean
+  /** Why the latest change for this role failed, or `null` after a later success or selection. */
+  readonly failure: MissionRouteFailure | null
+}
 
 /** Detail card state of the Mission the operator selected. */
 export type MissionDetailState =
@@ -93,10 +107,8 @@ export interface MissionSnapshot {
   readonly gateFailed: boolean
   /** Model catalog state of the architect-route picker. */
   readonly catalog: MissionCatalogState
-  /** Whether an architect-route change is in flight. */
-  readonly routeSaving: boolean
-  /** Why the latest architect-route change failed, or `null` after a later success or selection. */
-  readonly routeFailure: MissionRouteFailure | null
+  /** Save state of each role's route change. */
+  readonly routes: Record<MissionRouteRole, MissionRouteSave>
 }
 
 /** How one create call settled for the page. */
@@ -116,6 +128,8 @@ export interface MissionSourceDependencies {
   readonly modelCatalog: () => Promise<RemoteResult<ModelCatalog>>
   /** Move the architect Session of one Mission to another route. */
   readonly setArchitectRoute: (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>
+  /** Move the lead Session of one Mission to another route. */
+  readonly setLeadRoute: (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>
 }
 
 /** Observable source plus the callbacks the page invokes. */
@@ -147,7 +161,7 @@ export interface MissionSource {
    */
   readonly confirmDesign: (id: MissionId) => Promise<void>
   /**
-   * Read the model catalog once for the architect-route picker.
+   * Read the model catalog once for the route pickers.
    * @returns Resolution after the read settled; failures remain in the snapshot.
    */
   readonly loadCatalog: () => Promise<void>
@@ -157,6 +171,12 @@ export interface MissionSource {
    * @returns Whether the Host stored the route; failures remain in the snapshot.
    */
   readonly setArchitectRoute: (request: MissionRouteChangeRequest) => Promise<boolean>
+  /**
+   * Move the lead Session of one Mission to another route.
+   * @param request - Mission identity plus the route the operator picked.
+   * @returns Whether the Host stored the route; failures remain in the snapshot.
+   */
+  readonly setLeadRoute: (request: MissionRouteChangeRequest) => Promise<boolean>
   /**
    * Drop the last failure so a reopened form starts without stale error copy.
    * @returns Nothing; later failures publish again.
@@ -177,6 +197,7 @@ type DetailResult = RemoteResult<MissionDetail> | undefined
  */
 function routeFailureOf(code: RemoteErrorCode): MissionRouteFailure {
   if (code === 'mission/architect-unavailable') return 'architect-unavailable'
+  if (code === 'mission/lead-unavailable') return 'lead-unavailable'
   if (code === 'mission/not-found') return 'not-found'
   if (code === 'session/model-unavailable') return 'model-unavailable'
   return 'host'
@@ -197,8 +218,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     confirming: false,
     gateFailed: false,
     catalog: { status: 'idle' },
-    routeSaving: false,
-    routeFailure: null,
+    routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
   }
   const listeners = new Set<() => void>()
   let epoch = 0
@@ -213,8 +233,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     confirming: snapshot.confirming,
     gateFailed: snapshot.gateFailed,
     catalog: snapshot.catalog,
-    routeSaving: snapshot.routeSaving,
-    routeFailure: snapshot.routeFailure,
+    routes: snapshot.routes,
   })
   /** Publish one list change; every other channel keeps its current value. */
   const publishList = (
@@ -290,7 +309,10 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
       detail: { status: 'loading', selected: id },
       confirming: false,
       gateFailed: false,
-      routeFailure: null,
+      routes: {
+        architect: { ...snapshot.routes.architect, failure: null },
+        lead: { ...snapshot.routes.lead, failure: null },
+      },
     })
     return readDetail(id, current)
   }
@@ -335,30 +357,33 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
       catalog: result === undefined || !result.ok ? { status: 'failed' } : { status: 'ready', value: result.value },
     })
   }
-  const setArchitectRoute = async (request: MissionRouteChangeRequest): Promise<boolean> => {
+  const saveRoute = async (
+    role: MissionRouteRole,
+    request: MissionRouteChangeRequest,
+    call: (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>,
+  ): Promise<boolean> => {
     const current = ++detailEpoch
-    publish({ ...snapshot, routeSaving: true, routeFailure: null })
+    publish({ ...snapshot, routes: { ...snapshot.routes, [role]: { saving: true, failure: null } } })
     let result: RemoteResult<MissionDetail> | undefined
     try {
-      result = await deps.setArchitectRoute(request)
+      result = await call(request)
     } catch (_error: unknown) {
       // A rejected call does not establish whether the Host stored the route.
       result = undefined
     }
     if (result === undefined || !result.ok) {
-      publish({
-        ...snapshot,
-        routeSaving: false,
-        // A route change the operator superseded by another selection reports nothing on the new card.
-        routeFailure: current === detailEpoch ? (result === undefined ? 'host' : routeFailureOf(result.error.code)) : null,
-      })
+      // A route change the operator superseded by another selection reports nothing on the new card.
+      const failure = current === detailEpoch
+        ? (result === undefined ? 'host' : routeFailureOf(result.error.code))
+        : null
+      publish({ ...snapshot, routes: { ...snapshot.routes, [role]: { saving: false, failure } } })
       return false
     }
     const detail = result.value
     publish({
       ...snapshot,
-      routeSaving: false,
-      routeFailure: null,
+      routes: { ...snapshot.routes, [role]: { saving: false, failure: null } },
+      // The phase a gate changed is a fact about the Mission, so its row updates even when the card moved on.
       missions: snapshot.missions.map(row => (row.id === detail.id ? { ...row, phase: detail.phase } : row)),
       detail: current === detailEpoch
         ? { status: 'ready', selected: detail.id, value: detail }
@@ -366,6 +391,10 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     })
     return true
   }
+  const setArchitectRoute = (request: MissionRouteChangeRequest): Promise<boolean> =>
+    saveRoute('architect', request, deps.setArchitectRoute)
+  const setLeadRoute = (request: MissionRouteChangeRequest): Promise<boolean> =>
+    saveRoute('lead', request, deps.setLeadRoute)
   const clearFailure = (): void => {
     if (snapshot.failure === undefined) return
     publishList(snapshot.status, snapshot.missions, snapshot.submitting)
@@ -387,6 +416,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     confirmDesign,
     loadCatalog,
     setArchitectRoute,
+    setLeadRoute,
     clearFailure,
   }
 }

@@ -21,6 +21,7 @@ export function detail(id: string, overrides: Partial<MissionDetail> = {}): Miss
     applications: [],
     architectSession: 'architect-session' as NonNullable<MissionDetail['architectSession']>,
     architectRoute: null,
+    leadRoute: null,
     updatedAt: 0,
     ...overrides,
   }
@@ -38,10 +39,14 @@ export function detailWithoutArchitectSession(
     phase: 'design',
     applications: [],
     architectRoute: null,
+    leadRoute: null,
     updatedAt: 0,
     ...overrides,
   }
 }
+
+/** Lead Session identity the lead-route cases assume. */
+export const leadSession = 'lead-session' as NonNullable<MissionDetail['leadSession']>
 
 /** One architect route for the cases below. */
 export function route(overrides: Partial<MissionRoleRoute> = {}): MissionRoleRoute {

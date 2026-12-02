@@ -1,0 +1,47 @@
+К11.1 — карточка показывает маршрут лида из записи миссии и id сессии лида; у миссии без лида маршрут null, а ключа leadSession нет.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/lead-route.spec.ts
+
+Тесты (прошли):
+  К11.1 lead route is visible on the Mission card > reports the configured lead route and the lead Session after handover
+  К11.1 lead route is visible on the Mission card > reports a null lead route and no lead Session key before a lead exists
+  К11.1 lead route is visible on the Mission card > round-trips a stored lead route on a legacy record without a lead Session
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  10 passed (10)
+
+Захваченный маршрут лида из конфига режима (config.roles.lead):
+  {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+
+Захваченный leadRoute карточки после handover:
+  {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+
+Захваченный leadSession карточки после handover:
+  "session-412c229d-6b9b-4234-b024-35a1a0f91ef6"
+
+Захваченный leadRoute записи миссии после handover (record.leadRoute):
+  {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+
+Захваченный leadRoute карточки миссии без лида:
+  null
+
+Захваченное наличие ключа leadSession у карточки миссии без лида:
+  false
+
+Захваченный leadRoute легаси-записи с сохранённым маршрутом и без сессии лида:
+  {"provider":"test-provider","model":"executor"}
+
+Что доказывает: карточка проецирует provider/model/reasoningEffort пина лида из записи миссии (handover пишет туда config.roles.lead), отдаёт leadSession только когда лид существует, а у миссии без лида leadRoute равно null и ключа leadSession нет; сохранённый маршрут легаси-записи проходит через detail без сессии.
+
+Красное на базовом коммите (коммит до среза, HEAD^) — полей и remote маршрута лида ещё нет:
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c setLeadRoute
+  0
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c leadRoute
+  0
+
+  $ git show HEAD^:packages/experimental/mission/src/types.ts | grep -c leadRoute
+  0
