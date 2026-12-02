@@ -14,6 +14,7 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import type { SessionController } from '@deepseek-ai/dsh-api-session-controller'
 import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'
 import type { SessionId } from '@deepseek-ai/dsh-session'
+import type {} from '@deepseek-ai/dsh-agent-default-model'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
@@ -110,7 +111,7 @@ function toDetail(id: MissionId, record: MissionRecord): MissionDetail {
 
 /** Mission mode host service: owns the domain, the architect Session, and the preflight gate. */
 export class MissionService extends TypertRemoteService {
-  static inject = ['storageDomain', 'sessionController', 'sessions']
+  static inject = ['storageDomain', 'sessionController', 'sessions', 'agentDefaultModel']
 
   static Config: typeof Config = Config
 
@@ -174,6 +175,9 @@ export class MissionService extends TypertRemoteService {
     }
     // The controller owns availability validation and writes the durable
     // `model/selection`; this service owns only the Mission's view of it.
+    // That call also makes the route the deployment default, which a Mission
+    // role pin must not do, so the previous default is restored afterwards.
+    const previousDefault = this.ctx.agentDefaultModel.currentSelection()
     await this.ctx.sessionController.selectModel({
       sessionId: brandString<SessionId>(sessionId),
       provider: request.provider,
@@ -185,8 +189,18 @@ export class MissionService extends TypertRemoteService {
       model: request.model,
       ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
     }
-    const next: MissionRecord = { ...record, architectRoute: route, updatedAt: Date.now() }
-    await (await this.ready).table('missions').update(request.id, () => next)
+    try {
+      await this.ctx.agentDefaultModel.saveSelection(previousDefault)
+    } catch (error: unknown) {
+      this.ctx.logger.warn(`mission: restored default model selection failed: ${messageOf(error)}`)
+    }
+    // The updater reads the current record so a concurrent verdict or gate
+    // transition is not overwritten by this route write.
+    const next = await (await this.ready).table('missions').update(request.id, current => ({
+      ...current,
+      architectRoute: route,
+      updatedAt: Date.now(),
+    }))
     return toDetail(request.id, next)
   }
 

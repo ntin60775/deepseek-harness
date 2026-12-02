@@ -140,11 +140,10 @@ function initialEffort(model: ModelCatalogModel | undefined, recorded: string | 
  * Draft one route on a model, seeding the effort from the model metadata.
  * @param provider - provider id the model belongs to.
  * @param model - model the operator picked.
- * @param recorded - effort to keep when the operator only changes the model.
  * @returns the draft the form edits.
  */
-function draftFor(provider: string, model: ModelCatalogModel, recorded?: string): RouteDraft {
-  return { provider, model: model.id, effort: initialEffort(model, recorded) }
+function draftFor(provider: string, model: ModelCatalogModel): RouteDraft {
+  return { provider, model: model.id, effort: initialEffort(model, undefined) }
 }
 
 /**
@@ -167,8 +166,10 @@ function createRouteDraft(route: MissionDetail['architectRoute'], catalog: Model
 interface ArchitectRouteProps {
   /** Mission whose route the picker changes. */
   readonly id: MissionId
-  /** Route the architect Session carries, or null/absent when it carries none. */
+  /** Route the Mission recorded for the architect role, or null when it records none. */
   readonly route: MissionDetail['architectRoute']
+  /** Whether the Mission has an architect Session to change the route on. */
+  readonly sessionAvailable: boolean
   /** Model catalog state the picker reads. */
   readonly catalog: MissionCatalogState
   /** Whether a route change is in flight. */
@@ -190,7 +191,7 @@ interface ArchitectRouteProps {
  * @returns the route row with its open picker.
  */
 function ArchitectRoute({
-  id, route, catalog, saving, failure, onLoadCatalog, onSave, t,
+  id, route, sessionAvailable, catalog, saving, failure, onLoadCatalog, onSave, t,
 }: ArchitectRouteProps) {
   const [open, setOpen] = useState(false)
   const [edited, setEdited] = useState<RouteDraft | undefined>(undefined)
@@ -257,18 +258,17 @@ function ArchitectRoute({
         <div className={css.routeLine}>
           <span
             className={css.routeValue}
-            data-mission-route={route === undefined ? 'unavailable' : route === null ? 'none' : 'selected'}
+            data-mission-route={route === null ? 'none' : 'selected'}
           >
-            {route === undefined && t('route.unavailable')}
             {route === null && t('route.none')}
-            {route !== undefined && route !== null && (
+            {route !== null && (
               <>
                 {`${route.provider} / ${route.model}`}
                 {route.reasoningEffort !== undefined && ` · ${route.reasoningEffort}`}
               </>
             )}
           </span>
-          {route !== undefined && !open && (
+          {sessionAvailable && !open && (
             <button type="button" className={css.routeChange} data-mission-route-change="" onClick={openForm}>
               {t('route.change')}
             </button>
@@ -586,6 +586,7 @@ export function MissionPage({
                   key={detail.value.id}
                   id={detail.value.id}
                   route={detail.value.architectRoute}
+                  sessionAvailable={detail.value.architectSession !== undefined}
                   catalog={snapshot.catalog}
                   saving={snapshot.routeSaving}
                   failure={snapshot.routeFailure}

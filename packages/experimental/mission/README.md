@@ -60,7 +60,7 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 | --- | --- | --- |
 | `list` | none | every stored Mission, sorted by `updatedAt` newest first |
 | `create` | `{ title, task }` | the stored row in phase `design`, with the configured application registry snapshot |
-| `detail` | `{ id }` | task, registry, verdict, architect Session, and that Session's current route |
+| `detail` | `{ id }` | task, registry, verdict, architect Session, and the recorded architect route |
 | `confirmDesign` | `{ id }` | the same detail after the operator's plan gate moved the phase to `gates` |
 | `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | the detail card after the architect Session's route changed |
 
@@ -141,7 +141,7 @@ The prompt and the tool definition are stable for a Mission: the same text and s
 
 - **Architect only** — one role Session exists. The lead Session, executor Sessions, worktree creation, branch setup, merges, and return handling are later slices; the record already carries the fields they will fill.
 - **No design artefact** — the verdict is recorded, but the design document, the `logika` and `critic` gates, and the slicing stay in later slices. The plan gate confirms the verdict, not a spec file.
-- **Bounded Remote set** — `list`, `create`, `detail`, and `confirmDesign` only. There is no rename, phase rollback, delete, or return call yet.
+- **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, and `setArchitectRoute` only. There is no rename, phase rollback, delete, or return call yet.
 - **Unbounded list** — `list` reads every Mission in one table pass and returns the complete set; there is no pagination or filter because the page lists all Missions.
 - **Load-time configuration only** — the repository, application registry, role routes, executor policy, and validation pool are fixed for the life of the plugin. Changing them requires reloading the plugin.
 - **Verdict refusal for close calls** — the tool refuses a caller that is not the Mission's architect Session and a second verdict; a verdict submitted after the Mission left `design` is refused with `MISSION_PREFLIGHT_CLOSED`.

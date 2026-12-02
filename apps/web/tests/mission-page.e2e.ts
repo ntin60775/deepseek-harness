@@ -133,6 +133,9 @@ describe('web e2e: Missions page', () => {
     await route.waitFor({ timeout: 15_000 })
     expect(await route.getAttribute('data-mission-route')).toBe('selected')
     expect(await route.innerText()).toBe('deepseek-official / deepseek-v4-flash')
+    // One page-lifetime sentinel now covers every in-place update below: any
+    // reload would drop it.
+    await page.evaluate(() => { Reflect.set(window, '__missionGateSentinel', 'before-gate') })
     await card.getByRole('button', { name: 'Change route', exact: true }).click()
     const routeForm = card.getByRole('form', { name: 'Architect route', exact: true })
     await routeForm.waitFor({ timeout: 15_000 })
@@ -140,11 +143,15 @@ describe('web e2e: Missions page', () => {
     await routeForm.getByRole('button', { name: 'Save', exact: true }).click()
     await expect.poll(async () => await route.innerText(), { timeout: 15_000 })
       .toBe('deepseek-official / deepseek-v4-flash-vision-exp')
+    // The card text is not the proof: the Mission record must carry the new pin.
+    const persisted = await mission.remoteDetail(row.id)
+    expect(persisted.architectRoute).toEqual({
+      provider: 'deepseek-official',
+      model: 'deepseek-v4-flash-vision-exp',
+    })
 
-    // The gate updates the row and the card in place: a page-lifetime sentinel
-    // survives the phase change, so a page that reloaded to show the new phase
-    // would fail this assertion.
-    await page.evaluate(() => { Reflect.set(window, '__missionGateSentinel', 'before-gate') })
+    // The gate updates the row and the card in place: the sentinel set before
+    // the route change must still be there after the phase change.
     await card.getByRole('button', { name: 'Approve design', exact: true }).click()
     await reloadedRegion.getByText('Gates', { exact: true }).first().waitFor({ timeout: 15_000 })
     expect(await card.locator('[data-mission-gate]').count()).toBe(0)

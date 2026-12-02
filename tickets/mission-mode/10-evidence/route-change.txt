@@ -6,10 +6,11 @@
 Тесты (все прошли):
   К10.2 operator changes the architect route > appends exactly one model/selection and returns the new route
   К10.2 operator changes the architect route > records a route without a reasoning effort when the model has no effort tiers
+  К10.2 concurrent record writes > keeps a verdict recorded before the route write lands
 
 Итог прогона:
    Test Files  1 passed (1)
-        Tests  13 passed (13)
+        Tests  16 passed (16)
 
 Захваченный architectRoute из ответа remoteSetArchitectRoute:
   {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
@@ -32,4 +33,25 @@
 Захваченный record.architectRoute для той же смены:
   {"provider":"test-provider","model":"default-model"}
 
-Что доказывает: remoteSetArchitectRoute проводит запрос через тот же sessionController.selectModel, что и штатный селектор, добавляет одно новое событие в лог сессии, сохраняет запрошенный маршрут в Mission record и возвращает карточку с уже записанным маршрутом.
+Захваченные факты после гонки «вердикт записан, пока смена маршрута ждёт контроллер» (record):
+  preflight: {"verdict":"applicable","applications":[{"application":"alpha","entryPoints":["src/index.ts"],"result":"alpha records the verdict"}]}
+  architectRoute: {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+  phase: "design"
+
+Что доказывает: remoteSetArchitectRoute проводит запрос через тот же sessionController.selectModel, что и штатный селектор, добавляет одно новое событие в лог сессии, сохраняет запрошенный маршрут в Mission record и возвращает карточку с уже записанным маршрутом; запись обновляется по текущему состоянию, поэтому конкурентно записанный вердикт и фаза сохраняются вместе с маршрутом.
+
+## Красное на базовом коммите
+
+Маршрут роли появляется этим тикетом: на коммите до среза нет ни метода
+`setArchitectRoute`, ни поля `architectRoute`, ни строки маршрута на странице,
+поэтому все новые спеки красные по построению. Проверка отсутствия:
+
+```
+# коммит до среза, его хеш в git log
+$ git show BASE:packages/experimental/mission/src/index.ts | grep -c "setArchitectRoute"
+0
+$ git show BASE:packages/experimental/mission/src/types.ts | grep -c "architectRoute"
+0
+$ git show BASE:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "data-mission-route"
+0
+```

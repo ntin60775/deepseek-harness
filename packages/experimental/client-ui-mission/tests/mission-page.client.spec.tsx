@@ -8,7 +8,8 @@ import { createMissionSource } from '../src/client/mission-source.ts'
 import { MissionPage, type MissionPageProps } from '../src/client/MissionPage.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import {
-  applicable, deferred, detail, emptyCatalog, failed, gateRefused, mission, modelCatalog, notApplicable, ok, route,
+  applicable, deferred, detail, detailWithoutArchitectSession, emptyCatalog, failed, gateRefused, mission, modelCatalog,
+  notApplicable, ok, route,
   type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
@@ -365,7 +366,7 @@ describe('Missions page', () => {
     expect(within(region).getByText(en['detail.notApplicable'])).not.toBeNull()
     expect(within(region).getByText('The task is not software work.')).not.toBeNull()
     expect(within(region).getByText(en['detail.closed'])).not.toBeNull()
-    expect(within(region).queryByRole('button')).toBeNull()
+    expect(within(region).queryByRole('button', { name: en['gate.close'] })).toBeNull()
   })
 
   it('renders a waiting note before the architect returns a verdict', async () => {
@@ -377,7 +378,7 @@ describe('Missions page', () => {
     const region = await findDetail(row.id)
     expect(within(region).getByText(en['detail.waiting'])).not.toBeNull()
     expect(within(region).getByText(en['detail.waitingNote'])).not.toBeNull()
-    expect(within(region).queryByRole('button')).toBeNull()
+    expect(within(region).queryByRole('button', { name: en['gate.confirm'] })).toBeNull()
   })
 
   it('confirms the design and shows the Gates phase without reading the list again', async () => {
@@ -436,7 +437,7 @@ describe('Missions page', () => {
     pending.resolve(ok(closed))
     expect(await within(region).findByText(en['phase.closed'])).not.toBeNull()
     expect(within(await findRow(row.id)).getByText(en['phase.closed'])).not.toBeNull()
-    expect(within(region).queryByRole('button')).toBeNull()
+    expect(within(region).queryByRole('button', { name: en['gate.close'] })).toBeNull()
     expect(listCall).toHaveBeenCalledTimes(1)
   })
 
@@ -488,7 +489,7 @@ describe('Missions page', () => {
     expect(routeValue().textContent).toBe('deepseek / deepseek-chat')
   })
 
-  it('states that no architect route is selected', async () => {
+  it('states that no route is selected and offers a change to a Mission with a session', async () => {
     const row = mission('m-none', { title: 'Unrouted release', phase: 'design' })
     const card = detail('m-none', { architectRoute: null })
     mountPage({ list: async () => ok([row]), read: async () => ok(card) })
@@ -500,15 +501,15 @@ describe('Missions page', () => {
     expect(within(region).getByRole('button', { name: en['route.change'] })).not.toBeNull()
   })
 
-  it('states that the architect session is unavailable and offers no change', async () => {
+  it('states that no route is selected and offers no change without a session', async () => {
     const row = mission('m-gone', { title: 'Orphan release', phase: 'design' })
-    const card = detail('m-gone')
+    const card = detailWithoutArchitectSession('m-gone')
     mountPage({ list: async () => ok([row]), read: async () => ok(card) })
 
     await selectRow(row.id)
     const region = await findDetail(row.id)
-    expect(routeValue().getAttribute('data-mission-route')).toBe('unavailable')
-    expect(routeValue().textContent).toBe(en['route.unavailable'])
+    expect(routeValue().getAttribute('data-mission-route')).toBe('none')
+    expect(routeValue().textContent).toBe(en['route.none'])
     expect(within(region).queryByRole('button', { name: en['route.change'] })).toBeNull()
   })
 
@@ -525,10 +526,15 @@ describe('Missions page', () => {
     expect(within(form).getByLabelText<HTMLSelectElement>(en['route.effort']).value).toBe('high')
   })
 
-  it('opens the route picker on the first catalog route when nothing is recorded', async () => {
+  it('pins the first catalog route when the Mission records none', async () => {
     const row = mission('m-none', { title: 'Unrouted release', phase: 'design' })
     const card = detail('m-none', { architectRoute: null })
-    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+    const stored = detail('m-none', { architectRoute: route({ reasoningEffort: 'low' }) })
+    const { routeCall, listCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      route: async () => ok(stored),
+    })
 
     await selectRow(row.id)
     await findDetail(row.id)
@@ -536,6 +542,14 @@ describe('Missions page', () => {
     expect((await within(form).findByLabelText<HTMLSelectElement>(en['route.provider'])).value).toBe('deepseek')
     expect(within(form).getByLabelText<HTMLSelectElement>(en['route.model']).value).toBe('deepseek-chat')
     expect(within(form).getByLabelText<HTMLSelectElement>(en['route.effort']).value).toBe('low')
+    fireEvent.click(within(form).getByRole('button', { name: en['route.save'] }))
+
+    expect(routeCall).toHaveBeenCalledWith({
+      id: row.id, provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'low',
+    })
+    await waitFor(() => { expect(routeValue().textContent).toBe('deepseek / deepseek-chat · low') })
+    expect(screen.queryByRole('form', { name: en['route.form'] })).toBeNull()
+    expect(listCall).toHaveBeenCalledTimes(1)
   })
 
   it('follows the provider and model picks through the catalog', async () => {
@@ -712,9 +726,26 @@ describe('Missions page', () => {
     expect(catalogCall).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps a recorded route when the catalog offers no routable route', async () => {
+    const row = mission('m-routed', { title: 'Routed release', phase: 'design' })
+    const card = detail('m-routed', { architectRoute: route() })
+    mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      catalog: async () => ok(emptyCatalog),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const form = await openRouteForm()
+    expect(within(form).queryAllByRole('option')).toHaveLength(0)
+    fireEvent.click(within(form).getByRole('button', { name: en.cancel }))
+    expect(routeValue().textContent).toBe('deepseek / deepseek-chat · low')
+  })
+
   it('disables Save when the catalog offers no routable route', async () => {
-    const row = mission('m-route', { title: 'Routed release', phase: 'design' })
-    const card = detail('m-route', { architectRoute: null })
+    const row = mission('m-none', { title: 'Unrouted release', phase: 'design' })
+    const card = detail('m-none', { architectRoute: null })
     const { routeCall } = mountPage({
       list: async () => ok([row]),
       read: async () => ok(card),

@@ -1,14 +1,15 @@
 /**
- * Ticket 10 — the architect route the card shows is the last durable
- * `model/selection` in the architect Session's own log, the operator can pin a
- * new route through the controller, an unavailable route is refused without
- * touching the pin, and a new Mission still starts from the mode config.
+ * Ticket 10 — the architect route the card shows is the pin stored on the
+ * Mission record, the operator can change it through the controller, an
+ * unavailable route is refused without touching the pin, a role pin never
+ * changes the deployment default, and a new Mission still starts from the mode
+ * config.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import {
-  missionRecordSchema, type Config, type MissionId, type MissionRecord,
+  missionRecordSchema, type Config, type MissionId, type MissionPreflight, type MissionRecord,
 } from '../src/index.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
@@ -25,6 +26,16 @@ const CHANGED_ROUTE = {
   model: 'lead',
   reasoningEffort: 'high',
 } as const
+
+/** Verdict recorded concurrently with a route change. */
+const APPLICABLE: MissionPreflight = {
+  verdict: 'applicable',
+  applications: [{
+    application: 'alpha',
+    entryPoints: ['src/index.ts'],
+    result: 'the alpha host service records the verdict',
+  }],
+}
 
 const active: MissionHarness[] = []
 
@@ -161,6 +172,47 @@ describe('К10.2 operator changes the architect route', () => {
     expect(harness.readRecord(id).architectRoute).toEqual(CHANGED_ROUTE)
   })
 
+  it('restores the deployment default selection after pinning the Mission route', async () => {
+    const harness = await open()
+    const { id, architect } = await createMission(harness)
+    const defaults = harness.ctx.agentDefaultModel
+    let deployed = defaults.currentSelection()
+    const save = vi.spyOn(defaults, 'saveSelection').mockImplementation(async (next) => {
+      deployed = { ...next }
+    })
+    vi.spyOn(defaults, 'currentSelection').mockImplementation(() => ({ ...deployed }))
+    const before = defaults.currentSelection()
+
+    const detail = await harness.service.remoteSetArchitectRoute({ id, ...CHANGED_ROUTE })
+
+    expect(detail.architectRoute).toEqual(CHANGED_ROUTE)
+    expect(defaults.currentSelection()).toEqual(before)
+    expect(save).toHaveBeenCalledTimes(2)
+    expect(save).toHaveBeenNthCalledWith(1, CHANGED_ROUTE)
+    expect(save).toHaveBeenLastCalledWith(before)
+    // The Session's own route did change: the controller call is not skipped.
+    expect((await selections(harness, architect)).at(-1)).toEqual(CHANGED_ROUTE)
+  })
+
+  it('keeps the Mission pin when the deployment default cannot be restored', async () => {
+    const harness = await open()
+    const { id } = await createMission(harness)
+    let calls = 0
+    vi.spyOn(harness.ctx.agentDefaultModel, 'saveSelection').mockImplementation(async () => {
+      calls += 1
+      if (calls === 2) throw new Error('profile write offline')
+    })
+    const warn = vi.spyOn(harness.ctx.logger, 'warn')
+
+    const detail = await harness.service.remoteSetArchitectRoute({ id, ...CHANGED_ROUTE })
+
+    expect(detail.architectRoute).toEqual(CHANGED_ROUTE)
+    expect(harness.readRecord(id).architectRoute).toEqual(CHANGED_ROUTE)
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('restored default model selection failed: profile write offline'),
+    )
+  })
+
   it('records a route without a reasoning effort when the model has no effort tiers', async () => {
     const harness = await open()
     const { id } = await createMission(harness)
@@ -173,9 +225,35 @@ describe('К10.2 operator changes the architect route', () => {
 
     expect(detail.architectRoute).toEqual({ provider: 'test-provider', model: 'default-model' })
     const route = detail.architectRoute
-    if (route === undefined || route === null) throw new Error('expected a stored route')
+    if (route === null) throw new Error('expected a stored route')
     expect(Object.hasOwn(route, 'reasoningEffort')).toBe(false)
     expect(harness.readRecord(id).architectRoute).toEqual({ provider: 'test-provider', model: 'default-model' })
+  })
+})
+
+describe('К10.2 concurrent record writes', () => {
+  it('keeps a verdict recorded before the route write lands', async () => {
+    const harness = await open()
+    const { id, architect } = await createMission(harness)
+    const select = harness.sessionController.selectModel.bind(harness.sessionController)
+    let release!: () => void
+    const paused = new Promise<void>((resolve) => { release = resolve })
+    vi.spyOn(harness.sessionController, 'selectModel').mockImplementation(async (request) => {
+      await paused
+      return select(request)
+    })
+
+    const route = harness.service.remoteSetArchitectRoute({ id, ...CHANGED_ROUTE })
+    await harness.service.recordPreflight(architect, APPLICABLE)
+    release()
+    const detail = await route
+
+    const record = harness.readRecord(id)
+    expect(record.preflight).toEqual(APPLICABLE)
+    expect(record.architectRoute).toEqual(CHANGED_ROUTE)
+    expect(record.phase).toBe('design')
+    expect(detail.preflight).toEqual(APPLICABLE)
+    expect(detail.architectRoute).toEqual(CHANGED_ROUTE)
   })
 })
 

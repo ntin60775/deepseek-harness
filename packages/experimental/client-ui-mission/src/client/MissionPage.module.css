@@ -88,6 +88,7 @@
 .retry:focus-visible,
 .cancel:focus-visible,
 .cardSelect:focus-visible,
+.routeChange:focus-visible,
 .input:focus-visible,
 .textarea:focus-visible {
   outline: none;

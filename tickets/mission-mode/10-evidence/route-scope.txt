@@ -5,10 +5,11 @@
 
 Тесты (все прошли):
   К10.4 a route change is scoped to one Mission > starts a new Mission on the config route after another Mission changed its own
+  К10.2 operator changes the architect route > restores the deployment default selection after pinning the Mission route
 
 Итог прогона:
    Test Files  1 passed (1)
-        Tests  13 passed (13)
+        Tests  16 passed (16)
 
 Захваченный architectRoute первой миссии после смены:
   {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
@@ -19,4 +20,27 @@
 Захваченный маршрут конфига режима (config.roles.architect) после обеих операций:
   {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
 
-Что доказывает: пин живёт в записи конкретной миссии, создание следующей миссии берёт маршрут из конфига режима, и config.roles.architect за время смены не мутирует.
+Захваченный дефолт развёртывания (agentDefaultModel.currentSelection()) до и после смены пина:
+  {"provider":"test-provider","model":"default-model"}
+  {"provider":"test-provider","model":"default-model"}
+
+Захваченная последовательность saveSelection во время смены пина:
+  [{"provider":"test-provider","model":"lead","reasoningEffort":"high"},{"provider":"test-provider","model":"default-model"}]
+
+Что доказывает: пин живёт в записи конкретной миссии, создание следующей миссии берёт маршрут из конфига режима, config.roles.architect за время смены не мутирует, а дефолт развёртывания восстанавливается после вызова контроллера и остаётся прежним.
+
+## Красное на базовом коммите
+
+Маршрут роли появляется этим тикетом: на коммите до среза нет ни метода
+`setArchitectRoute`, ни поля `architectRoute`, ни строки маршрута на странице,
+поэтому все новые спеки красные по построению. Проверка отсутствия:
+
+```
+# коммит до среза, его хеш в git log
+$ git show BASE:packages/experimental/mission/src/index.ts | grep -c "setArchitectRoute"
+0
+$ git show BASE:packages/experimental/mission/src/types.ts | grep -c "architectRoute"
+0
+$ git show BASE:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "data-mission-route"
+0
+```

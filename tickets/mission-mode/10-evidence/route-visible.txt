@@ -10,7 +10,7 @@
 
 Итог прогона:
    Test Files  1 passed (1)
-        Tests  13 passed (13)
+        Tests  16 passed (16)
 
 Захваченный маршрут из конфига режима (config.roles.architect):
   {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
@@ -28,3 +28,19 @@
   {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
 
 Что доказывает: значение provider/model/reasoningEffort карточка берёт из Mission record, куда remoteCreate записал config.roles.architect, а не из живого лога сессии; пин, сделанный напрямую через селектор сессии, карточку не меняет (зафиксированное ограничение тикета).
+
+## Красное на базовом коммите
+
+Маршрут роли появляется этим тикетом: на коммите до среза нет ни метода
+`setArchitectRoute`, ни поля `architectRoute`, ни строки маршрута на странице,
+поэтому все новые спеки красные по построению. Проверка отсутствия:
+
+```
+# коммит до среза, его хеш в git log
+$ git show BASE:packages/experimental/mission/src/index.ts | grep -c "setArchitectRoute"
+0
+$ git show BASE:packages/experimental/mission/src/types.ts | grep -c "architectRoute"
+0
+$ git show BASE:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "data-mission-route"
+0
+```

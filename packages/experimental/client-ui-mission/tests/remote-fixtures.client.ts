@@ -11,10 +11,35 @@ export function mission(id: string, overrides: Partial<MissionSummary> = {}): Mi
   return { id: id as MissionId, title: id, phase: 'design', applications: [], updatedAt: 0, ...overrides }
 }
 
-/** One stored Mission detail for the cases below. */
+/** One stored Mission detail whose architect Session exists. */
 export function detail(id: string, overrides: Partial<MissionDetail> = {}): MissionDetail {
   return {
-    id: id as MissionId, title: id, task: 'Do the work', phase: 'design', applications: [], updatedAt: 0, ...overrides,
+    id: id as MissionId,
+    title: id,
+    task: 'Do the work',
+    phase: 'design',
+    applications: [],
+    architectSession: 'architect-session' as NonNullable<MissionDetail['architectSession']>,
+    architectRoute: null,
+    updatedAt: 0,
+    ...overrides,
+  }
+}
+
+/** One stored Mission detail whose architect Session was never created. */
+export function detailWithoutArchitectSession(
+  id: string,
+  overrides: Partial<MissionDetail> = {},
+): MissionDetail {
+  return {
+    id: id as MissionId,
+    title: id,
+    task: 'Do the work',
+    phase: 'design',
+    applications: [],
+    architectRoute: null,
+    updatedAt: 0,
+    ...overrides,
   }
 }
 

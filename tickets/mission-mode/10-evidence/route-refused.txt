@@ -10,7 +10,7 @@
 
 Итог прогона:
    Test Files  1 passed (1)
-        Tests  13 passed (13)
+        Tests  16 passed (16)
 
 Захваченный отказ для неизвестной модели (missing-model):
   {"name":"RemoteError","code":"session/model-unavailable","message":"Select an available model before sending a message.","details":{"provider":"test-provider","model":"missing-model"}}
@@ -18,8 +18,8 @@
 Захваченный отказ для неподдерживаемого reasoning effort "ultra" (model "lead"):
   {"name":"RemoteError","code":"session/model-unavailable","message":"provider \"test-provider\" model \"lead\" does not support reasoning effort \"ultra\"","details":{"provider":"test-provider","model":"lead"}}
 
-Захваченный architectRoute после отказа (прежний пин сохранён):
-  {"provider":"test-provider","model":"lead","reasoningEffort":"high"}
+Захваченный architectRoute после отказа (прежний пин сохранён, он же CONFIG_ROUTE теста):
+  {"provider":"test-provider","model":"architect","reasoningEffort":"high"}
 
 Захваченный отказ для неизвестной миссии:
   {"name":"RemoteError","code":"mission/not-found","message":"mission \"mission-unknown\" was not found","details":{"missionId":"mission-unknown"}}
@@ -28,3 +28,19 @@
   {"name":"RemoteError","code":"mission/architect-unavailable","message":"mission mission-no-architect has no architect Session","details":{"missionId":"mission-no-architect"}}
 
 Что доказывает: проверка доступности остаётся у Session Controller, ошибка приходит названным кодом `session/model-unavailable`, лог сессии не получает нового `model/selection`, запись миссии и карточка продолжают показывать прежний пин; запись без сессии архитектора отвечает `mission/architect-unavailable`.
+
+## Красное на базовом коммите
+
+Маршрут роли появляется этим тикетом: на коммите до среза нет ни метода
+`setArchitectRoute`, ни поля `architectRoute`, ни строки маршрута на странице,
+поэтому все новые спеки красные по построению. Проверка отсутствия:
+
+```
+# коммит до среза, его хеш в git log
+$ git show BASE:packages/experimental/mission/src/index.ts | grep -c "setArchitectRoute"
+0
+$ git show BASE:packages/experimental/mission/src/types.ts | grep -c "architectRoute"
+0
+$ git show BASE:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "data-mission-route"
+0
+```

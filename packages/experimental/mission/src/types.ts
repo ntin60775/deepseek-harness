@@ -111,7 +111,7 @@ export interface MissionDetail {
   /** Architect Session identity; absent only when the session was never created. */
   readonly architectSession?: SessionId
   /** Route the architect Session carries in its log, or null before any selection; absent without a Session. */
-  readonly architectRoute?: MissionRoleRoute | null
+  readonly architectRoute: MissionRoleRoute | null
   /** Last write time, milliseconds since the epoch. */
   readonly updatedAt: number
 }

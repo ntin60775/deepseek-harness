@@ -60,7 +60,7 @@ kind: "package-reference"
 | --- | --- | --- |
 | `list` | 无 | 所有已存任务，按 `updatedAt` 从新到旧排序 |
 | `create` | `{ title, task }` | 处于 `design` 阶段的已存行，附带配置中的应用注册表快照 |
-| `detail` | `{ id }` | 单个任务的任务文本、注册表、结论、架构师会话及其当前路由 |
+| `detail` | `{ id }` | 单个任务的任务文本、注册表、结论、架构师会话及其已记录路由 |
 | `confirmDesign` | `{ id }` | 操作员计划闸门把阶段推进到 `gates` 之后的同一详情 |
 | `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | 架构师会话路由变更之后的详情卡片 |
 
@@ -141,7 +141,7 @@ kind: "package-reference"
 
 - **只有架构师** — 只存在一个角色会话。负责人会话、执行者会话、worktree 创建、分支准备、合并与返回处理属于后续切片；记录中已经预留了它们要填写的字段。
 - **没有设计产物** — 结论已记录，但设计文档、`logika` 与 `critic` 闸门以及切分留在后续切片。计划闸门确认的是结论，而不是规格文件。
-- **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`，尚无重命名、阶段回退、删除或返回调用。
+- **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`，尚无重命名、阶段回退、删除或返回调用。
 - **列表无界** — `list` 在一次表遍历中读取全部任务并返回完整集合；页面列出所有任务，因此没有分页或过滤。
 - **配置仅在加载时确定** — 仓库、应用注册表、角色路由、执行者策略和校验池在插件生命周期内固定不变。修改它们需要重新加载插件。
 - **拒绝条件** — 工具拒绝并非该任务架构师会话的调用者，也拒绝第二次结论；任务离开 `design` 后提交的结论以 `MISSION_PREFLIGHT_CLOSED` 拒绝。
