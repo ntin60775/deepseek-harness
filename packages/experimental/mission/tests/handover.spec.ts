@@ -140,8 +140,8 @@ describe('К3.2 handover starts one lead Session on the configured route', () =>
       const rendered = `${route.provider}/${route.model} (${route.reasoningEffort})`
       expect(countOf(prompt, rendered)).toBe(1)
     }
-    expect(prompt).toContain('tickets/<slug>/00-consilium/*')
-    expect(prompt).toContain('tickets/<slug>/00-projection-report.md')
+    expect(prompt).toContain('The `critic` skill writes the consilium records to `tickets/<slug>/00-consilium/*`')
+    expect(prompt).toContain('you write the gate record `tickets/<slug>/00-projection-report.md` yourself')
     expect(prompt).toContain('critic')
 
     const record = harness.readRecord(id)
@@ -309,7 +309,58 @@ describe('Mission handover refusals', () => {
   })
 })
 
+describe('Mission handover record write failure', () => {
+  it('removes the started lead Session when the record write fails', async () => {
+    const harness = await open()
+    const { id, architect } = await createGatedMission(harness)
+    const remove = vi.spyOn(harness.sessionController, 'delete')
+    harness.pool.failNextWrites = 1
+
+    const failure = await harness.service.handover(architect)
+      .then(() => undefined, (error: unknown) => error)
+
+    expect(String(failure)).toContain('injected write failure')
+    const [deletion] = remove.mock.calls
+    const leadSession = deletion?.[0]?.sessionId
+    if (leadSession === undefined) throw new Error('expected the unrecorded lead Session to be deleted')
+    expect(harness.ctx.sessions.get(leadSession)).toBeUndefined()
+    expect(harness.liveSessions().map(session => session.id)).not.toContain(leadSession)
+    expect(harness.liveSessions()).toHaveLength(1)
+    expect(harness.readRecord(id).sessions.lead).toBeUndefined()
+  })
+
+  it('reports a lead Session that could not be removed after the failed record write', async () => {
+    const harness = await open()
+    const { id, architect } = await createGatedMission(harness)
+    vi.spyOn(harness.sessionController, 'delete').mockRejectedValueOnce(new Error('session is locked'))
+    const warn = vi.spyOn(harness.ctx.logger, 'warn')
+    harness.pool.failNextWrites = 1
+
+    const failure = await harness.service.handover(architect)
+      .then(() => undefined, (error: unknown) => error)
+
+    expect(String(failure)).toContain('injected write failure')
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('could not be removed: session is locked'),
+    )
+    expect(harness.liveSessions()).toHaveLength(2)
+    expect(harness.readRecord(id).sessions.lead).toBeUndefined()
+  })
+})
+
 describe('mission_handover tool', () => {
+  it('releases both mission tools when the service fiber is disposed', async () => {
+    const harness = await open()
+    const tools = harness.ctx.tools
+    expect(tools.get('mission_preflight')).toBeDefined()
+    expect(tools.get('mission_handover')).toBeDefined()
+
+    await harness.ctx.fiber.dispose()
+
+    expect(tools.get('mission_preflight')).toBeUndefined()
+    expect(tools.get('mission_handover')).toBeUndefined()
+  })
+
   it('registers the tool and reports the started lead Session', async () => {
     const harness = await open()
     const { id, architect } = await createGatedMission(harness)

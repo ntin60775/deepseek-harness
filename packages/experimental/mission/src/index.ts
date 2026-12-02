@@ -378,12 +378,26 @@ export class MissionService extends TypertRemoteService {
         throw error
       }
       const id = brandString<MissionId>(key)
-      const next = await table.update(id, current => ({
-        ...current,
-        sessions: { ...current.sessions, lead: leadSession },
-        ...decision === undefined ? {} : { criticDecision: decision },
-        updatedAt: Date.now(),
-      }))
+      let next: MissionRecord
+      try {
+        next = await table.update(id, current => ({
+          ...current,
+          sessions: { ...current.sessions, lead: leadSession },
+          ...decision === undefined ? {} : { criticDecision: decision },
+          updatedAt: Date.now(),
+        }))
+      } catch (error: unknown) {
+        // The lead was started for a record this write failed to claim, so the
+        // Session is removed rather than left without an owning Mission.
+        const cleanup = await this.ctx.sessionController.delete({ sessionId: leadSession }).then(
+          () => undefined,
+          (failure: unknown) => messageOf(failure),
+        )
+        if (cleanup !== undefined) {
+          this.ctx.logger.warn(`mission: lead Session ${leadSession} could not be removed: ${cleanup}`)
+        }
+        throw error
+      }
       return { id, leadSession, phase: next.phase }
     }
     throw new MissionHandoverError(

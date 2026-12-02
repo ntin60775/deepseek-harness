@@ -68,7 +68,7 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 
 ### Design gates and handover
 
-After the plan gate the architect calls the `mission_handover` tool once. The service starts the lead Session in the configured repository, pins the `roles.lead` route as its durable `model/selection`, and delivers the lead prompt: run `critic` as it is with exactly the three `validationPool` routes, write `tickets/<slug>/00-consilium/*` and the gate record `tickets/<slug>/00-projection-report.md`, one critic run per design iteration. The record then carries `sessions.lead`, and a second run is refused with `MISSION_HANDOVER_CLOSED` until the tool receives the operator decision, which is stored as `criticDecision` and delivered with the lead prompt. The architect prompt directs `logika` to write `tickets/<slug>/00-logic-spec.md` before the plan gate.
+After the plan gate the architect calls the `mission_handover` tool once. The service starts the lead Session in the configured repository, pins the `roles.lead` route as its durable `model/selection`, and delivers the lead prompt: run `critic` as it is with exactly the three `validationPool` routes; the critic writes `tickets/<slug>/00-consilium/*` and the lead writes the gate record `tickets/<slug>/00-projection-report.md`, one critic run per design iteration. The record then carries `sessions.lead`, and a second run is refused with `MISSION_HANDOVER_CLOSED` until the tool receives the operator decision, which is stored as `criticDecision` and delivered with the lead prompt. The architect prompt directs `logika` to write `tickets/<slug>/00-logic-spec.md` before the plan gate.
 
 ### Role route
 
@@ -91,16 +91,17 @@ The tool refuses a caller that does not own the Mission's architect Session (`MI
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-`MissionService` extends `TypertRemoteService` and declares `static inject = ['storageDomain', 'sessionController', 'sessions']`. Its constructor validates the configuration and starts one domain open; `[Service.init]` awaits that open, and an effect registered in the same path closes the domain when the plugin fiber is disposed. The facility's single-open rule means a second `mission` domain cannot be opened while this service is mounted.
+`MissionService` extends `TypertRemoteService` and declares `static inject = ['storageDomain', 'sessionController', 'sessions', 'agentDefaultModel']`. Its constructor validates the configuration and starts one domain open; `[Service.init]` awaits that open, and an effect registered in the same path closes the domain when the plugin fiber is disposed. The facility's single-open rule means a second `mission` domain cannot be opened while this service is mounted.
 
 | Source | Contents |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list`/`create`/`detail`/`confirmDesign`, architect spawn, verdict persistence, domain lifecycle |
+| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`, architect and lead spawn, verdict persistence, handover, domain lifecycle |
+| [`src/handover.ts`](src/handover.ts) | handover refusal codes, `MissionHandoverError`, operator-decision normalization |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`, `resolveMissionConfig`, `MissionConfigError` and its codes |
 | [`src/spec.ts`](src/spec.ts) | `mission` domain declaration, `missions` table, record schema with the verdict |
 | [`src/preflight.ts`](src/preflight.ts) | `validatePreflight`, `MissionPreflightError`, refusal codes |
-| [`src/prompt.ts`](src/prompt.ts) | the architect's first message, including the tool name and the verdict rule |
-| [`src/tool.ts`](src/tool.ts) | model-facing `mission_preflight` tool, argument mapping, caller check |
+| [`src/prompt.ts`](src/prompt.ts) | the architect and lead first messages, including tool names, the verdict rule, the design gates and the critic routes |
+| [`src/tool.ts`](src/tool.ts) | model-facing `mission_preflight` and `mission_handover` tools, argument mapping, caller checks |
 | [`src/types.ts`](src/types.ts) | wire and record vocabulary |
 | [`src/phases.ts`](src/phases.ts) | `MISSION_PHASES` and `MISSION_TICKET_STATUSES` runtime vocabulary |
 

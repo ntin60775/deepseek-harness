@@ -9,7 +9,7 @@
 
 Итог прогона:
    Test Files  1 passed (1)
-        Tests  14 passed (14)
+        Tests  17 passed (17)
 
 Захваченный id сессии лида:
   "session-683c3f19-ea75-47ae-9b70-9b20311cc3cd"
@@ -22,13 +22,14 @@
   - test-provider/validation-1 (high)
   - test-provider/validation-2 (high)
   - test-provider/validation-3 (high)
-  - Write the consilium records to `tickets/<slug>/00-consilium/*` and the gate record `tickets/<slug>/00-projection-report.md` yourself.
-  - One critic run per design iteration. Slice the design into tickets only when the gate is green.
+  - The `critic` skill writes the consilium records to `tickets/<slug>/00-consilium/*`; you write the gate record `tickets/<slug>/00-projection-report.md` yourself.
+  - One critic run per design iteration; a second run after a conflict return happens only by the operator decision recorded in the gate report.
+  - Slice the design into tickets only when the gate is green.
 
 Захваченный sessions.lead в записи миссии после первого handover:
   "session-683c3f19-ea75-47ae-9b70-9b20311cc3cd"
 
-Что доказывает: handover поднимает одну сессию лида с cwd репозитория миссии, пинит на неё маршрут `roles.lead` (durable `model/selection`), доставляет промпт ровно с тремя маршрутами validationPool (каждый один раз; маршрут без effort печатается без скобок) и путями `00-consilium/*` и `00-projection-report.md`, а запись миссии получает `sessions.lead`.
+Что доказывает: handover поднимает одну сессию лида с cwd репозитория миссии, пинит на неё маршрут `roles.lead` (durable `model/selection`), доставляет промпт ровно с тремя маршрутами validationPool (каждый один раз; маршрут без effort печатается без скобок), разделяет владение артефактами (consilium пишет `critic`, запись гейта пишет лид) и путями `00-consilium/*` и `00-projection-report.md`, а запись миссии получает `sessions.lead`.
 
 ## Пробелы, названные честно
 

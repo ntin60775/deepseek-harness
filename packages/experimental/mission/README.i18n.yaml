@@ -10,7 +10,7 @@
   zh: 2af4cf9d3e407c6b
 /deepseek-ai-dsh-mission/summary:
   en: 7b6a32dbd2bb83f4
-  zh: 5ee65577142e3832
+  zh: d6b4337ea6da066f
 /deepseek-ai-dsh-mission/table-of-contents:
   en: d152484eb41ac6b4
   zh: b00dddf4c88f0a45
@@ -21,8 +21,8 @@
   en: 8aaea93376e96377
   zh: 89fcc290eab4820f
 /deepseek-ai-dsh-mission/use-this-package/design-gates-and-handover:
-  en: cc64ae1bc6d88a57
-  zh: b6695f6790f5a07f
+  en: 00a5cc2ffb210f08
+  zh: 6646885d2f84bb83
 /deepseek-ai-dsh-mission/use-this-package/role-route:
   en: 5f50e8c2b3473100
   zh: 8d814474ae3cbbe1
@@ -30,8 +30,8 @@
   en: e0d3557e717f2bba
   zh: 0002306c57dca399
 /deepseek-ai-dsh-mission/understand-the-implementation:
-  en: de397cdf04ad395d
-  zh: 7b053dd8bc320996
+  en: d61cba1064af676d
+  zh: 40247c06617ed826
 /deepseek-ai-dsh-mission/further-exploration:
   en: 8613b5f07cc33893
   zh: ff30384347e10d70
@@ -43,16 +43,16 @@
   zh: d6756ee2347a3777
 /deepseek-ai-dsh-mission/model-experience/mission-page-calls/what-the-model-sees:
   en: 75cee1a209020a7e
-  zh: 04a97f9fab1497c2
+  zh: 3d9f495aa71e2d6d
 /deepseek-ai-dsh-mission/model-experience/mission-page-calls/token-effect:
   en: 914fa0d0fa088f57
-  zh: 41d2f55f9f12a0d7
+  zh: 8b7f5588fb2afbc3
 /deepseek-ai-dsh-mission/model-experience/mission-page-calls/kv-cache-effect:
   en: e581c0d26d046147
   zh: dffb033d4413d3e0
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work:
   en: ff7b1b56513b0a2a
-  zh: 138667cceaddb333
+  zh: f593733589391496
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work/dev-note:
   en: b972dade257a32ca
   zh: f8b94a8539139ac6

@@ -9,7 +9,7 @@
 
 Итог прогона:
    Test Files  1 passed (1)
-        Tests  14 passed (14)
+        Tests  17 passed (17)
 
 Захваченный отказ второго handover без решения:
   {"name":"MissionHandoverError","code":"MISSION_HANDOVER_CLOSED","message":"mission mission-0b57e8d5-682f-4ee7-8a5b-d3ec0168bcf6 already started its lead; a second critic run needs the operator decision recorded in the gate report"}

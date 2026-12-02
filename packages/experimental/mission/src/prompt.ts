@@ -11,6 +11,11 @@ export const PREFLIGHT_TOOL_NAME = 'mission_preflight'
 /** Tool that starts the lead after the operator's plan gate. */
 export const HANDOVER_TOOL_NAME = 'mission_handover'
 
+/** Render the application registry as one bullet per registered application. */
+function registryLines(applications: readonly MissionApplication[]): string {
+  return applications.map(application => `- ${application.name} (${application.path})`).join('\n')
+}
+
 /**
  * Compose the architect's first message: the operator's task, the application
  * registry the verdict must choose from, and the verdict-first rule.
@@ -19,7 +24,7 @@ export const HANDOVER_TOOL_NAME = 'mission_handover'
  * @returns the message text delivered as the Session's first user input.
  */
 export function architectPrompt(task: string, applications: readonly MissionApplication[]): string {
-  const registry = applications.map(application => `- ${application.name} (${application.path})`).join('\n')
+  const registry = registryLines(applications)
   return [
     'You are the architect of one mission. Your first step is the preflight verdict, not a design and not a plan.',
     '',
@@ -59,7 +64,6 @@ export function leadPrompt(
   pool: readonly MissionRoleRoute[],
   operatorDecision?: string,
 ): string {
-  const registry = applications.map(application => `- ${application.name} (${application.path})`).join('\n')
   const routes = pool
     .map(route => `- ${route.provider}/${route.model}${route.reasoningEffort === undefined ? '' : ` (${route.reasoningEffort})`}`)
     .join('\n')
@@ -70,13 +74,14 @@ export function leadPrompt(
     task,
     '',
     '# Application registry',
-    registry,
+    registryLines(applications),
     '',
     '# Design gate',
     '- Run the `critic` skill as it is. Its three members use exactly these routes:',
     routes,
-    '- Write the consilium records to `tickets/<slug>/00-consilium/*` and the gate record `tickets/<slug>/00-projection-report.md` yourself.',
-    '- One critic run per design iteration. Slice the design into tickets only when the gate is green.',
+    '- The `critic` skill writes the consilium records to `tickets/<slug>/00-consilium/*`; you write the gate record `tickets/<slug>/00-projection-report.md` yourself.',
+    '- One critic run per design iteration; a second run after a conflict return happens only by the operator decision recorded in the gate report.',
+    '- Slice the design into tickets only when the gate is green.',
     ...operatorDecision === undefined
       ? []
       : ['', '# Operator decision for a second run', operatorDecision],

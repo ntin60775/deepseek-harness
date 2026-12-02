@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-任务模式的 Host 端为每个任务保存一条持久记录：标题、任务正文、阶段、应用注册表、架构师的预检结论、带阻塞边的票据索引、角色会话 id、分支与返回标记。创建任务会按配置路由启动持久架构师会话并交给它 `mission_preflight` 工具；结论让任务保留在 `design`，直到操作员计划闸门批准设计或以原因关闭任务，闸门之前不存在执行者与票据。页面通过一次领域读取取得数据。
+任务模式的 Host 端为每个任务保存一条持久记录：标题、任务正文、阶段、应用注册表、架构师的预检结论与设计闸门记录、带阻塞边的票据索引、角色会话 id、分支与返回标记。创建任务会按配置路由启动持久架构师会话并交给它 `mission_preflight` 工具；结论让任务保留在 `design`，直到操作员计划闸门批准设计或以原因关闭任务。闸门之后架构师通过 `mission_handover` 把任务移交 lead：服务按 `roles.lead` 路由启动持久 lead 会话，投递 `critic` 闸门提示。执行者与票据仍属于后续切片。页面通过一次领域读取取得数据。
 
 ## 目录
 
@@ -68,7 +68,7 @@ kind: "package-reference"
 
 ### 设计闸门与移交
 
-计划闸门之后，架构师调用一次 `mission_handover` 工具。服务在配置的仓库中启动 lead 会话，把 `roles.lead` 路由作为持久 `model/selection` 固定下来，并投递 lead 提示：按原样运行 `critic`，成员严格使用 `validationPool` 的三条路由，写 `tickets/<slug>/00-consilium/*` 与闸门记录 `tickets/<slug>/00-projection-report.md`，每次设计迭代只跑一次 critic。记录随后带有 `sessions.lead`；在工具收到操作员决定之前，第二次运行以 `MISSION_HANDOVER_CLOSED` 拒绝，决定存入 `criticDecision` 并随 lead 提示投递。架构师提示要求 `logika` 在计划闸门之前写 `tickets/<slug>/00-logic-spec.md`。
+计划闸门之后，架构师调用一次 `mission_handover` 工具。服务在配置的仓库中启动 lead 会话，把 `roles.lead` 路由作为持久 `model/selection` 固定下来，并投递 lead 提示：按原样运行 `critic`，成员严格使用 `validationPool` 的三条路由，consilium 记录 `tickets/<slug>/00-consilium/*` 由 critic 写出，闸门记录 `tickets/<slug>/00-projection-report.md` 由 lead 写出，每次设计迭代只跑一次 critic。记录随后带有 `sessions.lead`；在工具收到操作员决定之前，第二次运行以 `MISSION_HANDOVER_CLOSED` 拒绝，决定存入 `criticDecision` 并随 lead 提示投递。架构师提示要求 `logika` 在计划闸门之前写 `tickets/<slug>/00-logic-spec.md`。
 
 ### 角色路由
 
@@ -91,11 +91,12 @@ kind: "package-reference"
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-`MissionService` 继承 `TypertRemoteService`，声明 `static inject = ['storageDomain', 'sessionController', 'sessions']`。构造函数校验配置并启动一次领域打开；`[Service.init]` 等待该打开完成，同一路径注册的 effect 在插件 fiber 被释放时关闭领域。facility 的单次打开规则意味着本服务挂载期间不能再打开第二个 `mission` 领域。
+`MissionService` 继承 `TypertRemoteService`，声明 `static inject = ['storageDomain', 'sessionController', 'sessions', 'agentDefaultModel']`。构造函数校验配置并启动一次领域打开；`[Service.init]` 等待该打开完成，同一路径注册的 effect 在插件 fiber 被释放时关闭领域。facility 的单次打开规则意味着本服务挂载期间不能再打开第二个 `mission` 领域。
 
 | 源文件 | 内容 |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list`/`create`/`detail`/`confirmDesign`、架构师启动、结论持久化、领域生命周期 |
+| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`、架构师与 lead 启动、结论持久化、移交、领域生命周期 |
+| [`src/handover.ts`](src/handover.ts) | 移交拒绝码、`MissionHandoverError`、操作员决定的规范化 |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`、`resolveMissionConfig`、`MissionConfigError` 及其错误码 |
 | [`src/spec.ts`](src/spec.ts) | `mission` 领域声明、`missions` 表、带结论的记录 schema |
 | [`src/preflight.ts`](src/preflight.ts) | `validatePreflight`、`MissionPreflightError` 与拒绝码 |
@@ -129,11 +130,11 @@ kind: "package-reference"
 
 #### 模型看到的内容
 
-架构师会话由本包创建，并收到一条提示作为第一条用户消息：操作员的任务正文、应用注册表，以及点名 `mission_preflight` 工具的结论规则。该工具为整个组合注册，在请求携带的工具列表中只描述一次；其参数（`verdict`、`applications`、`reason`）与结果（任务 id、结论、阶段）是仅有的其他模型可见值。除该提示外，任务记录不会被拼进请求；其他模式角色属于后续切片。
+本包创建两个角色会话，各自收到一条提示作为第一条用户消息。架构师收到操作员的任务正文、应用注册表、点名 `mission_preflight` 工具的结论规则，以及点名 `logika` 产物与移交工具的设计闸门步骤。lead 收到任务正文、注册表、作为列表的三条 `validationPool` 路由，以及它负责的产物路径。两个工具为整个组合注册，在请求携带的工具列表中各描述一次：`mission_preflight`（`verdict`、`applications`、`reason` → 任务 id、结论、阶段）与 `mission_handover`（`operatorDecision` → 任务 id、lead 会话、阶段）。除这些提示外，任务记录不会被拼进请求。
 
 #### Token 影响
 
-架构师提示是每次创建任务的一条用户消息：任务正文加上固定指令与注册表行。`mission_preflight` 工具定义在组合中每个会话的请求工具列表里各占一项，无论是否调用。
+架构师提示是每次创建任务的一条用户消息，lead 提示是每次移交的一条用户消息：任务正文加上固定指令、注册表行与 critic 路由。两个工具定义在组合中每个会话的请求工具列表里各占一项，无论是否调用。
 
 #### KV 缓存影响
 
@@ -143,8 +144,8 @@ kind: "package-reference"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **只有架构师** — 只存在一个角色会话。负责人会话、执行者会话、worktree 创建、分支准备、合并与返回处理属于后续切片；记录中已经预留了它们要填写的字段。
-- **没有设计产物** — 结论已记录，但设计文档、`logika` 与 `critic` 闸门以及切分留在后续切片。计划闸门确认的是结论，而不是规格文件。
+- **只有架构师与 lead** — 执行者会话、worktree 创建、分支准备、合并与返回处理属于后续切片；记录中已经预留了它们要填写的字段。
+- **闸门产物是提示，不是服务写入** — `logika` 规格、consilium 记录与投影报告由角色会话按提示写出；本服务不解析也不校验这些文件。切分与操作员逐票验收留在后续切片。
 - **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`，尚无重命名、阶段回退、删除或返回调用。
 - **列表无界** — `list` 在一次表遍历中读取全部任务并返回完整集合；页面列出所有任务，因此没有分页或过滤。
 - **配置仅在加载时确定** — 仓库、应用注册表、角色路由、执行者策略和校验池在插件生命周期内固定不变。修改它们需要重新加载插件。
