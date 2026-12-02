@@ -132,6 +132,7 @@ function mountSeat(options: {
   state?: Partial<ModelDirectoryState>
   props?: Partial<SeatProps>
   requests?: ModelPickerRequest | null
+  composer?: boolean
 } = {}): Seat {
   const directory = createSnapshotStore(state(options.state))
   const request = createSnapshotStore<ModelPickerRequest | null>(options.requests ?? null)
@@ -142,7 +143,7 @@ function mountSeat(options: {
   const clearRequest = vi.fn<(seq: number) => void>((seq) => {
     if (request.getSnapshot()?.seq === seq) request.set(null)
   })
-  render(<ModelSelect
+  const seat = <ModelSelect
     locked={false}
     available
     sessionId={SESSION}
@@ -155,7 +156,15 @@ function mountSeat(options: {
     usePickerRequest={bindSnapshotSelector(request)}
     clearPickerRequest={clearRequest}
     {...options.props}
-  />)
+  />
+  // The product mounts the seat inside the composer card, beside the draft
+  // editor that has to take the keyboard back.
+  render(options.composer === true
+    ? <div data-composer-card>
+      <div data-composer-input contentEditable role="textbox" aria-label="draft" />
+      {seat}
+    </div>
+    : seat)
   return { directory, request, select, load, clearRequest }
 }
 
@@ -837,5 +846,34 @@ describe('ModelSelect label slot', () => {
     act(() => { directory.set(state({ current: null, routable: false, groups: [] })) })
     expect(screen.getByRole('button', { name: tzh('trigger.selectAria') })).toBeTruthy()
     expect(slotsRendered).not.toContain('conversation.input.model.label')
+  })
+})
+
+describe('ModelSelect draft focus', () => {
+  /** The composer's editor, the place the keyboard has to come back to. */
+  const draftOf = (): Element | null => document.querySelector('[data-composer-input]')
+
+  it('returns the keyboard to the draft after a shortcut pick applies', async () => {
+    const { request } = mountSeat({ composer: true, state: { groups: fullCatalog() } })
+    // The hotkey path: the dialog opens over a draft the user is typing in.
+    act(() => { request.set({ sessionId: SESSION, seq: 3 }) })
+    const focused = document.activeElement
+    if (!(focused instanceof HTMLElement)) throw new Error('the dialog placed no initial focus')
+    fireEvent.keyDown(focused, { key: 'ArrowDown' })
+    fireEvent.keyDown(focused, { key: 'Enter' })
+
+    await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+    expect(document.activeElement).toBe(draftOf())
+  })
+
+  it('returns the keyboard to the draft when the picker closes without a selection', () => {
+    mountSeat({ composer: true })
+    openPicker()
+    const focused = document.activeElement
+    if (!(focused instanceof HTMLElement)) throw new Error('the dialog placed no initial focus')
+    fireEvent.keyDown(focused, { key: 'Escape' })
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(draftOf())
   })
 })

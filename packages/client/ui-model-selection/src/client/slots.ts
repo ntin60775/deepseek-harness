@@ -33,7 +33,7 @@ export interface ModelMenuPaneRef {
 export interface ModelMenuControls {
   /** Whether the composer refuses changes, including while a model selection is saving. */
   locked: boolean
-  /** Close the menu and focus its trigger synchronously before opening another overlay. */
+  /** Close the menu and focus the composer's draft editor synchronously before opening another overlay. */
   dismiss: () => void
   /** Report a failed selection through the menu owner's persistent toast. */
   reportFailure: (message: string) => void

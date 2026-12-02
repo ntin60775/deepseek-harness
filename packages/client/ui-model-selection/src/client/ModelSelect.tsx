@@ -14,7 +14,9 @@
  * the composer, `Ctrl+Alt+M` opens the picker (both matched on `event.code`,
  * so they ignore the active layout); inside the dialog ↑/↓ move between
  * models, ←/→ draft the highlighted model's effort, Enter applies, Escape
- * closes and backs out of a plugin pane first.
+ * closes and backs out of a plugin pane first. Every close hands the keyboard
+ * back to the composer's draft editor, so a keyboard pick never parks focus on
+ * the chip.
  *
  * Plugin-owned panes keep their contract: the footer's `options` entries call
  * `openPane`, which unfolds `conversation.input.model.pane` inside the same
@@ -213,6 +215,23 @@ export function ModelSelect({
     optionsRef.current?.querySelector<HTMLElement>(`[data-model-menu-pane="${key}"]`)?.focus()
   }
 
+  /**
+   * Hand the keyboard back to the composer's draft. The seat is a composer
+   * control, so a picked model or level is a draft edit that happens to change
+   * the route: focus returns to the editor, not to the chip, exactly as the
+   * effort chips keep it through their `mousedown` guard. A seat rendered
+   * outside a composer card keeps focus on its trigger.
+   */
+  function focusDraft(): void {
+    const card = triggerRef.current?.closest('[data-composer-card]')
+    const editor = card?.querySelector<HTMLElement>('[data-composer-input]')
+    if (editor !== null && editor !== undefined) {
+      editor.focus()
+      return
+    }
+    triggerRef.current?.focus()
+  }
+
   function closeDialog(): void {
     setOpened(false)
     setPane(LIST_PANE)
@@ -220,7 +239,7 @@ export function ModelSelect({
     setHighlighted(null)
     setDraft(null)
     if (requested) clearPickerRequest(request.seq)
-    triggerRef.current?.focus()
+    focusDraft()
   }
 
   const openDialog = (): void => {
@@ -249,7 +268,9 @@ export function ModelSelect({
   }
 
   const submit = (selection: ModelSelection): void => {
-    triggerRef.current?.focus()
+    // The pressed row control goes disabled while the save runs; the draft —
+    // where the user resumes typing — is the stable target, not the picker.
+    focusDraft()
     void select(selection).then(settleSelection)
   }
 
