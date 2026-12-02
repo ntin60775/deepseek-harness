@@ -132,6 +132,16 @@ export interface MissionRouteChangeRequest extends MissionRoleRoute {
   readonly id: MissionId
 }
 
+/** Result of starting the lead Session for a Mission. */
+export interface MissionHandoverResult {
+  /** Mission the lead belongs to. */
+  readonly id: MissionId
+  /** Started lead Session. */
+  readonly leadSession: SessionId
+  /** Phase the Mission had when the handover was accepted. */
+  readonly phase: MissionPhase
+}
+
 /** Body of one create call: the task description the architect starts from.
  * Surrounding whitespace of both fields is trimmed before the write.
  */

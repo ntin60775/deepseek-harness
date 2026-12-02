@@ -66,6 +66,10 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 
 `create` rejects a blank title or task with the Remote error `mission/input-invalid`; its `details.field` names `title` or `task`, and no record is written. `list` iterates the `missions` table once per call and projects each record to the page row: id, title, phase, application names in registry order, and `updatedAt`. `confirmDesign` is the operator's single plan gate: an applicable design moves to `gates`, and a not-applicable verdict closes the Mission with its stored reason. It refuses with `mission/gate-invalid` and a named reason: `no-verdict` or `wrong-phase`.
 
+### Design gates and handover
+
+After the plan gate the architect calls the `mission_handover` tool once. The service starts the lead Session in the configured repository, pins the `roles.lead` route as its durable `model/selection`, and delivers the lead prompt: run `critic` as it is with exactly the three `validationPool` routes, write `tickets/<slug>/00-consilium/*` and the gate record `tickets/<slug>/00-projection-report.md`, one critic run per design iteration. The record then carries `sessions.lead`, and a second run is refused with `MISSION_HANDOVER_CLOSED` until the tool receives the operator decision, which is stored as `criticDecision` and delivered with the lead prompt. The architect prompt directs `logika` to write `tickets/<slug>/00-logic-spec.md` before the plan gate.
+
 ### Role route
 
 `detail` reports the Mission's recorded architect route: written from the mode config when the Mission is created and replaced by `setArchitectRoute`, so the card reads the Mission record instead of the config or the live Agent. `setArchitectRoute` delegates to `sessionController.selectModel`, so availability validation and the durable event stay with the controller. A change applies to that Mission only: the mode config remains the default for Missions created later. A route change in the Session's own model selector does not update the card: it shows the Mission's pin. `setArchitectRoute` fails with `mission/architect-unavailable` when the Mission has no architect Session.
@@ -125,11 +129,11 @@ The domain is `mission` version 2 with one `missions` table keyed by `MissionId`
 
 #### What the model sees
 
-The architect Session is created by this package and receives one prompt as its first user message: the operator's task text, the application registry, and the verdict rule naming the `mission_preflight` tool. That same tool is registered for the whole composition, described once in the tool list the request carries; its arguments (`verdict`, `applications`, `reason`) and its result (mission id, verdict, phase) are the only other model-visible values. No mission record is pasted into a request outside that prompt, and the other mode roles are later slices.
+Two role Sessions are created by this package, each receiving one prompt as its first user message. The architect gets the operator's task text, the application registry, the verdict rule naming the `mission_preflight` tool, and the design-gate steps naming the `logika` artefact and the handover tool. The lead gets the task text, the registry, the three `validationPool` routes as a list, and the artefact paths it owns. Two tools are registered for the whole composition, described once in the tool list each request carries: `mission_preflight` (`verdict`, `applications`, `reason` → mission id, verdict, phase) and `mission_handover` (`operatorDecision` → mission id, lead Session, phase). No mission record is pasted into a request outside those prompts.
 
 #### Token effect
 
-The architect prompt is one user message per Mission creation: the task text plus a fixed instruction and the registry lines. The `mission_preflight` tool definition is one entry of the request's tool list for every Session in the composition, whether or not it calls the tool.
+The architect prompt is one user message per Mission creation and the lead prompt one per handover: the task text plus fixed instructions, registry lines, and the critic routes. Each tool definition is one entry of the request's tool list for every Session in the composition, whether or not it calls the tool.
 
 #### KV Cache effect
 
@@ -139,8 +143,8 @@ The prompt and the tool definition are stable for a Mission: the same text and s
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Architect only** — one role Session exists. The lead Session, executor Sessions, worktree creation, branch setup, merges, and return handling are later slices; the record already carries the fields they will fill.
-- **No design artefact** — the verdict is recorded, but the design document, the `logika` and `critic` gates, and the slicing stay in later slices. The plan gate confirms the verdict, not a spec file.
+- **Architect and lead only** — executor Sessions, worktree creation, branch setup, merges, and return handling are later slices; the record already carries the fields they will fill.
+- **Gate artefacts are prompts, not service writes** — the `logika` spec, the consilium records, and the projection report are written by the role Sessions following the prompts; this service does not parse or validate those files. Slicing and the operator's per-ticket acceptance stay in later slices.
 - **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, and `setArchitectRoute` only. There is no rename, phase rollback, delete, or return call yet.
 - **Unbounded list** — `list` reads every Mission in one table pass and returns the complete set; there is no pagination or filter because the page lists all Missions.
 - **Load-time configuration only** — the repository, application registry, role routes, executor policy, and validation pool are fixed for the life of the plugin. Changing them requires reloading the plugin.

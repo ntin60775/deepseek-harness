@@ -66,6 +66,10 @@ kind: "package-reference"
 
 `create` 对空白标题或空白任务返回 Remote 错误 `mission/input-invalid`，其 `details.field` 指出 `title` 或 `task`，并且不会写入记录。`list` 每次调用只遍历一遍 `missions` 表，把每条记录投影为页面行：id、标题、阶段、按注册表顺序排列的应用名，以及 `updatedAt`。`confirmDesign` 是操作员唯一的计划闸门：可适用的设计进入 `gates`，不适用结论则以已存原因关闭任务。它以 `mission/gate-invalid` 拒绝，并给出具名原因：`no-verdict` 或 `wrong-phase`。
 
+### 设计闸门与移交
+
+计划闸门之后，架构师调用一次 `mission_handover` 工具。服务在配置的仓库中启动 lead 会话，把 `roles.lead` 路由作为持久 `model/selection` 固定下来，并投递 lead 提示：按原样运行 `critic`，成员严格使用 `validationPool` 的三条路由，写 `tickets/<slug>/00-consilium/*` 与闸门记录 `tickets/<slug>/00-projection-report.md`，每次设计迭代只跑一次 critic。记录随后带有 `sessions.lead`；在工具收到操作员决定之前，第二次运行以 `MISSION_HANDOVER_CLOSED` 拒绝，决定存入 `criticDecision` 并随 lead 提示投递。架构师提示要求 `logika` 在计划闸门之前写 `tickets/<slug>/00-logic-spec.md`。
+
 ### 角色路由
 
 `detail` 报告任务记录中的架构师路由：创建时从模式配置写入，`setArchitectRoute` 时替换，因此卡片读的是任务记录，既不是配置也不是实时 Agent。`setArchitectRoute` 交给 `sessionController.selectModel`，可用性校验与持久事件留在控制器。变更只作用于该任务：模式配置仍是之后新建任务的默认值。在会话自己的模型选择器里改模型不会更新卡片：卡片显示的是任务的固定路由。任务没有架构师会话时 `setArchitectRoute` 以 `mission/architect-unavailable` 失败。

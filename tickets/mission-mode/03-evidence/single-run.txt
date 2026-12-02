@@ -1,0 +1,32 @@
+К3.3 — второй прогон critic без записанного решения оператора не стартует; с решением — стартует и записывается в домен.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/handover.spec.ts
+
+Тесты (прошли):
+  К3.3 a second critic run needs the operator decision > refuses a second handover without a decision and keeps the lead Session
+  К3.3 a second critic run needs the operator decision > starts a second lead Session and records the operator decision
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  14 passed (14)
+
+Захваченный отказ второго handover без решения:
+  {"name":"MissionHandoverError","code":"MISSION_HANDOVER_CLOSED","message":"mission mission-0b57e8d5-682f-4ee7-8a5b-d3ec0168bcf6 already started its lead; a second critic run needs the operator decision recorded in the gate report"}
+
+Захваченный sessions.lead в записи миссии после отказа (не изменился):
+  "session-683c3f19-ea75-47ae-9b70-9b20311cc3cd"
+
+Захваченный id сессии лида принятого второго прогона:
+  "session-5e947b12-e16a-4ad8-ba19-bb368d046468"
+
+Захваченный sessions.lead после второго прогона:
+  "session-5e947b12-e16a-4ad8-ba19-bb368d046468"
+
+Захваченный criticDecision после второго прогона:
+  "approve a second critic run"
+
+Захваченный фрагмент промпта второго лида:
+  "# Operator decision for a second run\napprove a second critic run"
+
+Что доказывает: при уже существующей сессии лида handover без `operatorDecision` отвергается кодом `MISSION_HANDOVER_CLOSED`, новых сессий не создаёт и не трогает `sessions.lead`; с непустым решением он поднимает вторую сессию лида, сохраняет `sessions.lead`, пишет `criticDecision` и передаёт решение в промпт отдельной секцией.

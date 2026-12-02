@@ -3,10 +3,13 @@
  * @module @deepseek-ai/dsh-mission/src/prompt
  */
 
-import type { MissionApplication } from './types.ts'
+import type { MissionApplication, MissionRoleRoute } from './types.ts'
 
 /** Tool the architect must call before any other work. */
 export const PREFLIGHT_TOOL_NAME = 'mission_preflight'
+
+/** Tool that starts the lead after the operator's plan gate. */
+export const HANDOVER_TOOL_NAME = 'mission_handover'
 
 /**
  * Compose the architect's first message: the operator's task, the application
@@ -32,5 +35,50 @@ export function architectPrompt(task: string, applications: readonly MissionAppl
     '- not_applicable — give the reason: not software development, no registered application affected, or no verifiable result. The mission closes after that verdict.',
     '',
     'After the verdict is recorded, continue with the design for the applications you named.',
+    '',
+    '# Design gates',
+    '1. Design the change for the applications you named.',
+    '2. Run the `logika` skill as it is over the design and write `tickets/<slug>/00-logic-spec.md` with the run, findings, triage, and verdict sections.',
+    '3. The operator confirms the design at the plan gate. You do not run `critic` yourself.',
+    `4. After the gate, call \`${HANDOVER_TOOL_NAME}\` exactly once to start the lead. A second critic run after a conflict return happens only by the operator's decision, recorded in the gate report and passed as \`operatorDecision\`.`,
+  ].join('\n')
+}
+
+/**
+ * Compose the lead's first message: the confirmed design, the critic routes,
+ * and the gate record the lead owns.
+ * @param task - task text the operator supplied.
+ * @param applications - registry snapshot stored on the Mission.
+ * @param pool - the three critic routes from the mode config.
+ * @param operatorDecision - recorded decision allowing a second critic run.
+ * @returns the message text delivered as the lead Session's first user input.
+ */
+export function leadPrompt(
+  task: string,
+  applications: readonly MissionApplication[],
+  pool: readonly MissionRoleRoute[],
+  operatorDecision?: string,
+): string {
+  const registry = applications.map(application => `- ${application.name} (${application.path})`).join('\n')
+  const routes = pool
+    .map(route => `- ${route.provider}/${route.model}${route.reasoningEffort === undefined ? '' : ` (${route.reasoningEffort})`}`)
+    .join('\n')
+  return [
+    'You are the lead of one mission. The architect handed the design over after the operator confirmed it at the plan gate.',
+    '',
+    '# Mission task',
+    task,
+    '',
+    '# Application registry',
+    registry,
+    '',
+    '# Design gate',
+    '- Run the `critic` skill as it is. Its three members use exactly these routes:',
+    routes,
+    '- Write the consilium records to `tickets/<slug>/00-consilium/*` and the gate record `tickets/<slug>/00-projection-report.md` yourself.',
+    '- One critic run per design iteration. Slice the design into tickets only when the gate is green.',
+    ...operatorDecision === undefined
+      ? []
+      : ['', '# Operator decision for a second run', operatorDecision],
   ].join('\n')
 }

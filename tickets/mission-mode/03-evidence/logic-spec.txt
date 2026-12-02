@@ -1,0 +1,22 @@
+К3.1 — промпт архитектора требует прогон `logika` и артефакт `00-logic-spec.md` с полями прогона, находок, триажа и вердикта.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/handover.spec.ts
+
+Тест (прошёл):
+  К3.1 architect prompt requires the logika gate artifact > names the logika skill, the logic spec path, and its four sections
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  14 passed (14)
+
+Захваченный фрагмент architectPrompt (строки про гейты дизайна):
+  # Design gates
+  2. Run the `logika` skill as it is over the design and write `tickets/<slug>/00-logic-spec.md` with the run, findings, triage, and verdict sections.
+  4. After the gate, call `mission_handover` exactly once to start the lead. A second critic run after a conflict return happens only by the operator's decision, recorded in the gate report and passed as `operatorDecision`.
+
+Что доказывает: модель-видимый промпт архитектора называет скилл `logika`, путь артефакта `tickets/<slug>/00-logic-spec.md` и все четыре обязательных раздела (run, findings, triage, verdict), а также ограничение на один handover и записанное решение оператора для второго прогона.
+
+## Пробелы, названные честно
+
+- With-key прогон живой моделью здесь не исполнялся: доказательство проверяет текст промпта, который сервис отдаёт сессии, а не исполнение скилла. Живой прогон демо-миссии с сохранённым доказательством — носитель Г17, он входит в тикет 09.

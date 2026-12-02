@@ -19,14 +19,18 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { Config, resolveMissionConfig, type ResolvedMissionConfig } from './config.ts'
+import {
+  HANDOVER_CLOSED, HANDOVER_FOREIGN_SESSION, HANDOVER_INVALID, HANDOVER_WRONG_PHASE, MissionHandoverError,
+  validateOperatorDecision,
+} from './handover.ts'
 import { MissionPreflightError, PREFLIGHT_CLOSED, validatePreflight } from './preflight.ts'
-import { architectPrompt } from './prompt.ts'
+import { architectPrompt, leadPrompt } from './prompt.ts'
 import { missionDomain, type MissionRecord } from './spec.ts'
 import { PREFLIGHT_FOREIGN_SESSION } from './preflight.ts'
-import { missionPreflightTool } from './tool.ts'
+import { missionHandoverTool, missionPreflightTool } from './tool.ts'
 import type {
-  MissionApplication, MissionCreateRequest, MissionDetail, MissionId, MissionPreflight, MissionRoleRoute,
-  MissionRouteChangeRequest, MissionSummary,
+  MissionApplication, MissionCreateRequest, MissionDetail, MissionHandoverResult, MissionId, MissionPreflight,
+  MissionRoleRoute, MissionRouteChangeRequest, MissionSummary,
 } from './types.ts'
 
 export { Config, MissionConfigError, resolveMissionConfig } from './config.ts'
@@ -41,12 +45,17 @@ export {
   MissionPreflightError, PREFLIGHT_CLOSED, PREFLIGHT_FOREIGN_SESSION, PREFLIGHT_INVALID, validatePreflight,
 } from './preflight.ts'
 export type { MissionPreflightErrorCode } from './preflight.ts'
-export { PREFLIGHT_TOOL_NAME, architectPrompt } from './prompt.ts'
-export { missionPreflightTool, preflightFromArgs } from './tool.ts'
+export { HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, architectPrompt, leadPrompt } from './prompt.ts'
+export { missionHandoverTool, missionPreflightTool, preflightFromArgs } from './tool.ts'
+export {
+  HANDOVER_CLOSED, HANDOVER_FOREIGN_SESSION, HANDOVER_INVALID, HANDOVER_WRONG_PHASE, MissionHandoverError,
+  validateOperatorDecision,
+} from './handover.ts'
+export type { MissionHandoverErrorCode } from './handover.ts'
 export type { PreflightRecorder } from './tool.ts'
 export type {
   MissionApplication, MissionCreateRequest, MissionDetail, MissionEntryPoint, MissionId, MissionPhase,
-  MissionPreflight, MissionReturnMark, MissionRoleRoute, MissionRouteChangeRequest,
+  MissionHandoverResult, MissionPreflight, MissionReturnMark, MissionRoleRoute, MissionRouteChangeRequest,
   MissionSessionIds, MissionSummary, MissionTicketIndex, MissionTicketStatus,
 } from './types.ts'
 
@@ -128,6 +137,7 @@ export class MissionService extends TypertRemoteService {
     this.ready = this.openDomain()
     ctx.inject(['tools'], (toolsCtx) => {
       toolsCtx.effect(() => toolsCtx.tools.register(missionPreflightTool(this)), 'mission: preflight tool')
+      toolsCtx.effect(() => toolsCtx.tools.register(missionHandoverTool(this)), 'mission: handover tool')
     })
   }
 
@@ -317,6 +327,71 @@ export class MissionService extends TypertRemoteService {
     )
   }
 
+  /**
+   * Start the lead Session for the Mission whose architect handed it over.
+   * @param sessionId - identity of the calling architect Session.
+   * @param operatorDecision - recorded operator decision authorizing a second critic run.
+   * @returns the started lead Session and the Mission row.
+   * @throws MissionHandoverError when the caller owns no Mission, the design gate has not run,
+   * or a critic run already happened without an operator decision.
+   */
+  async handover(sessionId: SessionId, operatorDecision?: string): Promise<MissionHandoverResult> {
+    const decision = validateOperatorDecision(operatorDecision)
+    const domain = await this.ready
+    const table = domain.table('missions')
+    for (const [key, record] of table.entries()) {
+      if (record.sessions.architect !== sessionId) continue
+      if (record.phase !== 'gates') {
+        throw new MissionHandoverError(
+          `mission ${key} is in phase "${record.phase}", not "gates"; the plan gate confirms the design first`,
+          HANDOVER_WRONG_PHASE,
+        )
+      }
+      if (record.sessions.lead === undefined && decision !== undefined) {
+        throw new MissionHandoverError(
+          `mission ${key} has not started its lead yet; the first handover takes no operator decision`,
+          HANDOVER_INVALID,
+        )
+      }
+      if (record.sessions.lead !== undefined && decision === undefined) {
+        throw new MissionHandoverError(
+          `mission ${key} already started its lead; a second critic run needs the operator decision recorded in the gate report`,
+          HANDOVER_CLOSED,
+        )
+      }
+      const leadSession = await this.startRoleSession('lead')
+      try {
+        await this.deliverPrompt(
+          leadSession,
+          leadPrompt(record.task, record.applications, this.resolved.validationPool, decision),
+        )
+      } catch (error: unknown) {
+        // A lead who never received its prompt has no owner and no way into the
+        // Mission, so it is removed rather than left as a stray Session.
+        const cleanup = await this.ctx.sessionController.delete({ sessionId: leadSession }).then(
+          () => undefined,
+          (failure: unknown) => messageOf(failure),
+        )
+        if (cleanup !== undefined) {
+          this.ctx.logger.warn(`mission: lead Session ${leadSession} could not be removed: ${cleanup}`)
+        }
+        throw error
+      }
+      const id = brandString<MissionId>(key)
+      const next = await table.update(id, current => ({
+        ...current,
+        sessions: { ...current.sessions, lead: leadSession },
+        ...decision === undefined ? {} : { criticDecision: decision },
+        updatedAt: Date.now(),
+      }))
+      return { id, leadSession, phase: next.phase }
+    }
+    throw new MissionHandoverError(
+      'mission_handover may only be called by the architect Session of a Mission',
+      HANDOVER_FOREIGN_SESSION,
+    )
+  }
+
   private async requireRecord(id: MissionId): Promise<MissionRecord> {
     const record = (await this.ready).table('missions').get(id)
     if (record === undefined) {
@@ -326,16 +401,25 @@ export class MissionService extends TypertRemoteService {
   }
 
   /** Create the architect Session and pin the configured route on it. */
-  private async startArchitectSession(): Promise<SessionId> {
+  private startArchitectSession(): Promise<SessionId> {
+    return this.startRoleSession('architect')
+  }
+
+  /**
+   * Create one role Session and pin the role's configured route on it.
+   * @param role - configured role whose route the Session carries.
+   * @returns the created and pinned Session identity.
+   */
+  private async startRoleSession(role: 'architect' | 'lead'): Promise<SessionId> {
     const controller: SessionController = this.ctx.sessionController
     let sessionId: SessionId
     try {
       sessionId = (await controller.create({ cwd: this.resolved.repository })).sessionId
     } catch (error: unknown) {
       const reason = messageOf(error)
-      throw new RemoteError('mission/session-failed', `mission architect Session could not be created: ${reason}`, { reason })
+      throw new RemoteError('mission/session-failed', `mission ${role} Session could not be created: ${reason}`, { reason })
     }
-    const route = this.resolved.roles.architect
+    const route = this.resolved.roles[role]
     try {
       await controller.selectModel({
         sessionId,
@@ -352,25 +436,35 @@ export class MissionService extends TypertRemoteService {
         (failure: unknown) => messageOf(failure),
       )
       throw new RemoteError('mission/session-failed', cleanup === undefined
-        ? `mission architect Session failed: ${reason}`
-        : `mission architect Session failed: ${reason}; Session ${sessionId} could not be removed: ${cleanup}`, { reason })
+        ? `mission ${role} Session failed: ${reason}`
+        : `mission ${role} Session failed: ${reason}; Session ${sessionId} could not be removed: ${cleanup}`, { reason })
     }
     return sessionId
   }
 
   /** Deliver the architect prompt and require the durable acknowledgement. */
-  private async deliverArchitectPrompt(
+  private deliverArchitectPrompt(
     sessionId: SessionId,
     task: string,
     applications: readonly MissionApplication[],
   ): Promise<void> {
+    return this.deliverPrompt(sessionId, architectPrompt(task, applications), 'architect')
+  }
+
+  /**
+   * Deliver one role prompt and require the durable acknowledgement.
+   * @param sessionId - Session that receives the message.
+   * @param text - prompt text.
+   * @param role - role name used in the failure message.
+   */
+  private async deliverPrompt(sessionId: SessionId, text: string, role = 'lead'): Promise<void> {
     const controller: SessionController = this.ctx.sessionController
     try {
       await controller.prompt({
         requestId: brandString<SessionRequestId>(`mission-prompt-${randomUUID()}`),
         sessionId,
         mode: 'queue',
-        content: [{ type: 'text', text: architectPrompt(task, applications) }],
+        content: [{ type: 'text', text }],
       }, new AbortController().signal)
       const session = this.ctx.sessions.get(sessionId)
       if (session === undefined) throw new Error(`Session ${sessionId} is not registered in the Session store`)
@@ -379,7 +473,7 @@ export class MissionService extends TypertRemoteService {
       }
     } catch (error: unknown) {
       const reason = messageOf(error)
-      throw new RemoteError('mission/session-failed', `mission architect prompt was not delivered: ${reason}`, { reason })
+      throw new RemoteError('mission/session-failed', `mission ${role} prompt was not delivered: ${reason}`, { reason })
     }
   }
 

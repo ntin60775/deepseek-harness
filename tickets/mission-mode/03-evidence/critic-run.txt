@@ -1,0 +1,35 @@
+К3.2 — handover создаёт ровно одну сессию лида в репозитории миссии, пинит маршрут роли lead и отдаёт три маршрута validationPool и пути артефактов гейта.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/handover.spec.ts
+
+Тесты (прошли):
+  К3.2 handover starts one lead Session on the configured route > pins the lead route, delivers the critic routes, and stores the lead Session
+  К3.2 handover starts one lead Session on the configured route > renders a critic route without a reasoning effort
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  14 passed (14)
+
+Захваченный id сессии лида:
+  "session-683c3f19-ea75-47ae-9b70-9b20311cc3cd"
+
+Захваченное событие model/selection сессии лида:
+  [{"provider":"test-provider","model":"lead","reasoningEffort":"high"}]
+
+Захваченный фрагмент доставленного промпта лида:
+  - Run the `critic` skill as it is. Its three members use exactly these routes:
+  - test-provider/validation-1 (high)
+  - test-provider/validation-2 (high)
+  - test-provider/validation-3 (high)
+  - Write the consilium records to `tickets/<slug>/00-consilium/*` and the gate record `tickets/<slug>/00-projection-report.md` yourself.
+  - One critic run per design iteration. Slice the design into tickets only when the gate is green.
+
+Захваченный sessions.lead в записи миссии после первого handover:
+  "session-683c3f19-ea75-47ae-9b70-9b20311cc3cd"
+
+Что доказывает: handover поднимает одну сессию лида с cwd репозитория миссии, пинит на неё маршрут `roles.lead` (durable `model/selection`), доставляет промпт ровно с тремя маршрутами validationPool (каждый один раз; маршрут без effort печатается без скобок) и путями `00-consilium/*` и `00-projection-report.md`, а запись миссии получает `sessions.lead`.
+
+## Пробелы, названные честно
+
+- Прогон `critic` живой моделью здесь не исполнялся: доказательство проверяет durable модель-видимый промпт лида и пин маршрута, а не работу скилла. Живой прогон демо-миссии с сохранённым доказательством — носитель Г17, он входит в тикет 09.

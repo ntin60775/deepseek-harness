@@ -7,8 +7,8 @@
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { ToolContextUnavailableError, defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import type { MissionPreflight, MissionSummary } from './types.ts'
-import { PREFLIGHT_TOOL_NAME } from './prompt.ts'
+import type { MissionHandoverResult, MissionPreflight, MissionSummary } from './types.ts'
+import { HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME } from './prompt.ts'
 
 /** Model-facing description of the verdict tool. */
 const DESCRIPTION = [
@@ -124,6 +124,76 @@ export function missionPreflightTool(recorder: PreflightRecorder): ToolDefinitio
     presentCall: args => ({
       card: 'generic',
       title: `Preflight: ${args.verdict}`,
+      kind: 'other',
+      rawInput: args,
+    }),
+  })
+}
+
+/** Model-facing description of the handover tool. */
+const HANDOVER_DESCRIPTION = [
+  'Start the lead of this mission after the operator confirmed the design at the plan gate.',
+  'Call it once per design iteration: the lead runs the critic gate and writes the gate report.',
+  'A second run after a conflict return needs the operator decision as operatorDecision.',
+].join(' ')
+
+/** Handover arguments as the model supplies them. */
+interface HandoverArgs {
+  readonly operatorDecision?: string
+}
+
+/** Service face the handover tool calls; kept narrow so the tool owns no orchestration. */
+export interface HandoverRecorder {
+  /**
+   * Start the lead Session for the Mission whose architect Session is calling.
+   * @param sessionId - identity of the calling architect Session.
+   * @param operatorDecision - recorded operator decision, when a second run is authorized.
+   * @returns the started lead Session and the Mission row.
+   */
+  handover(sessionId: SessionId, operatorDecision?: string): Promise<MissionHandoverResult>
+}
+
+/**
+ * Build the handover tool bound to one Mission service.
+ * @param recorder - service that owns the lead Session spawn and the gate guard.
+ * @returns the registry-ready tool definition.
+ */
+export function missionHandoverTool(recorder: HandoverRecorder): ToolDefinition {
+  return defineTool({
+    name: HANDOVER_TOOL_NAME,
+    description: HANDOVER_DESCRIPTION,
+    parameters: {
+      operatorDecision: {
+        type: 'string',
+        description: 'Only for a second critic run: the operator decision recorded in the gate report.',
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          missionId: { type: 'string', required: true },
+          leadSession: { type: 'string', required: true },
+          phase: { type: 'string', required: true },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: `Started the lead Session ${value.leadSession} for mission ${value.missionId}; the mission is in phase "${value.phase}".`,
+      }],
+    },
+    async execute(args: HandoverArgs, exec) {
+      const sessionId = exec.agent?.session.id
+      if (sessionId === undefined) {
+        throw new ToolContextUnavailableError('mission_handover requires an owning architect session')
+      }
+      const result = await recorder.handover(sessionId, args.operatorDecision)
+      return { missionId: result.id, leadSession: result.leadSession, phase: result.phase }
+    },
+    presentCall: args => ({
+      card: 'generic',
+      title: args.operatorDecision === undefined ? 'Handover: start lead' : 'Handover: second critic run',
       kind: 'other',
       rawInput: args,
     }),
