@@ -13,6 +13,7 @@ links:
 
 `docs/plans/` holds the durable spec of one unit: goal, "готово" carriers, scope, constraints, and context. The `grilling` skill writes a draft here, `to-tickets` slices it, and `ship` executes one ticket per run.
 
+- [mission-mode.md](mission-mode.md) — режим «Миссии»: preflight-вердикт, архитектор раскладывает дизайн по приложениям, лид ведёт гейты метода и запускает сессию-исполнителя на приложение, миссия мержит по рёбрам и закрывает юнит.
 - [verify-md-wrap-kb-scope.md](verify-md-wrap-kb-scope.md) — narrow the `verify-md-wrap` corpus so knowledge-base carrier files stop failing the DSH prose rule.
 - [doc-budgets-ontoship-region.md](doc-budgets-ontoship-region.md) — split the root `AGENTS.md` word budget between its body and the knowledge-base region the `init` skill writes.
 - [transcript-readability.md](transcript-readability.md) — separate machine work, agent speech, and the final answer in the visible transcript; keep the todo list live during work.
