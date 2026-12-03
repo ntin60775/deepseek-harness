@@ -260,6 +260,94 @@ async reconcileProfile(requiredIds: readonly string[] = []): Promise<ProfileReco
 
 Source: [`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
 
+<a id="ctxmission--missionservice"></a>
+
+### `ctx.mission` — `MissionService`
+
+Mission mode host service: owns the domain, the architect Session, and the preflight gate.
+
+```ts cordis-catalog
+/**
+ * List every stored Mission from one table pass.
+ * @returns summaries ordered by last write, newest first.
+ */
+@Remote('list') async remoteList(): Promise<MissionSummary[]>
+
+/**
+ * Read one Mission with its verdict for the detail card.
+ * @param id - stored Mission identity.
+ * @returns the detail card value.
+ */
+@Remote('detail') async remoteDetail(id: MissionId): Promise<MissionDetail>
+
+/**
+ * Move the Mission's architect Session to another route.
+ * @param request - Mission identity plus the route to pin.
+ * @returns the detail card with the newly recorded route.
+ */
+@Remote('setArchitectRoute') async remoteSetArchitectRoute(request: MissionRouteChangeRequest): Promise<MissionDetail>
+
+/**
+ * Store one Mission in the design phase and start its architect Session.
+ * @param request - title and task text the operator supplied.
+ * @returns the stored row, as the list reports it.
+ */
+@Remote('create') async remoteCreate(request: MissionCreateRequest): Promise<MissionSummary>
+
+/**
+ * Confirm the approved design at the operator's plan gate.
+ * @param id - stored Mission identity.
+ * @returns the detail card after the transition.
+ */
+@Remote('confirmDesign') async remoteConfirmDesign(id: MissionId): Promise<MissionDetail>
+
+/**
+ * Store the architect's verdict for the Mission whose architect Session submitted it.
+ * @param sessionId - identity of the calling architect Session.
+ * @param preflight - verdict to validate and store.
+ * @returns the Mission row after the write.
+ * @throws MissionPreflightError when the caller owns no design-phase Mission or the verdict is invalid.
+ */
+async recordPreflight(sessionId: SessionId, preflight: MissionPreflight): Promise<MissionSummary>
+
+/**
+ * Start the lead Session for the Mission whose architect handed it over.
+ * @param sessionId - identity of the calling architect Session.
+ * @param operatorDecision - recorded operator decision authorizing a second critic run.
+ * @returns the started lead Session and the Mission row.
+ * @throws MissionHandoverError when the caller owns no Mission, the design gate has not run,
+ * or a critic run already happened without an operator decision.
+ */
+async handover(sessionId: SessionId, operatorDecision?: string): Promise<MissionHandoverResult>
+
+/**
+ * Move the Mission's lead Session to another route.
+ * @param request - Mission identity plus the route to pin.
+ * @returns the detail card with the newly recorded route.
+ */
+@Remote('setLeadRoute') async remoteSetLeadRoute(request: MissionRouteChangeRequest): Promise<MissionDetail>
+
+/**
+ * Record the lead's slice for the Mission whose lead Session submitted it.
+ * @param sessionId - identity of the calling lead Session.
+ * @param tickets - ticket slices the lead submitted.
+ * @returns the detail card with the recorded slice.
+ * @throws MissionSliceError when the caller owns no Mission, the gate has not run, a slice exists, or the slice is invalid.
+ */
+async slice(sessionId: SessionId, tickets: readonly SliceTicketInput[]): Promise<MissionDetail>
+
+/**
+ * Mark one sliced ticket accepted by the operator.
+ * @param request - Mission identity and the accepted ticket id.
+ * @returns the detail card after the acceptance.
+ */
+@Remote('acceptTicket') async remoteAcceptTicket(request: MissionTicketAcceptRequest): Promise<MissionDetail>
+```
+
+Types: [SessionId](core.md)
+
+Source: [`packages/experimental/mission/src/index.ts`](../../packages/experimental/mission/src/index.ts)
+
 <a id="ctxpluginmanager--pluginmanager"></a>
 
 ### `ctx.pluginManager` — `PluginManager`

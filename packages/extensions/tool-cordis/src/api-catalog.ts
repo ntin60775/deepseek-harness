@@ -2701,6 +2701,76 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'mission',
+    summary: 'Mission mode host service: owns the domain, the architect Session, and the preflight gate.',
+    description: 'Mission mode host service: owns the domain, the architect Session, and the preflight gate.',
+    methods: [
+      {
+        signature: '@Remote(\'list\') async remoteList(): Promise<MissionSummary[]>',
+        description: 'List every stored Mission from one table pass.',
+        parameters: [],
+        returns: 'summaries ordered by last write, newest first.',
+      },
+      {
+        signature: '@Remote(\'detail\') async remoteDetail(id: MissionId): Promise<MissionDetail>',
+        description: 'Read one Mission with its verdict for the detail card.',
+        parameters: [{ name: 'id', description: 'stored Mission identity.' }],
+        returns: 'the detail card value.',
+      },
+      {
+        signature: '@Remote(\'setArchitectRoute\') async remoteSetArchitectRoute(request: MissionRouteChangeRequest): Promise<MissionDetail>',
+        description: 'Move the Mission\'s architect Session to another route.',
+        parameters: [{ name: 'request', description: 'Mission identity plus the route to pin.' }],
+        returns: 'the detail card with the newly recorded route.',
+      },
+      {
+        signature: '@Remote(\'create\') async remoteCreate(request: MissionCreateRequest): Promise<MissionSummary>',
+        description: 'Store one Mission in the design phase and start its architect Session.',
+        parameters: [{ name: 'request', description: 'title and task text the operator supplied.' }],
+        returns: 'the stored row, as the list reports it.',
+      },
+      {
+        signature: '@Remote(\'confirmDesign\') async remoteConfirmDesign(id: MissionId): Promise<MissionDetail>',
+        description: 'Confirm the approved design at the operator\'s plan gate.',
+        parameters: [{ name: 'id', description: 'stored Mission identity.' }],
+        returns: 'the detail card after the transition.',
+      },
+      {
+        signature: 'async recordPreflight(sessionId: SessionId, preflight: MissionPreflight): Promise<MissionSummary>',
+        description: 'Store the architect\'s verdict for the Mission whose architect Session submitted it.',
+        parameters: [{ name: 'sessionId', description: 'identity of the calling architect Session.' }, { name: 'preflight', description: 'verdict to validate and store.' }],
+        returns: 'the Mission row after the write.',
+        throws: ['MissionPreflightError when the caller owns no design-phase Mission or the verdict is invalid.'],
+      },
+      {
+        signature: 'async handover(sessionId: SessionId, operatorDecision?: string): Promise<MissionHandoverResult>',
+        description: 'Start the lead Session for the Mission whose architect handed it over.',
+        parameters: [{ name: 'sessionId', description: 'identity of the calling architect Session.' }, { name: 'operatorDecision', description: 'recorded operator decision authorizing a second critic run.' }],
+        returns: 'the started lead Session and the Mission row.',
+        throws: ['MissionHandoverError when the caller owns no Mission, the design gate has not run, or a critic run already happened without an operator decision.'],
+      },
+      {
+        signature: '@Remote(\'setLeadRoute\') async remoteSetLeadRoute(request: MissionRouteChangeRequest): Promise<MissionDetail>',
+        description: 'Move the Mission\'s lead Session to another route.',
+        parameters: [{ name: 'request', description: 'Mission identity plus the route to pin.' }],
+        returns: 'the detail card with the newly recorded route.',
+      },
+      {
+        signature: 'async slice(sessionId: SessionId, tickets: readonly SliceTicketInput[]): Promise<MissionDetail>',
+        description: 'Record the lead\'s slice for the Mission whose lead Session submitted it.',
+        parameters: [{ name: 'sessionId', description: 'identity of the calling lead Session.' }, { name: 'tickets', description: 'ticket slices the lead submitted.' }],
+        returns: 'the detail card with the recorded slice.',
+        throws: ['MissionSliceError when the caller owns no Mission, the gate has not run, a slice exists, or the slice is invalid.'],
+      },
+      {
+        signature: '@Remote(\'acceptTicket\') async remoteAcceptTicket(request: MissionTicketAcceptRequest): Promise<MissionDetail>',
+        description: 'Mark one sliced ticket accepted by the operator.',
+        parameters: [{ name: 'request', description: 'Mission identity and the accepted ticket id.' }],
+        returns: 'the detail card after the acceptance.',
+      },
+    ],
+  },
+  {
     key: 'officeKit',
     summary: 'A provider lifetime owns all converters, queued calls, and temporary files.',
     description: 'A provider lifetime owns all converters, queued calls, and temporary files.',
@@ -7139,7 +7209,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'CreateAgentOptions',
-    declaration: 'export interface CreateAgentOptions {\n    readonly sessionId: SessionId;\n    readonly meta?: {\n        readonly cwd?: string;\n        readonly parentSession?: SessionId;\n        readonly isSeeded?: boolean;\n        readonly origin?: \'subagent\';\n        readonly delegationDepth?: number;\n        readonly agentPreset?: string;\n    };\n    readonly inheritedEventCount?: SessionLogOffset;\n    readonly seed?: readonly SessionEvent[];\n    readonly parentSource?: {\n        readonly sessionId: SessionId;\n        readonly endSeq: SessionLogOffset;\n    };\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
+    declaration: 'export interface CreateAgentOptions {\n    readonly sessionId: SessionId;\n    readonly meta?: {\n        readonly cwd?: string;\n        readonly parentSession?: SessionId;\n        readonly isSeeded?: boolean;\n        readonly origin?: \'subagent\' | \'mission\';\n        readonly delegationDepth?: number;\n        readonly agentPreset?: string;\n    };\n    readonly inheritedEventCount?: SessionLogOffset;\n    readonly seed?: readonly SessionEvent[];\n    readonly parentSource?: {\n        readonly sessionId: SessionId;\n        readonly endSeq: SessionLogOffset;\n    };\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
   },
   {
     name: 'CreatedShare',
@@ -7159,7 +7229,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'CreateSessionOptions',
-    declaration: 'export interface CreateSessionOptions {\n    readonly seed?: readonly SessionEvent[];\n    readonly inheritedEventCount?: SessionLogOffset;\n    readonly meta?: {\n        readonly cwd?: string;\n        readonly parentSession?: SessionId;\n        readonly createdAt?: number;\n        readonly isSeeded?: boolean;\n        readonly origin?: \'subagent\';\n        readonly delegationDepth?: number;\n        readonly agentPreset?: string;\n    };\n}',
+    declaration: 'export interface CreateSessionOptions {\n    readonly seed?: readonly SessionEvent[];\n    readonly inheritedEventCount?: SessionLogOffset;\n    readonly meta?: {\n        readonly cwd?: string;\n        readonly parentSession?: SessionId;\n        readonly createdAt?: number;\n        readonly isSeeded?: boolean;\n        readonly origin?: \'subagent\' | \'mission\';\n        readonly delegationDepth?: number;\n        readonly agentPreset?: string;\n    };\n}',
   },
   {
     name: 'CreateShareRequest',
@@ -8654,6 +8724,62 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface MessageSourceMap {\n    user: {\n        kind: \'user\';\n    };\n    model: ModelMessageSource;\n    tool: ToolMessageSource;\n    \'system-prompt\': SystemPromptMessageSource;\n}',
   },
   {
+    name: 'MissionApplication',
+    declaration: 'export interface MissionApplication {\n    readonly name: string;\n    readonly path: string;\n    readonly preset?: string | undefined;\n}',
+  },
+  {
+    name: 'MissionCreateRequest',
+    declaration: 'export interface MissionCreateRequest {\n    readonly title: string;\n    readonly task: string;\n}',
+  },
+  {
+    name: 'MissionDetail',
+    declaration: 'export interface MissionDetail {\n    readonly id: MissionId;\n    readonly title: string;\n    readonly task: string;\n    readonly phase: MissionPhase;\n    readonly applications: readonly MissionApplication[];\n    readonly preflight?: MissionPreflight;\n    readonly architectSession?: SessionId;\n    readonly leadSession?: SessionId;\n    readonly architectRoute: MissionRoleRoute | null;\n    readonly leadRoute: MissionRoleRoute | null;\n    readonly tickets: readonly MissionTicketIndex[];\n    readonly updatedAt: number;\n}',
+  },
+  {
+    name: 'MissionEntryPoint',
+    declaration: 'export interface MissionEntryPoint {\n    readonly application: string;\n    readonly entryPoints: string[];\n    readonly result: string;\n}',
+  },
+  {
+    name: 'MissionHandoverResult',
+    declaration: 'export interface MissionHandoverResult {\n    readonly id: MissionId;\n    readonly leadSession: SessionId;\n    readonly phase: MissionPhase;\n}',
+  },
+  {
+    name: 'MissionId',
+    declaration: 'export type MissionId = Branded<\'MissionId\'>;',
+  },
+  {
+    name: 'MissionPhase',
+    declaration: 'export type MissionPhase = typeof MISSION_PHASES[number];',
+  },
+  {
+    name: 'MissionPreflight',
+    declaration: 'export type MissionPreflight = {\n    readonly verdict: \'applicable\';\n    readonly applications: MissionEntryPoint[];\n} | {\n    readonly verdict: \'not_applicable\';\n    readonly reason: string;\n};',
+  },
+  {
+    name: 'MissionRoleRoute',
+    declaration: 'export interface MissionRoleRoute {\n    readonly provider: string;\n    readonly model: string;\n    readonly reasoningEffort?: string | undefined;\n}',
+  },
+  {
+    name: 'MissionRouteChangeRequest',
+    declaration: 'export interface MissionRouteChangeRequest extends MissionRoleRoute {\n    readonly id: MissionId;\n}',
+  },
+  {
+    name: 'MissionSummary',
+    declaration: 'export interface MissionSummary {\n    readonly id: MissionId;\n    readonly title: string;\n    readonly phase: MissionPhase;\n    readonly applications: readonly string[];\n    readonly updatedAt: number;\n}',
+  },
+  {
+    name: 'MissionTicketAcceptRequest',
+    declaration: 'export interface MissionTicketAcceptRequest {\n    readonly id: MissionId;\n    readonly ticket: string;\n}',
+  },
+  {
+    name: 'MissionTicketIndex',
+    declaration: 'export interface MissionTicketIndex {\n    readonly id: string;\n    readonly title: string;\n    readonly application: string;\n    readonly demoPath: string;\n    readonly accepted: boolean;\n    readonly status: MissionTicketStatus;\n    readonly blockers: readonly string[];\n}',
+  },
+  {
+    name: 'MissionTicketStatus',
+    declaration: 'export type MissionTicketStatus = typeof MISSION_TICKET_STATUSES[number];',
+  },
+  {
     name: 'ModDefinition',
     declaration: 'export interface ModDefinition {\n    readonly name: string;\n    readonly version?: string;\n    readonly root?: string;\n    readonly options?: PluginOptions;\n    readonly register: ModRegister;\n}',
   },
@@ -9747,7 +9873,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionCreateRequest',
-    declaration: 'export interface SessionCreateRequest {\n    readonly workspaceId?: WorkspaceId;\n    readonly cwd?: string;\n    readonly sessionId?: SessionId;\n    readonly agentPreset?: string;\n}',
+    declaration: 'export interface SessionCreateRequest {\n    readonly workspaceId?: WorkspaceId;\n    readonly cwd?: string;\n    readonly sessionId?: SessionId;\n    readonly agentPreset?: string;\n    readonly origin?: \'mission\';\n}',
   },
   {
     name: 'SessionCreateValue',
@@ -9907,7 +10033,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionHeader',
-    declaration: 'export interface SessionHeader {\n    readonly version: typeof SESSION_FORMAT_VERSION;\n    readonly id: SessionId;\n    readonly createdAt: number;\n    readonly cwd?: string;\n    readonly parentSession?: SessionId;\n    readonly isSeeded: boolean;\n    readonly origin?: \'subagent\';\n    readonly delegationDepth?: number;\n    readonly agentPreset?: string;\n}',
+    declaration: 'export interface SessionHeader {\n    readonly version: typeof SESSION_FORMAT_VERSION;\n    readonly id: SessionId;\n    readonly createdAt: number;\n    readonly cwd?: string;\n    readonly parentSession?: SessionId;\n    readonly isSeeded: boolean;\n    readonly origin?: \'subagent\' | \'mission\';\n    readonly delegationDepth?: number;\n    readonly agentPreset?: string;\n}',
   },
   {
     name: 'SessionHistoryRecord',
@@ -10239,7 +10365,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionSummary',
-    declaration: 'export interface SessionSummary {\n    readonly agentAvailable: boolean;\n    readonly formatStatus?: \'current\' | \'migration-required\';\n    readonly sessionId: SessionId;\n    readonly updatedAt: number;\n    readonly running: boolean;\n    readonly blank: boolean;\n    readonly parentSessionId?: SessionId;\n    readonly origin?: \'subagent\';\n    readonly cwd?: string;\n    readonly projections?: SessionProjectionHints;\n}',
+    declaration: 'export interface SessionSummary {\n    readonly agentAvailable: boolean;\n    readonly formatStatus?: \'current\' | \'migration-required\';\n    readonly sessionId: SessionId;\n    readonly updatedAt: number;\n    readonly running: boolean;\n    readonly blank: boolean;\n    readonly parentSessionId?: SessionId;\n    readonly origin?: \'subagent\' | \'mission\';\n    readonly cwd?: string;\n    readonly projections?: SessionProjectionHints;\n}',
   },
   {
     name: 'SessionSurface',
@@ -10331,7 +10457,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SessionWireHeader',
-    declaration: 'export interface SessionWireHeader {\n    readonly version: number;\n    readonly id: SessionId;\n    readonly createdAt: number;\n    readonly cwd?: string;\n    readonly parentSession?: SessionId;\n    readonly isSeeded: boolean;\n    readonly origin?: \'subagent\';\n    readonly delegationDepth?: number;\n    readonly agentPreset?: string;\n}',
+    declaration: 'export interface SessionWireHeader {\n    readonly version: number;\n    readonly id: SessionId;\n    readonly createdAt: number;\n    readonly cwd?: string;\n    readonly parentSession?: SessionId;\n    readonly isSeeded: boolean;\n    readonly origin?: \'subagent\' | \'mission\';\n    readonly delegationDepth?: number;\n    readonly agentPreset?: string;\n}',
   },
   {
     name: 'SessionWorkspacePathApplication',
@@ -10532,6 +10658,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SkillViewOptions',
     declaration: 'export interface SkillViewOptions extends SkillLookupOptions {\n    readonly scope?: ScopeKey | undefined;\n}',
+  },
+  {
+    name: 'SliceTicketInput',
+    declaration: 'export interface SliceTicketInput {\n    readonly id: string;\n    readonly title: string;\n    readonly application: string;\n    readonly demoPath: string;\n    readonly blockers?: readonly string[];\n}',
   },
   {
     name: 'SpeechCatalog',

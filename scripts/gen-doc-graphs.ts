@@ -116,6 +116,14 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Owns card state, user actions and status notices; card kinds register their actions and handlers.',
   },
   {
+    key: 'mission',
+    pkg: 'mission',
+    title: 'Mission mode host service',
+    mode: 'service',
+    consumers: ['client-ui-mission'],
+    note: 'Owns the mission domain, the architect and lead Sessions, the preflight verdict, the handover, the ticket slice, and the role routes behind the Missions page.',
+  },
+  {
     key: 'pluginRecommendations',
     pkg: 'plugin-recommendations',
     title: 'Explicit-need plugin recommendations',

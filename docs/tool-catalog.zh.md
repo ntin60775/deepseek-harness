@@ -2254,6 +2254,10 @@ subagent_oar 工具在为外部提供方配置的别名之间选择。本目录�
     "prompt": {
       "type": "string",
       "description": "The complete, self-contained task for the subagent. It does not share this conversation's context, so include everything it needs."
+    },
+    "cwd": {
+      "type": "string",
+      "description": "Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project."
     }
   },
   "required": [
