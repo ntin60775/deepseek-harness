@@ -69,7 +69,7 @@ describe('V4 framing and restoration', () => {
   })
 
   it('retains predecessor and future delivery generations without activating their watermarks', () => {
-    for (const version of [undefined, 0, 1, 2, 3, 5]) {
+    for (const version of [undefined, 0, 1, 2, 3]) {
       const marker = { ...delivery(version, 'foreign'), data: { ...delivery(version).data as SessionFormatJsonObject, sessionId: 'foreign', throughSeq: 500 } }
       expect(restore([fact, marker]).events[1]).toBe(marker)
     }
@@ -93,8 +93,9 @@ describe('V4 framing and restoration', () => {
     expect(() => restore([fact, { ...marker, data: null }])).toThrow('data must be an object')
     const reader = sessionFormatCatalog.createRestore({ type: 'session', ...header }, { recovery: 'strict', validation: 'current' })
     reader.decodeRow(fact)
-    reader.decodeRow({ ...marker, data: { ...data, throughSeq: 1 } })
-    expect(() => reader.finish()).toThrow('throughSeq')
+    // A source marker may not pre-claim the target generation, so decoding refuses it before any watermark check.
+    expect(() => { reader.decodeRow({ ...marker, data: { ...data, sessionFormatVersion: 5, throughSeq: 1 } }) })
+      .toThrow('format v4 delivery marker claims target format v5')
   })
 
   it('preserves inherited and local events and admits foreign active deliveries inside the seed only', () => {

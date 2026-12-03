@@ -227,9 +227,13 @@ describe('read-only Session list tools', () => {
     expect(mounted.open).not.toHaveBeenCalled()
   })
 
-  it('filters archive status and subagents before sorting and pagination; pins do not reorder results', async () => {
+  it('filters archive status, subagents, and mission executors before sorting and pagination; pins do not reorder results', async () => {
     const mounted = await mount({
-      headers: [header('z', 100), header('b', 100), header('a', 100), header('archived', 500), header('child', 200, { origin: 'subagent', parentSession: SessionId('z') })],
+      headers: [
+        header('z', 100), header('b', 100), header('a', 100), header('archived', 500),
+        header('child', 200, { origin: 'subagent', parentSession: SessionId('z') }),
+        header('executor', 300, { origin: 'mission' }),
+      ],
       archived: ['archived'],
     })
     await mounted.ctx.workspaceRegistry.pinSession(SessionId('z'))

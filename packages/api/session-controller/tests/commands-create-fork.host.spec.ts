@@ -1,3 +1,4 @@
+import { tmpdir } from 'node:os'
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
@@ -73,6 +74,28 @@ describe('Session creation failures', () => {
     const request = createSession.mock.calls[0]?.[0]
     expect(request?.cwd).toBe('/default-workspace')
     expect(Object.keys(request ?? {}).sort()).toEqual(['cwd', 'reusable'])
+    await ctx.fiber.dispose()
+  })
+
+  it('forwards a requested mission origin into the created Session metadata only', async () => {
+    const ctx = await baseContext()
+    ctx.provide('workspaceRegistry', { get: () => undefined, list: () => [], archivedSessionIds: [] } as never)
+    const created: CreateAgentOptions[] = []
+    vi.spyOn(ctx.agents, 'create').mockImplementation(async (options) => {
+      created.push(options)
+      const session = ctx.sessions.create(options.sessionId, options.meta === undefined ? {} : { meta: options.meta })
+      return { agent: { id: session.id, session, status: 'idle', ctx } as Agent, dispose: () => Promise.resolve() }
+    })
+    const controller = new SessionCommandController(ctx, new ApiSessionAgentController(ctx), tmpdir())
+
+    const mission = await controller.create({ origin: 'mission' })
+    const ordinary = await controller.create({})
+    expect(mission.sessionId).toBeTypeOf('string')
+    expect(ordinary.sessionId).toBeTypeOf('string')
+
+    expect(created[0]?.meta?.origin).toBe('mission')
+    expect(created[1]?.meta === undefined || !Object.hasOwn(created[1].meta, 'origin')).toBe(true)
+    expect(created[0]?.meta?.cwd).toBe(tmpdir())
     await ctx.fiber.dispose()
   })
 

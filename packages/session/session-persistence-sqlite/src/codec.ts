@@ -7,16 +7,36 @@ import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
 import { assertV4RowAdmission } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 
 /** SQLite's logical format version; a new Session version requires an explicit storage migration. */
-export const SQLITE_SESSION_FORMAT_VERSION = 4 satisfies typeof SESSION_FORMAT_VERSION
+export const SQLITE_SESSION_FORMAT_VERSION = 5 satisfies typeof SESSION_FORMAT_VERSION
+
+/** Logical generation written before {@link SQLITE_SESSION_FORMAT_VERSION}. */
+const PREVIOUS_SESSION_FORMAT_VERSION = 4
+
+/**
+ * Stored generations this codec reads. V4 and V5 store the same logical fields
+ * and differ only in the header origin vocabulary, so a V4 row decodes as V5
+ * metadata; writing always stores {@link SQLITE_SESSION_FORMAT_VERSION}.
+ */
+const storedVersion = z.union([z.literal(PREVIOUS_SESSION_FORMAT_VERSION), z.literal(SQLITE_SESSION_FORMAT_VERSION)])
+
+/**
+ * Whether a stored logical header predates the current generation but still
+ * carries exactly the fields this codec reads.
+ * @param version - generation recorded in a stored header.
+ * @returns whether the row decodes as current metadata.
+ */
+export function isStoredSessionFormatVersion(version: number): boolean {
+  return version === PREVIOUS_SESSION_FORMAT_VERSION || version === SQLITE_SESSION_FORMAT_VERSION
+}
 
 const header = z.object({
-  version: z.literal(SQLITE_SESSION_FORMAT_VERSION),
+  version: storedVersion,
   id: z.string().transform(SessionId),
   createdAt: z.number().int().nonnegative(),
   isSeeded: z.boolean(),
   cwd: z.string().refine(isAbsolute).optional(),
   parentSession: z.string().transform(SessionId).optional(),
-  origin: z.literal('subagent').optional(),
+  origin: z.union([z.literal('subagent'), z.literal('mission')]).optional(),
   delegationDepth: z.number().int().nonnegative().default(0),
   agentPreset: z.string().optional(),
 }).strict()
@@ -38,8 +58,12 @@ const event = z.object({
  * @returns validated metadata with an explicit delegation depth.
  */
 export function decodeHeader(value: unknown): SessionHeader {
-  const { cwd, parentSession, origin, agentPreset, ...metadata } = header.parse(value)
-  return { ...metadata,
+  const { version, cwd, parentSession, origin, agentPreset, ...metadata } = header.parse(value)
+  // No V4 writer emitted the mission origin, so that combination was never stored.
+  if (version !== SQLITE_SESSION_FORMAT_VERSION && origin === 'mission') {
+    throw new Error('stored v4 Session header cannot carry the mission origin')
+  }
+  return { ...metadata, version: SQLITE_SESSION_FORMAT_VERSION,
     ...cwd === undefined ? {} : { cwd },
     ...parentSession === undefined ? {} : { parentSession },
     ...origin === undefined ? {} : { origin },

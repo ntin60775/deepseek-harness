@@ -172,6 +172,32 @@ export function runPersistenceContract(name: string, make: () => Promise<Contrac
       }
     })
 
+    it('round-trips the mission origin while an ordinary header records none', async () => {
+      const { persistence, dispose } = await make()
+      try {
+        const mission = { ...meta('mission-executor', '/work'), origin: 'mission' as const }
+        const ordinary = meta('ordinary-root', '/work')
+        const executor = await persistence.create(mission)
+        const root = await persistence.create(ordinary)
+        expect(executor.header.origin).toBe('mission')
+        expect(root.header.origin).toBeUndefined()
+        await executor.append(oneTurnLog())
+        await executor.close()
+        await root.append(oneTurnLog())
+        await root.close()
+        expect((await persistence.stat(mission.id))?.header.origin).toBe('mission')
+        expect((await persistence.stat(ordinary.id))?.header.origin).toBeUndefined()
+        expect((await persistence.list()).find(row => row.header.id === mission.id)?.header.origin).toBe('mission')
+        const reopened = await persistence.open(mission.id, 'read')
+        try {
+          expect(reopened.header.origin).toBe('mission')
+          expect((await reopened.read()).events).toEqual(oneTurnLog())
+        } finally { await reopened.close() }
+      } finally {
+        await dispose()
+      }
+    })
+
     it('read rejects negative or fractional offsets and lengths', async () => {
       const { persistence, dispose } = await make()
       try {

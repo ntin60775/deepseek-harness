@@ -36,7 +36,9 @@ function turnHarness(): {
     followup: vi.fn((message: { readonly id: unknown }) => { followup(message) }),
   }
   const ctx = fixtureContext({
-    get: (name: string) => name === 'agents' ? { list: () => [agent, { session: { header: { origin: 'subagent' } } }] } : undefined,
+    get: (name: string) => name === 'agents'
+      ? { list: () => [agent, { session: { header: { origin: 'subagent' } } }, { session: { header: { origin: 'mission' } } }] }
+      : undefined,
     on: (_name: string, callback: Listener) => {
       listener = callback
       return disposeListener

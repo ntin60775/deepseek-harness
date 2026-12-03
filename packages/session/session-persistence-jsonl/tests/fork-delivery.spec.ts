@@ -1,6 +1,6 @@
 /** Fork history retains delivery ownership without requiring a source relationship. */
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { Session, type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
+import SessionStore, { SESSION_FORMAT_VERSION, Session, type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import * as JsonlSessionPersistence from '@deepseek-ai/dsh-session-persistence-jsonl'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -21,7 +21,7 @@ async function fixture(compression: 'none' | 'zstd') {
   async function persist(session: Session) {
     const writer = await ctx.sessionPersistence.create(session.header, { inheritedEventCount: session.inheritedEventCount })
     try { await writer.append(session.snapshotEvents()) } finally { await writer.close() }
-    return generationLogPath(root, undefined, session.id, 4, compression)
+    return generationLogPath(root, undefined, session.id, SESSION_FORMAT_VERSION, compression)
   }
   return { ctx, persist }
 }
@@ -71,7 +71,7 @@ describe.each(['none', 'zstd'] as const)('fork delivery persistence (%s)', (comp
     const invalidTarget = damage === 'inherited-through' ? source : ctx.sessions.fork(source, undefined, brandString<SessionId>('child'))
     invalidTarget.append('session-log-deepseek/delivery-accepted', {
       sessionId: damage === 'foreign-own' ? source.id : invalidTarget.id,
-      sessionFormatVersion: 4,
+      sessionFormatVersion: SESSION_FORMAT_VERSION,
       throughSeq: damage === 'foreign-own' ? SessionSeq(0) : SessionSeq(invalidTarget.seq),
     })
     const child = damage === 'inherited-through' ? ctx.sessions.fork(source) : invalidTarget

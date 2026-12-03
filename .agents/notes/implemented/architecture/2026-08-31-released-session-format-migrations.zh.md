@@ -60,6 +60,7 @@ JSONL record
   → v1-to-v2 stage
   → v2-to-v3 stage
   → v3-to-v4 stage
+  → v4-to-v5 stage
   → current event collector
 ```
 
@@ -68,6 +69,8 @@ Chain 中不存在 `flatMap`、spread expansion、中间 event array 或 schedul
 ### 相邻版本所有权
 
 [V3 到 V4 规范](../../../../packages/session/session-format-v3-to-v4/README.zh.md#v3-to-v4-specification)规定父目录补全：它推进 header 版本，保留已接纳的事件与继承切点，并根据子 Session 证据追加缺失的自身目录记录。它复用 V2→V3 中冻结的 V3 codec。按 generation 校验 delivery 可防止历史确认仅因 header 变化而获得当前水位含义；更早的 migration edge 保留各自的来源准入策略。
+
+[V4 到 V5 规范](../../../../packages/session/session-format-v4-to-v5/README.zh.md#v4-to-v5-specification)放宽一个 header 字面量以接受 mission 来源，且不转换任何正文记录，因此它是首个 stage 为恒等转换的相邻边。它复用冻结的 V4 codec 以及 V4 拥有的 header、正文与关系规则，并按活跃 delivery 水位的 generation 参数化。后继版本放宽某个已接受值时组合这些规则，而不是复制它们。
 
 [V2 到 V3 投递保护](../../../../packages/session/session-format-v2-to-v3/README.zh.md#delivery-guards)防止源代中被忽略的标记仅因头部变化就成为有效上传水位。Python 发布冒烟测试独立于跨代 golden 比较，按源代码中的 `SESSION_FORMAT_VERSION` 检查生成日志，因此文件名与 header 自洽不能掩盖过期 writer。
 

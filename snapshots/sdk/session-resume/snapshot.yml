@@ -10,3 +10,6 @@ header:
   toolSchemasSource: session/agent-instructions
   changes: 1
   promptChanges: 1
+sessionFormat:
+  version: 4
+  coverage: [adjacent-migration]

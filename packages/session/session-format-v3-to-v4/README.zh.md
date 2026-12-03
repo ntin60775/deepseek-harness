@@ -296,6 +296,8 @@ Fork 种子构造归核心 Session 所有，不属于此迁移。原生 V4 接�
 
 目标恢复器校验原生字段和强制跨事件关系，然后返回原始产物。未知的可忽略事件保持不透明，未完成的继承压缩事务在 end-seed 标记处结束。
 
+头部字段规则、负载规则与关系规则分别独立于两个固定的 V4 入口（`assertReleasedV4Header`、`restoreReleasedV4Artifact`、`assertReleasedV4Relationships`）导出。放宽某个已接受值的后继世代通过 `assertReleasedHeader` 或 `restoreReleasedArtifactBody` 组合自身的版本与来源词汇表，而非复制这些规则。
+
 </details>
 
 -----

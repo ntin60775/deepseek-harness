@@ -1,0 +1,20 @@
+{
+  "formatVersion": 2,
+  "roots": [
+    {"key":"SessionHeader","kind":"header","digest":"20f759eac3440e144f734f4cfdc0b23f523df791c74b3804b81ab16134926b7f"},
+    {"key":"JsonlHeaderLine","kind":"header","digest":"7b65ade0f41251a35bcd0c41d3271919b9023ab9bb10a99d25181a6ed8213ae1"}
+  ],
+  "types": [],
+  "nodes": {
+    "0657d3ca5ac4e7bf": {"kind":"primitive","type":"number"},
+    "20f759eac3440e14": {"kind":"object","properties":[{"name":"agentPreset","type":"4cd48f3e5108bd6e","optional":true},{"name":"createdAt","type":"0657d3ca5ac4e7bf","optional":false},{"name":"cwd","type":"4cd48f3e5108bd6e","optional":true},{"name":"delegationDepth","type":"0657d3ca5ac4e7bf","optional":true},{"name":"id","type":"4cd48f3e5108bd6e","optional":false},{"name":"isSeeded","type":"aa93010d0e521ad7","optional":false},{"name":"origin","type":"5fa122fd2cab7666","optional":true},{"name":"parentSession","type":"4cd48f3e5108bd6e","optional":true},{"name":"version","type":"74fcbac234394b9c","optional":false}],"indices":[]},
+    "29c17c0c7ad101ad": {"kind":"literal","value":"mission"},
+    "4cd48f3e5108bd6e": {"kind":"primitive","type":"string"},
+    "5fa122fd2cab7666": {"kind":"union","types":["29c17c0c7ad101ad","aacda84a69739238"]},
+    "74fcbac234394b9c": {"kind":"literal","value":5},
+    "7b65ade0f41251a3": {"kind":"object","properties":[{"name":"agentPreset","type":"4cd48f3e5108bd6e","optional":true},{"name":"createdAt","type":"0657d3ca5ac4e7bf","optional":false},{"name":"cwd","type":"4cd48f3e5108bd6e","optional":true},{"name":"delegationDepth","type":"0657d3ca5ac4e7bf","optional":false},{"name":"id","type":"4cd48f3e5108bd6e","optional":false},{"name":"isSeeded","type":"aa93010d0e521ad7","optional":false},{"name":"origin","type":"5fa122fd2cab7666","optional":true},{"name":"parentSession","type":"4cd48f3e5108bd6e","optional":true},{"name":"type","type":"e41bdebe246abe17","optional":false},{"name":"version","type":"0657d3ca5ac4e7bf","optional":false}],"indices":[]},
+    "aa93010d0e521ad7": {"kind":"primitive","type":"boolean"},
+    "aacda84a69739238": {"kind":"literal","value":"subagent"},
+    "e41bdebe246abe17": {"kind":"literal","value":"session"}
+  }
+}

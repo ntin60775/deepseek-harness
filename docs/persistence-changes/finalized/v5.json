@@ -1,0 +1,431 @@
+{
+  "schemaVersion": 1,
+  "sessionFormatVersion": 5,
+  "roots": {
+    "JsonlHeaderLine": {
+      "kind": "header",
+      "digest": "7b65ade0f41251a35bcd0c41d3271919b9023ab9bb10a99d25181a6ed8213ae1"
+    },
+    "SessionEventEnvelope": {
+      "kind": "envelope",
+      "digest": "5776e5553ff2dfe3f5bc202dbb1e7c9f93e35a531aebb7764c23b2b6153b2ccc"
+    },
+    "SessionHeader": {
+      "kind": "header",
+      "digest": "20f759eac3440e144f734f4cfdc0b23f523df791c74b3804b81ab16134926b7f"
+    },
+    "event:agent-preset/selected": {
+      "kind": "event",
+      "digest": "a10c17474eaf2ddab7095a099e0fe3d046fc18e56c3e344fc8894c05ff9ef97b",
+      "event": "agent-preset/selected",
+      "surface": false
+    },
+    "event:agent/inbox/spliced": {
+      "kind": "event",
+      "digest": "f5d843edb0eeef61c9f5328599d5f92b61112b7710b0310b043196b15b390d64",
+      "event": "agent/inbox/spliced",
+      "surface": false
+    },
+    "event:approval/asked": {
+      "kind": "event",
+      "digest": "3bfeb47b58606f4661904bc723da612782214c463d01e6d61cd6d6193d7374e1",
+      "event": "approval/asked",
+      "surface": false
+    },
+    "event:approval/decided": {
+      "kind": "event",
+      "digest": "bb1ab3d08f49a9f3b265f844cd78d5c49813062a7b34b54904b426f85d0ff6e3",
+      "event": "approval/decided",
+      "surface": false
+    },
+    "event:approval/policy": {
+      "kind": "event",
+      "digest": "26718e15e7e395bce9642dba5bbe09b3b1a4ce2213d20d566cd9207d7fc5fb78",
+      "event": "approval/policy",
+      "surface": false
+    },
+    "event:assistant/attempt": {
+      "kind": "event",
+      "digest": "15d5dfdd822aa35e115afd74a8982825a493880457774e6850bc1520b50875e4",
+      "event": "assistant/attempt",
+      "surface": false
+    },
+    "event:assistant/message": {
+      "kind": "event",
+      "digest": "1033093edd0db80ff410e00830b523405e00bb0c7684948e531ff65095799625",
+      "event": "assistant/message",
+      "surface": true
+    },
+    "event:command/done": {
+      "kind": "event",
+      "digest": "15196447222782e773eb943c92b18316ce96b9af0f0cfddb6e57ba8274ecc5ff",
+      "event": "command/done",
+      "surface": false
+    },
+    "event:command/run": {
+      "kind": "event",
+      "digest": "37184378c6439257d105c4e2022d80fc9c3a3f7c7f6ac661b00bc9f18d871006",
+      "event": "command/run",
+      "surface": false
+    },
+    "event:compaction/end": {
+      "kind": "event",
+      "digest": "b0127044ab31a702bddfd785d345f5abd7a70876746e895ce443afa3e60ddf2d",
+      "event": "compaction/end",
+      "surface": false
+    },
+    "event:compaction/prune": {
+      "kind": "event",
+      "digest": "7f7fd5a6b0064f597534b29ff62ef26e786dffccf5e14f654a7d4fcea2c35f04",
+      "event": "compaction/prune",
+      "surface": false
+    },
+    "event:compaction/start": {
+      "kind": "event",
+      "digest": "db874d463b0fdec77e9da1c4568f37cb70bd6596781eb93800db44fb8a116965",
+      "event": "compaction/start",
+      "surface": false
+    },
+    "event:compaction/summary": {
+      "kind": "event",
+      "digest": "e2f9a41e0989f54ed8cee80f8db2bcf9d60a5c810dc9d45b83fa050b9dce7602",
+      "event": "compaction/summary",
+      "surface": false
+    },
+    "event:deliverables/presented": {
+      "kind": "event",
+      "digest": "13d3d180f977bf78081d487ffa0ecb75857349bcab29a5a3fb48189fca2a6176",
+      "event": "deliverables/presented",
+      "surface": false
+    },
+    "event:developer/message": {
+      "kind": "event",
+      "digest": "7ee5a828196d9e4b1672f94f977e68f37125da4297c23029dd682823c09e12fd",
+      "event": "developer/message",
+      "surface": true
+    },
+    "event:feedback/message-delete": {
+      "kind": "event",
+      "digest": "3ee93b06f3a125850337602bcdf155d2538c43a5c944ec55b1b3c365152d6796",
+      "event": "feedback/message-delete",
+      "surface": false
+    },
+    "event:feedback/message-put": {
+      "kind": "event",
+      "digest": "b5086d249e8502e9ead1d39156bb8d559bde7951cac0f14ce150345b4e42a2bf",
+      "event": "feedback/message-put",
+      "surface": false
+    },
+    "event:feedback/record": {
+      "kind": "event",
+      "digest": "b54940ff095c17e874c5be03815f4c2145a256cf3a1d34dae4ab2f7769dfffe8",
+      "event": "feedback/record",
+      "surface": false
+    },
+    "event:goal/change": {
+      "kind": "event",
+      "digest": "763c8a20af487263a0080548274f7437ef4a86e0ba8769127d1ced10a72c664d",
+      "event": "goal/change",
+      "surface": false
+    },
+    "event:hook/invoked": {
+      "kind": "event",
+      "digest": "8a6e1ec9e8db346b0e02f027db73c07a94f067a26d40c1aef1abd09c47ce7ba0",
+      "event": "hook/invoked",
+      "surface": false
+    },
+    "event:hook/result": {
+      "kind": "event",
+      "digest": "e75916628f3f10c2d50658bd143052a46285fbf1a9a700ba54947614603d26b4",
+      "event": "hook/result",
+      "surface": false
+    },
+    "event:image/offload": {
+      "kind": "event",
+      "digest": "b222069eea2d768065161c1147b1f2c78c1b54328c84b3586ae5c8f91b8ed35e",
+      "event": "image/offload",
+      "surface": false
+    },
+    "event:job/registered": {
+      "kind": "event",
+      "digest": "f5520c1d261ca86ea03735799c311a0a9ede8babb588cf0a65422576d2ee0ad1",
+      "event": "job/registered",
+      "surface": false
+    },
+    "event:job/settled": {
+      "kind": "event",
+      "digest": "edd37b1e4974af648633014435572089b1e8fb71910468a0767a7e28fdd22abf",
+      "event": "job/settled",
+      "surface": false
+    },
+    "event:llm/retry": {
+      "kind": "event",
+      "digest": "525254db03b1d1e6b74cf55aced52817568331ac1f96c0818728910b6692e336",
+      "event": "llm/retry",
+      "surface": false
+    },
+    "event:llm/retry-started": {
+      "kind": "event",
+      "digest": "48e5c9861f16ac07e78cb7b5ae9dabdf7bb85c58baed5a51b4ad275050ea58e3",
+      "event": "llm/retry-started",
+      "surface": false
+    },
+    "event:model/selection": {
+      "kind": "event",
+      "digest": "35203ba7ad5ef6f97d556b85df20ae98f04f09c65748cecdf8eefdb8b6405ffc",
+      "event": "model/selection",
+      "surface": false
+    },
+    "event:permission/preset": {
+      "kind": "event",
+      "digest": "5c45bf4c544a7211dcd8ba6ba7e5f1bc39b49e7a9df9d5cbdc8e87c22771b37b",
+      "event": "permission/preset",
+      "surface": false
+    },
+    "event:plan/mode": {
+      "kind": "event",
+      "digest": "a7cf43ce7c2a4c038feed1885cd7a00d5c6ee2d90a7e0d56b46f78a3e1ca327f",
+      "event": "plan/mode",
+      "surface": false
+    },
+    "event:request/context": {
+      "kind": "event",
+      "digest": "37cbc9cf06d494cfe5c67f078af1605eacb8e4c2c853e9e26455b73de0ee7ccf",
+      "event": "request/context",
+      "surface": false
+    },
+    "event:request/header": {
+      "kind": "event",
+      "digest": "4208123b50df5006b181481ab45fcf1cde807b88d3fd4d340090bc2e202fac41",
+      "event": "request/header",
+      "surface": false
+    },
+    "event:sandbox/mode": {
+      "kind": "event",
+      "digest": "516da4cdd6d2f1e5ce488e648578ca51f40e458f707b803e5b24de870e799415",
+      "event": "sandbox/mode",
+      "surface": false
+    },
+    "event:schedule/change": {
+      "kind": "event",
+      "digest": "a0a2e5c42e1c929445ecd1cd70f49be6b66441894ec72c08e8ae332821d4a3cb",
+      "event": "schedule/change",
+      "surface": false
+    },
+    "event:session-log-deepseek/delivery-accepted": {
+      "kind": "event",
+      "digest": "d63b8b8ffad9c02fd80c43a17df4f240c1fe8118ecca9de34f9d5871838ab5b9",
+      "event": "session-log-deepseek/delivery-accepted",
+      "surface": false
+    },
+    "event:session/end-seed": {
+      "kind": "event",
+      "digest": "5e6db6e24948d4a853c71cb9fabd252ad051ce93d4672c1266cf837c1c17b84e",
+      "event": "session/end-seed",
+      "surface": false
+    },
+    "event:session/title": {
+      "kind": "event",
+      "digest": "1b912703e2d64f91c99c675b8f805b01076c8325b905c1218ad81ef0b24909d5",
+      "event": "session/title",
+      "surface": false
+    },
+    "event:session/title-llm-request": {
+      "kind": "event",
+      "digest": "4ee17e4219bd5fab6148ec0a8b3ec0fb939edb8f211374cf779bc8135ef9bed2",
+      "event": "session/title-llm-request",
+      "surface": false
+    },
+    "event:step/end": {
+      "kind": "event",
+      "digest": "e0a787e6ec76c7c94fecbc501b489164ab0293db05bc947914077ad01e674f05",
+      "event": "step/end",
+      "surface": false
+    },
+    "event:step/start": {
+      "kind": "event",
+      "digest": "4513e088d43e6c68425be30451b9f961cc264fe7318ca62681c41d4d78615986",
+      "event": "step/start",
+      "surface": false
+    },
+    "event:subagent/catalog": {
+      "kind": "event",
+      "digest": "d49164d37eab0f0f70fa787c65d887abbea869c010ccb103d717fab3519c3a41",
+      "event": "subagent/catalog",
+      "surface": false
+    },
+    "event:subagent/descriptor": {
+      "kind": "event",
+      "digest": "b79ada42962cad0190a9d465805260567621fa3a4abd757eb31e6016b52d5ab5",
+      "event": "subagent/descriptor",
+      "surface": false
+    },
+    "event:subagent/model-selection-policy": {
+      "kind": "event",
+      "digest": "a6567ccb2e530606b775371eb4fa31468d72084339968e8b0440a516a23b39dc",
+      "event": "subagent/model-selection-policy",
+      "surface": false
+    },
+    "event:system/message": {
+      "kind": "event",
+      "digest": "69081694be231d56fd9580ba14645fd5e35373202605d5c5c841a9435b5fa3b1",
+      "event": "system/message",
+      "surface": true
+    },
+    "event:team/member": {
+      "kind": "event",
+      "digest": "4fb59762612c3e3ac3a3bd4f84c9c148d3c3893bd422ba2b201cc039fabd49bc",
+      "event": "team/member",
+      "surface": false
+    },
+    "event:team/message/delivered": {
+      "kind": "event",
+      "digest": "48f9c19417a1abbedfa59f4667bba36b93ac2db407adf5e84cb3ba0de30942cb",
+      "event": "team/message/delivered",
+      "surface": false
+    },
+    "event:team/message/queued": {
+      "kind": "event",
+      "digest": "21fb6a90d5068f6a0003b7ab316ed2f56342477146a65c00db0f13c4d8df667d",
+      "event": "team/message/queued",
+      "surface": false
+    },
+    "event:team/mode": {
+      "kind": "event",
+      "digest": "920d87e22b7409bcc7224f8b1dc7f5101c33574c75627c65baab12b85cc96e75",
+      "event": "team/mode",
+      "surface": false
+    },
+    "event:team/task": {
+      "kind": "event",
+      "digest": "bca0f9cb63d8620b6954bb045b07bb07cb557513a7f0e2e177f5e87f704e7ba7",
+      "event": "team/task",
+      "surface": false
+    },
+    "event:todo/write": {
+      "kind": "event",
+      "digest": "b978cff734e62143eb56c9125423ec275405eda969802d42aaf73ecb987d3b26",
+      "event": "todo/write",
+      "surface": false
+    },
+    "event:tool-workflow/agent-end": {
+      "kind": "event",
+      "digest": "babf9ee4d1af62bf6c3a8103737f7a5e4e78ce179be835ce05a38803e15884b7",
+      "event": "tool-workflow/agent-end",
+      "surface": false
+    },
+    "event:tool-workflow/agent-start": {
+      "kind": "event",
+      "digest": "5f26a6c20b37632f8f57729d171c671def4683d994ac6257a8dffcd855101627",
+      "event": "tool-workflow/agent-start",
+      "surface": false
+    },
+    "event:tool-workflow/run-end": {
+      "kind": "event",
+      "digest": "42e0916e0dda5f6d1e7bb05d8514717147c036a79c9f36085683469516c1fd3f",
+      "event": "tool-workflow/run-end",
+      "surface": false
+    },
+    "event:tool-workflow/run-start": {
+      "kind": "event",
+      "digest": "c1f9e0405de6d18cabb9ee70782a027f9bbdc57e5abec9dcccdd56119e2e9058",
+      "event": "tool-workflow/run-start",
+      "surface": false
+    },
+    "event:tool/call": {
+      "kind": "event",
+      "digest": "3b1be838223869fe0a08210db85bf773796ed3f2373ac16555dff227cade0c48",
+      "event": "tool/call",
+      "surface": false
+    },
+    "event:tool/ptc-dispatch": {
+      "kind": "event",
+      "digest": "d66e11dddf5dfa3c71547e2cbd7b0608824cd8d6243fc16f532017ff28e8fba5",
+      "event": "tool/ptc-dispatch",
+      "surface": false
+    },
+    "event:tool/ptc-dispatch-start": {
+      "kind": "event",
+      "digest": "ec38b5949af8eacaf00df002f4acbe344f934f8a061e9cdc65a52a48e5f6dd93",
+      "event": "tool/ptc-dispatch-start",
+      "surface": false
+    },
+    "event:tool/result": {
+      "kind": "event",
+      "digest": "7c9f44e90a0058f4cc532ae20dad0c10afa6eba22e70a6c79fc79490bad64397",
+      "event": "tool/result",
+      "surface": true
+    },
+    "event:turn/end": {
+      "kind": "event",
+      "digest": "0f8512903d94f57a4748fa1a2092e64342856796684e6b8343db685b192745ce",
+      "event": "turn/end",
+      "surface": false
+    },
+    "event:turn/start": {
+      "kind": "event",
+      "digest": "aa0957eca50aeb28bcd2e6930b95809926edacb550c8c340ba526ba6b861b3d8",
+      "event": "turn/start",
+      "surface": false
+    },
+    "event:user/message": {
+      "kind": "event",
+      "digest": "fb6a6e338625067ac582f55dde412a583040cd738bb8fc6820cb0b941c59f05a",
+      "event": "user/message",
+      "surface": true
+    },
+    "event:web/deepseek-search-llm-request": {
+      "kind": "event",
+      "digest": "0c556c9b9f2a96238a6b9bbb99e748206cbff2ed6203041c9571f04ae5802f52",
+      "event": "web/deepseek-search-llm-request",
+      "surface": false
+    },
+    "event:working-directory/change": {
+      "kind": "event",
+      "digest": "124aa62078ca3311353b39cc3bf6c75da281338be6bbf672f8b361d828cddca3",
+      "event": "working-directory/change",
+      "surface": false
+    },
+    "event:workspace-root/change": {
+      "kind": "event",
+      "digest": "025f11632cd02aaecc23a46c3b5bf43b9009d88293ed9b35ccbc1139d73334dc",
+      "event": "workspace-root/change",
+      "surface": false
+    },
+    "event:workspace/changes": {
+      "kind": "event",
+      "digest": "e308ccf867a5398e316e0af8cb6ce238a8d33a63b9b384c8250a686786285f72",
+      "event": "workspace/changes",
+      "surface": false
+    }
+  },
+  "acceptedRecords": {
+    "2026-09-11-initial": "1257b73faa71fda3504b42af8ef7fa6a8c608a1aafe4fc77f21b8cd1c30e0ec1",
+    "2026-09-12-auto-review-error-metadata": "a98f6eb5d28618a355a358bddf7b278a25ab8aa08288c85e32c2031d7994b865",
+    "2026-09-13-working-directory": "2106f9b45f6b9eb27d8e4a1ff2ebba55b8f1ac5bc4e131700bde2b6cc8543ff8",
+    "2026-09-14-image-offload": "ec2ac7c3e20842e33870307384200b893a3ec0b0028882858abb0ac9dfc002c6",
+    "2026-09-14-workspace-changes-event": "b5455973864a92f227f4af0c8eae2182dc33a20d22d2121083652aa0e61af83d",
+    "2026-09-16-session-format-v4": "0d854cc665bea188f82b6b8d2298a7e484fd138dfdf1d1e974b8be2c9f15c6ac",
+    "2026-09-18-schedule-optional-title": "d9f7a0d44053f23b2b200ecd062f30c0114543a23a0094cb6392639816c3fc49",
+    "2026-09-19-external-subagent-catalog": "8b032b7578ba32d8b4f163c54d825f96745735bfb935bdd39abd2de519b5312b",
+    "2026-09-20-unknown-child-catalog": "3892fbeb35e0916f0fa253d4d5ba8df9521e6c262a29d866aa7112f7e4600c1e",
+    "2026-09-21-user-question-reply": "f7f782de81956585da8a2fdb02c511bbac67e788786081a831d7a6365a9e2580",
+    "2026-09-30-job-session-lifecycle": "a0d676b4a4d25979c3f9a83558f72565d7e3e79989dbcb1a6d3f9e7965996b29",
+    "2026-10-05-ptc-operation-metadata": "d1422d44dc330af17c9f8e630dd19864b2a3cf3f975d073b97604cfec101be41",
+    "2026-10-05-working-directory-attribution": "fb88fa1ad84008064c527862f7b6faca010302a80322406157b715fe3a968668",
+    "2026-10-07-title-reasoning-effort": "c7c4c1f148fe0175a5eebeeb097de17d311e7662cb2c57d4cc78b8fbd55bb7b0",
+    "2026-10-13-deepseek-search-thinking": "e0791bf6971b49fa138493d75067b5c8fc13e81b29b75f42b48a691229cf409d",
+    "2026-10-13-liveshare-share-viewer-principal": "1d48865d2d14df9a4cc69c1c1e1545f2339af1a44a387cfa63b8ea2dc60f8362",
+    "2026-10-13-user-rpc-principal": "7c0e8e5fe8883dce9899face14f8f78a9465f778225c010cd510b818a925501f",
+    "2026-10-19-session-team-mode": "9944efa287283fd1b61860b828c82691140f12b72481f550beb2f5dc3fc665c4",
+    "2026-10-22-action-card-status": "60f2dcd97c5dfbc73a231b1a4d18719de972650c40a1c9c43ad42f0d507793c3",
+    "2026-10-25-skill-catalog-incomplete": "aa0a1e92e6d32e45c45a27ba6e3a6d387295f4aa0dfcc35ecf969bc5fbaf1b81",
+    "2026-10-27-retry-control-input": "a15095e9cddeea827bfde1ce99a2a23acb9bc20ba21c684199497d1ebb17e7a8",
+    "2026-10-27-subagent-settlement-attribution": "838dc335996ca0730169bffe547eddb6b2f4c070536fecb248c50e7282d63796",
+    "2026-11-02-subagent-catalog-names": "35090bba319a69080c3d0a2a809f3a1d4c9187dec107bad44012ce4a822daddb",
+    "2026-11-02-team-task-owner-names": "883effdbad5c22ba3c7e265fec2eb1a592d824431b9e7ec75d02b3fba30ed17b",
+    "2026-11-05-timeline-priority-notice": "904cda3cefd878177bff6bbe27b7c7d83cb4021833a405010a6e7712137c5b1c",
+    "2026-11-13-workspace-root-change": "28688b08cdc5a26f7a8ce357e025e42c5375a651eb5270705531f0dbc36cf59d",
+    "2026-12-03-session-origin-mission": "e9d7f5e5f46d0053a7d79f4fe53de08e2500395141041724ea94837782f7bba5"
+  }
+}

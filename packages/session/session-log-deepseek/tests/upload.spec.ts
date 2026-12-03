@@ -586,6 +586,17 @@ describe('incremental DeepSeek session-log upload', () => {
     })
   })
 
+  it('uploads a mission-origin header unchanged on the wire', async () => {
+    const { ctx, session } = await harness('wire-executor', [], { meta: { cwd: '/wire-workspace', origin: 'mission' } })
+
+    expect(session.header.origin).toBe('mission')
+    const prepared = await ctx.deepseekLlmApiExtensions.prepare({
+      body: body(), signal: SIGNAL, sessionId: session.id,
+    })
+    const wire = JSON.parse(JSON.stringify(prepared.fields.dsh_session_log)) as Record<string, unknown>
+    expect(wire.session).toMatchObject({ version: SESSION_FORMAT_VERSION, id: 'wire-executor', origin: 'mission' })
+  })
+
   it('translates ignorable and surface event envelopes to raw wire values', async () => {
     const seed: SessionEvent[] = [
       { type: 'turn/start', seq: SessionSeq(0), time: 1, data: { turn: 1 } },

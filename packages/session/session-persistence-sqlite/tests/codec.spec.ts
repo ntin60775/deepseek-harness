@@ -20,6 +20,19 @@ describe('SQLite header decoding', () => {
   )
 })
 
+describe('SQLite stored-generation decoding', () => {
+  it('reads a stored V4 header as current metadata and admits the mission origin', () => {
+    expect(decodeHeader({ ...header, version: 4 })).toEqual({ ...header, version: SESSION_FORMAT_VERSION, delegationDepth: 0 })
+    expect(decodeHeader({ ...header, origin: 'mission' })).toEqual({ ...header, origin: 'mission', delegationDepth: 0 })
+  })
+
+  it('refuses a stored V4 header that claims the mission origin', () => {
+    expect(() => decodeHeader({ ...header, version: 4, origin: 'mission' }))
+      .toThrow('stored v4 Session header cannot carry the mission origin')
+    expect(() => decodeHeader({ ...header, origin: 'operator' })).toThrow()
+  })
+})
+
 describe('SQLite event decoding', () => {
   const event = { type: 'feedback/record', seq: 0, time: 0, data: { text: 'fixture' } }
 

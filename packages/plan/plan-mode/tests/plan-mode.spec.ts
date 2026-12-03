@@ -919,7 +919,7 @@ describe('exit_plan_mode', () => {
     expect(result.isError).toBe(true)
     expect(result.content).toEqual([{
       type: 'text',
-      text: "Error: human interaction is unavailable while the calling agent is owned by another live agent; include the unresolved question or decision in the child agent's final result",
+      text: "Error: human interaction is unavailable while the calling agent is owned by another live agent, a subagent child, or a mission executor; include the unresolved question or decision in the agent's final result",
     }])
     expect(ask).not.toHaveBeenCalled()
     expect(foldPlanMode(child.session.snapshotEvents())).toBe(true)

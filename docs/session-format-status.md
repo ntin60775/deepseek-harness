@@ -29,14 +29,14 @@ The [format references](persistence-changes/historical-formats/README.md) docume
 ## Finalization record
 
 ```yaml session-format-finalization
-latestFinalizedVersion: 4
+latestFinalizedVersion: 5
 ```
 
-V4 has an accepted compatibility baseline in the [checkpoint](persistence-changes/finalized/v4.json). Schema changes may remain V4 when the [reader-compatibility rules](persistence-changes/README.md#compatibility-rules) are satisfied and the required review is recorded. A version-bump decision requires a higher writer version and its own header transition; it cannot reuse the accepted 3→4 transition. Accepted machine records and after schemas remain immutable.
+V5 has an accepted compatibility baseline in the [checkpoint](persistence-changes/finalized/v5.json); the [V4 checkpoint](persistence-changes/finalized/v4.json) retains the accepted history that preceded the header transition. Schema changes may remain V5 when the [reader-compatibility rules](persistence-changes/README.md#compatibility-rules) are satisfied and the required review is recorded. A further version-bump decision requires a higher writer version and its own header transition; it cannot reuse either accepted transition. Accepted machine records and after schemas remain immutable.
 
-Finalization does not freeze every future V4 addition and does not assert publication. The release record below retains the independently verified published version. Ordinary comments, aliases, source locations, and implementation fixes preserving the accepted meaning do not change this baseline.
+Finalization does not freeze every future V5 addition and does not assert publication. The release record below retains the independently verified published version. Ordinary comments, aliases, source locations, and implementation fixes preserving the accepted meaning do not change this baseline.
 
-The [final V3 vocabulary](cookbook/adding-a-session-format-version.md#final-v3-vocabulary) remains historical and independent of current V4 additions.
+The [final V3 vocabulary](cookbook/adding-a-session-format-version.md#final-v3-vocabulary) remains historical and independent of current V5 additions.
 
 <a id="release-record"></a>
 ## Release record

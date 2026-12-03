@@ -337,7 +337,7 @@ function updatedAt(header: SessionHeader, metadata: SessionListMetadata | undefi
 
 function listFields(header: SessionHeader): {
   readonly parentSessionId?: SessionId
-  readonly origin?: 'subagent'
+  readonly origin?: 'subagent' | 'mission'
   readonly cwd?: string
 } {
   return {

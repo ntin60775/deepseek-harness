@@ -29,14 +29,14 @@
 ## 定稿记录
 
 ```yaml session-format-finalization
-latestFinalizedVersion: 4
+latestFinalizedVersion: 5
 ```
 
-V4 的已接受兼容性基线保存在[检查点](persistence-changes/finalized/v4.json)中。满足[读取器兼容性规则](persistence-changes/README.zh.md#compatibility-rules)并记录所需评审时，schema 变更可以保留 V4。升版本决策要求更高的写入器版本及自身的头版本转换，不能复用已接受的 3→4 转换。已接受的机器记录与变更后 schema 保持不可变。
+V5 的已接受兼容性基线保存在[检查点](persistence-changes/finalized/v5.json)中；[V4 检查点](persistence-changes/finalized/v4.json)保留头版本转换之前已接受的历史。满足[读取器兼容性规则](persistence-changes/README.zh.md#compatibility-rules)并记录所需评审时，schema 变更可以保留 V5。后续升版本决策要求更高的写入器版本及其自身的头版本转换，不能复用任何已接受的转换。已接受的机器记录与变更后 schema 保持不可变。
 
-定稿不冻结 V4 之后的每项新增，也不表示已发布。下方发布记录保留独立验证的已发布版本。普通注释、别名、源码位置，以及保留已接受含义的实现修复，不改变该基线。
+定稿不冻结 V5 之后的每项新增，也不表示已发布。下方发布记录保留独立验证的已发布版本。普通注释、别名、源码位置，以及保留已接受含义的实现修复，不改变该基线。
 
-最终 [V3 词汇](cookbook/adding-a-session-format-version.zh.md#final-v3-vocabulary)保持为历史定义，与当前 V4 新增事件无关。
+最终 [V3 词汇](cookbook/adding-a-session-format-version.zh.md#final-v3-vocabulary)保持为历史定义，与当前 V5 新增事件无关。
 
 <a id="release-record"></a>
 ## 发布记录

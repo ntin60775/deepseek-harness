@@ -153,7 +153,7 @@ export interface SessionSummary {
   readonly running: boolean
   readonly blank: boolean
   readonly parentSessionId?: SessionId
-  readonly origin?: 'subagent'
+  readonly origin?: 'subagent' | 'mission'
   readonly cwd?: string
   readonly projections?: SessionProjectionHints
 }
@@ -277,6 +277,13 @@ export interface SessionCreateRequest {
   readonly sessionId?: SessionId
   /** Preset the Session runs, replacing a reused Session's recorded preset; the configured default when omitted. */
   readonly agentPreset?: string
+  /**
+   * Durable classification of a Session this request creates. `mission` marks a
+   * Session a mission-mode executor owns: ordinary Session lists and the
+   * session-list tool hide it, while direct opens, exports, and search still
+   * resolve it. A reused blank Session keeps the origin it recorded.
+   */
+  readonly origin?: 'mission'
 }
 
 /** Session creation response value. */
@@ -458,7 +465,7 @@ export interface SessionWireHeader {
   readonly parentSession?: SessionId
   /** Whether the Session contains a fork-inherited prefix. */
   readonly isSeeded: boolean
-  readonly origin?: 'subagent'
+  readonly origin?: 'subagent' | 'mission'
   readonly delegationDepth?: number
   readonly agentPreset?: string
 }

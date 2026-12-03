@@ -60,6 +60,7 @@ JSONL record
   → v1-to-v2 stage
   → v2-to-v3 stage
   → v3-to-v4 stage
+  → v4-to-v5 stage
   → current event collector
 ```
 
@@ -68,6 +69,8 @@ The chain contains no `flatMap`, spread expansion, intermediate event array, or 
 ### Adjacent version ownership
 
 The [V3-to-V4 specification](../../../../packages/session/session-format-v3-to-v4/README.md#v3-to-v4-specification) specifies parent catalog completion: it advances the header version, preserves admitted events and inherited cuts, and appends missing own catalog entries from child evidence. It reuses the frozen V3 codec from V2→V3. Generation-aware delivery validation prevents a historical acknowledgement from acquiring a current watermark meaning solely through the header change; earlier edges retain their own source-admission policies.
+
+The [V4-to-V5 specification](../../../../packages/session/session-format-v4-to-v5/README.md#v4-to-v5-specification) widens one header literal to admit the mission origin and converts no body record, so it is the first adjacent edge whose stage is an identity conversion. It reuses the frozen V4 codec and the V4-owned header, body, and relationship rules, parameterized by the generation whose delivery watermark is active. Widening an admitted value in a successor composes those rules rather than copying them.
 
 The [V2-to-V3 delivery guards](../../../../packages/session/session-format-v2-to-v3/README.md#delivery-guards) prevent a marker ignored in the source generation from becoming an active upload watermark merely because the header changes. Python release smoke checks generated logs against the source `SESSION_FORMAT_VERSION` independently of generation-neutral golden comparison, so coherent filenames and headers cannot conceal an outdated writer.
 

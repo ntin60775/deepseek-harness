@@ -141,10 +141,10 @@ export class UserQuestionService extends TypertRemoteService {
         'human interaction requires the exact live calling agent when an agent is supplied',
         'CALLER_NOT_LIVE')
     }
-    if (agent.session.header.origin === 'subagent') {
+    if (agent.session.header.origin !== undefined) {
       throw new UserQuestionError(
-        'human interaction is unavailable while the calling agent is owned by another live agent; '
-        + "include the unresolved question or decision in the child agent's final result",
+        'human interaction is unavailable while the calling agent is owned by another live agent, a '
+        + "subagent child, or a mission executor; include the unresolved question or decision in the agent's final result",
         'DELEGATED_CALLER')
     }
   }

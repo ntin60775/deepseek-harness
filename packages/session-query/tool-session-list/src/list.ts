@@ -79,7 +79,7 @@ export function listWorkspaces(ctx: Context, input: PageInput, signal: AbortSign
 /**
  * List live and persisted Session metadata without opening cold logs or activating Agents.
  * A Workspace selection reads only its members' indexed headers; an unscoped call enumerates
- * the corpus headers. Subagent Sessions are excluded.
+ * the corpus headers. Sessions a subagent or mission creator owns are excluded.
  * @param ctx - context providing query, Workspace, and projection services.
  * @param input - filters and pagination arguments.
  * @param signal - caller cancellation, forwarded to the corpus listing.
@@ -106,7 +106,7 @@ export async function listSessions(
   const archived = new Set(ctx.workspaceRegistry.archivedSessionIds)
   const items: Array<Omit<SessionListItem, 'updated_at'> & { updatedAt: number }> = []
   for (const header of headers) {
-    if (header.origin === 'subagent') continue
+    if (header.origin !== undefined) continue
     if (archived.has(header.id) !== (input.archived ?? false)) continue
     const metadata = readListMetadata(ctx, header)
     items.push({

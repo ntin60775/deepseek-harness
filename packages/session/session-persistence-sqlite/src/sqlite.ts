@@ -10,7 +10,7 @@ import { setImmediate } from 'node:timers/promises'
 import type { Context } from '@deepseek-ai/cordis'
 import { z } from 'zod'
 import { HarnessError } from '@deepseek-ai/dsh-llm'
-import { SESSION_FORMAT_VERSION, KNOWN_SESSION_EVENT_TYPES, SessionLogOffset, SessionId as sessionIdentity } from '@deepseek-ai/dsh-session'
+import { KNOWN_SESSION_EVENT_TYPES, SessionLogOffset, SessionId as sessionIdentity } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader, SessionId } from '@deepseek-ai/dsh-session'
 import { assertContiguous, materializeAppendBatch, validateStoredEvents, SessionAlreadyExistsError,
   SessionAlreadyOwnedError, SessionFormatUnsupportedError, SessionHandleClosedError, SessionPersistenceCorruptionError,
@@ -18,12 +18,12 @@ import { assertContiguous, materializeAppendBatch, validateStoredEvents, Session
   sessionFormatVersionRefusal } from '@deepseek-ai/dsh-session-persistence'
 import type { SessionAccess, SessionHandle, SessionHandleAppendOptions, SessionHandleFlushOptions,
   SessionHandleReadOptions, SessionPersistenceCreateOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
-import { decodeHeader, decodeEvent, materializeHeader } from './codec.ts'
+import { decodeHeader, decodeEvent, isStoredSessionFormatVersion, materializeHeader } from './codec.ts'
 import { SessionWriteLease } from './lease.ts'
 import { ensureDurableDirectoryWin32 } from './win32.ts'
 import { SessionFormatUnsupportedMigrationError } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
-import { restoreReleasedV4Artifact } from '@deepseek-ai/dsh-session-format-v3-to-v4'
+import { restoreReleasedV5Artifact } from '@deepseek-ai/dsh-session-format-v4-to-v5'
 import { sessionDir } from './paths.ts'
 import { decodeFrame, encodeFrame } from './frame.ts'
 import type { EncodedFrame, FrameCompression } from './frame.ts'
@@ -181,7 +181,7 @@ export class SqliteStore {
         cause: new TypeError('missing or invalid session version'),
       })
     }
-    if (version !== SESSION_FORMAT_VERSION) {
+    if (!isStoredSessionFormatVersion(version)) {
       throw new SessionFormatUnsupportedError(sessionFormatVersionRefusal(id, version))
     }
     try { return decodeHeader(value) }
@@ -774,11 +774,11 @@ export class SqliteStore {
     }
     if (stored.complete) {
       try {
-        restoreReleasedV4Artifact({ header: { ...header, delegationDepth: header.delegationDepth ?? 0 },
+        restoreReleasedV5Artifact({ header: { ...header, delegationDepth: header.delegationDepth ?? 0 },
           inheritedEventCount: stored.inheritedCount, events: decoded }, KNOWN_SESSION_EVENT_TYPES)
       } catch (error: unknown) {
         if (error instanceof SessionFormatUnsupportedMigrationError) throw new SessionFormatUnsupportedError(error.message)
-        throw this.corruption(`session "${header.id}": stored V4 relationships are invalid`, error)
+        throw this.corruption(`session "${header.id}": stored Session relationships are invalid`, error)
       }
     }
     const events = validateStoredEvents(header, decoded, { kind: 'sqlite', path: this.path })

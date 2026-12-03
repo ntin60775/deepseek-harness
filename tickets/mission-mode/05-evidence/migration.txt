@@ -1,0 +1,185 @@
+Тикет 05 — доказательства миграции (К5.1)
+
+Дата прогонов: 2026-12-03. Все команды выполнены из корня чекаута ветки mission-05-origin-v5.
+
+[1] Заголовок V4 и V5: одна команда `pnpm exec vitest run` с временной пробой, читающей исходники обоих поколений.
+    Проба удалена после прогона; ниже — её точный вывод.
+
+{
+  "writer": 5,
+  "migrateHeader(v4 ordinary)": {
+    "accepted": true,
+    "value": {
+      "version": 5,
+      "id": "executor",
+      "createdAt": 1,
+      "isSeeded": false,
+      "delegationDepth": 0
+    }
+  },
+  "migrateHeader(v4 subagent)": {
+    "accepted": true,
+    "value": {
+      "version": 5,
+      "id": "executor",
+      "createdAt": 1,
+      "isSeeded": false,
+      "delegationDepth": 0,
+      "origin": "subagent"
+    }
+  },
+  "migrateHeader(v4 mission)": {
+    "accepted": false,
+    "message": "format v4 header origin must be \"subagent\""
+  },
+  "assertReleasedV4Header(mission)": {
+    "accepted": false,
+    "message": "format v4 header origin must be \"subagent\""
+  },
+  "assertReleasedV4Header(operator)": {
+    "accepted": false,
+    "message": "format v4 header origin must be \"subagent\""
+  },
+  "assertReleasedV5Header(mission)": {
+    "accepted": true
+  },
+  "assertReleasedV5Header(operator)": {
+    "accepted": false,
+    "message": "format v5 header origin must be \"subagent\" or \"mission\""
+  },
+  "sqlite decodeHeader(v4 stored row)": {
+    "accepted": true,
+    "value": {
+      "id": "executor",
+      "createdAt": 1,
+      "isSeeded": false,
+      "delegationDepth": 0,
+      "version": 5
+    }
+  },
+  "sqlite decodeHeader(v4 row + mission)": {
+    "accepted": false,
+    "message": "stored v4 Session header cannot carry the mission origin"
+  },
+  "sqlite decodeHeader(v5 row + mission)": {
+    "accepted": true,
+    "value": {
+      "id": "executor",
+      "createdAt": 1,
+      "isSeeded": false,
+      "delegationDepth": 0,
+      "version": 5,
+      "origin": "mission"
+    }
+  }
+}
+
+    Что доказывает: миграция V4→V5 повышает версию заголовка, сохраняя все прочие поля; записанный
+    v4-заголовок с origin 'subagent' и без origin читается без изменений; v4-читатель по-прежнему
+    отвергает и 'mission', и любое неизвестное значение, а v5-читатель принимает 'mission' и отвергает
+    неизвестное. SQLite-декодер читает сохранённую v4-строку как текущие метаданные, отвергает
+    невозможную комбинацию «v4 + mission» и принимает v5-строку с mission.
+
+[2] Новый пакет миграции: собственные спеки.
+
+$ pnpm exec vitest run packages/session/session-format-v4-to-v5/tests
+Test Files  3 passed (3)
+      Tests  16 passed (16)
+   Start at  03:52:12
+   Duration  901ms (transform 1.77s, setup 184ms, import 2.10s, tests 34ms, environment 0ms)
+
+    Что доказывает: пакет v4-to-v5 содержит спеки миграции, кодекa и валидации; они проверяют
+    повышение заголовка, идентичность тела (события, прогоны, координаты), сохранение точного
+    унаследованного среза, отказ маркеру доставки, претендующему на поколение 5, и владение
+    действующим водяным знаком поколения 5.
+
+[3] Существующее поколение V3→V4 и каталог: регресс не появился.
+
+$ pnpm exec vitest run packages/session/session-format-v3-to-v4/tests packages/session/session-format-catalog/tests
+Test Files  25 passed (25)
+      Tests  441 passed (441)
+   Start at  03:52:19
+   Duration  2.39s (transform 4.05s, setup 762ms, import 8.38s, tests 769ms, environment 3ms)
+
+    Что доказывает: старый край и собранный каталог продолжают проходить, включая новые обращения
+    через цепочку V3→V4→V5 и отказ v3-источнику, чей маркер доставки заявляет поколение 5.
+
+[4] Оба бэкенда: контракт создания/чтения/списка с меткой mission (общий набор для JSONL и SQLite).
+
+$ pnpm exec vitest run packages/session/session-persistence/tests
+Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  03:52:24
+   Duration  685ms (transform 479ms, setup 57ms, import 496ms, tests 14ms, environment 0ms)
+
+    Что доказывает: контракт `runPersistenceContract` исполняется обоими бэкендами; миссия-сессия
+    создаётся, читается, попадает в `stat` и `list` с origin 'mission', а обычная сессия остаётся
+    без origin. SQLite дополнительно покрыт отдельным кругом «mission header through SQLite storage»
+    и тестами сохранённого поколения (см. readers.txt).
+
+[4b] SQLite: сохранённая v4-строка проверена на уровне бэкенда, а не только декодера.
+
+$ pnpm exec vitest run packages/session/session-persistence-sqlite/tests/persistence.spec.ts -t "stored V4" --reporter=verbose
+ ✓ packages/session/session-persistence-sqlite/tests/persistence.spec.ts > SQLite persistence plugin > reads a stored V4 header under the current generation with its events intact
+ ✓ packages/session/session-persistence-sqlite/tests/persistence.spec.ts > SQLite persistence plugin > refuses a stored V4 header that claims the mission origin
+      Tests  2 passed | 26 skipped (28)
+
+    Тест пишет сессию обычным путём, переписывает сохранённый заголовок в
+    хранилище на version 4 (как его оставил писатель v4), переоткрывает стор
+    через штатный `open` и проверяет, что сессия читается под текущим
+    поколением с нетронутыми событиями, а `stat`/`list` отдают ту же версию.
+    Второй тест переписывает заголовок в «v4 + origin mission» и ждёт отказа
+    `SessionPersistenceCorruptionError` с причиной «stored v4 Session header
+    cannot carry the mission origin».
+
+$ pnpm exec vitest run packages/session/session-persistence-sqlite/tests
+ Test Files  27 passed (27)
+      Tests  322 passed (322)
+
+    Что доказывает: обещание upgrade guide «базы v4 открываются» подтверждено
+    на уровне бэкенда: строка v4 доходит до кодекa и нормализуется в v5, а
+    невозможная комбинация отвергается. До этой правки `parseHeader` отсекал
+    version 4 раньше кодекa, то есть читатель врал относительно обещания.
+
+[4c] Сообщения общего валидатора называют поколение вызывающего края.
+
+    `restoreReleasedArtifactBody` принимает `currentVersion` и подставляет его в текст отказа:
+    прямой вызов с 4 даёт прежние строки («format v4 …»), вызов из V5 — «format v5 …». Формулировки
+    V4 не изменились, что подтверждают спеки V3→V4 (441 тест).
+
+$ pnpm exec vitest run packages/session/session-format-v3-to-v4/tests packages/session/session-format-v4-to-v5/tests
+ Test Files  25 passed (25)
+      Tests  422 passed (422)
+
+    Что доказывает: ошибки восстановления больше не приписывают артефакт V5 поколению V4, а
+    исторические сообщения V4 остались прежними.
+
+[5] Полный сфокусированный набор затронутых пакетов.
+
+$ pnpm exec vitest run packages/session/session-format-v4-to-v5/tests packages/session/session-format-v3-to-v4/tests \
+    packages/session/session-format/tests packages/session/session-format-catalog/tests \
+    packages/session/session-persistence/tests packages/session/session-persistence-jsonl/tests \
+    packages/session/session-persistence-sqlite/tests packages/core/session/tests packages/core/agent/tests \
+    packages/api/session-controller/tests packages/client/ui-workspace/tests \
+    packages/interaction/user-questions/tests packages/test-support/loader-smoke/tests packages/session-query \
+    packages/session/session-log-deepseek/tests packages/session/session-title/tests
+Test Files  217 passed (217)
+      Tests  4636 passed | 1 skipped (4637)
+   Start at  03:52:58
+   Duration  39.46s (transform 20.30s, setup 5.47s, import 82.17s, tests 102.34s, environment 10.17s)
+
+    Что доказывает: весь затронутый кластер читателей и владельцев формата зелёный на новой генерации.
+
+[6] Покраснение на базовой ревизии (HEAD~1). Пакета v4-to-v5 там нет, писатель — 4.
+
+$ git show HEAD~1:packages/core/session/src/types.ts | grep -n "SESSION_FORMAT_VERSION = "
+90:export const SESSION_FORMAT_VERSION = 4
+
+$ git ls-tree --name-only HEAD~1 packages/session | grep v4-to-v5
+(пусто)
+
+$ git show HEAD~1:packages/session/session-format-v4-to-v5/package.json
+fatal: path 'packages/session/session-format-v4-to-v5/package.json' exists on disk, but not in 'HEAD~1'
+
+    Что доказывает: на базовой ревизии нет ни нового пакета миграции, ни значения 'mission' в типе
+    заголовка; константа писателя равна 4. Все пункты [1]-[5] поэтому не воспроизводимы на базе.

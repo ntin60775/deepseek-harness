@@ -87,7 +87,7 @@ export type OptionalSessionSeq = SessionSeq | null
  * Compatibility review and the retained migration obligations are recorded in
  * `.agents/notes/implemented/process/2026-10-08-session-reader-compatibility-review.md`.
  */
-export const SESSION_FORMAT_VERSION = 4
+export const SESSION_FORMAT_VERSION = 5
 
 /**
  * Immutable validated storage metadata, kept outside the conversation event log.
@@ -120,10 +120,12 @@ export interface SessionHeader {
    */
   readonly isSeeded: boolean
   /**
-   * Coarse product classification for a session created as a subagent child.
-   * This is presentation metadata, not proof that the child is continuable.
+   * Coarse product classification of the session's creator: `subagent` for a
+   * delegated child, `mission` for a Session a mission-mode executor owns.
+   * This is presentation metadata: it neither proves that a delegated child is
+   * continuable nor grants the owning feature authority over the Session.
    */
-  readonly origin?: 'subagent'
+  readonly origin?: 'subagent' | 'mission'
   /**
    * Delegation depth: absent (zero) for a top-level session, parent depth + 1
    * for a subagent child. Persisted so a recursion budget survives restart and
@@ -162,7 +164,7 @@ export interface CreateSessionOptions {
     readonly parentSession?: SessionId
     readonly createdAt?: number
     readonly isSeeded?: boolean
-    readonly origin?: 'subagent'
+    readonly origin?: 'subagent' | 'mission'
     readonly delegationDepth?: number
     readonly agentPreset?: string
   }

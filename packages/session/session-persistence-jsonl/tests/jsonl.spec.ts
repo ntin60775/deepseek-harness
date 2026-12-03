@@ -503,6 +503,15 @@ describe('JsonlSessionPersistence: format helpers', () => {
     expect(() => scanLog(Buffer.from(`${JSON.stringify(line)}\n`))).toThrow(/session header/)
   })
 
+  it('admits the mission origin and keeps refusing unknown header origins', () => {
+    const mission = meta('mission-executor')
+    const line = toHeaderLine({ ...mission, origin: 'mission' })
+    expect(scanLog(Buffer.from(`${JSON.stringify(line)}\n`)).meta.origin).toBe('mission')
+    expect(toHeaderLine({ ...mission, origin: 'subagent' }).origin).toBe('subagent')
+    expect(() => toHeaderLine({ ...mission, origin: 'operator' as 'mission' })).toThrow(/origin/)
+    expect(() => scanLog(Buffer.from(`${JSON.stringify({ ...line, origin: 'operator' })}\n`))).toThrow(/header/)
+  })
+
   it('requires logical lineage and the physical inherited cut to agree', () => {
     const unseeded = meta('lineage-cut')
     expect(() => toHeaderLine({ ...unseeded, isSeeded: true }))
@@ -1336,7 +1345,7 @@ describe('JsonlSessionPersistence: immutable format generations', () => {
     const dir = sessionDir(root, header.cwd, header.id)
     await mkdir(dir, { recursive: true })
     await writeFile(generationLogPath(root, header.cwd, header.id, 2, 'zstd'), 'older')
-    const highest = generationLogPath(root, header.cwd, header.id, 4, 'zstd')
+    const highest = generationLogPath(root, header.cwd, header.id, SESSION_FORMAT_VERSION, 'zstd')
     await writeFile(highest, 'newer')
 
     await expect(ctx.sessionPersistence.list()).rejects.toThrow(JSON.stringify(highest))

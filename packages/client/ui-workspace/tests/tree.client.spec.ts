@@ -437,6 +437,20 @@ describe('deriveGroups', () => {
     ).items[0]).toMatchObject({ id: parent.id, runningSubagentCount: 1 })
   })
 
+  it('hides a mission-origin session while its descendants keep their own visibility', () => {
+    const parent = summary('parent', 1)
+    const executor = { ...summary('executor', 3), origin: 'mission' as const, running: true }
+    const sessions = withMain(list(parent, executor), executor.id)
+    const groups = deriveGroups(sessions, [workspace('first', ['parent', 'executor'])], noRows, noAttention, view(['first']))
+
+    expect(groups[0]!.sessions.map(node => node.id)).toEqual([parent.id])
+    expect(groups[0]!.sessionCount).toBe(1)
+    expect(visibleSessionIds(sessions, noArchive, 'default')).toEqual([parent.id])
+    expect(searchResults(
+      sessions, [], 'executor', noArchive, 'default', noAttention, { items: [], hasMore: false }, 10,
+    ).items).toEqual([])
+  })
+
   it('uses current child status only for members of the direct parent catalog', () => {
     const parent = summary('parent', 1)
     const child = { ...summary('child', 2), running: false }

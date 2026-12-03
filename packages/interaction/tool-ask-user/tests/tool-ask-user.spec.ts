@@ -660,7 +660,7 @@ describe('ask_user_question tool', () => {
       error: { info: { name: 'UserQuestionError', code: 'DELEGATED_CALLER' } },
       content: [{
         type: 'text',
-        text: "Error: human interaction is unavailable while the calling agent is owned by another live agent; include the unresolved question or decision in the child agent's final result",
+        text: "Error: human interaction is unavailable while the calling agent is owned by another live agent, a subagent child, or a mission executor; include the unresolved question or decision in the agent's final result",
       }],
     })
     expect(seen).toHaveLength(0)

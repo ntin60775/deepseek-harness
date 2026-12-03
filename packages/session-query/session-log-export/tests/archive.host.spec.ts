@@ -279,6 +279,17 @@ describe('serializeSessionLog', () => {
       agentPreset: 'minimal',
     })}\n${events.map(event => JSON.stringify(event)).join('\n')}\n`)
   })
+
+  it('exports a mission-origin header with its recorded classification', () => {
+    const mission: SessionHeader = { version: SESSION_FORMAT_VERSION, id: sid('executor'), createdAt: 1000, isSeeded: false, origin: 'mission' }
+    const events: SessionEvent[] = [
+      { type: 'turn/start', seq: SessionSeq(0), time: 1, data: { turn: 1 } },
+      { type: 'turn/end', seq: SessionSeq(1), time: 2, data: { turn: 1, reason: { kind: 'completed' } } },
+    ]
+    expect(SessionLogExport.serializeSessionLog(mission, events)).toBe(`${JSON.stringify({
+      type: 'session', version: SESSION_FORMAT_VERSION, id: sid('executor'), createdAt: 1000, isSeeded: false, origin: 'mission', delegationDepth: 0,
+    })}\n${events.map(event => JSON.stringify(event)).join('\n')}\n`)
+  })
 })
 
 describe('readSessionLogText', () => {

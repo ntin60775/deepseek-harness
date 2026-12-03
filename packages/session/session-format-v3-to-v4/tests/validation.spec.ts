@@ -6,6 +6,7 @@ import type {
 } from '@deepseek-ai/dsh-session-format'
 import {
   assertReleasedV4Header,
+  assertReleasedV4Relationships,
   restoreReleasedV4Artifact,
 } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 import { assertReleasedV4Artifact as assertReleasedV4PhysicalArtifact } from '../src/testing/validation.ts'
@@ -95,6 +96,19 @@ describe('assertReleasedV4Header', () => {
     for (const [name, value, message] of malformed) {
       expect(() => { assertReleasedV4Header(value) }, name).toThrow(message)
     }
+  })
+})
+
+describe('assertReleasedV4Relationships', () => {
+  it('applies the V4 body rules with the V4 delivery generation active', () => {
+    const types = new Set([...KNOWN, 'session-log-deepseek/delivery-accepted'])
+    const valid = artifact(conversation())
+    expect(() => { assertReleasedV4Relationships(valid, types) }).not.toThrow()
+    const foreign = artifact([...conversation(), {
+      type: 'session-log-deepseek/delivery-accepted', seq: 7, time: 8,
+      data: { sessionId: 'other', throughSeq: 6, sessionFormatVersion: 4 },
+    }])
+    expect(() => { assertReleasedV4Relationships(foreign, types) }).toThrow('wrong Session')
   })
 })
 

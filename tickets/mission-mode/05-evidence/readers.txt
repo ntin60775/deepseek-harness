@@ -1,0 +1,207 @@
+Тикет 05 — доказательства читателей (К5.2)
+
+Дата прогонов: 2026-12-03. Все команды выполнены из корня чекаута ветки mission-05-origin-v5.
+
+[1] Страж заголовка JSONL: принимает 'mission', отвергает неизвестное значение.
+
+$ pnpm exec vitest run packages/session/session-persistence-jsonl/tests/jsonl.spec.ts -t "admits the mission origin"
+Test Files  1 passed (1)
+      Tests  1 passed | 191 skipped (192)
+   Start at  03:52:27
+   Duration  1.22s (transform 895ms, setup 57ms, import 1.04s, tests 8ms, environment 0ms)
+
+    Что доказывает: текущий физический заголовок JSONL принимает origin 'mission' и 'subagent' и
+    отвергает 'operator'; тот же отказ срабатывает при разборе записанной строки заголовка.
+
+[2] SQLite: сохранённое поколение и метка.
+
+$ pnpm exec vitest run packages/session/session-persistence-sqlite/tests/codec.spec.ts \
+    packages/session/session-persistence-sqlite/tests/persistence.spec.ts
+Test Files  2 passed (2)
+      Tests  50 passed (50)
+   Start at  03:52:36
+   Duration  1.68s (transform 1.60s, setup 131ms, import 2.06s, tests 342ms, environment 0ms)
+
+    Что доказывает: SQLite-кодек читает сохранённую v4-строку как текущие метаданные, отвергает
+    невозможную комбинацию «v4 + mission», принимает mission в v5-строке, а миссия-сессия проходит
+    полный круг «создание → запись → переоткрытие → чтение» через SQLite-бэкенд.
+
+[3] Клиентский список, session-query (список, поиск, экспорт), вопросы человека, заголовки сессий,
+    загрузка журнала, loader-smoke, API создания.
+
+$ pnpm exec vitest run packages/api/session-controller/tests/session-search.host.spec.ts \
+    packages/api/session-controller/tests/commands-create-fork.host.spec.ts \
+    packages/client/ui-workspace/tests/tree.client.spec.ts packages/interaction/user-questions/tests \
+    packages/test-support/loader-smoke/tests packages/session/session-title/tests \
+    packages/session/session-log-deepseek/tests packages/session-query
+Test Files  39 passed (39)
+      Tests  657 passed (657)
+   Start at  03:52:40
+   Duration  8.22s (transform 15.25s, setup 1.30s, import 28.63s, tests 7.84s, environment 3.73s)
+
+    Что доказывает: строка с origin 'mission' скрыта в дереве сессий клиента и в инструменте
+    list_session, но находится поиском API; модель-ориентированный список её не показывает; запрос
+    создания с origin 'mission' доносит метку до метаданных новой сессии, а обычный запрос — нет;
+    миссия-исполнитель не считается корневым агентом loader-smoke, получает автоматический заголовок,
+    не может задавать вопросы человеку, а загрузчик журнала отправляет метку как есть.
+
+[4] Экспорт журнала сохраняет метку.
+
+$ pnpm exec vitest run packages/session-query/session-log-export/tests/archive.host.spec.ts -t "mission-origin"
+Test Files  1 passed (1)
+      Tests  1 passed | 58 skipped (59)
+   Start at  03:52:50
+   Duration  824ms (transform 550ms, setup 61ms, import 643ms, tests 4ms, environment 0ms)
+
+    Что доказывает: сериализованный журнал миссия-сессии несёт origin 'mission' в физической строке
+    заголовка, поэтому экспорт не теряет классификацию.
+
+[5] Обе SDK-проекции.
+
+[5a] Python SDK: полный keyless-набор.
+
+$ cd python/sdk && uv run --python 3.10 --group test pytest
+.......ssssss........................................................... [ 17%]
+........................................................................ [ 34%]
+........................................................................ [ 52%]
+........................................................................ [ 69%]
+...s.........s................s......................................... [ 86%]
+......................................................                   [100%]
+exit code 0
+
+    Что доказывает: Python-SDK проходит полностью; записанные ожидания не изменились, потому что
+    v4-сессии читаются через цепочку без изменения событий.
+
+[5b] TypeScript SDK: Host-спека резюме сохранённой сессии.
+
+$ pnpm exec vitest run packages/sdk/server/tests/resume.spec.ts
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+
+    Спека содержит кейс `resumes a mission Session: the label hides it from lists, not from its
+    owner`: сессия с origin 'mission' создаётся, сбрасывается на диск, затем `server.resume`
+    открывает её и заголовок сохраняет метку. Что доказывает: SDK-сервер трактует миссию как
+    обычную сохраняемую сессию — метка не мешает резюме и не выдаёт её за subagent.
+
+[5c] TypeScript SDK: записанные снапшоты (jsonrpc-проекция, `snapshots/sdk/**`).
+
+$ pnpm run test:snapshot
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 275 passed | 2 skipped (278)
+ FAIL snapshots/session/headless.snapshot.ts > ... > replays persistent-pwsh-padded-completion
+
+    Все SDK-сценарии снапшотов проходят. Единственное оставшееся падение — сценарий
+    `persistent-pwsh-padded-completion`, чей заголовочный сайдкар
+    `snapshots/session/persistent-pwsh-tool-turn/tool-schemas.expected.json` принадлежит
+    сценарию с `platform: pwsh`, а он на этой машине пропускается (pwsh не установлен), поэтому
+    сайдкар невозможно перезаписать refresh'ем. Сайдкар побайтово совпадает с базой
+    (`git diff HEAD~1 -- <файл>` пуст), а инструмент делегирования уже содержит параметр `cwd`
+    и в базе — то есть падение предсуществующее и не связано с тикетом.
+
+[6] Полосa снапшотов и doc-sync: красные на базе, не из-за этого тикета.
+
+Первый прогон после смены писателя (до обновления записанных фикстур):
+
+$ pnpm run test:snapshot
+ Test Files  4 failed (4)
+      Tests  239 failed | 37 passed | 2 skipped (278)
+
+$ grep -cE '^ FAIL ' /tmp/snap2.log ; grep -cE '^\s*\+.*"cwd"' /tmp/snap2.log
+239
+418
+$ grep -cE '^\s*[-+]\s+"version"' /tmp/snap2.log ; grep -cE '^\s*[-+].*origin' /tmp/snap2.log
+0
+0
+
+    Ни один дифф не добавлял и не убирал "version" или "origin": падения были на параметре
+    "cwd" в схемах инструментов делегирования, которых не было в записанных сайдкарах.
+
+Текущее состояние после обновления фикстур (см. раздел [8]):
+
+$ pnpm run test:snapshot
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 275 passed | 2 skipped (278)
+ FAIL snapshots/session/headless.snapshot.ts > ... > replays persistent-pwsh-padded-completion
+
+    Что доказывает: полоса снапшотов перестала быть красной из-за смены поколения; осталось
+    единственное предсуществующее падение на pwsh-сайдкаре, который на этой машине не обновить.
+
+Та же полоса на базовой ревизии HEAD~1 (detached HEAD в отдельном worktree):
+
+$ pnpm run test:snapshot snapshots/session/headless.snapshot.ts -t toolcall-unused-args
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays toolcall-unused-args through dsh --profile headless
+AssertionError: toolcall-unused-args: request header 1: expected { config: { …(2) }, …(1) } to deeply equal { config: { …(2) }, …(1) }
+ Test Files  1 failed (1)
+      Tests  1 failed | 215 skipped (216)
+
+    Что доказывает: полоса снапшотов красная уже на базе (форк добавил "cwd" в инструменты
+    делегирования и не перезаписал записанные схемы); этот тикет не добавляет ни одного нового
+    расхождения — в диффах нет ни версии заголовка, ни origin.
+
+$ pnpm run doc-sync
+run-gates: 37 passed, 6 failed, 0 skipped in 105.90s.
+  - FAILED doc graphs (24.31s, exit 1)
+  - FAILED cordis catalog (24.39s, exit 1)
+  - FAILED client catalog (11.07s, exit 1)
+  - FAILED tool catalog (3.51s, exit 1)
+  - FAILED config catalog (5.00s, exit 1)
+  - FAILED skill plugin package list (3.55s, exit 1)
+
+Те же шесть проверок на базовой ревизии HEAD~1:
+
+$ pnpm run verify-tool-catalog
+gen-tool-catalog: first difference at line 2251
+  committed: "    }"
+  generated: "    },"
+$ pnpm run verify-client-catalog
+gen-client-catalog: stale — packages/extensions/cordis-client-runner/src/client/slot-catalog.ts.
+$ pnpm run verify-config-catalog
+gen-config-catalog: stale — docs/config-catalog.md, docs/config-catalog.zh.md.
+$ pnpm run verify-plugin-packages
+gen-plugin-packages: packages/preset/agent-preset/skills/dsh-doc/references/packages.md is stale.
+$ pnpm run verify-cordis-catalog
+Error: gen-cordis-catalog: 18 signature type-link coverage violation(s):
+$ pnpm run verify-doc-graphs
+Error: gen-cordis-catalog: 18 signature type-link coverage violation(s):
+
+    Что доказывает: все шесть красных групп doc-sync воспроизводятся на базе дословно; тикет их не
+    вносит. Остальные 37 групп doc-sync зелёные.
+
+[8] Корпус записанных сессий: политика поколений после смены писателя.
+
+До правки:
+
+$ pnpm exec vitest run --config vitest.snapshot.config.ts scripts/session-snapshot-corpus.corpus.ts
+ FAIL > keeps V3 replay input plus bounded declared historical migration coverage
+Error: acp/cancel: selected Session generation v4 must be retained baseline v3 or current v5
+
+Разбор по сценариям (всего 281 сценарий без объявленного `sessionFormat`):
+
+| Как обработан | Сколько | Почему |
+|---|---|---|
+| Перезаписан refresh'ем владельца (`snapshots/session`, `snapshots/sdk`, `snapshots/acp`) | 238 фикстур | Сценарий не исторический: он должен replay'иться с текущего поколения. Refresh пишет `session.vN.v5.jsonl`, оставляя `session.v4.jsonl` как историю; тело событий побайтово совпадает с предшественником (проверено `diff` на парах v4/v5). |
+| Оставлен на v4 и объявлен `sessionFormat: {version: 4, coverage: [adjacent-migration]}` | 1 сценарий (`sdk/session-resume`) | Единственный сценарий, который существует, чтобы проигрывать переход v4→v5: он резюмирует сохранённый лог. Покрытие v4 иначе нечем объявить. |
+| Оставлены на v4 как deliberately historical | 2 сценария (`session/office-render-tools`, `session/office-render-tools-ptc`) | Уже объявлены `coverage: [retired-tools]`: записанные сессии снимают удалённые инструменты, их нельзя перезаписывать текущим писателем. |
+| Каталоги `snapshots/web/**` без keyless-владельца (их гоняют GUI-e2e) | 40 каталогов | У владельца нет keyless replay на этой машине. Для этого края v4→v5 — тождественное преобразование тела, поэтому преемник получен миграцией через сам каталог: заголовок `version: 4` → `5`, остальные строки байт-идентичны. Каждый преемник проверен декодированием обоих файлов через `sessionFormatCatalog.createRestore` (совпадение заголовка без версии, событий и унаследованного среза). |
+| Ссылки `session.source` в манифестах web-сценариев | 19 манифестов | Перенаправлены на `session.v5.jsonl`, иначе корпус требует, чтобы источник называл выбранное поколение владельца. |
+
+Дополнительно: потолок удерживаемых исторических ролей поднят с 13 до 14 — новый объявленный
+сценарий v4 добавляет ровно одну роль (предыдущая смена писателя так же поднимала его с 10 до 13).
+Ожидания сводки в самой спеке обновлены на фактические `retainedRoles: 14, retainedScenarios: 11`.
+
+После правки:
+
+$ pnpm exec vitest run --config vitest.snapshot.config.ts scripts/session-snapshot-corpus.corpus.ts
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+
+    Что доказывает: политика корпуса не ослаблена (ни `RETAINED_BASELINE_VERSION`, ни проверки
+    не менялись), каждый сценарий либо приведён к текущему поколению, либо явно объявлен
+    историческим с покрытием, и у каждого такого решения есть причина.
+
+[9] Покраснение на базовой ревизии для самих доказательств [1]-[4].
+
+    На HEAD~1 нет пакета session-format-v4-to-v5, `SESSION_FORMAT_VERSION` равен 4, тип
+    заголовка не содержит 'mission', а `SessionCreateRequest` не имеет поля origin.
+    Поэтому команды [1]-[4] на базе либо не находят файлов, либо падают на отсутствующем экспорте —
+    ни одно из доказанных behaviours на базе не существует.

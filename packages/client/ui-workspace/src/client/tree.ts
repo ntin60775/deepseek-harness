@@ -230,9 +230,9 @@ export type ArchivedFilter = 'default' | 'show' | 'only'
 
 /**
  * Ordinary sessions are visible; among blank sessions, only the current one
- * is visible. Subagent children use their parent header catalog; archived
- * sessions follow the archived filter, while their accounting slots remain
- * either way so unarchiving restores position.
+ * is visible. Sessions a subagent or mission creator owns use their own page
+ * instead of this list; archived sessions follow the archived filter, while
+ * their accounting slots remain either way so unarchiving restores position.
  */
 function sessionVisible(
   session: SessionSummary,
@@ -240,7 +240,7 @@ function sessionVisible(
   archived: ReadonlySet<SessionId>,
   archivedFilter: ArchivedFilter,
 ): boolean {
-  if (session.origin === 'subagent') return false
+  if (session.origin !== undefined) return false
   if (session.blank && session.id !== current) return false
   switch (archivedFilter) {
     case 'default':

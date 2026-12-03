@@ -73,6 +73,22 @@ describe('SessionTitleService Provider lifecycle', () => {
     expect(generate).not.toHaveBeenCalled()
   })
 
+  it('schedules first-prompt generation for a mission executor like any top-level Session', async () => {
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(AgentRegistry)
+    await ctx.plugin(SessionTitleService, CONFIG)
+    const generate = vi.fn(async () => ({ title: 'Executor title', messageSeqs: [] }))
+    ctx.sessionTitle.register({ id: brandString<SessionTitleProviderId>('first'), automatic: 'first-prompt', generate })
+    const executor = ctx.sessions.create(brandString<SessionId>('executor'), { meta: { origin: 'mission' } })
+    appendHumanPrompt(executor, 'First executor prompt')
+    appendRoute(executor)
+    await settle()
+    expect(generate).toHaveBeenCalledOnce()
+  })
+
   it('inherits title events across forks, skips first-prompt retitling, and lets all-messages update later', async () => {
     const ctx = new Context()
     await ctx.plugin(SessionStore)

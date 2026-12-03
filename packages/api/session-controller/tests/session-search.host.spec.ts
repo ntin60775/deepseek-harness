@@ -188,6 +188,36 @@ describe('session.search', () => {
     expect(exec.signal).toBe(signal)
   })
 
+  it('searches a mission-origin Session by the same visibility rule as an ordinary one', async () => {
+    const ctx = await baseContext()
+    const executor = ctx.sessions.create(sid('executor'), { meta: { ...header('executor'), origin: 'mission' } }).header
+    expect(executor.origin).toBe('mission')
+    const searchSessions = vi.fn(() => Promise.resolve({
+      items: [{
+        header: executor,
+        live: true,
+        persisted: false,
+        bestMatch: {
+          sessionId: executor.id,
+          seq: 1,
+          type: 'user/message' as const,
+          time: 200,
+          surface: 'current' as const,
+          snippet: 'executor match',
+        },
+      }],
+    }))
+    await installSearchQuery(ctx, searchSessions)
+    const remote = await createSessionTestRemote(ctx, defaults)
+
+    await expect(remote.search(request('executor match'), new AbortController().signal)).resolves.toEqual({
+      ok: true,
+      value: { items: [{ sessionId: 'executor', snippet: 'executor match' }], hasMore: false },
+    })
+    expect(searchSessions).toHaveBeenCalledOnce()
+    await ctx.fiber.dispose()
+  })
+
   it('rejects invalid wire queries before invoking the search provider', async () => {
     const ctx = await baseContext()
     ctx.sessions.create(sid('visible'), { meta: header('visible') })

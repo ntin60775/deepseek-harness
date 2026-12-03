@@ -34,7 +34,7 @@ function provider(answer = 'approved'): QuestionAnswerer & { seen: AskUserQuesti
   }
 }
 
-function stubAgent(id: string, delegationDepth = 0, origin?: 'subagent'): Agent {
+function stubAgent(id: string, delegationDepth = 0, origin?: 'subagent' | 'mission'): Agent {
   const agentId = brandString<SessionId>(id)
   return {
     id: agentId,
@@ -221,8 +221,27 @@ describe('UserQuestionService', () => {
     })).rejects.toMatchObject({
       name: 'UserQuestionError',
       code: 'DELEGATED_CALLER',
-      message: "human interaction is unavailable while the calling agent is owned by another live agent; include the unresolved question or decision in the child agent's final result",
+      message: "human interaction is unavailable while the calling agent is owned by another live agent, a subagent child, or a mission executor; include the unresolved question or decision in the agent's final result",
     })
+    expect(p.ask).not.toHaveBeenCalled()
+  })
+
+  it('rejects a mission executor before reaching the provider', async () => {
+    const ctx = new Context()
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(AgentRegistry)
+    await ctx.plugin(UserQuestionService)
+    const p = { ask: vi.fn(async () => ({ answers: [] })) }
+    registerAnswerer(ctx, p)
+    const root = stubAgent('root', 0)
+    const executor = stubAgent('executor', 0, 'mission')
+    ctx.agents.enter(root)
+    ctx.agents.enter(executor)
+
+    await expect(ctx.userQuestions.ask({
+      questions: [{ id: 'confirm', question: 'Proceed?' }],
+      agent: executor,
+    })).rejects.toMatchObject({ name: 'UserQuestionError', code: 'DELEGATED_CALLER' })
     expect(p.ask).not.toHaveBeenCalled()
   })
 

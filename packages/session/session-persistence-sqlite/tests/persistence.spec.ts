@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { SessionPersistenceCorruptionError } from '@deepseek-ai/dsh-session-persistence'
 import { meta, oneTurnLog, runPersistenceContract } from '../../session-persistence/tests/contract.ts'
 import { persistenceFixture } from './fixtures/persistence.ts'
 import { storedEvents } from './fixtures/store.ts'
@@ -52,6 +54,87 @@ describe('SQLite persistence plugin', () => {
     } finally {
       db.close()
     }
+  })
+
+  it('round trips a mission-origin header through SQLite storage', async () => {
+    const fixture = await persistenceFixture()
+    const { persistence, context } = await fixture.mount('sqlite')
+    const header = { ...meta('mission-executor', '/workspace'), origin: 'mission' as const }
+    const writer = await persistence.create(header)
+    await writer.append(oneTurnLog())
+    await writer.close()
+    await context.fiber.dispose()
+
+    const reopened = await fixture.mount('sqlite')
+    try {
+      const reader = await reopened.persistence.open(header.id, 'read')
+      try {
+        expect(reader.header).toEqual({ ...header, delegationDepth: 0 })
+        expect((await reader.read()).events).toEqual(oneTurnLog())
+      } finally { await reader.close() }
+    } finally { await reopened.context.fiber.dispose() }
+  })
+
+  it('reads a stored V4 header under the current generation with its events intact', async () => {
+    const fixture = await persistenceFixture()
+    const { persistence, context } = await fixture.mount('sqlite')
+    const header = meta('stored-v4', '/workspace')
+    const events = oneTurnLog()
+    const writer = await persistence.create(header)
+    await writer.append(events)
+    await writer.close()
+    await context.fiber.dispose()
+
+    // Rewrite the committed header to the generation a V4 writer left behind.
+    const db = new DatabaseSync(join(fixture.root, '.segments', 'sessions.sqlite'))
+    try {
+      const row = db.prepare('SELECT header FROM traces WHERE trace_uuid = ?').get(header.id)
+      const stored = JSON.parse(String(row?.header)) as Record<string, unknown>
+      expect(stored['version']).toBe(SESSION_FORMAT_VERSION)
+      db.prepare('UPDATE traces SET header = ? WHERE trace_uuid = ?')
+        .run(JSON.stringify({ ...stored, version: 4 }), header.id)
+    } finally {
+      db.close()
+    }
+
+    const reopened = await fixture.mount('sqlite')
+    try {
+      const reader = await reopened.persistence.open(header.id, 'read')
+      try {
+        expect(reader.header).toEqual({ ...header, version: SESSION_FORMAT_VERSION, delegationDepth: 0 })
+        expect((await reader.read()).events).toEqual(events)
+      } finally { await reader.close() }
+      expect((await reopened.persistence.stat(header.id))?.header.version).toBe(SESSION_FORMAT_VERSION)
+      expect((await reopened.persistence.list()).find(row => row.header.id === header.id)?.header.version)
+        .toBe(SESSION_FORMAT_VERSION)
+    } finally { await reopened.context.fiber.dispose() }
+  })
+
+  it('refuses a stored V4 header that claims the mission origin', async () => {
+    const fixture = await persistenceFixture()
+    const { persistence, context } = await fixture.mount('sqlite')
+    const header = meta('stored-v4-mission', '/workspace')
+    const writer = await persistence.create(header)
+    await writer.append(oneTurnLog())
+    await writer.close()
+    await context.fiber.dispose()
+
+    const db = new DatabaseSync(join(fixture.root, '.segments', 'sessions.sqlite'))
+    try {
+      const row = db.prepare('SELECT header FROM traces WHERE trace_uuid = ?').get(header.id)
+      const stored = JSON.parse(String(row?.header)) as Record<string, unknown>
+      db.prepare('UPDATE traces SET header = ? WHERE trace_uuid = ?')
+        .run(JSON.stringify({ ...stored, version: 4, origin: 'mission' }), header.id)
+    } finally {
+      db.close()
+    }
+
+    const reopened = await fixture.mount('sqlite')
+    try {
+      const refused = await reopened.persistence.open(header.id, 'read').catch((error: unknown) => error)
+      expect(refused).toBeInstanceOf(SessionPersistenceCorruptionError)
+      expect(String((refused as Error).cause)).toContain('stored v4 Session header cannot carry the mission origin')
+    } finally { await reopened.context.fiber.dispose() }
   })
 
   it('keeps the default JSONL provider independent of SQLite storage', async () => {

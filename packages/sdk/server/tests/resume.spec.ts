@@ -164,6 +164,22 @@ describe('SDK persisted session resume', () => {
     await expect(server.shutdown()).resolves.toEqual({})
   })
 
+  it('resumes a mission Session: the label hides it from lists, not from its owner', async () => {
+    const root = await storageRoot()
+    const { ctx, server } = await initialized(root)
+    const mission = await ctx.agents.create({
+      sessionId: brandString<SessionId>('saved-mission'),
+      meta: { origin: 'mission', cwd: root },
+    })
+    mission.agent.session.append('turn/start', { turn: 1 })
+    await ctx.sessions.flush(mission.agent.session)
+    await mission.dispose()
+
+    await expect(server.resume({ sessionId: 'saved-mission' })).resolves.toEqual({})
+    expect(ctx.agents.get(brandString<SessionId>('saved-mission'))?.session.header.origin).toBe('mission')
+    await expect(server.shutdown()).resolves.toEqual({})
+  })
+
   it.each([
     { model: 'mock', effort: undefined, expected: 'high' },
     { model: 'other', effort: undefined, expected: undefined },

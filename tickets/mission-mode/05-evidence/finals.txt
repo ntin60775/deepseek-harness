@@ -1,0 +1,224 @@
+Тикет 05 — доказательства финализации (К5.3)
+
+Дата прогонов: 2026-12-03. Все команды выполнены из корня чекаута ветки mission-05-origin-v5.
+
+[1] Запись финализации v5 и статус.
+
+$ python3 -c "import json; d=json.load(open('docs/persistence-changes/finalized/v5.json')); print(d['sessionFormatVersion'], len(d['roots']), len(d['acceptedRecords']))"
+5 67 27
+
+$ head -8 docs/persistence-changes/finalized/v5.json
+{
+  "schemaVersion": 1,
+  "sessionFormatVersion": 5,
+  "roots": {
+    "JsonlHeaderLine": {
+      "kind": "header",
+      "digest": "7b65ade0f41251a35bcd0c41d3271919b9023ab9bb10a99d25181a6ed8213ae1"
+    },
+    "SessionEventEnvelope": {
+      "kind": "envelope",
+      "digest": "5776e5553ff2dfe3f5bc202dbb1e7c9f93e35a531aebb7764c23b2b6153b2ccc"
+    },
+    "SessionHeader": {
+      "kind": "header",
+      "digest": "20f759eac3440e144f734f4cfdc0b23f523df791c74b3804b81ab16134926b7f"
+    },
+
+$ grep -n "latestFinalizedVersion\|latestReleasedVersion" docs/session-format-status.md
+32:latestFinalizedVersion: 5
+45:latestReleasedVersion: 4
+
+    Что доказывает: принятая база совместимости захвачена для поколения 5 (67 корней, 27 принятых
+    записей), `latestFinalizedVersion` в обеих языковых копиях равен 5, а запись о публикации
+    намеренно остаётся на 4: v5 ещё не выпущен.
+
+[2] Запись об изменении персистентных типов.
+
+$ ls docs/persistence-changes/2026-12-03-*
+docs/persistence-changes/2026-12-03-session-origin-mission.i18n.yaml
+docs/persistence-changes/2026-12-03-session-origin-mission.md
+docs/persistence-changes/2026-12-03-session-origin-mission.schema.json
+docs/persistence-changes/2026-12-03-session-origin-mission.zh.md
+
+$ sed -n '/```yaml persistence-change/,/```/p' docs/persistence-changes/2026-12-03-session-origin-mission.md
+```yaml persistence-change
+schemaVersion: 1
+id: 2026-12-03-session-origin-mission
+baseline: false
+changes:
+  - root: "JsonlHeaderLine"
+    previous: "2026-09-11-initial"
+    after: "7b65ade0f41251a35bcd0c41d3271919b9023ab9bb10a99d25181a6ed8213ae1"
+    decision: version-bump
+  - root: "SessionHeader"
+    previous: "2026-09-16-session-format-v4"
+    after: "20f759eac3440e144f734f4cfdc0b23f523df791c74b3804b81ab16134926b7f"
+    decision: version-bump
+```
+
+    Что доказывает: запись объявляет version-bump для двух изменённых корней (заголовок сессии и
+    физическая строка заголовка), несёт полный снимок схемы после изменения и парную китайскую копию.
+
+[3] Архив схемы V4 и индекс форматов.
+
+$ python3 -c "import json; d=json.load(open('docs/persistence-changes/historical-formats/v4.schema.json')); print(d['formatVersion'], len(d['roots']), len(d['types']))"
+2 67 639
+
+$ sed -n '/persistence-format-index:start/,/persistence-format-index:end/p' docs/persistence-changes/historical-formats/README.md
+| Format | Source | Reference | Machine schema | Roots / types |
+|---|---|---|---|---|
+| 0 | `dsh-v0.1.2-rc.1` | [V0](v0.md) | [JSON](v0.schema.json) | 54 / 415 |
+| 1 | PR #3349 | [V1](v1.md) | [JSON](v1.schema.json) | 54 / 415 |
+| 2 | `dsh-v0.1.3-alpha.2` | [V2](v2.md) | [JSON](v2.schema.json) | 56 / 435 |
+| 3 | PR #4320 | [V3](v3.md) | [JSON](v3.schema.json) | 60 / 467 |
+| 4 | `dsh-v0.2.0-rc.2` | [V4](v4.md) | [JSON](v4.schema.json) | 67 / 639 |
+| 5 | Current checkout | [Current catalog](../../persistence-catalog.md) | [JSON](../../persistence-schema.json) | 67 / 642 |
+
+    Что доказывает: схема V4 снята архивом до смены писателя (команда --archive 4 при писателе 4),
+    получила двуязычную запись и место в индексе; текущий каталог описывает V5.
+
+[4] Перегенерация каталогов и записей — свежесть.
+
+$ pnpm run verify-session-format-catalog
+gen-session-format-catalog: packages/session/session-format-catalog/src/generated.ts is up to date.
+$ pnpm run verify-persistence-catalog
+gen-persistence-catalog: docs/persistence-catalog.md, docs/persistence-catalog.zh.md, docs/persistence-catalog.i18n.yaml, docs/experimental-persistence-catalog.md, docs/experimental-persistence-catalog.zh.md, docs/experimental-persistence-catalog.i18n.yaml, packages/core/session/src/known-event-types.ts, docs/persistence-schema.json are up to date.
+$ pnpm run verify-persistence-changes
+persistence changes: 67 roots match 27 history records.
+$ pnpm run verify-persistence-formats
+Persistence formats: v0 through v5 verified (6 complete references).
+$ pnpm run verify-upgrade-guides
+verify-upgrade-guides: upgrade guides conform.
+
+    Что доказывает: каталог форматов, каталог персистентности, история изменений и справочник
+    архивных форматов согласованы с исходниками и между собой; upgrade guide проходит собственный гейт.
+
+[5] Upgrade guide.
+
+$ head -12 docs/upgrade-guide/v0.2.2-rc.5/session-origin-mission/guide.md
+---
+kind: upgrade-guide
+description: "Session format v5 adds the header origin 'mission', so a newer harness refuses older readers and exhaustive switches over SessionHeader.origin no longer compile."
+---
+
+# Session format v5 adds the `mission` header origin
+
+English | [中文](guide.zh.md)
+
+## Change
+
+    Что доказывает: у пользователя, обновляющего v0.2.2-rc.5, есть запись о наблюдаемом изменении:
+    новые журналы v5 не читаются старым harness, старые v4-журналы читаются без конвертации, а
+    исчерпывающие switch по origin перестают компилироваться.
+
+[6] Согласованность документации.
+
+$ pnpm run test:docs
+run-gates: 21 passed, 0 failed, 0 skipped in 27.69s.
+
+$ pnpm run verify-type-equiv
+verify-type-equiv: 616 type-equiv block(s) match source structure and JSDoc (1:1 with manifest); 616 paired derivative(s).
+
+$ pnpm run verify-translation-pairing
+verify-translation-pairing: 1360 pair(s) checked across all in-scope documentation, all consistent.
+
+    Что доказывает: двуязычные пары (README нового пакета, README группы, отчёт о статусе, cookbook,
+    справочник записей, разбор подсистемы, upgrade guide) согласованы, а скопированные в документацию
+    типы совпадают с исходниками.
+
+[7] Покраснение на базовой ревизии HEAD~1.
+
+$ git show HEAD~1:docs/persistence-changes/finalized/v5.json
+fatal: path 'docs/persistence-changes/finalized/v5.json' exists on disk, but not in 'HEAD~1'
+
+$ git show HEAD~1:docs/persistence-changes/historical-formats/v4.schema.json | head -2
+fatal: path 'docs/persistence-changes/historical-formats/v4.schema.json' exists on disk, but not in 'HEAD~1'
+
+$ git show HEAD~1:docs/session-format-status.md | grep -n "latestFinalizedVersion"
+32:latestFinalizedVersion: 4
+
+    Что доказывает: на базе нет записи финализации v5, нет архивной схемы v4 и финализировано только
+    поколение 4; ни один артефакт этого раздела на базе не существует.
+
+[8] Гейты репозитория, владеющие этой поверхностью.
+
+$ pnpm run build:artifacts
+run-gates: 8 passed, 0 failed, 0 skipped in 37.56s.
+build: recorded 387 client artifact(s) with 3 public value(s)
+
+$ pnpm run build
+run-gates: 10 passed, 0 failed, 0 skipped in 82.83s.
+build: recorded 387 client artifact(s) with 3 public value(s)
+
+$ pnpm run typecheck
+run-gates: 5 passed, 0 failed, 0 skipped in 135.31s.
+
+$ pnpm run test:docs
+run-gates: 21 passed, 0 failed, 0 skipped in 27.69s.
+
+$ pnpm run verify-config-catalog
+gen-config-catalog: 3 artifact(s) are up to date.
+
+$ pnpm run doc-sync
+run-gates: 38 passed, 5 failed, 0 skipped in 96.48s.
+    Пять красных групп (doc graphs, cordis catalog, client catalog, tool catalog,
+    skill plugin package list) воспроизводятся на базе дословно; доказательство — в readers.txt [6].
+    Группы config catalog и обе persistence-группы после доработки зелёные.
+
+$ pnpm run lint
+Found 0 warnings and 8 errors.
+    Все восемь ошибок лежат в файлах, которых тикет не касался:
+    packages/boot/app-boot/src/config-schema/collect.ts, packages/boot/app-boot/tests/config-schema.spec.ts,
+    packages/client/ui-mermaid/src/index.ts, scripts/compile-referenced-projects.ts,
+    scripts/lane-test-budget.spec.ts, scripts/parallelism.spec.ts, scripts/run-oxlint.ts.
+    Проверка `git diff --name-only HEAD~1..HEAD -- <каждый из них>` даёт 0 файлов для каждого.
+    Линт только по затронутым пакетам (`tsx scripts/run-oxlint.ts <пакеты>`) завершается
+    "Found 0 warnings and 0 errors".
+
+    Что доказывает: сборка, типы, документация и линт затронутых пакетов зелёные; единственные
+    красные проверки — предсуществующие в форке и вне этого тикета.
+
+[8b] Обновлённые записи после доработки по ревью.
+
+- `docs/config-catalog.md` перегенерирован: в каталог библиотек добавлена строка
+  `@deepseek-ai/dsh-session-format-v4-to-v5`; заодно подтянулась одна устаревшая строка
+  существующего пакета `@deepseek-ai/dsh-mission` (`inject` без `agentDefaultModel`) — она была
+  рассинхронизирована в базе, и без неё `verify-config-catalog` остаётся красным.
+- `packages/session/session-persistence-jsonl/README.md`: «Current V4 opens…» и «Current V4 body
+  reads…» заменены на «current-generation», чтобы текст не устаревал на следующей смене писателя.
+- `docs/subsystems/persistence.md`: правило видимости теперь называет и `subagent`, и `mission`,
+  и явно говорит, что значение не даёт владеющему функционалу прав на сессию.
+- `docs/persistence-changes/README.md`: список переходов называет `3→4` и `4→5`.
+- `packages/session/session-format-catalog/README.md`: в Further Exploration добавлена ссылка на
+  спецификацию V4→V5.
+- `docs/persistence-changes/2026-12-03-session-origin-mission.md`: в разделе Compatibility
+  появилась ссылка на README пакета V4→V5, как в записи о V4.
+
+[9] Покрытие (per-file 100%) для добавленных и изменённых src-файлов.
+
+$ pnpm exec vitest run --coverage --coverage.include='packages/session/session-format-v4-to-v5/src/**/*.ts' \
+    packages/session/session-format-v4-to-v5/tests
+All files      |     100 |      100 |     100 |     100 |
+ codec.ts      |     100 |      100 |     100 |     100 |
+ migration.ts  |     100 |      100 |     100 |     100 |
+ validation.ts |     100 |      100 |     100 |     100 |
+
+$ pnpm exec vitest run --coverage (include: session-format, session-format-v3-to-v4, session-format-catalog,
+    session-persistence, session-persistence-jsonl, session-persistence-sqlite; tests: те же пакеты + core/session)
+Uncovered locations (per-file 100% gate): 2
+packages/session/session-persistence-jsonl/src/index.ts:1753:9 uncovered branch (if, path 1/2)
+packages/session/session-persistence-jsonl/src/index.ts:1753:31 uncovered statement
+
+$ pnpm exec vitest run --coverage (include: core/session, core/agent, api/session-controller, client/ui-workspace,
+    interaction/user-questions, test-support/loader-smoke, session-query/tool-session-list,
+    session/session-log-deepseek, session/session-title, session-query/session-log-export; tests: их наборы)
+Uncovered locations (per-file 100% gate): 12
+    Из них ни одна не лежит в строке, добавленной или изменённой этим тикетом: все они — в
+    agent.ts:176 (closeAgent early return), commands.ts:265/309 (удаление сессии), client/contract/events.ts,
+    client/navigation.ts, core/agent/src/dispatch.ts, session-title/src/index.ts:50 (SessionTitleProviderId).
+    `git diff HEAD~1..HEAD` не содержит этих строк.
+
+    Что доказывает: новый пакет миграции покрыт на 100% по всем четырём метрикам; изменённые файлы
+    остальных пакетов не добавляют непокрытых строк. Остаточные пробелы существуют в базе и к тикету
+    не относятся — это честно названный пробел, а не скрытый пропуск.

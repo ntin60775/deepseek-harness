@@ -296,6 +296,8 @@ The migration declaration creates independent streaming stages. Compact runs exp
 
 The target restorer validates native fields and mandatory cross-event relationships, then returns the original artifact. Unknown ignorable events remain opaque, and unfinished inherited compactions expire at the end-seed marker.
 
+The header field rules, the body rules, and the relationship rules are exported separately from the two fixed V4 entry points (`assertReleasedV4Header`, `restoreReleasedV4Artifact`, `assertReleasedV4Relationships`). A successor generation that widens one admitted value composes `assertReleasedHeader` or `restoreReleasedArtifactBody` with its own version and origin vocabulary instead of copying these rules.
+
 </details>
 
 -----
