@@ -6,10 +6,15 @@
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { readFileSync } from 'node:fs'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
+import { createMessage } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-mission'
 import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
@@ -22,8 +27,35 @@ const PAGE_EXPECTED = join(SNAPSHOT_DIR, 'page.expected.md')
 const OVERLAY = fileURLToPath(new URL('./mission-page.overlay.yml', import.meta.url))
 const INSTALL_ANCHORS = [
   fileURLToPath(new URL('../../../packages/experimental/mission/package.json', import.meta.url)),
+  fileURLToPath(new URL('../../../packages/experimental/worktree/package.json', import.meta.url)),
   fileURLToPath(new URL('../../../packages/experimental/client-ui-mission/package.json', import.meta.url)),
 ]
+const execute = promisify(execFile)
+
+/**
+ * Create the throwaway Git repository the Mission mode allocates its executor
+ * checkouts in, and name it through the environment the overlay reads.
+ * @returns the canonical repository root.
+ */
+async function missionRepository(): Promise<string> {
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'dsh-mission-e2e-')))
+  const git = (...args: string[]) => execute('git', ['-c', 'core.hooksPath=/dev/null', ...args], {
+    cwd: root,
+    env: {
+      ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '', GIT_CONFIG_PARAMETERS: '', GIT_CONFIG_COUNT: '0',
+      GIT_DIR: undefined, GIT_WORK_TREE: undefined, GIT_INDEX_FILE: undefined,
+    },
+  })
+  await git('init', '-b', 'main')
+  await git('config', 'user.name', 'Mission e2e')
+  await git('config', 'user.email', 'mission@example.invalid')
+  await git('config', 'commit.gpgSign', 'false')
+  await writeFile(join(root, 'tracked.txt'), 'initial\n')
+  await git('add', 'tracked.txt')
+  await git('commit', '-m', 'initial')
+  process.env.DSH_MISSION_E2E_REPO = root
+  return root
+}
 const MODE = webSnapshotMode()
 
 /** Mission title the scenario creates and later finds after a reload. */
@@ -42,8 +74,9 @@ function profileEntries(path: string): unknown[] {
 describe('Mission mode overlay', () => {
   it('mounts the experimental host service and its client plugin over the shipped Web surface', () => {
     const [layer] = profileEntries(OVERLAY) as [{ insert?: { id?: string; name?: string }[] }]
-    expect(layer.insert?.map(entry => entry.id)).toEqual(['mission', 'ui-missions'])
+    expect(layer.insert?.map(entry => entry.id)).toEqual(['worktrees', 'mission', 'ui-missions'])
     expect(layer.insert?.map(entry => entry.name)).toEqual([
+      '@deepseek-ai/dsh-experimental-worktree',
       '@deepseek-ai/dsh-mission',
       '@deepseek-ai/dsh-client-ui-mission',
     ])
@@ -56,9 +89,11 @@ describe('web e2e: Missions page', () => {
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
   let clock: ReturnType<typeof pinHostClock>
+  let repository: string
 
   beforeAll(async () => {
     clock = pinHostClock()
+    repository = await missionRepository()
     scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, extraInstallAnchors: INSTALL_ANCHORS })
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
@@ -71,6 +106,8 @@ describe('web e2e: Missions page', () => {
     await browser?.close()
     clock?.mockRestore()
     await scaffold?.close()
+    delete process.env.DSH_MISSION_E2E_REPO
+    if (repository !== undefined) await rm(repository, { recursive: true, force: true })
   })
 
   it('lists missions, creates one, and reads it back after a reload', async () => {
@@ -220,10 +257,72 @@ describe('web e2e: Missions page', () => {
     expect(sliced.phase).toBe('slicing')
     expect(sliced.tickets.map(ticket => [ticket.id, ticket.accepted])).toEqual([['01-page', true], ['02-gate', false]])
 
+    // The operator accepts the second ticket; the lead then starts one executor
+    // Session per application in the throwaway repository's own checkouts.
+    await mission.remoteAcceptTicket({ id: row.id, ticket: '02-gate' })
+    const ready = await mission.remoteDetail(row.id)
+    if (ready.leadSession === undefined) throw new Error('the mission has no lead session to execute')
+    await mission.execute(ready.leadSession)
+    const executing = await mission.remoteDetail(row.id)
+    expect(executing.phase).toBe('execution')
+    expect(executing.executors.map(executor => executor.application)).toEqual(['workspace', 'mode'])
+    expect(executing.executors.map(executor => executor.branch))
+      .toEqual([`mission/${row.id}-workspace`, `mission/${row.id}-mode`])
+    expect(executing.executors.every(executor => executor.worktree.startsWith(repository))).toBe(true)
+
+    // The keyless lane records no model turn for an executor, so the card's last
+    // line is written into the Session log the way a completed step would.
+    const [firstExecutor] = executing.executors
+    if (firstExecutor === undefined) throw new Error('the mission started no executor')
+    const executorSession = scaffold.ctx.sessions.get(firstExecutor.session)
+    if (executorSession === undefined) throw new Error('the executor session is not live')
+    executorSession.append('assistant/message', {
+      stream: [],
+      turn: 1,
+      step: 1,
+      message: createMessage({
+        role: 'assistant',
+        content: [{ type: 'text', text: 'Workspace slice shipped; the demo path walks.' }],
+        source: { kind: 'model', provider: 'fixture', model: 'fixture' },
+      }),
+    }, { surfaceOp: 'append' })
+
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    const execPanel = page.getByRole('button', { name: 'Missions', exact: true })
+    await execPanel.waitFor({ timeout: 30_000 })
+    await execPanel.click()
+    const execRegion = page.getByRole('region', { name: 'Missions', exact: true })
+    const execRow = execRegion.getByRole('button', { name: new RegExp(TITLE) })
+    await execRow.waitFor({ timeout: 15_000 })
+    await execRow.click()
+    const execution = execRegion.getByRole('region', { name: 'Executors', exact: true })
+    await execution.waitFor({ timeout: 15_000 })
+    const cards = execution.locator('[data-mission-executor]')
+    expect(await cards.count()).toBe(2)
+    expect(await execution.locator('[data-mission-executor-branch]').first().innerText())
+      .toBe(`mission/${row.id}-workspace`)
+    expect(await execution.locator('[data-mission-executor-status]').first().innerText()).toBe('Idle')
+    expect(await execution.locator('[data-mission-executor-line]').first().innerText())
+      .toBe('Workspace slice shipped; the demo path walks.')
+    expect(await execution.locator('[data-mission-executor-line]').nth(1).innerText())
+      .toBe('No assistant output yet.')
+
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
-    const snapshot = await captureStableAria(page, '[data-missions-page]', scaffold.workspaceCwd)
+    const snapshot = await captureStableAria(page, '[data-missions-page]', scaffold.workspaceCwd, {
+      replacements: [[String(row.id), 'mission-id']],
+    })
     await compareOrRefreshGolden(PAGE_EXPECTED, snapshot, MODE)
+
+    // The executor card's action leaves the Mission page for the ordinary
+    // conversation view of that Session.
+    await execution.locator('[data-mission-executor-open]').first().click()
+    await expect.poll(async () => await page.locator('[data-missions-page]').count(), { timeout: 15_000 }).toBe(0)
+    const conversation = page.locator('[data-conversation-scroll]')
+    await conversation.waitFor({ timeout: 15_000 })
+    await conversation.getByText('Workspace slice shipped; the demo path walks.', { exact: false }).first()
+      .waitFor({ timeout: 15_000 })
   }, 120_000)
 
   it.skipIf(MODE === 'record')('keeps the fixture inventory closed', async () => {

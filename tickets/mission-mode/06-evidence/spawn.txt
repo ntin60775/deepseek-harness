@@ -1,0 +1,94 @@
+# К6.1 — спавн исполнителей через контроллер (probe tickets/mission-mode/06-evidence/spawn.txt)
+
+Прогон 2026-12-03, ветка `mission-06-executors`, пакет `packages/experimental/mission`.
+Демо-путь: лид запускает по сессии на приложение; каждая работает в своём worktree и
+ветке `mission/<id>-<app>`, связь «миссия → сессия» живёт только в домене.
+
+## Команда и результат
+
+$ pnpm exec vitest run packages/experimental/mission/tests/execute.spec.ts --testTimeout=120000
+
+ ✓ |thread-safe| packages/experimental/mission/tests/execute.spec.ts (9 tests) 110619ms
+     ✓ starts one Session per application in its own checkout of the application branch  18070ms
+     ✓ records the application preset on the executor Session when the registry names one  17859ms
+     ...
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+
+Тесты идут на настоящем `SessionController`, настоящем worktree-рантайме поверх
+настоящего Git-репозитория и настоящем `sandboxPolicy`; модель не вызывается.
+
+## Захваченная запись миссии после `mission.execute(lead)`
+
+```json
+{
+  "id": "mission-eebb6a98-6e67-40ce-b4c7-4ab7f6566119",
+  "phase": "execution",
+  "branch": "mission/mission-eebb6a98-6e67-40ce-b4c7-4ab7f6566119",
+  "applicationBranches": {
+    "alpha": "mission/mission-eebb6a98-6e67-40ce-b4c7-4ab7f6566119-alpha",
+    "beta": "mission/mission-eebb6a98-6e67-40ce-b4c7-4ab7f6566119-beta"
+  },
+  "executors": [
+    {
+      "application": "alpha",
+      "session": "session-8ca810d7-8e3b-4847-83e7-c416e2f12b60",
+      "branch": "mission/mission-eebb6a98-6e67-40ce-b4c7-4ab7f6566119-alpha",
+      "worktree": "/tmp/dsh-mission-4GqJZp/.agents/worktrees/mission/mission-eebb6a98-6e67-40ce-b4c7-4ab7f6566119-alpha",
+      "baseCommit": "c5daa2e9f449d5ce6b6c4e0e79b71a36824f3735",
+      "startedAt": 1796294045957,
+      "status": "running"
+    },
+    {
+      "application": "beta",
+      "session": "session-32f38986-ea72-44d7-a923-529e5410b852",
+      "branch": "mission/mission-eebb6a98-6e67-40ce-b4c7-4ab7f6566119-beta",
+      "worktree": "/tmp/dsh-mission-4GqJZp/.agents/worktrees/mission/mission-eebb6a98-6e67-40ce-b4c7-4ab7f6566119-beta",
+      "baseCommit": "c5daa2e9f449d5ce6b6c4e0e79b71a36824f3735",
+      "startedAt": 1796294049643,
+      "status": "running"
+    }
+  ]
+}
+```
+
+## Захваченные Header и права сессий исполнителей
+
+```
+SESSION alpha {"cwd":"/tmp/dsh-mission-SjAG9n/.agents/worktrees/mission/mission-47df9d19-1fd0-4d43-89ab-d603448a3bb8-alpha",
+  "origin":"mission",
+  "selection":{"provider":"test-provider","model":"executor","reasoningEffort":"high"},
+  "policy":{"mode":"workspace-write",
+            "workspaceRoot":"/tmp/dsh-mission-SjAG9n/.agents/worktrees/mission/mission-47df9d19-1fd0-4d43-89ab-d603448a3bb8-alpha",
+            "additionalWritableRoots":["/tmp/dsh-mission-store-BJFF94"],
+            "sessionId":"session-752b4d93-402e-4ea2-92bf-3601c36546f3"},
+  "modes":[{"mode":"workspace-write"}]}
+```
+
+`parentSession` в Header отсутствует (JSON его не печатает: поле undefined) — миссия
+не выставляет родителя, связь хранится только в `record.executors[].session`.
+
+Пресет: `records the application preset...` — при реестре `['plain','ship']` alpha
+(без `preset` в конфиге) получает дефолтный `plain`, beta (с `preset: ship`) — `ship`;
+оба значения прочитаны из `session.header.agentPreset`, то есть durable, не из вызова.
+
+## Что доказывает
+
+- На приложение создаётся ровно одна durable-сессия: `detail.executors` содержит
+  `session` alpha и beta, всего живых сессий четыре (архитектор, лид, два исполнителя).
+- Каждая сессия создана через `sessionController.create` с `cwd` своего checkout,
+  `agentPreset` приложения и `origin: 'mission'`; маршрут `roles.executor` записан
+  событием `model/selection` (значение в логе — `{"provider":"test-provider",
+  "model":"executor","reasoningEffort":"high"}`), а не полем заголовка.
+- Связь «миссия → сессия» живёт только в домене: `parentSession` не выставлен.
+
+## Красное на базовом коммите (4f3a311c4a)
+
+$ git show 4f3a311c4a:packages/experimental/mission/src/index.ts | grep -c "createSessionCheckout"
+0
+
+$ git show 4f3a311c4a:packages/experimental/mission/src/index.ts | grep -c "async execute"
+0
+
+Файла `packages/experimental/mission/tests/execute.spec.ts` на базовом коммите нет.

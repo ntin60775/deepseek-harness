@@ -1639,7 +1639,7 @@ export type PaidTranslationProvider = 'deepseek-account' | 'deepseek-official'
 
 - `inject`: `workingDirectory` · `fs` · `subprocess` · `sandbox` · `sandboxPolicy` · `sessionProjections`
 - `refs`: `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/experimental/worktree/src/index.ts:45`](../packages/experimental/worktree/src/index.ts)
+- `source`: [`packages/experimental/worktree/src/index.ts:50`](../packages/experimental/worktree/src/index.ts)
 
 ```ts config-catalog
 /** Worktree location, generated names, executables, subprocess resource limits, and the archive cleanup switch. */
@@ -2787,8 +2787,9 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-mission`
 
-- `inject`: `storageDomain` · `sessionController` · `sessions` · `agentDefaultModel`
-- `source`: [`packages/experimental/mission/src/config.ts:56`](../packages/experimental/mission/src/config.ts)
+- `inject`: `storageDomain` · `sessionController` · `sessions` · `agentDefaultModel` · `sessionProjections` · `worktrees` · `sandboxPolicy`
+- `refs`: [`SandboxMode`](subsystems/sandbox.md)
+- `source`: [`packages/experimental/mission/src/config.ts:62`](../packages/experimental/mission/src/config.ts)
 
 ```ts config-catalog
 /** Mission mode configuration as the Loader hands it to the service. */
@@ -2825,16 +2826,21 @@ export interface MissionRoles {
   executor: MissionRoute
 }
 
-/** Policy the mode writes into every executor Session. */
+/** Policy the mode writes into every executor Session and its checkout. */
 export interface MissionExecutorConfig {
-  /** Sandbox mode recorded on the executor Session. */
-  sandboxMode: string
+  /** Sandbox mode recorded on the executor Session and used for its checkout. */
+  sandboxMode: SandboxMode
   /** Step limit the Mission domain enforces; unlimited when absent. */
   maxSteps?: number
   /** Duration limit in minutes the Mission domain enforces; unlimited when absent. */
   maxMinutes?: number
-  /** Extra writable roots recorded on the executor Session. */
+  /** Extra writable roots recorded on the executor Session, such as a dependency store outside the checkout. */
   writableRoots?: string[]
+  /**
+   * Argv commands that prepare each fresh checkout, run in order before its
+   * Session starts; the deployment names its package manager here.
+   */
+  bootstrap?: string[][]
 }
 
 /** One model route a mode role or the projection-validation pool runs on. */

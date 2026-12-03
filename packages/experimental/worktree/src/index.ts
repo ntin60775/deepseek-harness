@@ -1,7 +1,7 @@
 /**
  * Creates a new Git branch and checkout, then changes the calling Session's working directory; moves the
  * Session into an existing checkout of the pool; returns the Session to the source checkout; restores a
- * removed checkout.
+ * removed checkout; allocates and releases a checkout for a Session that does not exist yet.
  */
 
 import { Context, Service, type Volatile } from '@deepseek-ai/cordis'
@@ -27,14 +27,19 @@ import { CREATED_RECORD, ENTERED_RECORD, worktreeProjection } from './projection
 import type { WorktreeProjectionState } from './projection.ts'
 import { checkoutIdentity, registration, removeCheckout } from './removal.ts'
 import type { GitScan } from './removal.ts'
+import { LINK_SKILLS } from './session-bootstrap.ts'
 import type {
-  CreatedWorktree, CreateWorktreePhase, CreateWorktreeRequest, EnteredWorktree, EnterWorktreeRequest, RestoredWorktree,
-  RestoreWorktreeRequest, WorktreeCleanup,
+  CreatedBranch, CreatedWorktree, CreateBranchRequest, CreateWorktreePhase, CreateWorktreeRequest, EnteredWorktree,
+  EnterWorktreeRequest, ReleasedSessionCheckout, ReleaseSessionCheckoutRequest, RestoredWorktree,
+  RestoreWorktreeRequest, SessionCheckout, SessionCheckoutBootstrap, SessionCheckoutPolicy, SessionCheckoutRequest,
+  WorktreeCleanup,
 } from './types.ts'
 
 export type {
-  CreatedWorktree, CreateWorktreePhase, CreateWorktreeRequest, EnteredWorktree, EnterWorktreeRequest, RestoredWorktree,
-  RestoreWorktreeRequest, WorktreeCleanup, WorktreeCreation,
+  CreatedBranch, CreatedWorktree, CreateBranchRequest, CreateWorktreePhase, CreateWorktreeRequest, EnteredWorktree,
+  EnterWorktreeRequest, ReleasedSessionCheckout, ReleaseSessionCheckoutRequest, RestoredWorktree,
+  RestoreWorktreeRequest, SessionCheckout, SessionCheckoutBootstrap, SessionCheckoutPolicy, SessionCheckoutRequest,
+  WorktreeCleanup, WorktreeCreation,
 } from './types.ts'
 export { generatedWorktreeName } from './name.ts'
 export { CREATED_RECORD, createdWorktreeSchema, worktreeProjection } from './projection.ts'
@@ -281,6 +286,107 @@ export class WorktreeService extends Service {
   }
 
   /**
+   * Create a branch without a checkout, for a caller that owns branches rather
+   * than Sessions. An existing branch is adopted at its tip, so a retried
+   * allocation continues from the work already recorded there.
+   * @param request - source checkout, branch, start revision, and sandbox policy.
+   * @param signal - cancellation of the commands.
+   * @returns the branch, the commit it points at, and whether this call created it.
+   * @throws {WorktreeError} for a non-canonical source root, an invalid branch or revision, or a failed Git command.
+   */
+  async createBranch(request: CreateBranchRequest, signal?: AbortSignal): Promise<CreatedBranch> {
+    const operationSignal = signal === undefined ? this.lifetime.signal : AbortSignal.any([this.lifetime.signal, signal])
+    operationSignal.throwIfAborted()
+    const operation = (async (): Promise<CreatedBranch> => {
+      const { repositoryRoot, branch, from } = request
+      if (!relativePath(branch) || branch.startsWith('-')) {
+        throw new WorktreeError('worktree branch must be a relative Git branch name', 'WORKTREE_INVALID_ARGUMENT')
+      }
+      if (from.length === 0) {
+        throw new WorktreeError('worktree from must name a local commit, branch, or tag', 'WORKTREE_INVALID_ARGUMENT')
+      }
+      const policy = this.sessionPolicy(request.policy, repositoryRoot)
+      await this.assertSourceRoot(repositoryRoot, policy, operationSignal)
+      const run = this.gitRunner(policy, operationSignal)
+      await assertBranchName(run, repositoryRoot, branch, 'worktree branch')
+      const base = await run(repositoryRoot, ['rev-parse', '--verify', '--end-of-options', `${from}^{commit}`])
+      const baseCommit = base.stdout.trim()
+      const existing = await run(repositoryRoot, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], [0, 1])
+      if (existing.exitCode === 0) {
+        const tip = await run(repositoryRoot, ['rev-parse', '--verify', '--end-of-options', `refs/heads/${branch}^{commit}`])
+        return { branch, baseCommit: tip.stdout.trim(), created: false }
+      }
+      await run(repositoryRoot, ['branch', '--no-track', '--', branch, baseCommit])
+      return { branch, baseCommit, created: true }
+    })()
+    this.pending.add(operation)
+    try {
+      return await operation
+    } finally {
+      this.pending.delete(operation)
+    }
+  }
+
+  /**
+   * Allocate a checkout in the pool for a Session that does not exist yet, so
+   * no Agent and no Session log take part: the caller records the ownership.
+   * A missing branch is created at `from`; an existing one is checked out at its
+   * tip. Existing checkout paths fail. Checkout disables configured clean,
+   * smudge, and process filters, as creation does. The bootstrap then runs under
+   * the request's policy and its wall time is reported.
+   * @param request - source checkout, branch and start revision, sandbox policy, and bootstrap.
+   * @param signal - cancellation of the allocation and the bootstrap.
+   * @returns the checkout identity and the measured bootstrap time.
+   * @throws {WorktreeError} for a non-canonical source root, an invalid branch or revision, an existing
+   *   checkout path, a failed, oversized, or timed-out command, or a failed bootstrap step; a failure after
+   *   allocation retains the created checkout and branch.
+   */
+  async createSessionCheckout(request: SessionCheckoutRequest, signal?: AbortSignal): Promise<SessionCheckout> {
+    const operationSignal = signal === undefined ? this.lifetime.signal : AbortSignal.any([this.lifetime.signal, signal])
+    operationSignal.throwIfAborted()
+    const operation = this.allocateSessionCheckout(request, operationSignal)
+    this.pending.add(operation)
+    try {
+      return await operation
+    } finally {
+      this.pending.delete(operation)
+    }
+  }
+
+  /**
+   * Release a checkout `createSessionCheckout` allocated for a Session that is
+   * gone: remove it and its registration without force and keep its branch and
+   * history. A checkout with tracked changes or untracked files, a locked
+   * registration, or a failed identity check is retained and reported.
+   * @param request - recorded checkout identity and the policy the removal runs under.
+   * @param signal - cancellation of the inspection and the removal.
+   * @returns whether the checkout was removed; retention is not an error.
+   * @throws {WorktreeError} for a non-canonical source root, a failed Git command, or service disposal.
+   */
+  async releaseSessionCheckout(
+    request: ReleaseSessionCheckoutRequest,
+    signal?: AbortSignal,
+  ): Promise<ReleasedSessionCheckout> {
+    const operationSignal = signal === undefined ? this.lifetime.signal : AbortSignal.any([this.lifetime.signal, signal])
+    operationSignal.throwIfAborted()
+    const operation = this.exclusiveCheckout(request.path, async () => {
+      const policy = this.sessionPolicy(request.policy, request.repositoryRoot)
+      await this.assertSourceRoot(request.repositoryRoot, policy, operationSignal)
+      const removed = await removeCheckout(this.ctx, this.config.directory, request, {
+        read: this.gitRunner(policy, operationSignal),
+        scan: this.gitScanner(policy, operationSignal),
+      }, operationSignal, () => true)
+      return { removed }
+    })
+    this.pending.add(operation)
+    try {
+      return await operation
+    } finally {
+      this.pending.delete(operation)
+    }
+  }
+
+  /**
    * Read the archive cleanup of a Session's created checkout; waiting never
    * starts one. Absent without the Workspace and query providers.
    * @param session - archived Session whose cleanup is read.
@@ -444,6 +550,136 @@ export class WorktreeService extends Service {
    */
   private sourcePolicy(session: Session, repositoryRoot: string): SandboxExecutionPolicy {
     return { ...this.ctx.sandboxPolicy.resolve({ session }), workspaceRoot: repositoryRoot }
+  }
+
+  /** The policy an agentless request supplies, with the source checkout as its write boundary. */
+  private sessionPolicy(policy: SessionCheckoutPolicy, repositoryRoot: string): SandboxExecutionPolicy {
+    return {
+      mode: policy.mode,
+      workspaceRoot: repositoryRoot,
+      ...policy.writableRoots === undefined ? {} : { additionalWritableRoots: policy.writableRoots },
+    }
+  }
+
+  /**
+   * Reject a source root that is not the canonical absolute top level of a Git checkout.
+   * @param repositoryRoot - requested source checkout root.
+   * @param policy - policy the probe command runs under.
+   * @param signal - cancellation of the lookups.
+   * @throws {WorktreeError} `WORKTREE_INVALID_ARGUMENT` naming the rejected root.
+   */
+  private async assertSourceRoot(
+    repositoryRoot: string, policy: SandboxExecutionPolicy, signal: AbortSignal,
+  ): Promise<void> {
+    const root = await this.ctx.fs.resolve(repositoryRoot, { signal })
+    if (this.ctx.fs.processPath(root) !== repositoryRoot) {
+      throw new WorktreeError(
+        `worktree repositoryRoot must be the canonical absolute path of the source checkout, got ${JSON.stringify(repositoryRoot)}`,
+        'WORKTREE_INVALID_ARGUMENT',
+      )
+    }
+    const top = await this.gitRunner(policy, signal)(repositoryRoot, ['rev-parse', '--show-toplevel'])
+    const actual = await this.ctx.fs.resolve(top.stdout.replace(/\r?\n$/, ''), { cwd: repositoryRoot, signal })
+    if (actual.targetKey !== root.targetKey) {
+      throw new WorktreeError(
+        `worktree repositoryRoot ${JSON.stringify(repositoryRoot)} is not the top level of a Git checkout`,
+        'WORKTREE_INVALID_ARGUMENT',
+      )
+    }
+  }
+
+  /**
+   * Allocate the checkout in the pool and bootstrap it.
+   * @param request - validated allocation request.
+   * @param signal - cancellation of the allocation and the bootstrap.
+   * @returns the created checkout with its measured bootstrap time.
+   * @throws {WorktreeError} for an invalid branch or revision, an existing checkout path, or a failed,
+   *   oversized, or timed-out command; a failure after allocation retains the checkout and branch.
+   */
+  private async allocateSessionCheckout(
+    { repositoryRoot, branch, from, policy, bootstrap }: SessionCheckoutRequest,
+    signal: AbortSignal,
+  ): Promise<SessionCheckout> {
+    if (!relativePath(branch) || branch.startsWith('-')) {
+      throw new WorktreeError('worktree branch must be a relative Git branch name', 'WORKTREE_INVALID_ARGUMENT')
+    }
+    if (from.length === 0) {
+      throw new WorktreeError('worktree from must name a local commit, branch, or tag', 'WORKTREE_INVALID_ARGUMENT')
+    }
+    const creationPolicy = this.sessionPolicy(policy, repositoryRoot)
+    await this.assertSourceRoot(repositoryRoot, creationPolicy, signal)
+    const run = this.gitRunner(creationPolicy, signal)
+    await assertBranchName(run, repositoryRoot, branch, 'worktree branch')
+    const base = await run(repositoryRoot, ['rev-parse', '--verify', '--end-of-options', `${from}^{commit}`])
+    const baseCommit = base.stdout.trim()
+    const existing = await run(repositoryRoot, ['show-ref', '--verify', '--quiet', `refs/heads/${branch}`], [0, 1])
+    const pool = await this.ctx.fs.resolve(this.config.directory, { cwd: repositoryRoot, signal })
+    const poolPath = this.ctx.fs.processPath(pool)
+    const destination = await this.ctx.fs.resolve(branch, { cwd: poolPath, signal })
+    const path = this.ctx.fs.processPath(destination)
+    if (await this.ctx.fs.lstat(path, undefined, signal) !== undefined) {
+      throw new WorktreeError(`worktree path already exists: ${path}`, 'WORKTREE_ALREADY_EXISTS')
+    }
+    try {
+      await this.prepareDirectory(creationPolicy, repositoryRoot, poolPath, path, signal)
+      await run(repositoryRoot, [
+        '--work-tree', repositoryRoot, 'worktree', 'add', '--no-checkout',
+        ...existing.exitCode === 0 ? ['--', path, branch] : ['-b', branch, '--', path, baseCommit],
+      ])
+      const overrides = await filterOverrides(run, path)
+      await run(path, [
+        '--work-tree', path, 'reset', '--hard', '--no-recurse-submodules',
+        existing.exitCode === 0 ? 'HEAD' : baseCommit,
+      ], undefined, overrides)
+      const started = performance.now()
+      await this.bootstrapCheckout(bootstrap, repositoryRoot, path, creationPolicy, signal)
+      const bootstrapMs = Math.round(performance.now() - started)
+      const checkedOut = existing.exitCode === 0
+        ? (await run(path, ['rev-parse', '--verify', 'HEAD'])).stdout.trim()
+        : baseCommit
+      return { path, branch, baseCommit: checkedOut, repositoryRoot, bootstrapMs }
+    } catch (error) {
+      throw retainedFailure(
+        `Could not allocate the checkout for branch ${branch} at ${path}. Any created checkout and branch are retained.`,
+        error,
+        signal,
+      )
+    }
+  }
+
+  /**
+   * Run the bootstrap steps of a fresh checkout, bounded by the checkout itself.
+   * @param bootstrap - requested steps; none without a request.
+   * @param repositoryRoot - source checkout whose skills are linked.
+   * @param path - new checkout directory.
+   * @param creationPolicy - policy of the allocation, whose extra writable roots the bootstrap inherits.
+   * @param signal - cancellation of each step.
+   * @throws {WorktreeError} `WORKTREE_INVALID_ARGUMENT` for a command with no executable, or the command's failure.
+   */
+  private async bootstrapCheckout(
+    bootstrap: SessionCheckoutBootstrap | undefined,
+    repositoryRoot: string,
+    path: string,
+    creationPolicy: SandboxExecutionPolicy,
+    signal: AbortSignal,
+  ): Promise<void> {
+    if (bootstrap === undefined) return
+    const policy: SandboxExecutionPolicy = { ...creationPolicy, workspaceRoot: path }
+    for (const command of bootstrap.commands ?? []) {
+      const [executable, ...args] = command
+      if (executable === undefined || executable.length === 0) {
+        throw new WorktreeError('worktree bootstrap command must name an executable', 'WORKTREE_INVALID_ARGUMENT')
+      }
+      await runCommand(this.ctx, this.config, policy, path, [executable, ...args], signal)
+    }
+    if (bootstrap.linkSkills !== true) return
+    const source = await this.ctx.fs.resolve('.agents/skills', { cwd: repositoryRoot, signal })
+    if (await this.ctx.fs.lstat(this.ctx.fs.processPath(source), undefined, signal) === undefined) return
+    const destination = await this.ctx.fs.resolve('.agents/skills', { cwd: path, signal })
+    await runCommand(this.ctx, this.config, policy, path, [
+      this.config.nodeCommand, '--input-type=module', '-e', LINK_SKILLS,
+      this.ctx.fs.processPath(source), this.ctx.fs.processPath(destination),
+    ], signal)
   }
 
   /** Confine Git commands to the caller's sandbox policy, collecting bounded stdout. */

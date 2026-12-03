@@ -1,0 +1,115 @@
+# К6.4 — карточки исполнителей на странице (probe tickets/mission-mode/06-evidence/page-exec.txt)
+
+Прогон 2026-12-03, ветка `mission-06-executors`, реальная web-сборка
+(`pnpm run build:artifacts`) + overlay `apps/web/tests/mission-page.overlay.yml`, Chromium,
+английская локаль, keyless replay.
+
+## Команда и результат
+
+$ DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-page.e2e.ts
+
+ ✓ apps/web/tests/mission-page.e2e.ts (3 tests) 12187ms
+     ✓ lists missions, creates one, and reads it back after a reload  8525ms
+     ✓ mounts the experimental host service and its client plugin over the shipped Web surface
+     ✓ keeps the fixture inventory closed
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+
+## Демо-путь сценария
+
+1. Сценарий создаёт одноразовый Git-репозиторий и передаёт его хосту через
+   `DSH_MISSION_E2E_REPO`: ни одна ветка и ни один checkout не попадает в дерево
+   разработчика.
+2. Страница: миссия создаётся, вердикт пишется тем же сервисным вызовом, что делает
+   `mission_preflight`; гейт, маршруты и слайс идут как раньше.
+3. Оператор принимает обе карточки тикетов; тест вызывает `mission.execute(leadSession)`
+   на живом хосте: аллоцируются checkout'ы, создаются две durable-сессии исполнителей,
+   запись миссии уходит в фазу `execution`.
+4. Тест дописывает одну assistant-строку в лог первой сессии исполнителя (keyless-лейн
+   не прогоняет модель) — так карточка доказывает чтение последней строки.
+5. Перезагрузка, выбор миссии: видны две карточки исполнителей — приложение, ветка,
+   статус, последняя строка; у второй строки вывода нет.
+6. Клик «Open session» на первой карточке уводит со страницы миссий в обычный вид
+   чата этой сессии; в разговоре видна та же строка.
+
+## Проверки страницы (e2e)
+
+```ts
+expect(executing.phase).toBe('execution')
+expect(executing.executors.map(executor => executor.application)).toEqual(['workspace', 'mode'])
+expect(executing.executors.map(executor => executor.branch))
+  .toEqual([`mission/${row.id}-workspace`, `mission/${row.id}-mode`])
+expect(await cards.count()).toBe(2)
+expect(await execution.locator('[data-mission-executor-branch]').first().innerText())
+  .toBe(`mission/${row.id}-workspace`)
+expect(await execution.locator('[data-mission-executor-line]').first().innerText())
+  .toBe('Workspace slice shipped; the demo path walks.')
+expect(await execution.locator('[data-mission-executor-line]').nth(1).innerText())
+  .toBe('No assistant output yet.')
+// Open session: страница миссий исчезает, обычный вид показывает строку сессии.
+await execution.locator('[data-mission-executor-open]').first().click()
+expect(await page.locator('[data-missions-page]').count()).toBe(0)
+await conversation.getByText('Workspace slice shipped; the demo path walks.').first().waitFor()
+```
+
+## Голден ARIA (apps/web/tests/snapshots/mission-page/page.expected.md)
+
+```
+  - region "Executors":
+    - heading "Executors" [level=2]
+    - list "Executors":
+      - listitem:
+        - heading "workspace" [level=3]
+        - text: Branch
+        - paragraph: mission/mission-id-workspace
+        - text: Status
+        - paragraph: Idle
+        - text: Last line
+        - paragraph: Workspace slice shipped; the demo path walks.
+        - button "Open session"
+      - listitem:
+        - heading "mode" [level=3]
+        - text: Branch
+        - paragraph: mission/mission-id-mode
+        - text: Status
+        - paragraph: Idle
+        - text: Last line
+        - paragraph: No assistant output yet.
+        - button "Open session"
+```
+
+Идентификатор миссии в голдене заменён токеном `mission-id` (нормализация
+`captureStableAria` с `replacements`), поэтому голден стабилен между прогонами.
+
+## Компонентные и unit-проверки страницы
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests
+
+ ✓ mission-icon.client.spec.tsx (2 tests)
+ ✓ browser-plugin.client.spec.tsx (3 tests)
+ ✓ mission-page.client.spec.tsx (53 tests)
+ ✓ mission-source.client.spec.tsx (40 tests)
+      Tests  98 passed (98)
+
+Новые кейсы: `shows the executor cards with their branch, state, last line, and the open
+action` (включая клик по «Open session» → `uiWorkspace.openSession`), `reports a failed
+executor-line read and keeps the cards`, и в source — `reads every executor last line once
+the selected Mission carries executors` / `leaves the line channel idle without executors
+and reports a failed read`.
+
+## Что доказывает
+
+- Карточки исполнителей на странице строятся из домена миссии (`application`, `branch`,
+  `status`) и последней строки, прочитанной хостом через state-контроллер сессии
+  (`executorLines`); живой статус — из `useSessionStatus`: запись без живого running
+  читается `Idle`, записанный `stalled` показывается как «завис».
+- Действие «открыть сессию» переводит в обычный вид чата этой сессии.
+
+## Красное на базовом коммите (4f3a311c4a)
+
+$ git show 4f3a311c4a:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "ExecutionCard\|data-mission-executor"
+0
+
+$ git show 4f3a311c4a:apps/web/tests/snapshots/mission-page/page.expected.md | grep -c "Executors"
+0

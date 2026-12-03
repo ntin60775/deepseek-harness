@@ -1,9 +1,11 @@
 /**
- * Model-facing instruction the Mission service hands to the architect Session.
+ * Model-facing instructions the Mission service hands to the architect, lead,
+ * and executor Sessions.
  * @module @deepseek-ai/dsh-mission/src/prompt
  */
 
-import type { MissionApplication, MissionRoleRoute } from './types.ts'
+import type { SessionCheckout } from '@deepseek-ai/dsh-experimental-worktree'
+import type { MissionApplication, MissionRoleRoute, MissionTicketIndex } from './types.ts'
 
 /** Tool the architect must call before any other work. */
 export const PREFLIGHT_TOOL_NAME = 'mission_preflight'
@@ -13,6 +15,9 @@ export const HANDOVER_TOOL_NAME = 'mission_handover'
 
 /** Tool the lead calls once to record the ticket slice. */
 export const SLICE_TOOL_NAME = 'mission_slice'
+
+/** Tool the lead calls once to start one executor Session per application. */
+export const EXECUTE_TOOL_NAME = 'mission_execute'
 
 /** Render the application registry as one bullet per registered application. */
 function registryLines(applications: readonly MissionApplication[]): string {
@@ -93,5 +98,47 @@ export function leadPrompt(
     ...operatorDecision === undefined
       ? []
       : ['', '# Operator decision for a second run', operatorDecision],
+  ].join('\n')
+}
+
+/**
+ * Compose the executor's first message: the application it owns, its checkout,
+ * the tickets it executes in order, and the rules of its role.
+ * @param task - task text the operator supplied.
+ * @param application - registry application this Session works on.
+ * @param checkout - checkout the Session owns.
+ * @param tickets - accepted tickets of this application, in slice order.
+ * @returns the message text delivered as the Session's first user input.
+ */
+export function executorPrompt(
+  task: string,
+  application: MissionApplication,
+  checkout: SessionCheckout,
+  tickets: readonly MissionTicketIndex[],
+): string {
+  const slices = tickets
+    .map(ticket => `- ${ticket.id} — ${ticket.title}\n  demo path: ${ticket.demoPath}`)
+    .join('\n')
+  return [
+    'You are the executor of one mission. You own one application of the slice and work in a checkout of your own.',
+    '',
+    '# Mission task',
+    task,
+    '',
+    '# Application',
+    `- ${application.name} (${application.path})`,
+    '',
+    '# Your checkout',
+    `- worktree: ${checkout.path}`,
+    `- branch: ${checkout.branch} (from commit ${checkout.baseCommit})`,
+    '',
+    '# Tickets',
+    'Execute these tickets of the application one at a time, in this order; a ticket starts only after the previous one is complete:',
+    slices,
+    '',
+    '# Rules of your role',
+    '- Work only inside this checkout. Do not change your working directory and do not touch the source checkout.',
+    '- Run the `ship` skill as it is, one ticket per pass.',
+    '- Do not push and do not merge: the mission merges the application branch into the mission branch after the operator accepts the run.',
   ].join('\n')
 }

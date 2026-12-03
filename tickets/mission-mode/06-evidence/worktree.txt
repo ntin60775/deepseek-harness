@@ -1,0 +1,90 @@
+# К6.2 — worktree, ветки и бутстрап (probe tickets/mission-mode/06-evidence/worktree.txt)
+
+Прогон 2026-12-03, ветка `mission-06-executors`, пакеты `packages/experimental/worktree`
+и `packages/experimental/mission`. Демо-путь: каждый исполнитель получает checkout и
+ветку `mission/<id>-<app>` от ветки миссии; бутстрап уложился в лимит.
+
+## Команда и результат
+
+$ pnpm exec vitest run packages/experimental/worktree/tests/session-checkout.spec.ts --testTimeout=120000
+
+ ✓ |thread-safe| packages/experimental/worktree/tests/session-checkout.spec.ts (9 tests) 62150ms
+     ✓ creates the branch at the requested revision and its checkout in the pool  8209ms
+     ✓ adopts an existing branch at its tip and refuses an occupied checkout path  12803ms
+     ✓ measures the bootstrap wall time a caller counts against its limit  4614ms
+     ✓ runs the bootstrap commands in the checkout and links the skills it does not carry  4669ms
+     ✓ fails the allocation when a bootstrap command exits nonzero and retains the checkout  4254ms
+     ✓ opens the dependency store to the bootstrap only when the policy names it writable  8226ms
+     ✓ releases a clean checkout and keeps its branch, and retains a dirty one  9225ms
+     ✓ creates a checkout and its bootstrap under workspace-write  10127ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+
+Фикстуры — настоящие Git-репозитории; проверки политики идут под локальным sandbox
+(`workspace-write`), остальные — под `danger-full-access` с `UnusedSandbox`, который
+падает на любую попытку ограничения.
+
+## Ветки и checkout
+
+`creates the branch at the requested revision and its checkout in the pool` проверяет:
+
+- `createBranch({ branch: 'mission/mission-1', from: 'HEAD' })` возвращает
+  `{ branch: 'mission/mission-1', baseCommit: <HEAD>, created: true }`; повторный вызов
+  возвращает `created: false` и тот же `baseCommit` (ветка миссии от HEAD, adopted).
+- `createSessionCheckout({ branch: 'mission/mission-1-alpha', from: 'mission/mission-1' })`
+  даёт checkout в `.agents/worktrees` с `baseCommit` ветки миссии, файлом `tracked.txt`
+  из коммита и живой регистрацией в `git worktree list`.
+- Сессий в момент аллокации нет (`ctx.sessions.list()` пуст): методам не нужен Agent.
+
+`adopts an existing branch at its tip...` доказывает, что существующая ветка приложения
+проверяется в её tip (новый коммит в checkout виден после повторной аллокации), а
+занятый путь checkout отвергается с `WORKTREE_ALREADY_EXISTS`.
+
+## Бутстрап
+
+`measures the bootstrap wall time...` запускает bootstrap-команду, спящую 300 мс, и
+получает `bootstrapMs` ≥ 250 — время измеряется, а не константа.
+
+`runs the bootstrap commands...` проверяет, что команда выполнилась в новом checkout
+(`bootstrapped` появился там, а не в источнике), что отслеживаемый `.agents/skills/alpha`
+остался настоящим каталогом, а непрослеживаемый `gamma` слинкован на источник.
+
+`opens the dependency store...` под `workspace-write`: команда, пишущая в store вне
+checkout без `writableRoots`, падает `WORKTREE_COMMAND_FAILED`, файл не появляется;
+с `policy.writableRoots: [store]` та же команда пишет `granted`. Это и есть объявление
+store writable root.
+
+## Бутстрап входит в лимит исполнителя
+
+`startedAt` строки исполнителя берётся до аллокации checkout, поэтому время бутстрапа
+попадает в окно лимита. Замер на прогоне (миссия с одним приложением):
+
+```
+TIMING {"before":1796294068586,"startedAt":1796294070970,"checkoutBirth":1796294073413.1235,
+        "checkoutCtime":1796294074817.1233,"after":1796294074840}
+```
+
+`startedAt` (1796294070970) лежит между `before` (1796294068586) и появлением каталога
+checkout (1796294073413): часы исполнителя идут раньше, чем его checkout существовал, а
+ограничение по длительности считается от `startedAt` (`execute.spec.ts`,
+`cancels the Session and marks it stalled when the duration limit is spent`: оба
+исполнителя помечены `stalled` и отменены по достижении `startedAt + 60 c`).
+
+## Что доказывает
+
+- Ветка миссии `mission/<id>` создаётся от HEAD, ветка приложения `mission/<id>-<app>` —
+  от ветки миссии; каждая получает собственный checkout в пуле.
+- Метод аллокации работает без живого Agent и без записи в Session log; владение
+  пишет вызывающий домен.
+- Бутстрап: argv-команды зависимостей под `policy`, store вне checkout — writable root,
+  линковка `.agents/skills` без перезаписи отслеживаемых записей; время бутстрапа
+  измерено и входит в окно лимита исполнителя.
+- Освобождение снимает чистый checkout и сохраняет ветку; грязный checkout остаётся.
+
+## Красное на базовом коммите (4f3a311c4a)
+
+$ git show 4f3a311c4a:packages/experimental/worktree/src/index.ts | grep -c "createSessionCheckout\|releaseSessionCheckout\|createBranch"
+0
+
+Файла `packages/experimental/worktree/tests/session-checkout.spec.ts` на базовом коммите нет.

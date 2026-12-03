@@ -1,8 +1,9 @@
 /**
  * Missions page, browser half: the sidebar entry and the main-panel page that
  * lists stored Missions, shows the selected Mission's design card, confirms its
- * design gate, changes the architect route, and creates one from a title and a
- * task description.
+ * design gate, changes the role routes, shows the executor cards with their
+ * last lines, opens an executor Session, and creates a Mission from a title and
+ * a task description.
  *
  * The Host side is an opt-in plugin and is not part of the default Remote
  * assembly, so this face mounts the generated `mission` Remote contribution
@@ -18,6 +19,7 @@ import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
+import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import { createMissionSource } from './mission-source.ts'
 import { MissionIcon } from './MissionIcon.tsx'
@@ -33,9 +35,10 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 
 /**
  * Required browser services: slot registration, dictionaries, the Remote carrier,
- * and the Session namespace the route picker reads its catalog from.
+ * the Session namespace the route picker reads its catalog from, and the
+ * workspace navigation the executor cards open a Session with.
  */
-export const inject = ['slots', 'locale', 'remote', 'remote.session']
+export const inject = ['slots', 'locale', 'remote', 'remote.session', 'uiWorkspace']
 
 const PANEL_ID = 'missions' as MainPanelId
 
@@ -63,6 +66,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
         setArchitectRoute: request => scope.remote.mission.setArchitectRoute(request),
         setLeadRoute: request => scope.remote.mission.setLeadRoute(request),
         acceptTicket: request => scope.remote.mission.acceptTicket(request),
+        executorLines: id => scope.remote.mission.executorLines(id),
       })
       scope.slots.inject('main', () => scope.slots.register({
         name: 'main',
@@ -79,6 +83,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
           onSetArchitectRoute: source.setArchitectRoute,
           onSetLeadRoute: source.setLeadRoute,
           onAcceptTicket: source.acceptTicket,
+          onOpenSession: (session) => { scope.uiWorkspace.openSession(session) },
         }),
       }, MissionPage))
       scope.slots.inject('sidebar.panellist', () => scope.slots.register({

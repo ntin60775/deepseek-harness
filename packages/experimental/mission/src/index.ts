@@ -1,24 +1,32 @@
 /**
  * Mission mode host half: the durable Mission domain behind the Missions page,
- * the architect Session a created Mission starts with, and the preflight
- * verdict that decides whether the Mission proceeds or closes.
+ * the architect Session a created Mission starts with, the preflight verdict
+ * that decides whether the Mission proceeds or closes, and the executor
+ * Sessions the lead starts on the sliced applications.
  *
  * The service owns record persistence, application-registry snapshots, role
- * Session creation, and the Typert Remote namespace `mission`. Worktrees,
- * slicing, executors, and merges belong to later slices.
+ * Session creation, executor worktree allocation and rights, executor limits,
+ * and the Typert Remote namespace `mission`. Slicing and merges belong to
+ * other slices.
  * @module @deepseek-ai/dsh-mission
  */
 
 import { randomUUID } from 'node:crypto'
 import { Context, Service } from '@deepseek-ai/cordis'
-import type { SessionController } from '@deepseek-ai/dsh-api-session-controller'
-import type { SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'
-import type { SessionId } from '@deepseek-ai/dsh-session'
+import type { SessionController, SessionHistoryRecord, SessionRequestId } from '@deepseek-ai/dsh-api-session-controller'
+import type { Session, SessionId } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-agent-default-model'
+import type { SessionCheckout, SessionCheckoutPolicy } from '@deepseek-ai/dsh-experimental-worktree'
+import type {} from '@deepseek-ai/dsh-experimental-worktree'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
+import type {} from '@deepseek-ai/dsh-sandbox-policy'
+import type {} from '@deepseek-ai/dsh-session-stats'
+import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { Config, resolveMissionConfig, type ResolvedMissionConfig } from './config.ts'
+import { EXECUTE_CLOSED, EXECUTE_FOREIGN_SESSION, EXECUTE_WRONG_PHASE, MissionExecuteError } from './execute.ts'
 import {
   HANDOVER_CLOSED, HANDOVER_FOREIGN_SESSION, HANDOVER_INVALID, HANDOVER_WRONG_PHASE, MissionHandoverError,
   validateOperatorDecision,
@@ -28,13 +36,14 @@ import {
   MissionSliceError, SLICE_CLOSED, SLICE_FOREIGN_SESSION, SLICE_WRONG_PHASE, validateSlice,
   type SliceTicketInput,
 } from './slice.ts'
-import { architectPrompt, leadPrompt } from './prompt.ts'
+import { architectPrompt, executorPrompt, leadPrompt } from './prompt.ts'
 import { missionDomain, type MissionRecord } from './spec.ts'
 import { PREFLIGHT_FOREIGN_SESSION } from './preflight.ts'
-import { missionHandoverTool, missionPreflightTool, missionSliceTool } from './tool.ts'
+import { missionExecuteTool, missionHandoverTool, missionPreflightTool, missionSliceTool } from './tool.ts'
 import type {
-  MissionApplication, MissionCreateRequest, MissionDetail, MissionHandoverResult, MissionId, MissionPreflight,
-  MissionRoleRoute, MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
+  MissionApplication, MissionCreateRequest, MissionDetail, MissionExecutor, MissionExecutorLine,
+  MissionHandoverResult, MissionId, MissionPreflight, MissionRoleRoute, MissionRouteChangeRequest, MissionSummary,
+  MissionTicketAcceptRequest, MissionTicketIndex,
 } from './types.ts'
 
 export { Config, MissionConfigError, resolveMissionConfig } from './config.ts'
@@ -44,13 +53,18 @@ export type {
 } from './config.ts'
 export { missionDomain, missionRecordSchema } from './spec.ts'
 export type { MissionRecord } from './spec.ts'
-export { MISSION_PHASES, MISSION_TICKET_STATUSES } from './phases.ts'
+export { MISSION_EXECUTOR_STATUSES, MISSION_PHASES, MISSION_TICKET_STATUSES } from './phases.ts'
 export {
   MissionPreflightError, PREFLIGHT_CLOSED, PREFLIGHT_FOREIGN_SESSION, PREFLIGHT_INVALID, validatePreflight,
 } from './preflight.ts'
 export type { MissionPreflightErrorCode } from './preflight.ts'
-export { HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, SLICE_TOOL_NAME, architectPrompt, leadPrompt } from './prompt.ts'
-export { missionHandoverTool, missionPreflightTool, missionSliceTool, preflightFromArgs } from './tool.ts'
+export {
+  EXECUTE_TOOL_NAME, HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, SLICE_TOOL_NAME, architectPrompt, executorPrompt,
+  leadPrompt,
+} from './prompt.ts'
+export { missionExecuteTool, missionHandoverTool, missionPreflightTool, missionSliceTool, preflightFromArgs } from './tool.ts'
+export { EXECUTE_CLOSED, EXECUTE_FOREIGN_SESSION, EXECUTE_WRONG_PHASE, MissionExecuteError } from './execute.ts'
+export type { MissionExecuteErrorCode } from './execute.ts'
 export {
   HANDOVER_CLOSED, HANDOVER_FOREIGN_SESSION, HANDOVER_INVALID, HANDOVER_WRONG_PHASE, MissionHandoverError,
   validateOperatorDecision,
@@ -60,11 +74,12 @@ export {
   MissionSliceError, SLICE_CLOSED, SLICE_FOREIGN_SESSION, SLICE_INVALID, SLICE_WRONG_PHASE, validateSlice,
 } from './slice.ts'
 export type { MissionSliceErrorCode, SliceTicketInput } from './slice.ts'
-export type { PreflightRecorder } from './tool.ts'
+export type { ExecuteRecorder, PreflightRecorder } from './tool.ts'
 export type {
-  MissionApplication, MissionCreateRequest, MissionDetail, MissionEntryPoint, MissionId, MissionPhase,
-  MissionHandoverResult, MissionPreflight, MissionReturnMark, MissionRoleRoute, MissionRouteChangeRequest,
-  MissionSessionIds, MissionSummary, MissionTicketIndex, MissionTicketStatus,
+  MissionApplication, MissionCreateRequest, MissionDetail, MissionEntryPoint, MissionExecutor, MissionExecutorLine,
+  MissionExecutorStatus, MissionId, MissionPhase, MissionHandoverResult, MissionPreflight, MissionReturnMark,
+  MissionRoleRoute, MissionRouteChangeRequest, MissionSessionIds, MissionSummary, MissionTicketIndex,
+  MissionTicketStatus,
 } from './types.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -128,19 +143,69 @@ function toDetail(id: MissionId, record: MissionRecord): MissionDetail {
     ...record.sessions.lead === undefined ? {} : { leadSession: brandString<SessionId>(record.sessions.lead) },
     architectRoute: record.architectRoute ?? null,
     leadRoute: record.leadRoute ?? null,
+    executors: (record.executors ?? []).map(executor => ({
+      ...executor,
+      session: brandString<SessionId>(executor.session),
+    })),
     tickets: record.tickets.map(ticket => ({ ...ticket, blockers: [...ticket.blockers] })),
     updatedAt: record.updatedAt,
   }
 }
 
-/** Mission mode host service: owns the domain, the architect Session, and the preflight gate. */
+/** Longest assistant line the executor card shows, in Unicode code points. */
+const EXECUTOR_LINE_MAX_CODE_POINTS = 240
+
+/** Read budget of one executor line: the state controller returns the last sampled output at its deadline. */
+const EXECUTOR_LINE_TIMEOUT_MS = 1_000
+
+/**
+ * Flatten one history record into the single line the executor card shows.
+ * @param record - bounded assistant output record from the Session state controller.
+ * @returns the collapsed, bounded text, or undefined for any other event or an empty message.
+ */
+function assistantLineOf(record: SessionHistoryRecord): string | undefined {
+  if (record.event.type !== 'assistant/message') return undefined
+  const data = record.event.data
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return undefined
+  const message = data.message
+  if (typeof message !== 'object' || message === null || Array.isArray(message)) return undefined
+  const content = message.content
+  if (!Array.isArray(content)) return undefined
+  const text = content
+    .flatMap((part) => {
+      if (typeof part !== 'object' || part === null || Array.isArray(part)) return []
+      const block = part
+      return block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
+    })
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (text === '') return undefined
+  const codePoints = Array.from(text)
+  return codePoints.length <= EXECUTOR_LINE_MAX_CODE_POINTS
+    ? text
+    : `${codePoints.slice(0, EXECUTOR_LINE_MAX_CODE_POINTS).join('')}…`
+}
+
+/** Mission mode host service: owns the domain, the role Sessions, and the executor Sessions. */
 export class MissionService extends TypertRemoteService {
-  static inject = ['storageDomain', 'sessionController', 'sessions', 'agentDefaultModel']
+  static inject = [
+    'storageDomain', 'sessionController', 'sessions', 'agentDefaultModel', 'sessionProjections',
+    'worktrees', 'sandboxPolicy',
+  ]
 
   static Config: typeof Config = Config
 
   private readonly resolved: ResolvedMissionConfig
   private readonly ready: Promise<Domain<typeof missionDomain>>
+  /** Mission each live executor Session belongs to; the limit checks read it. */
+  private readonly executorMissions = new Map<SessionId, MissionId>()
+  /** Runtime writable-root grants of each executor Session, released with the Session. */
+  private readonly executorGrants = new Map<SessionId, readonly (() => void)[]>()
+  /** Duration limits armed for the current lifetime, cleared with their Session. */
+  private readonly executorTimers = new Map<SessionId, () => void>()
+  /** Executor Session a limit settled or is settling, so overlapping checks cancel and mark it once. */
+  private readonly settling = new Set<SessionId>()
 
   /**
    * @param ctx - Host services owning the domain, durable Sessions, and Session creation.
@@ -154,7 +219,17 @@ export class MissionService extends TypertRemoteService {
       toolsCtx.effect(() => toolsCtx.tools.register(missionPreflightTool(this)), 'mission: preflight tool')
       toolsCtx.effect(() => toolsCtx.tools.register(missionHandoverTool(this)), 'mission: handover tool')
       toolsCtx.effect(() => toolsCtx.tools.register(missionSliceTool(this)), 'mission: slice tool')
+      toolsCtx.effect(() => toolsCtx.tools.register(missionExecuteTool(this)), 'mission: execute tool')
     })
+    // A closed step is the only event that raises the step count.
+    ctx.on('session/event', (session, event) => { if (event.type === 'step/end') this.checkStepLimit(session) })
+    ctx.effect(() => () => {
+      for (const release of this.executorTimers.values()) release()
+      this.executorTimers.clear()
+      for (const grants of this.executorGrants.values()) for (const dispose of grants) dispose()
+      this.executorGrants.clear()
+      this.executorMissions.clear()
+    }, 'mission.executorLifetime')
   }
 
   async [Service.init](): Promise<void> {
@@ -243,7 +318,7 @@ export class MissionService extends TypertRemoteService {
       phase: 'design',
       applications,
       tickets: [],
-      sessions: { architect: sessionId, executors: [] },
+      sessions: { architect: sessionId },
       architectRoute: this.roleRoute('architect'),
       applicationBranches: {},
       marks: {},
@@ -432,7 +507,7 @@ export class MissionService extends TypertRemoteService {
   }
 
   /** Configured route of one role, ready to store on the record. */
-  private roleRoute(role: 'architect' | 'lead'): MissionRoleRoute {
+  private roleRoute(role: 'architect' | 'lead' | 'executor'): MissionRoleRoute {
     const route = this.resolved.roles[role]
     return {
       provider: route.provider,
@@ -498,6 +573,325 @@ export class MissionService extends TypertRemoteService {
       'mission_slice may only be called by the lead Session of a Mission',
       SLICE_FOREIGN_SESSION,
     )
+  }
+
+
+  /**
+   * Start one executor Session per application of the accepted slice, each in
+   * its own checkout of that application's branch of the Mission branch.
+   *
+   * The Mission branch `mission/<id>` is created at HEAD when it does not
+   * exist; an application branch `mission/<id>/<application>` starts from the
+   * Mission branch. Each executor works in its own checkout, carries the
+   * configured sandbox mode and writable roots, and runs the executor prompt.
+   * The executors start once per slice; a failure removes the Sessions and
+   * checkouts this call created and leaves the branches.
+   * @param sessionId - identity of the calling lead Session.
+   * @returns the detail card with the recorded executors and the execution phase.
+   * @throws MissionExecuteError when the caller owns no Mission, the slice is not ready, or
+   *   the executors already started.
+   * @throws RemoteError `mission/session-failed` when a checkout or Session cannot be created.
+   */
+  async execute(sessionId: SessionId): Promise<MissionDetail> {
+    const domain = await this.ready
+    const table = domain.table('missions')
+    for (const [key, record] of table.entries()) {
+      if (record.sessions.lead !== sessionId) continue
+      if ((record.executors ?? []).length > 0) {
+        throw new MissionExecuteError(`mission ${key} already started its executors; they start once per slice`, EXECUTE_CLOSED)
+      }
+      if (record.phase !== 'slicing') {
+        throw new MissionExecuteError(
+          `mission ${key} is in phase "${record.phase}", not "slicing"; the lead starts executors after the slice`,
+          EXECUTE_WRONG_PHASE,
+        )
+      }
+      const pending = record.tickets.filter(ticket => !ticket.accepted)
+      if (record.tickets.length === 0 || pending.length > 0) {
+        throw new MissionExecuteError(
+          pending.length === 0
+            ? `mission ${key} has no accepted ticket to execute`
+            : `mission ${key} waits for the operator to accept ${pending.map(ticket => ticket.id).join(', ')}`,
+          EXECUTE_WRONG_PHASE,
+        )
+      }
+      const id = brandString<MissionId>(key)
+      const applications = record.applications
+        .filter(application => record.tickets.some(ticket => ticket.application === application.name))
+      const branch = `mission/${id}`
+      await this.ctx.worktrees.createBranch({ repositoryRoot: this.resolved.repository, branch, from: 'HEAD', policy: this.executorPolicy() })
+      const executors: MissionExecutor[] = []
+      const checkouts: SessionCheckout[] = []
+      try {
+        for (const application of applications) {
+          const startedAt = Date.now()
+          const checkout = await this.ctx.worktrees.createSessionCheckout({
+            repositoryRoot: this.resolved.repository,
+            branch: `${branch}-${application.name}`,
+            from: branch,
+            policy: this.executorPolicy(),
+            bootstrap: {
+              ...this.resolved.executor.bootstrap === undefined ? {} : { commands: this.resolved.executor.bootstrap },
+              linkSkills: true,
+            },
+          })
+          checkouts.push(checkout)
+          executors.push(await this.startExecutor(id, record.task, application, record.tickets, checkout, startedAt))
+        }
+      } catch (error) {
+        await this.abandonExecutors(id, executors, checkouts)
+        throw error
+      }
+      const next = await table.update(id, current => ({
+        ...current,
+        phase: 'execution',
+        branch,
+        applicationBranches: Object.fromEntries(executors.map(executor => [executor.application, executor.branch])),
+        executors,
+        updatedAt: Date.now(),
+      }))
+      return toDetail(id, next)
+    }
+    throw new MissionExecuteError('mission_execute may only be called by the lead Session of a Mission', EXECUTE_FOREIGN_SESSION)
+  }
+
+  /**
+   * Read the bounded last assistant line of every executor Session.
+   * @param id - stored Mission identity.
+   * @param signal - cancellation of the reads.
+   * @returns one entry per executor, in execution order.
+   */
+  @Remote('executorLines')
+  async remoteExecutorLines(id: MissionId, signal: AbortSignal): Promise<MissionExecutorLine[]> {
+    const record = await this.requireRecord(id)
+    const lines = await Promise.all((record.executors ?? []).map(async (executor) => {
+      const session = brandString<SessionId>(executor.session)
+      try {
+        const value = await this.ctx.sessionController.wait({
+          sessionId: session,
+          maxMessages: 1,
+          timeoutMs: EXECUTOR_LINE_TIMEOUT_MS,
+        }, signal)
+        const [entry] = value.output.records
+        const line = entry === undefined ? undefined : assistantLineOf(entry)
+        return { session, ...line === undefined ? {} : { line } }
+      } catch (_error: unknown) {
+        // A Session whose state cannot be read before the deadline still has
+        // its card: the line is unknown, the recorded status stands.
+        return { session }
+      }
+    }))
+    return lines
+  }
+
+  /**
+   * Start the executor Session of one application and apply its policy.
+   * @param id - Mission the executor belongs to.
+   * @param task - task text the operator supplied.
+   * @param application - registry application the Session works on.
+   * @param tickets - accepted ticket index, in slice order.
+   * @param checkout - allocated checkout the Session starts in.
+   * @param startedAt - start of the executor's clock, before the checkout existed.
+   * @returns the recorded executor row.
+   */
+  private async startExecutor(
+    id: MissionId,
+    task: string,
+    application: MissionApplication,
+    tickets: readonly MissionTicketIndex[],
+    checkout: SessionCheckout,
+    startedAt: number,
+  ): Promise<MissionExecutor> {
+    const controller: SessionController = this.ctx.sessionController
+    let sessionId: SessionId
+    try {
+      sessionId = (await controller.create({
+        cwd: checkout.path,
+        ...application.preset === undefined ? {} : { agentPreset: application.preset },
+        origin: 'mission',
+      })).sessionId
+    } catch (error: unknown) {
+      const reason = messageOf(error)
+      throw new RemoteError('mission/session-failed', `mission executor Session could not be created: ${reason}`, { reason })
+    }
+    try {
+      await this.pinRoleRoute(sessionId, this.roleRoute('executor'))
+    } catch (error: unknown) {
+      const reason = messageOf(error)
+      // A Session whose route could not be pinned must not linger as an
+      // unreachable executor, so it is removed before the failure surfaces.
+      const cleanup = await controller.delete({ sessionId }).then(
+        () => undefined,
+        (failure: unknown) => messageOf(failure),
+      )
+      throw new RemoteError('mission/session-failed', cleanup === undefined
+        ? `mission executor Session failed: ${reason}`
+        : `mission executor Session failed: ${reason}; Session ${sessionId} could not be removed: ${cleanup}`, { reason })
+    }
+    const session = this.ctx.sessions.get(sessionId)
+    if (session === undefined) {
+      throw new RemoteError('mission/session-failed', `mission executor Session ${sessionId} is not registered`, {
+        reason: 'session-not-registered',
+      })
+    }
+    // The mode's rights are recorded on the Session the moment it exists, so a
+    // failure below still leaves the Session under the declared policy until
+    // the failure path removes it.
+    setSandboxMode(session, this.resolved.executor.sandboxMode)
+    this.executorGrants.set(sessionId, (this.resolved.executor.writableRoots ?? [])
+      .map(root => this.ctx.sandboxPolicy.registerWritableRoot(session, root)))
+    const ownTickets = tickets.filter(ticket => ticket.application === application.name)
+    await this.deliverPrompt(
+      sessionId,
+      executorPrompt(task, application, checkout, ownTickets),
+      'executor',
+    )
+    this.executorMissions.set(sessionId, id)
+    this.armDurationLimit(sessionId, startedAt)
+    return {
+      application: application.name,
+      session: sessionId,
+      branch: checkout.branch,
+      worktree: checkout.path,
+      baseCommit: checkout.baseCommit,
+      startedAt,
+      status: 'running',
+    }
+  }
+
+  /** The policy executor actions run under: the configured mode and writable roots. */
+  private executorPolicy(): SessionCheckoutPolicy {
+    return {
+      mode: this.resolved.executor.sandboxMode,
+      ...this.resolved.executor.writableRoots === undefined
+        ? {}
+        : { writableRoots: this.resolved.executor.writableRoots },
+    }
+  }
+
+  /**
+   * Remove what a failed spawn created: its Sessions, grants, and checkouts.
+   * The branches and the Mission branch stay.
+   * @param id - Mission whose record was never written.
+   * @param executors - rows of the executors this call started.
+   * @param checkouts - checkouts this call allocated.
+   */
+  private async abandonExecutors(
+    id: MissionId,
+    executors: readonly MissionExecutor[],
+    checkouts: readonly SessionCheckout[],
+  ): Promise<void> {
+    for (const executor of [...executors].reverse()) {
+      const sessionId = executor.session
+      this.releaseExecutorLifetime(sessionId)
+      const cleanup = await this.ctx.sessionController.delete({ sessionId }).then(
+        () => undefined,
+        (failure: unknown) => messageOf(failure),
+      )
+      if (cleanup !== undefined) {
+        this.ctx.logger.warn(`mission: executor Session ${sessionId} of ${id} could not be removed: ${cleanup}`)
+      }
+    }
+    for (const checkout of [...checkouts].reverse()) {
+      const failure = await this.ctx.worktrees.releaseSessionCheckout({
+        path: checkout.path,
+        branch: checkout.branch,
+        baseCommit: checkout.baseCommit,
+        repositoryRoot: checkout.repositoryRoot,
+        policy: this.executorPolicy(),
+      }).then(
+        () => undefined,
+        (error: unknown) => messageOf(error),
+      )
+      if (failure !== undefined) {
+        this.ctx.logger.warn(`mission: executor checkout ${checkout.path} of ${id} could not be released: ${failure}`)
+      }
+    }
+  }
+
+  /** Drop every runtime grant, timer, and limit registration of one executor Session. */
+  private releaseExecutorLifetime(sessionId: SessionId): void {
+    this.executorTimers.get(sessionId)?.()
+    this.executorTimers.delete(sessionId)
+    for (const dispose of this.executorGrants.get(sessionId) ?? []) dispose()
+    this.executorGrants.delete(sessionId)
+    this.executorMissions.delete(sessionId)
+  }
+
+  /**
+   * Arm the configured duration limit of one executor Session.
+   * @param sessionId - executor Session the limit covers.
+   * @param startedAt - start of the executor's clock.
+   */
+  private armDurationLimit(sessionId: SessionId, startedAt: number): void {
+    const maxMinutes = this.resolved.executor.maxMinutes
+    if (maxMinutes === undefined) return
+    const deadline = startedAt + maxMinutes * 60_000
+    const arm = (): void => {
+      const delay = Math.min(Math.max(deadline - Date.now(), 0), MAX_TIMER_DELAY_MS)
+      const timer = setTimeout(() => {
+        if (Date.now() < deadline) {
+          arm()
+          return
+        }
+        this.executorTimers.delete(sessionId)
+        void this.stall(sessionId, `duration limit of ${maxMinutes} minute(s)`).catch((error: unknown) => {
+          this.ctx.logger.warn(`mission: executor Session ${sessionId} duration limit failed: ${messageOf(error)}`)
+        })
+      }, delay)
+      timer.unref()
+      this.executorTimers.set(sessionId, () => { clearTimeout(timer) })
+    }
+    arm()
+  }
+
+  /**
+   * Check the configured step limit of one executor Session on each committed event.
+   * @param session - Session the event belongs to.
+   */
+  private checkStepLimit(session: Session): void {
+    const maxSteps = this.resolved.executor.maxSteps
+    if (maxSteps === undefined || !this.executorMissions.has(session.id)) return
+    const stats = this.ctx.sessionProjections.snapshot(session, ['sessionStats']).values.sessionStats
+    if (stats === undefined || stats.steps < maxSteps) return
+    void this.stall(session.id, `step limit of ${maxSteps}`).catch((error: unknown) => {
+      this.ctx.logger.warn(`mission: executor Session ${session.id} step limit failed: ${messageOf(error)}`)
+    })
+  }
+
+  /**
+   * Cancel one executor Session that spent its limit and mark it stalled.
+   * @param sessionId - executor Session whose limit fired.
+   * @param limit - the spent limit, for the log line.
+   */
+  private async stall(sessionId: SessionId, limit: string): Promise<void> {
+    if (this.settling.has(sessionId)) return
+    this.settling.add(sessionId)
+    try {
+      // A Session whose agent is already gone is still stalled: the limit
+      // fired, and only the recorded mark can tell the operator why.
+      try {
+        this.ctx.sessionController.cancel({ sessionId })
+      } catch (error: unknown) {
+        this.ctx.logger.warn(`mission: executor Session ${sessionId} could not be cancelled: ${messageOf(error)}`)
+      }
+      const domain = await this.ready
+      const table = domain.table('missions')
+      for (const [key, record] of table.entries()) {
+        const rows = record.executors ?? []
+        if (!rows.some(row => row.session === sessionId && row.status === 'running')) continue
+        this.ctx.logger.warn(`mission: executor Session ${sessionId} spent the ${limit} and is stalled`)
+        await table.update(brandString<MissionId>(key), current => ({
+          ...current,
+          executors: (current.executors ?? []).map(row => row.session === sessionId && row.status === 'running'
+            ? { ...row, status: 'stalled' as const }
+            : row),
+          updatedAt: Date.now(),
+        }))
+      }
+    } finally {
+      this.settling.delete(sessionId)
+    }
   }
 
   /**

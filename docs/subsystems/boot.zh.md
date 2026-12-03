@@ -264,7 +264,7 @@ Source: [`packages/boot/hmr/src/index.ts`](../../packages/boot/hmr/src/index.ts)
 
 ### `ctx.mission` — `MissionService`
 
-Mission mode host service: owns the domain, the architect Session, and the preflight gate.
+Mission mode host service: owns the domain, the role Sessions, and the executor Sessions.
 
 ```ts cordis-catalog
 /**
@@ -335,6 +335,32 @@ async handover(sessionId: SessionId, operatorDecision?: string): Promise<Mission
  * @throws MissionSliceError when the caller owns no Mission, the gate has not run, a slice exists, or the slice is invalid.
  */
 async slice(sessionId: SessionId, tickets: readonly SliceTicketInput[]): Promise<MissionDetail>
+
+/**
+ * Start one executor Session per application of the accepted slice, each in
+ * its own checkout of that application's branch of the Mission branch.
+ *
+ * The Mission branch `mission/<id>` is created at HEAD when it does not
+ * exist; an application branch `mission/<id>/<application>` starts from the
+ * Mission branch. Each executor works in its own checkout, carries the
+ * configured sandbox mode and writable roots, and runs the executor prompt.
+ * The executors start once per slice; a failure removes the Sessions and
+ * checkouts this call created and leaves the branches.
+ * @param sessionId - identity of the calling lead Session.
+ * @returns the detail card with the recorded executors and the execution phase.
+ * @throws MissionExecuteError when the caller owns no Mission, the slice is not ready, or
+ *   the executors already started.
+ * @throws RemoteError `mission/session-failed` when a checkout or Session cannot be created.
+ */
+async execute(sessionId: SessionId): Promise<MissionDetail>
+
+/**
+ * Read the bounded last assistant line of every executor Session.
+ * @param id - stored Mission identity.
+ * @param signal - cancellation of the reads.
+ * @returns one entry per executor, in execution order.
+ */
+@Remote('executorLines') async remoteExecutorLines(id: MissionId, signal: AbortSignal): Promise<MissionExecutorLine[]>
 
 /**
  * Mark one sliced ticket accepted by the operator.

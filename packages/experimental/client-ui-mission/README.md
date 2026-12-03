@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, shows each mission's workflow phase and applications, opens the selected mission's design card, runs its single plan gate, changes the architect and lead Sessions' routes, and accepts sliced tickets without leaving the page. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
+The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, shows each mission's workflow phase and applications, opens the selected mission's design card, runs its single plan gate, changes the architect and lead Sessions' routes, accepts sliced tickets, and shows the executor cards with their branch, state, last assistant line, and the action that opens the Session without leaving the page. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ The optional Missions page adds a sidebar entry and a main-panel page for Missio
 <a id="use-this-package"></a>
 ## Use this package
 
-Mount this package beside the [Mission Host package](../mission/README.md) in a Web profile. The sidebar entry opens the Missions page in the main column without selecting or activating a Session, and the page addresses the Host through the `mission` Remote namespace that the Host package provides.
+Mount this package beside the [Mission Host package](../mission/README.md) in a Web profile. It requires the Workspace navigation service (`uiWorkspace`) that opens a Session in the conversation view; without it the page does not mount. The sidebar entry opens the Missions page in the main column without selecting or activating a Session, and the page addresses the Host through the `mission` Remote namespace that the Host package provides.
 
 The page reads the stored Missions once when it first renders and lists the newest first. A loading line shows while the read runs. A failed read keeps the rows already shown, states that missions could not be loaded, and offers Retry. An empty list states that no missions exist yet.
 
@@ -38,6 +38,8 @@ The single plan gate appears for every mission in the design phase that carries 
 The design card also shows the architect's route: the provider, the model, and the reasoning effort when the route records one. The row has two states: the route the architect Session records, or a note that no route is selected. Change route appears whenever the Mission has an architect Session. It opens an inline picker with the provider, the model, and — when the chosen model declares tiers — the reasoning effort. The picker reads the model catalog once and offers only the providers the Host marks routable. Save sends the picked route, and the card shows the returned route immediately without reading the list again. A refused change keeps the old route and names the failure; Cancel closes the picker without a call.
 
 Below the architect row, the lead row shows the lead Session's route in the same way from the same catalog. A Mission without a lead Session states that no route is selected and offers no change; once the architect hands the Mission over, Change route opens the same picker and Save calls `setLeadRoute`. A refused lead change keeps the old route and names a missing lead Session or an unavailable model.
+
+The executor card appears below the design card while the Mission carries executors. Each card names its application and application branch, its state, and its last assistant line: the recorded stall wins over the live reading, a Session the Host reports running reads Running, and any other state reads Idle. The last line comes from the Host's bounded read through the Session state controller; a Session whose read failed or returned no assistant record reads that no assistant output exists yet. A failed read states that the last lines are unavailable and keeps every card. Open session leaves the page for the ordinary conversation view of that executor Session, which the sidebar's Session list does not show.
 
 The slicing card appears below the design card once the Mission carries tickets or enters the slicing phase. It groups tickets by application in registry order and shows each ticket's title, id, demo path, blockers, and status. Accept ticket records the operator's acceptance through `acceptTicket`, and the card marks the row Accepted in place without reading the list again. A refused acceptance keeps the row and names the failure; an accepted ticket shows no action.
 
@@ -57,13 +59,15 @@ Accepting a ticket shares the detail ordinal with the other card operations: the
 
 Detail reads and the design gate share a second ordinal. Selecting a row publishes the loading card, then the detail or its load failure; a later selection supersedes a read or gate already in flight. A confirmed gate publishes the detail the Host returns and rewrites the matching row's phase, so neither the card nor the row waits for a list read. A gate the operator superseded by another selection still updates its row, but never replaces the card that selection opened.
 
-`src/client/MissionPage.tsx` renders the semantic page body through the injected `useMissions` hook and the `t` seat. Rows are buttons marked with `aria-current`, the design card is a region named by the locale, the gate button renders only while the verdict allows it, each role row opens an inline picker bound to the shared catalog, and the slicing card groups tickets by application. The form keeps its draft in local state, and its submit handler ignores a submit event while validation fails. `src/client/MissionIcon.tsx` supplies the sidebar glyph, and `src/client/locales.ts` owns the eight dictionaries.
+Executor lines ride their own channel: selecting a Mission whose detail carries executors publishes a loading state, then the returned lines or a read failure; a Mission without executors leaves the channel idle, and a selection resets it. The page reads them only through that channel, so a failed read never clears the recorded status.
+
+`src/client/MissionPage.tsx` renders the semantic page body through the injected `useMissions` hook, the global `useSessionStatus` hook the executor cards read live state with, and the `t` seat. Rows are buttons marked with `aria-current`, the design card is a region named by the locale, the gate button renders only while the verdict allows it, each role row opens an inline picker bound to the shared catalog, and the slicing card groups tickets by application. The form keeps its draft in local state, and its submit handler ignores a submit event while validation fails. `src/client/MissionIcon.tsx` supplies the sidebar glyph, and `src/client/locales.ts` owns the eight dictionaries.
 
 | Source | Responsibility |
 |---|---|
 | [`src/client/index.ts`](src/client/index.ts) | Locale namespace, Remote mount, page and sidebar contributions |
-| [`src/client/mission-source.ts`](src/client/mission-source.ts) | Observable list, detail card, design gate, role routes, slicing, failure, and submission state |
-| [`src/client/MissionPage.tsx`](src/client/MissionPage.tsx) | Page body, selectable rows, design card, role-route pickers, slicing card, empty and failure states, and create form |
+| [`src/client/mission-source.ts`](src/client/mission-source.ts) | Observable list, detail card, design gate, role routes, slicing, executor lines, failure, and submission state |
+| [`src/client/MissionPage.tsx`](src/client/MissionPage.tsx) | Page body, selectable rows, design card, role-route pickers, slicing card, executor cards, empty and failure states, and create form |
 | [`src/client/MissionIcon.tsx`](src/client/MissionIcon.tsx) | Decorative sidebar glyph |
 | [`src/client/locales.ts`](src/client/locales.ts) | Eight `mission.page` dictionaries |
 
@@ -90,7 +94,8 @@ None; the package contributes no request tokens and therefore cannot invalidate 
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Only the design gate, the role routes, and slicing** — the page lists Missions, opens their design cards, runs the single plan gate, changes the architect and lead routes, accepts sliced tickets, and creates Missions. Gate, execution, and merge cards, executor Sessions, and the remaining phase transitions belong to later slices; the page offers no delete or open-session action.
+- **No merge card yet** — the page lists Missions, opens their design cards, runs the single plan gate, changes the architect and lead routes, accepts sliced tickets, shows the executor cards, and creates Missions. The merge card and the remaining phase transitions belong to later slices; the page offers no delete action.
+- **Lines are read once per selection** — the executor cards read their last lines when the operator selects the Mission; a line written later appears only after another selection or a reload, while the live running state keeps updating.
 - **The model catalog is read on demand** — the picker loads the catalog when it first opens and keeps it for the page lifetime. A catalog changed in another browser appears only after a remount.
 - **Reads happen on demand** — the page reads the list once per subscriber and on Retry, and reads one detail card per selection. A Mission changed in another browser appears only after a later read or a remount; the page does not poll.
 - **No pagination or search** — the page renders every row the Host returns and offers no filter. A large catalog stays one list.

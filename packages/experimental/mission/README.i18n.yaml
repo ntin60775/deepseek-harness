@@ -9,17 +9,17 @@
   en: 99cffc838e5dc9da
   zh: 2af4cf9d3e407c6b
 /deepseek-ai-dsh-mission/summary:
-  en: 7b6a32dbd2bb83f4
-  zh: 77cd278d97898ae8
+  en: cd52d203cec70e1f
+  zh: a30157d77744ea38
 /deepseek-ai-dsh-mission/table-of-contents:
   en: d152484eb41ac6b4
   zh: b00dddf4c88f0a45
 /deepseek-ai-dsh-mission/use-this-package:
-  en: 6f1d8e1311898854
-  zh: f826c4ebd445a8d6
+  en: 0c418b072dff0429
+  zh: f95e27a5b9e7f387
 /deepseek-ai-dsh-mission/use-this-package/remote-calls:
-  en: 7e52923611453985
-  zh: 17aaf7a132863ac7
+  en: d33e38d3a3349a90
+  zh: 77a820e54ebed847
 /deepseek-ai-dsh-mission/use-this-package/design-gates-and-handover:
   en: 00a5cc2ffb210f08
   zh: 6646885d2f84bb83
@@ -29,12 +29,18 @@
 /deepseek-ai-dsh-mission/use-this-package/role-route:
   en: 851d11627a43fab6
   zh: 4c724f7d17e1c0c4
+/deepseek-ai-dsh-mission/use-this-package/executor-sessions:
+  en: 15aed338d67851b7
+  zh: 72c8f476f1b9ae25
+/deepseek-ai-dsh-mission/use-this-package/executor-limits:
+  en: ce82b4122856d877
+  zh: 454d628dfe035009
 /deepseek-ai-dsh-mission/use-this-package/architect-session-and-preflight:
   en: e0d3557e717f2bba
   zh: 0002306c57dca399
 /deepseek-ai-dsh-mission/understand-the-implementation:
-  en: 7f8f945de94e2db3
-  zh: 83faa8ded0b6b0cf
+  en: d0acdd06b409b4e1
+  zh: 6b043b5f6373117d
 /deepseek-ai-dsh-mission/further-exploration:
   en: 8613b5f07cc33893
   zh: ff30384347e10d70
@@ -45,17 +51,17 @@
   en: d515075056e57ed0
   zh: d6756ee2347a3777
 /deepseek-ai-dsh-mission/model-experience/mission-page-calls/what-the-model-sees:
-  en: e3a2a86bd557e4c8
-  zh: 0d1d9dc7068785cb
+  en: 6c694d43eced9b52
+  zh: ed3301fa4528815f
 /deepseek-ai-dsh-mission/model-experience/mission-page-calls/token-effect:
-  en: 4c29d774e6482518
-  zh: d473d4191d0bc5db
+  en: d4988f06918d664a
+  zh: 2e1b0fe330737fbb
 /deepseek-ai-dsh-mission/model-experience/mission-page-calls/kv-cache-effect:
   en: e581c0d26d046147
   zh: dffb033d4413d3e0
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work:
-  en: 505123089b966d84
-  zh: a884d3f811c73729
+  en: 634ec94220990036
+  zh: 87148d974d719a73
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work/dev-note:
-  en: b972dade257a32ca
-  zh: f8b94a8539139ac6
+  en: cb044846c0fbcc9e
+  zh: d8179052552cd582

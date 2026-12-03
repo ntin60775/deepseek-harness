@@ -6,7 +6,7 @@
 
 import { z } from 'zod'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
-import { MISSION_PHASES, MISSION_TICKET_STATUSES } from './phases.ts'
+import { MISSION_EXECUTOR_STATUSES, MISSION_PHASES, MISSION_TICKET_STATUSES } from './phases.ts'
 import type { MissionId } from './types.ts'
 
 const missionApplicationSchema = z.object({
@@ -28,7 +28,16 @@ const missionTicketIndexSchema = z.object({
 const missionSessionIdsSchema = z.object({
   architect: z.string().min(1).optional(),
   lead: z.string().min(1).optional(),
-  executors: z.array(z.string().min(1)),
+})
+
+const missionExecutorSchema = z.object({
+  application: z.string().min(1),
+  session: z.string().min(1),
+  branch: z.string().min(1),
+  worktree: z.string().min(1),
+  baseCommit: z.string().min(1),
+  startedAt: z.number(),
+  status: z.enum([...MISSION_EXECUTOR_STATUSES]),
 })
 
 const missionEntryPointSchema = z.object({
@@ -62,6 +71,7 @@ export const missionRecordSchema = z.object({
   applications: z.array(missionApplicationSchema),
   tickets: z.array(missionTicketIndexSchema),
   sessions: missionSessionIdsSchema,
+  executors: z.array(missionExecutorSchema).optional(),
   architectRoute: missionRoleRouteSchema.optional(),
   leadRoute: missionRoleRouteSchema.optional(),
   criticDecision: z.string().min(1).optional(),

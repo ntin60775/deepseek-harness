@@ -101,7 +101,7 @@ describe('Mission preflight applicable verdict', () => {
         result: 'the alpha host service records the verdict before design',
       }],
     })
-    expect(record.sessions).toEqual({ architect, executors: [] })
+    expect(record.sessions).toEqual({ architect })
     expect(record.tickets).toEqual([])
   })
 
@@ -146,7 +146,7 @@ describe('Mission preflight not-applicable verdict', () => {
       verdict: 'not_applicable',
       reason: 'the task is not software development',
     })
-    expect(recorded.sessions.executors).toEqual([])
+    expect(recorded.executors ?? []).toEqual([])
     expect(recorded.tickets).toEqual([])
 
     const detail = await harness.service.remoteConfirmDesign(id)
@@ -158,9 +158,9 @@ describe('Mission preflight not-applicable verdict', () => {
     })
     const closed = harness.readRecord(id)
     expect(closed.phase).toBe('closed')
-    expect(closed.sessions.executors).toEqual([])
+    expect(closed.executors ?? []).toEqual([])
     expect(closed.tickets).toEqual([])
-    expect(closed.sessions).toEqual({ architect, executors: [] })
+    expect(closed.sessions).toEqual({ architect })
   })
 })
 

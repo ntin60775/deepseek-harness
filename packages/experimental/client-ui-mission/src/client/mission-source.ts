@@ -1,9 +1,10 @@
-/** Observable list, detail card, design-gate, role-route, and slicing state behind the Missions page. */
+/** Observable list, detail card, design-gate, role-route, slicing, and executor state behind the Missions page. */
 
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
 import type {
-  MissionCreateRequest, MissionDetail, MissionId, MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
+  MissionCreateRequest, MissionDetail, MissionExecutorLine, MissionId, MissionRouteChangeRequest, MissionSummary,
+  MissionTicketAcceptRequest,
 } from '@deepseek-ai/dsh-mission/types'
 import type { RemoteErrorCode } from '@deepseek-ai/dsh-typert-protocol'
 
@@ -94,6 +95,33 @@ export type MissionDetailState =
     readonly selected: MissionId
   }
 
+/** Last-line state of the selected Mission's executors. */
+export type MissionExecutorState =
+  | {
+    /** No executor read ran for the selected Mission. */
+    readonly status: 'idle'
+  }
+  | {
+    /** The executors' lines are being read. */
+    readonly status: 'loading'
+    /** Mission whose executors are being read. */
+    readonly mission: MissionId
+  }
+  | {
+    /** The lines the Host returned. */
+    readonly status: 'ready'
+    /** Mission the lines belong to. */
+    readonly mission: MissionId
+    /** One entry per executor, in execution order. */
+    readonly lines: readonly MissionExecutorLine[]
+  }
+  | {
+    /** The latest read failed; the cards keep their recorded status. */
+    readonly status: 'failed'
+    /** Mission whose lines could not be read. */
+    readonly mission: MissionId
+  }
+
 /** Query, submission, detail, and failure state exposed to the Missions page. */
 export interface MissionSnapshot {
   /** `idle` before the first read; `failed` when the latest read failed. */
@@ -118,6 +146,8 @@ export interface MissionSnapshot {
   readonly acceptingTicket: string | null
   /** Why the latest ticket acceptance failed, or `null` after a later success or selection. */
   readonly acceptFailure: MissionTicketFailure | null
+  /** Last-line state of the selected Mission's executors. */
+  readonly executors: MissionExecutorState
 }
 
 /** How one create call settled for the page. */
@@ -141,6 +171,8 @@ export interface MissionSourceDependencies {
   readonly setLeadRoute: (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>
   /** Accept one sliced ticket of a Mission. */
   readonly acceptTicket: (request: MissionTicketAcceptRequest) => Promise<RemoteResult<MissionDetail>>
+  /** Read the bounded last assistant line of every executor Session. */
+  readonly executorLines: (id: MissionId) => Promise<RemoteResult<MissionExecutorLine[]>>
 }
 
 /** Observable source plus the callbacks the page invokes. */
@@ -249,6 +281,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
     acceptingTicket: null,
     acceptFailure: null,
+    executors: { status: 'idle' },
   }
   const listeners = new Set<() => void>()
   let epoch = 0
@@ -269,6 +302,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     routes: snapshot.routes,
     acceptingTicket: snapshot.acceptingTicket,
     acceptFailure: snapshot.acceptFailure,
+    executors: snapshot.executors,
   })
   /** Publish one list change; every other channel keeps its current value. */
   const publishList = (
@@ -321,6 +355,23 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     publishList('ready', [...snapshot.missions, result.value], false)
     return { ok: true }
   }
+  const readLines = async (id: MissionId, current: number): Promise<void> => {
+    publish({ ...snapshot, executors: { status: 'loading', mission: id } })
+    let result: RemoteResult<MissionExecutorLine[]> | undefined
+    try {
+      result = await deps.executorLines(id)
+    } catch (_error: unknown) {
+      // A rejected read leaves the lines unknown; the cards keep their recorded status.
+      result = undefined
+    }
+    if (current !== detailEpoch) return
+    publish({
+      ...snapshot,
+      executors: result === undefined || !result.ok
+        ? { status: 'failed', mission: id }
+        : { status: 'ready', mission: id, lines: result.value },
+    })
+  }
   const readDetail = async (id: MissionId, current: number): Promise<void> => {
     let result: DetailResult
     try {
@@ -336,6 +387,8 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
         ? { status: 'failed', selected: id }
         : { status: 'ready', selected: id, value: result.value },
     })
+    // A Mission without executors has no line to read, and the channel stays idle.
+    if (result !== undefined && result.ok && result.value.executors.length > 0) await readLines(id, current)
   }
   const select = (id: MissionId): Promise<void> => {
     const current = ++detailEpoch
@@ -344,6 +397,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
       detail: { status: 'loading', selected: id },
       confirming: false,
       gateFailed: false,
+      executors: { status: 'idle' },
       routes: {
         architect: { ...snapshot.routes.architect, failure: null },
         lead: { ...snapshot.routes.lead, failure: null },

@@ -14,3 +14,9 @@ export const MISSION_TICKET_STATUSES = ['pending', 'running', 'ready', 'merged',
 
 /** One ticket index state. */
 export type MissionTicketStatus = typeof MISSION_TICKET_STATUSES[number]
+
+/** States the Mission record keeps for one executor Session; `stalled` outlives a Host restart. */
+export const MISSION_EXECUTOR_STATUSES = ['running', 'stalled'] as const
+
+/** One executor Session state. */
+export type MissionExecutorStatus = typeof MISSION_EXECUTOR_STATUSES[number]

@@ -1,6 +1,6 @@
 /**
- * Model-facing `mission_preflight` tool: the architect's one way to record the
- * verdict that decides whether the Mission proceeds or closes.
+ * Model-facing mission tools: the architect's preflight verdict and handover,
+ * and the lead's slice and executor start.
  * @module @deepseek-ai/dsh-mission/src/tool
  */
 
@@ -9,7 +9,7 @@ import { ToolContextUnavailableError, defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import type { SliceTicketInput } from './slice.ts'
 import type { MissionDetail, MissionHandoverResult, MissionPreflight, MissionSummary } from './types.ts'
-import { HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, SLICE_TOOL_NAME } from './prompt.ts'
+import { EXECUTE_TOOL_NAME, HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, SLICE_TOOL_NAME } from './prompt.ts'
 
 /** Model-facing description of the verdict tool. */
 const DESCRIPTION = [
@@ -283,6 +283,65 @@ export function missionSliceTool(recorder: SliceRecorder): ToolDefinition {
       title: `Slice: ${args.tickets.length} ticket(s)`,
       kind: 'other',
       rawInput: args,
+    }),
+  })
+}
+
+/** Model-facing description of the executor tool. */
+const EXECUTE_DESCRIPTION = [
+  'Start the executor of this mission: one Session per application of the recorded slice, each in its own checkout.',
+  'Call it once, after the operator accepted every ticket of the slice.',
+  'Every executor works its tickets in order and reaches the mission through its own Session.',
+].join(' ')
+
+/** Service face the executor tool calls; kept narrow so the tool owns no orchestration. */
+export interface ExecuteRecorder {
+  /**
+   * Start one executor Session per application for the Mission of the calling lead Session.
+   * @param sessionId - identity of the calling lead Session.
+   * @returns the detail card with the recorded executors.
+   */
+  execute(sessionId: SessionId): Promise<MissionDetail>
+}
+
+/**
+ * Build the executor tool bound to one Mission service.
+ * @param recorder - service that owns the worktree allocation, Session spawn, and the slice guard.
+ * @returns the registry-ready tool definition.
+ */
+export function missionExecuteTool(recorder: ExecuteRecorder): ToolDefinition {
+  return defineTool({
+    name: EXECUTE_TOOL_NAME,
+    description: EXECUTE_DESCRIPTION,
+    parameters: {},
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          missionId: { type: 'string', required: true },
+          phase: { type: 'string', required: true },
+          executors: { type: 'number', required: true },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: `Started ${value.executors} executor Session(s) for mission ${value.missionId}; the mission is in phase "${value.phase}".`,
+      }],
+    },
+    async execute(_args, exec) {
+      const sessionId = exec.agent?.session.id
+      if (sessionId === undefined) {
+        throw new ToolContextUnavailableError('mission_execute requires an owning lead session')
+      }
+      const detail = await recorder.execute(sessionId)
+      return { missionId: detail.id, phase: detail.phase, executors: detail.executors.length }
+    },
+    presentCall: () => ({
+      card: 'generic',
+      title: 'Execute: start executors',
+      kind: 'other',
+      rawInput: {},
     }),
   })
 }

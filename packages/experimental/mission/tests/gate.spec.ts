@@ -95,7 +95,7 @@ describe('Mission design gate confirmation', () => {
     expect(detail.preflight).toEqual({ verdict: 'not_applicable', reason: 'nothing to design' })
     const record = harness.readRecord(id)
     expect(record.phase).toBe('closed')
-    expect(record.sessions.executors).toEqual([])
+    expect(record.executors ?? []).toEqual([])
     expect(record.tickets).toEqual([])
   })
 

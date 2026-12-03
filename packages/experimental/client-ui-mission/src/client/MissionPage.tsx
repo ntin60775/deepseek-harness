@@ -1,13 +1,17 @@
-/** Missions page body: the mission list, the selected design card, and the create form. */
+/** Missions page body: the mission list, the selected design and execution cards, and the create form. */
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import type { ModelCatalog, ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  MissionCreateRequest, MissionDetail, MissionId, MissionPhase, MissionRouteChangeRequest,
+  MissionCreateRequest, MissionDetail, MissionExecutor, MissionId, MissionPhase, MissionRouteChangeRequest,
   MissionTicketAcceptRequest, MissionTicketStatus,
 } from '@deepseek-ai/dsh-mission/types'
 import type {
-  MissionCatalogState, MissionCreateOutcome, MissionRouteFailure, MissionRouteRole, MissionSnapshot, MissionTicketFailure,
+  MissionCatalogState, MissionCreateOutcome, MissionExecutorState, MissionRouteFailure, MissionRouteRole,
+  MissionSnapshot, MissionTicketFailure,
 } from './mission-source.ts'
 import type { MissionPageKey } from './locales.ts'
 import css from './MissionPage.module.css'
@@ -64,10 +68,28 @@ export interface MissionPageInjected {
    * @returns Whether the Host recorded the acceptance.
    */
   readonly onAcceptTicket: (request: MissionTicketAcceptRequest) => Promise<boolean>
+  /**
+   * Show one executor Session in the ordinary conversation view.
+   * @param session - executor Session to open.
+   */
+  readonly onOpenSession: (session: SessionId) => void
 }
 
-/** Props of the Missions page, from the locale and inject shares it reads. */
-export type MissionPageProps = PropsLocale<'mission.page'> & InjectFace<MissionPageInjected>
+/** Props of the Missions page: locale, injected operations, and the global Session status hook. */
+export type MissionPageProps = PropsLocale<'mission.page'> & InjectFace<MissionPageInjected> & {
+  /** Live Session status the executor cards read running state from. */
+  readonly useSessionStatus: (selector: (value: SessionStatusSnapshot) => SessionStatusSnapshot) => SessionStatusSnapshot
+}
+
+/** Executor state one card shows: the recorded stall wins, live running comes next. */
+type MissionExecutorView = 'running' | 'idle' | 'stalled'
+
+/** Locale key of each executor state the card shows. */
+const EXECUTOR_STATUS_KEYS: Record<MissionExecutorView, MissionPageKey> = {
+  running: 'execution.status.running',
+  idle: 'execution.status.idle',
+  stalled: 'execution.status.stalled',
+}
 
 /** Locale key of each ticket execution state. */
 const TICKET_STATUS_KEYS: Record<MissionTicketStatus, MissionPageKey> = {
@@ -516,6 +538,79 @@ function SlicingCard({ detail, accepting, failure, onAccept, t }: SlicingCardPro
   )
 }
 
+/** Props of the execution card. */
+interface ExecutionCardProps {
+  /** Detail the Host returned for the selected Mission. */
+  readonly detail: MissionDetail
+  /** Last-line state of the selected Mission's executors. */
+  readonly lines: MissionExecutorState
+  /** Live Session status table. */
+  readonly statuses: SessionStatusSnapshot
+  /** Open one executor Session in the ordinary conversation view. */
+  readonly onOpen: (session: SessionId) => void
+  /** Localized copy. */
+  readonly t: MissionPageProps['t']
+}
+
+/**
+ * Resolve the state one executor card shows: the recorded stall outlives a
+ * Host restart, so it wins over the live reading.
+ * @param executor - recorded executor row.
+ * @param running - live running state, absent until a status fact arrived.
+ * @returns the state the card renders.
+ */
+function executorView(executor: MissionExecutor, running: boolean | undefined): MissionExecutorView {
+  if (executor.status === 'stalled') return 'stalled'
+  return running === true ? 'running' : 'idle'
+}
+
+/**
+ * Render the executor Sessions of the selected Mission with their branch,
+ * state, last assistant line, and the action that opens one.
+ * @param props - the Mission detail, line state, live statuses, and localized copy.
+ * @returns the execution card.
+ */
+function ExecutionCard({ detail, lines, statuses, onOpen, t }: ExecutionCardProps) {
+  const ready = lines.status === 'ready' && lines.mission === detail.id ? lines.lines : []
+  return (
+    <section className={css.slicing} aria-label={t('execution.title')} data-mission-execution="">
+      <h2 className={css.formHeading}>{t('execution.title')}</h2>
+      {lines.status === 'failed' && lines.mission === detail.id && (
+        <p className={css.error} role="alert">{t('execution.linesFailed')}</p>
+      )}
+      <ul className={css.ticketList} aria-label={t('execution.title')}>
+        {detail.executors.map((executor) => {
+          const line = ready.find(entry => entry.session === executor.session)?.line
+          const view = executorView(executor, statuses.get(executor.session)?.running)
+          return (
+            <li key={executor.session} className={css.ticket} data-mission-executor={executor.application}>
+              <h3 className={css.applicationName}>{executor.application}</h3>
+              <div className={css.ticketFields}>
+                <span className={css.ticketLabel}>{t('execution.branch')}</span>
+                <p className={css.ticketValue} data-mission-executor-branch="">{executor.branch}</p>
+                <span className={css.ticketLabel}>{t('execution.status')}</span>
+                <p className={css.ticketValue} data-mission-executor-status={view}>{t(EXECUTOR_STATUS_KEYS[view])}</p>
+                <span className={css.ticketLabel}>{t('execution.line')}</span>
+                <p className={css.ticketValue} data-mission-executor-line={line === undefined ? 'none' : 'text'}>
+                  {line ?? t('execution.noLine')}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={css.textAction}
+                data-mission-executor-open=""
+                onClick={() => { onOpen(executor.session) }}
+              >
+                {t('execution.open')}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 /** Props of the design card the page renders for the selected Mission. */
 interface DesignCardProps {
   /** Detail the Host returned for the selected Mission. */
@@ -626,8 +721,11 @@ export function MissionPage({
   onSetArchitectRoute,
   onSetLeadRoute,
   onAcceptTicket,
+  onOpenSession,
+  useSessionStatus,
 }: MissionPageProps) {
   const snapshot = useMissions(value => value)
+  const statuses = useSessionStatus(value => value)
   const detail = snapshot.detail
   // A card exists only after a selection; the idle state carries no Mission.
   const selectedId = detail.status === 'idle' ? undefined : detail.selected
@@ -798,6 +896,16 @@ export function MissionPage({
               </DesignCard>
             )}
           </section>
+        )}
+        {detail.status === 'ready' && detail.value.executors.length > 0 && (
+          <ExecutionCard
+            key={`execution:${detail.value.id}`}
+            detail={detail.value}
+            lines={snapshot.executors}
+            statuses={statuses}
+            onOpen={onOpenSession}
+            t={t}
+          />
         )}
         {detail.status === 'ready' && (detail.value.tickets.length > 0 || detail.value.phase === 'slicing') && (
           <SlicingCard

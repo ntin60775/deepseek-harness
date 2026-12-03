@@ -3,14 +3,17 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { bindSnapshotSelector, makeTranslate, RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { MissionDetail, MissionSummary } from '@deepseek-ai/dsh-mission/types'
 import { createMissionSource } from '../src/client/mission-source.ts'
 import { MissionPage, type MissionPageProps } from '../src/client/MissionPage.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import {
-  applicable, deferred, detail, detailWithoutArchitectSession, emptyCatalog, failed, gateRefused, leadSession, mission,
-  modelCatalog, notApplicable, ok, route, ticket,
-  type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
+  applicable, deferred, detail, detailWithoutArchitectSession, emptyCatalog, executor, executorLine, failed,
+  gateRefused, leadSession, mission, modelCatalog, notApplicable, ok, route, ticket,
+  type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type ExecutorLinesCall, type GateCall,
+  type ListCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 type Dictionary = typeof en | typeof zh
@@ -25,7 +28,10 @@ interface PageBench {
   readonly route?: RouteCall
   readonly lead?: RouteCall
   readonly accept?: AcceptCall
+  readonly lines?: ExecutorLinesCall
   readonly dictionary?: Dictionary
+  /** Live Session status the executor cards read; no entry leaves a Session idle. */
+  readonly statuses?: ReadonlyMap<SessionId, SessionStatus>
 }
 
 /**
@@ -57,6 +63,9 @@ function mountPage(calls: PageBench = {}) {
   const acceptCall = vi.fn<AcceptCall>(calls.accept ?? (async request => ok(detail(request.id, {
     tickets: [ticket(request.ticket, { accepted: true })],
   }))))
+  const linesCall = vi.fn<ExecutorLinesCall>(calls.lines ?? (async () => ok([])))
+  const statuses: SessionStatusSnapshot = calls.statuses ?? new Map()
+  const onOpenSession = vi.fn<(session: SessionId) => void>()
   const source = createMissionSource({
     list: listCall,
     create: createCall,
@@ -66,9 +75,12 @@ function mountPage(calls: PageBench = {}) {
     setArchitectRoute: routeCall,
     setLeadRoute: leadCall,
     acceptTicket: acceptCall,
+    executorLines: linesCall,
   })
   const props: MissionPageProps = {
     useMissions: bindSnapshotSelector(source.hooks.missions),
+    useSessionStatus: selector => selector(statuses),
+    onOpenSession,
     onCreate: source.create,
     onRetry: source.refresh,
     onClearFailure: source.clearFailure,
@@ -81,7 +93,10 @@ function mountPage(calls: PageBench = {}) {
     t: makeTranslate(calls.dictionary ?? en),
   }
   const view = render(<MissionPage {...props} />)
-  return { view, props, source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall }
+  return {
+    view, props, source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall,
+    linesCall, onOpenSession,
+  }
 }
 
 /** Open the create form and fill both fields. */
@@ -1097,6 +1112,65 @@ describe('Missions page', () => {
     const alert = await within(slicingRegion()).findByRole('alert')
     expect(alert.textContent).toBe(en['slicing.failedTicket'])
     expect(within(ticketRow('t-1')).getByRole('button', { name: new RegExp(`^${en['slicing.accept']}`) })).not.toBeNull()
+  })
+
+
+  it('shows the executor cards with their branch, state, last line, and the open action', async () => {
+    const alpha = executor('alpha')
+    const beta = executor('beta', { status: 'stalled' })
+    const row = mission('m-exec', { title: 'Execute release', phase: 'execution' })
+    const card = detail('m-exec', {
+      phase: 'execution',
+      applications: [{ name: 'alpha', path: 'alpha' }, { name: 'beta', path: 'beta' }],
+      executors: [alpha, beta],
+    })
+    // Only alpha reports a live running Session; beta's recorded stall wins anyway.
+    const statuses = new Map<SessionId, SessionStatus>([
+      [alpha.session, {
+        running: true, pendingInteraction: undefined, completionUnread: false, completionFailed: false,
+      }],
+    ])
+    const bench = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      lines: async () => ok([executorLine(alpha.session, 'Alpha slice shipped'), executorLine(beta.session)]),
+      statuses,
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const region = await screen.findByRole('region', { name: en['execution.title'] })
+    expect(bench.linesCall).toHaveBeenCalledWith(row.id)
+    const cards = region.querySelectorAll<HTMLElement>('[data-mission-executor]')
+    expect([...cards].map(element => element.dataset.missionExecutor)).toEqual(['alpha', 'beta'])
+    const [alphaView, betaView] = cards
+    if (alphaView === undefined || betaView === undefined) throw new Error('expected two executor cards')
+    expect(alphaView.querySelector('[data-mission-executor-branch]')?.textContent).toBe('mission/mission-1-alpha')
+    expect(alphaView.querySelector('[data-mission-executor-status]')?.textContent).toBe(en['execution.status.running'])
+    expect(betaView.querySelector('[data-mission-executor-status]')?.textContent).toBe(en['execution.status.stalled'])
+    expect(alphaView.querySelector('[data-mission-executor-line]')?.textContent).toBe('Alpha slice shipped')
+    expect(betaView.querySelector('[data-mission-executor-line]')?.textContent).toBe(en['execution.noLine'])
+    fireEvent.click(alphaView.querySelector<HTMLElement>('[data-mission-executor-open]') as HTMLElement)
+    expect(bench.onOpenSession).toHaveBeenCalledWith(alpha.session)
+  })
+
+  it('reports a failed executor-line read and keeps the cards', async () => {
+    const alpha = executor('alpha')
+    const row = mission('m-exec-failed', { title: 'Execute release', phase: 'execution' })
+    const card = detail('m-exec-failed', { phase: 'execution', executors: [alpha] })
+    mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      lines: async () => ({
+        ok: false, error: new RemoteError('gateway/internal', 'Unavailable', {}),
+      }),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const region = await screen.findByRole('region', { name: en['execution.title'] })
+    expect(await within(region).findByRole('alert')).not.toBeNull()
+    expect(region.querySelector<HTMLElement>('[data-mission-executor="alpha"]')).not.toBeNull()
   })
 
   it('renders the design card copy in the active dictionary', async () => {

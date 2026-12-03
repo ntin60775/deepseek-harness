@@ -6,9 +6,9 @@
 
 import type { Branded } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { MissionPhase, MissionTicketStatus } from './phases.ts'
+import type { MissionExecutorStatus, MissionPhase, MissionTicketStatus } from './phases.ts'
 
-export type { MissionPhase, MissionTicketStatus } from './phases.ts'
+export type { MissionExecutorStatus, MissionPhase, MissionTicketStatus } from './phases.ts'
 
 /** Host-generated identity of one stored Mission. */
 export type MissionId = Branded<'MissionId'>
@@ -47,8 +47,32 @@ export interface MissionSessionIds {
   readonly architect?: SessionId
   /** Lead Session; present after the architect hands the Mission over. */
   readonly lead?: SessionId
-  /** Executor Session per application. */
-  readonly executors: readonly SessionId[]
+}
+
+/** One executor Session the Mission started for an application, with the checkout it owns. */
+export interface MissionExecutor {
+  /** Registry application the Session works on. */
+  readonly application: string
+  /** Executor Session identity; present in the Mission record only. */
+  readonly session: SessionId
+  /** Application branch `mission/<id>/<application>`. */
+  readonly branch: string
+  /** Absolute checkout directory the Session works in. */
+  readonly worktree: string
+  /** Commit the checkout started from. */
+  readonly baseCommit: string
+  /** Start of the executor's clock: worktree allocation, bootstrap, and Session start. */
+  readonly startedAt: number
+  /** Current executor state; a limit that fired marks it stalled. */
+  readonly status: MissionExecutorStatus
+}
+
+/** Last bounded assistant line one executor Session produced, as the page shows it. */
+export interface MissionExecutorLine {
+  /** Executor Session the line belongs to. */
+  readonly session: SessionId
+  /** Bounded last assistant output; absent when the Session produced none or the read timed out. */
+  readonly line?: string
 }
 
 /** Return mark the merge conflict path writes so the architect resumes the named application and ticket. */
@@ -118,6 +142,8 @@ export interface MissionDetail {
   readonly architectSession?: SessionId
   /** Lead Session identity; absent until the architect handed the Mission over. */
   readonly leadSession?: SessionId
+  /** Executor Sessions the lead started, in registry order. */
+  readonly executors: readonly MissionExecutor[]
   /** Route the Mission record keeps for the architect role; null when it carries none. */
   readonly architectRoute: MissionRoleRoute | null
   /** Route the Mission record keeps for the lead role; null until a lead exists. */

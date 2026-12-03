@@ -2702,8 +2702,8 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
   },
   {
     key: 'mission',
-    summary: 'Mission mode host service: owns the domain, the architect Session, and the preflight gate.',
-    description: 'Mission mode host service: owns the domain, the architect Session, and the preflight gate.',
+    summary: 'Mission mode host service: owns the domain, the role Sessions, and the executor Sessions.',
+    description: 'Mission mode host service: owns the domain, the role Sessions, and the executor Sessions.',
     methods: [
       {
         signature: '@Remote(\'list\') async remoteList(): Promise<MissionSummary[]>',
@@ -2761,6 +2761,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'sessionId', description: 'identity of the calling lead Session.' }, { name: 'tickets', description: 'ticket slices the lead submitted.' }],
         returns: 'the detail card with the recorded slice.',
         throws: ['MissionSliceError when the caller owns no Mission, the gate has not run, a slice exists, or the slice is invalid.'],
+      },
+      {
+        signature: 'async execute(sessionId: SessionId): Promise<MissionDetail>',
+        description: 'Start one executor Session per application of the accepted slice, each in its own checkout of that application\'s branch of the Mission branch.\n\nThe Mission branch `mission/<id>` is created at HEAD when it does not exist; an application branch `mission/<id>/<application>` starts from the Mission branch. Each executor works in its own checkout, carries the configured sandbox mode and writable roots, and runs the executor prompt. The executors start once per slice; a failure removes the Sessions and checkouts this call created and leaves the branches.',
+        parameters: [{ name: 'sessionId', description: 'identity of the calling lead Session.' }],
+        returns: 'the detail card with the recorded executors and the execution phase.',
+        throws: ['MissionExecuteError when the caller owns no Mission, the slice is not ready, or the executors already started.', 'RemoteError `mission/session-failed` when a checkout or Session cannot be created.'],
+      },
+      {
+        signature: '@Remote(\'executorLines\') async remoteExecutorLines(id: MissionId, signal: AbortSignal): Promise<MissionExecutorLine[]>',
+        description: 'Read the bounded last assistant line of every executor Session.',
+        parameters: [{ name: 'id', description: 'stored Mission identity.' }, { name: 'signal', description: 'cancellation of the reads.' }],
+        returns: 'one entry per executor, in execution order.',
       },
       {
         signature: '@Remote(\'acceptTicket\') async remoteAcceptTicket(request: MissionTicketAcceptRequest): Promise<MissionDetail>',
@@ -5532,6 +5545,27 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['{WorktreeError} `WORKTREE_NOT_ENTERED` when no recorded worktree contains the current directory and `WORKTREE_UNAVAILABLE` after service disposal, or the working-directory service\'s error when the source checkout no longer exists.'],
       },
       {
+        signature: 'async createBranch(request: CreateBranchRequest, signal?: AbortSignal): Promise<CreatedBranch>',
+        description: 'Create a branch without a checkout, for a caller that owns branches rather than Sessions. An existing branch is adopted at its tip, so a retried allocation continues from the work already recorded there.',
+        parameters: [{ name: 'request', description: 'source checkout, branch, start revision, and sandbox policy.' }, { name: 'signal', description: 'cancellation of the commands.' }],
+        returns: 'the branch, the commit it points at, and whether this call created it.',
+        throws: ['{WorktreeError} for a non-canonical source root, an invalid branch or revision, or a failed Git command.'],
+      },
+      {
+        signature: 'async createSessionCheckout(request: SessionCheckoutRequest, signal?: AbortSignal): Promise<SessionCheckout>',
+        description: 'Allocate a checkout in the pool for a Session that does not exist yet, so no Agent and no Session log take part: the caller records the ownership. A missing branch is created at `from`; an existing one is checked out at its tip. Existing checkout paths fail. Checkout disables configured clean, smudge, and process filters, as creation does. The bootstrap then runs under the request\'s policy and its wall time is reported.',
+        parameters: [{ name: 'request', description: 'source checkout, branch and start revision, sandbox policy, and bootstrap.' }, { name: 'signal', description: 'cancellation of the allocation and the bootstrap.' }],
+        returns: 'the checkout identity and the measured bootstrap time.',
+        throws: ['{WorktreeError} for a non-canonical source root, an invalid branch or revision, an existing checkout path, a failed, oversized, or timed-out command, or a failed bootstrap step; a failure after allocation retains the created checkout and branch.'],
+      },
+      {
+        signature: 'async releaseSessionCheckout( request: ReleaseSessionCheckoutRequest, signal?: AbortSignal, ): Promise<ReleasedSessionCheckout>',
+        description: 'Release a checkout `createSessionCheckout` allocated for a Session that is gone: remove it and its registration without force and keep its branch and history. A checkout with tracked changes or untracked files, a locked registration, or a failed identity check is retained and reported.',
+        parameters: [{ name: 'request', description: 'recorded checkout identity and the policy the removal runs under.' }, { name: 'signal', description: 'cancellation of the inspection and the removal.' }],
+        returns: 'whether the checkout was removed; retention is not an error.',
+        throws: ['{WorktreeError} for a non-canonical source root, a failed Git command, or service disposal.'],
+      },
+      {
         signature: 'async cleanupOf(session: Session, revision: number | null): Promise<WorktreeCleanup | null>',
         description: 'Read the archive cleanup of a Session\'s created checkout; waiting never starts one. Absent without the Workspace and query providers.',
         parameters: [{ name: 'session', description: 'archived Session whose cleanup is read.' }, { name: 'revision', description: 'null reads at once; a matching revision waits for that attempt to settle.' }],
@@ -7212,6 +7246,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface CreateAgentOptions {\n    readonly sessionId: SessionId;\n    readonly meta?: {\n        readonly cwd?: string;\n        readonly parentSession?: SessionId;\n        readonly isSeeded?: boolean;\n        readonly origin?: \'subagent\' | \'mission\';\n        readonly delegationDepth?: number;\n        readonly agentPreset?: string;\n    };\n    readonly inheritedEventCount?: SessionLogOffset;\n    readonly seed?: readonly SessionEvent[];\n    readonly parentSource?: {\n        readonly sessionId: SessionId;\n        readonly endSeq: SessionLogOffset;\n    };\n    readonly agentOptions?: AgentOptions;\n    readonly signal?: AbortSignal;\n    readonly setup?: AgentSetup;\n}',
   },
   {
+    name: 'CreateBranchRequest',
+    declaration: 'export interface CreateBranchRequest {\n    readonly repositoryRoot: string;\n    readonly branch: string;\n    readonly from: string;\n    readonly policy: SessionCheckoutPolicy;\n}',
+  },
+  {
+    name: 'CreatedBranch',
+    declaration: 'export interface CreatedBranch {\n    readonly branch: string;\n    readonly baseCommit: string;\n    readonly created: boolean;\n}',
+  },
+  {
     name: 'CreatedShare',
     declaration: 'export interface CreatedShare {\n    readonly link: string;\n    readonly shareId: string;\n    readonly sessionId: string;\n    readonly sessionIds: readonly string[];\n    readonly sessionMode: \'view\' | \'write\';\n    readonly access: ShareAccess;\n}',
   },
@@ -8733,11 +8775,23 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'MissionDetail',
-    declaration: 'export interface MissionDetail {\n    readonly id: MissionId;\n    readonly title: string;\n    readonly task: string;\n    readonly phase: MissionPhase;\n    readonly applications: readonly MissionApplication[];\n    readonly preflight?: MissionPreflight;\n    readonly architectSession?: SessionId;\n    readonly leadSession?: SessionId;\n    readonly architectRoute: MissionRoleRoute | null;\n    readonly leadRoute: MissionRoleRoute | null;\n    readonly tickets: readonly MissionTicketIndex[];\n    readonly updatedAt: number;\n}',
+    declaration: 'export interface MissionDetail {\n    readonly id: MissionId;\n    readonly title: string;\n    readonly task: string;\n    readonly phase: MissionPhase;\n    readonly applications: readonly MissionApplication[];\n    readonly preflight?: MissionPreflight;\n    readonly architectSession?: SessionId;\n    readonly leadSession?: SessionId;\n    readonly executors: readonly MissionExecutor[];\n    readonly architectRoute: MissionRoleRoute | null;\n    readonly leadRoute: MissionRoleRoute | null;\n    readonly tickets: readonly MissionTicketIndex[];\n    readonly updatedAt: number;\n}',
   },
   {
     name: 'MissionEntryPoint',
     declaration: 'export interface MissionEntryPoint {\n    readonly application: string;\n    readonly entryPoints: string[];\n    readonly result: string;\n}',
+  },
+  {
+    name: 'MissionExecutor',
+    declaration: 'export interface MissionExecutor {\n    readonly application: string;\n    readonly session: SessionId;\n    readonly branch: string;\n    readonly worktree: string;\n    readonly baseCommit: string;\n    readonly startedAt: number;\n    readonly status: MissionExecutorStatus;\n}',
+  },
+  {
+    name: 'MissionExecutorLine',
+    declaration: 'export interface MissionExecutorLine {\n    readonly session: SessionId;\n    readonly line?: string;\n}',
+  },
+  {
+    name: 'MissionExecutorStatus',
+    declaration: 'export type MissionExecutorStatus = typeof MISSION_EXECUTOR_STATUSES[number];',
   },
   {
     name: 'MissionHandoverResult',
@@ -9412,6 +9466,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface RelayPublishView {\n    readonly ok: boolean;\n    readonly blocking: boolean;\n    readonly error?: string;\n}',
   },
   {
+    name: 'ReleasedSessionCheckout',
+    declaration: 'export interface ReleasedSessionCheckout {\n    readonly removed: boolean;\n}',
+  },
+  {
+    name: 'ReleaseSessionCheckoutRequest',
+    declaration: 'export interface ReleaseSessionCheckoutRequest {\n    readonly path: string;\n    readonly branch: string;\n    readonly baseCommit: string;\n    readonly repositoryRoot: string;\n    readonly policy: SessionCheckoutPolicy;\n}',
+  },
+  {
     name: 'Reload',
     declaration: 'export interface Reload {\n    filename: string;\n    modules: ReloadModules;\n    runtime?: Plugin.Runtime | undefined;\n}',
   },
@@ -9862,6 +9924,22 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SessionChangeRequestsListener',
     declaration: 'export type SessionChangeRequestsListener = (changeRequests: readonly SessionChangeRequest[]) => void;',
+  },
+  {
+    name: 'SessionCheckout',
+    declaration: 'export interface SessionCheckout {\n    readonly path: string;\n    readonly branch: string;\n    readonly baseCommit: string;\n    readonly repositoryRoot: string;\n    readonly bootstrapMs: number;\n}',
+  },
+  {
+    name: 'SessionCheckoutBootstrap',
+    declaration: 'export interface SessionCheckoutBootstrap {\n    readonly commands?: readonly (readonly string[])[];\n    readonly linkSkills?: boolean;\n}',
+  },
+  {
+    name: 'SessionCheckoutPolicy',
+    declaration: 'export interface SessionCheckoutPolicy {\n    readonly mode: SandboxMode;\n    readonly writableRoots?: readonly string[];\n}',
+  },
+  {
+    name: 'SessionCheckoutRequest',
+    declaration: 'export interface SessionCheckoutRequest {\n    readonly repositoryRoot: string;\n    readonly branch: string;\n    readonly from: string;\n    readonly policy: SessionCheckoutPolicy;\n    readonly bootstrap?: SessionCheckoutBootstrap;\n}',
   },
   {
     name: 'SessionControlBaseline',

@@ -43,6 +43,24 @@
     },
     {
       "path": "../../core/agent-default-model"
+    },
+    {
+      "path": "../../experimental/worktree"
+    },
+    {
+      "path": "../../session/session-stats"
+    },
+    {
+      "path": "../../session/session-projection"
+    },
+    {
+      "path": "../../sandbox/sandbox"
+    },
+    {
+      "path": "../../sandbox/sandbox-policy"
+    },
+    {
+      "path": "../../util/timeout"
     }
   ]
 }

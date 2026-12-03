@@ -4,13 +4,13 @@
   - button "New mission"
   - list "Mission list":
     - listitem:
-      - button "Billing v2 Slicing"
+      - button "Billing v2 Execution"
       - list "Applications":
         - listitem: workspace
         - listitem: mode
   - region "Design card":
     - heading "Billing v2" [level=2]
-    - text: Slicing Task
+    - text: Execution Task
     - paragraph: Move billing to the v2 tariff model.
     - text: Verdict
     - paragraph: Applicable
@@ -26,6 +26,27 @@
     - button "Change route"
     - text: Lead deepseek-official / deepseek-v4-flash-vision-exp
     - button "Lead route": Change route
+  - region "Executors":
+    - heading "Executors" [level=2]
+    - list "Executors":
+      - listitem:
+        - heading "workspace" [level=3]
+        - text: Branch
+        - paragraph: mission/mission-id-workspace
+        - text: Status
+        - paragraph: Idle
+        - text: Last line
+        - paragraph: Workspace slice shipped; the demo path walks.
+        - button "Open session"
+      - listitem:
+        - heading "mode" [level=3]
+        - text: Branch
+        - paragraph: mission/mission-id-mode
+        - text: Status
+        - paragraph: Idle
+        - text: Last line
+        - paragraph: No assistant output yet.
+        - button "Open session"
   - region "Slicing":
     - heading "Slicing" [level=2]
     - heading "workspace" [level=3]
@@ -54,4 +75,4 @@
           - listitem: 01-page
         - text: Status
         - paragraph: Pending
-        - 'button "Accept ticket: Mission gate"': Accept ticket
+        - text: Accepted

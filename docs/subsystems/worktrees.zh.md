@@ -14,6 +14,8 @@
 
 `exit_worktree` 工具调用的 `ctx.worktrees.exit(agent)` 找到包含 Session 当前目录的已记录工作树，把 Session 送回创建或进入该工作树时所在的检出；检出目录与分支保留。嵌套的工作树每次退出一层。取消或失败也可能留下部分产物；错误会指出它们的位置。worktree 失败抛出带 `WORKTREE_*` code 的 `WorktreeError`；分配开始后的失败保留被包装错误的 `name` 与 `code`，调用方取消仍为 `AbortError`。服务销毁时会中止待完成操作并等待它们结束。[包 README](../../packages/experimental/worktree/README.zh.md)拥有配置与 Git 要求。
 
+`ctx.worktrees.createBranch({ repositoryRoot, branch, from, policy })` 为只拥有分支而不拥有 Session 的调用方创建一个不带检出的分支：不涉及 Agent，也不写 Session 日志；已存在的分支在其顶端被采用，结果给出分支指向的提交以及本次调用是否创建了该分支。`ctx.worktrees.createSessionCheckout({ repositoryRoot, branch, from, policy, bootstrap })` 为尚不存在的 Session 在配置的池中分配检出目录。其 `policy` 携带 Git 命令与引导运行所用的沙箱模式，以及额外可写目录（例如检出目录之外的依赖存储目录）；可选的 `bootstrap` 在检出目录中运行 argv 命令，并链接源检出目录 `.agents/skills` 下新检出尚未携带的条目。结果给出检出身份与 `bootstrapMs`——引导耗时。`ctx.worktrees.releaseSessionCheckout({ path, branch, baseCommit, repositoryRoot, policy })` 以不带 force 的方式移除这样的检出目录及其登记，并保留其分支；Git 报告带有跟踪改动或未跟踪文件、登记被锁定、或身份校验失败的检出目录会被保留，并报告为未移除。
+
 ## 请求与结果
 
 创建请求只选择新名称与本地版本。结果标识创建的检出目录与确切提交；它不会改变 Session 的原始项目或写权限。进入请求给出池内工作树的名称；结果标识检出目录、其中检出的分支，以及 Session 进入前所在的检出。可选的回调会在创建的每个阶段开始之前收到该阶段。恢复会在记录的目录重新检出已删除的检出目录：从它的分支检出；分支也已删除时，从它的基准提交检出。
@@ -125,6 +127,114 @@ interface WorktreeCleanup {
 }
 ```
 
+```ts type-equiv
+/** An agentless branch allocation: no Agent and no Session log take part. */
+interface CreateBranchRequest {
+  /** Canonical absolute root of the source checkout. */
+  readonly repositoryRoot: string
+  /** Branch to create; an existing branch is adopted at its tip. */
+  readonly branch: string
+  /** Local commit, branch, or tag the new branch starts from; ignored when the branch exists. */
+  readonly from: string
+  /** Policy the Git commands run under. */
+  readonly policy: SessionCheckoutPolicy
+}
+```
+
+```ts type-equiv
+/** Branch after one allocation. */
+interface CreatedBranch {
+  /** Branch that now exists. */
+  readonly branch: string
+  /** Commit the branch points at: the resolved `from`, or the existing branch's tip. */
+  readonly baseCommit: string
+  /** Whether this call created the branch; false when it already existed. */
+  readonly created: boolean
+}
+```
+
+```ts type-equiv
+/** File-effect policy a caller allocates an agentless checkout under. */
+interface SessionCheckoutPolicy {
+  /** Mode every Git command and bootstrap step of the allocation runs under. */
+  readonly mode: SandboxMode
+  /** Extra absolute directories those commands may write, such as a dependency store outside the checkout. */
+  readonly writableRoots?: readonly string[]
+}
+```
+
+```ts type-equiv
+/** Steps that make a fresh checkout usable before its first Session starts. */
+interface SessionCheckoutBootstrap {
+  /** Argv commands run in the checkout in order; a nonzero exit keeps the checkout and fails the allocation. */
+  readonly commands?: readonly (readonly string[])[]
+  /**
+   * Link every entry of the source checkout's `.agents/skills` that the new
+   * checkout does not already have; entries the checkout tracks stay as they are.
+   */
+  readonly linkSkills?: boolean
+}
+```
+
+```ts type-equiv
+/**
+ * A checkout for a Session that does not exist yet, so no Agent and no Session
+ * log take part: the caller owns the returned identity.
+ */
+interface SessionCheckoutRequest {
+  /** Canonical absolute root of the source checkout. */
+  readonly repositoryRoot: string
+  /** Branch the checkout records; a missing branch is created at `from`. */
+  readonly branch: string
+  /** Local commit, branch, or tag a missing branch starts from; ignored when the branch exists. */
+  readonly from: string
+  /** Policy the Git commands and the bootstrap run under. */
+  readonly policy: SessionCheckoutPolicy
+  /** Bootstrap of the fresh checkout; omission runs none and takes no time. */
+  readonly bootstrap?: SessionCheckoutBootstrap
+}
+```
+
+```ts type-equiv
+/** Agentless checkout ready for its first Session. */
+interface SessionCheckout {
+  /** Canonical absolute checkout directory. */
+  readonly path: string
+  /** Branch checked out there. */
+  readonly branch: string
+  /** Commit the checkout started from: the resolved `from`, or the existing branch's tip. */
+  readonly baseCommit: string
+  /** Canonical root of the source checkout. */
+  readonly repositoryRoot: string
+  /** Wall time in milliseconds the bootstrap commands and the skills link took. */
+  readonly bootstrapMs: number
+}
+```
+
+```ts type-equiv
+/** Agentless checkout to release; its branch and history stay. */
+interface ReleaseSessionCheckoutRequest {
+  /** Canonical checkout directory recorded at allocation. */
+  readonly path: string
+  /** Branch it recorded. */
+  readonly branch: string
+  /** Commit it started from, as recorded at allocation. */
+  readonly baseCommit: string
+  /** Canonical root of the source checkout. */
+  readonly repositoryRoot: string
+  /** Policy the inspection and removal run under. */
+  readonly policy: SessionCheckoutPolicy
+}
+```
+
+```ts type-equiv
+/** Outcome of one release. */
+interface ReleasedSessionCheckout {
+  /** Whether the checkout and its registration were removed; false keeps a checkout inspection did not admit. */
+  readonly removed: boolean
+}
+```
+
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
 <a id="cordis-surface"></a>
@@ -206,6 +316,45 @@ async enter(agent: Agent, request: EnterWorktreeRequest, signal?: AbortSignal): 
  *   checkout no longer exists.
  */
 async exit(agent: Agent, signal?: AbortSignal): Promise<CreatedWorktree | EnteredWorktree>
+
+/**
+ * Create a branch without a checkout, for a caller that owns branches rather
+ * than Sessions. An existing branch is adopted at its tip, so a retried
+ * allocation continues from the work already recorded there.
+ * @param request - source checkout, branch, start revision, and sandbox policy.
+ * @param signal - cancellation of the commands.
+ * @returns the branch, the commit it points at, and whether this call created it.
+ * @throws {WorktreeError} for a non-canonical source root, an invalid branch or revision, or a failed Git command.
+ */
+async createBranch(request: CreateBranchRequest, signal?: AbortSignal): Promise<CreatedBranch>
+
+/**
+ * Allocate a checkout in the pool for a Session that does not exist yet, so
+ * no Agent and no Session log take part: the caller records the ownership.
+ * A missing branch is created at `from`; an existing one is checked out at its
+ * tip. Existing checkout paths fail. Checkout disables configured clean,
+ * smudge, and process filters, as creation does. The bootstrap then runs under
+ * the request's policy and its wall time is reported.
+ * @param request - source checkout, branch and start revision, sandbox policy, and bootstrap.
+ * @param signal - cancellation of the allocation and the bootstrap.
+ * @returns the checkout identity and the measured bootstrap time.
+ * @throws {WorktreeError} for a non-canonical source root, an invalid branch or revision, an existing
+ *   checkout path, a failed, oversized, or timed-out command, or a failed bootstrap step; a failure after
+ *   allocation retains the created checkout and branch.
+ */
+async createSessionCheckout(request: SessionCheckoutRequest, signal?: AbortSignal): Promise<SessionCheckout>
+
+/**
+ * Release a checkout `createSessionCheckout` allocated for a Session that is
+ * gone: remove it and its registration without force and keep its branch and
+ * history. A checkout with tracked changes or untracked files, a locked
+ * registration, or a failed identity check is retained and reported.
+ * @param request - recorded checkout identity and the policy the removal runs under.
+ * @param signal - cancellation of the inspection and the removal.
+ * @returns whether the checkout was removed; retention is not an error.
+ * @throws {WorktreeError} for a non-canonical source root, a failed Git command, or service disposal.
+ */
+async releaseSessionCheckout( request: ReleaseSessionCheckoutRequest, signal?: AbortSignal, ): Promise<ReleasedSessionCheckout>
 
 /**
  * Read the archive cleanup of a Session's created checkout; waiting never

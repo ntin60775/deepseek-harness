@@ -5,8 +5,9 @@ import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type {
-  MissionDetail, MissionId, MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
+  MissionDetail, MissionExecutorLine, MissionId, MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
 } from '@deepseek-ai/dsh-mission/types'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as applyNodeHalf } from '../src/index.ts'
 import { NS } from '../src/client/locales.ts'
@@ -52,6 +53,7 @@ async function bench(declareSlots = true) {
   const mounted: unknown[] = []
   const missionApi = {
     list: vi.fn(async (): Promise<RemoteResult<MissionSummary[]>> => ({ ok: true, value: [] })),
+    executorLines: vi.fn(async (): Promise<RemoteResult<MissionExecutorLine[]>> => ({ ok: true, value: [] })),
     create: vi.fn(async (): Promise<RemoteResult<MissionSummary>> => ({ ok: true, value: stored })),
     detail: vi.fn(async (id: MissionId): Promise<RemoteResult<MissionDetail>> => ({ ok: true, value: storedDetail(id) })),
     confirmDesign: vi.fn(async (id: MissionId): Promise<RemoteResult<MissionDetail>> => ({
@@ -95,6 +97,8 @@ async function bench(declareSlots = true) {
   const sessionApi = {
     modelCatalog: vi.fn(async (): Promise<RemoteResult<ModelCatalog>> => ({ ok: true, value: modelCatalog })),
   }
+  const openSession = vi.fn<(session: SessionId) => void>()
+  ctx.provide('uiWorkspace', { openSession } as never)
   ctx.provide('remote.session', sessionApi as never)
   ctx.provide('remote', {
     $mount: async (contribution: unknown) => {
@@ -108,7 +112,7 @@ async function bench(declareSlots = true) {
 
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
-  return { ctx, slots, declaration, fiber, mounted, missionApi, sessionApi }
+  return { ctx, slots, declaration, fiber, mounted, missionApi, sessionApi, openSession }
 }
 
 describe('Missions browser plugin', () => {
@@ -119,7 +123,7 @@ describe('Missions browser plugin', () => {
 
   it('mounts the mission Remote, then registers the page and its sidebar entry', async () => {
     const browser = await bench()
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.session'])
+    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.session', 'uiWorkspace'])
     expect(browser.mounted).toEqual([{ package: '@deepseek-ai/dsh-mission', methods: {} }])
 
     const main = browser.slots.entries('main')[0]
@@ -139,6 +143,7 @@ describe('Missions browser plugin', () => {
       routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
       acceptingTicket: null,
       acceptFailure: null,
+      executors: { status: 'idle' },
     })
     const stop = injected.hooks.missions.subscribe(() => {})
     await vi.waitFor(() => { expect(browser.missionApi.list).toHaveBeenCalledTimes(1) })
@@ -160,6 +165,8 @@ describe('Missions browser plugin', () => {
     })
     await injected.onAcceptTicket({ id: stored.id, ticket: 't-1' })
     expect(browser.missionApi.acceptTicket).toHaveBeenCalledWith({ id: stored.id, ticket: 't-1' })
+    injected.onOpenSession('executor-session' as SessionId)
+    expect(browser.openSession).toHaveBeenCalledWith('executor-session')
     stop()
 
     const panel = browser.slots.entries('sidebar.panellist')[0]

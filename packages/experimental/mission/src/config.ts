@@ -8,6 +8,7 @@
 
 import { existsSync, statSync } from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
+import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import z from '@deepseek-ai/schemastery'
 
 /** One model route a mode role or the projection-validation pool runs on. */
@@ -30,16 +31,21 @@ export interface MissionApplicationConfig {
   preset?: string
 }
 
-/** Policy the mode writes into every executor Session. */
+/** Policy the mode writes into every executor Session and its checkout. */
 export interface MissionExecutorConfig {
-  /** Sandbox mode recorded on the executor Session. */
-  sandboxMode: string
+  /** Sandbox mode recorded on the executor Session and used for its checkout. */
+  sandboxMode: SandboxMode
   /** Step limit the Mission domain enforces; unlimited when absent. */
   maxSteps?: number
   /** Duration limit in minutes the Mission domain enforces; unlimited when absent. */
   maxMinutes?: number
-  /** Extra writable roots recorded on the executor Session. */
+  /** Extra writable roots recorded on the executor Session, such as a dependency store outside the checkout. */
   writableRoots?: string[]
+  /**
+   * Argv commands that prepare each fresh checkout, run in order before its
+   * Session starts; the deployment names its package manager here.
+   */
+  bootstrap?: string[][]
 }
 
 /** Roles the mode spawns, each pinned to one route. */
@@ -89,6 +95,7 @@ export type MissionConfigErrorCode =
   | 'mission/config/application-outside-repository'
   | 'mission/config/validation-pool-size'
   | 'mission/config/validation-pool-duplicate'
+  | 'mission/config/writable-root-invalid'
 
 /** Rejection of a Mission configuration the mode cannot run under. */
 export class MissionConfigError extends Error {
@@ -129,10 +136,11 @@ export const Config: z<Config> = z.object({
     }).required(),
   }).required(),
   executor: z.object({
-    sandboxMode: z.string().min(1).required(),
+    sandboxMode: z.union(['read-only', 'workspace-write', 'danger-full-access'] as const).required(),
     maxSteps: z.natural().min(1),
     maxMinutes: z.natural().min(1),
     writableRoots: z.array(z.string().min(1)),
+    bootstrap: z.array(z.array(z.string().min(1)).min(1)),
   }).required(),
   validationPool: z.array(z.object({
     provider: z.string().min(1).required(),
@@ -215,11 +223,24 @@ export function resolveMissionConfig(config: Config): ResolvedMissionConfig {
       `mission validation pool routes must be distinct, got ${[...routes].join(', ')}`,
     )
   }
+  const writableRoots = (config.executor.writableRoots ?? []).map((root) => {
+    const absolute = resolve(root)
+    if (!isAbsolute(root) || !existsSync(absolute) || !statSync(absolute).isDirectory()) {
+      throw new MissionConfigError(
+        'mission/config/writable-root-invalid',
+        `mission executor writable root "${root}" must be an absolute existing directory`,
+      )
+    }
+    return absolute
+  })
   return {
     repository,
     applications,
     roles: config.roles,
-    executor: config.executor,
+    executor: {
+      ...config.executor,
+      ...writableRoots.length === 0 ? {} : { writableRoots },
+    },
     validationPool: config.validationPool.map(route => ({ ...route })),
   }
 }

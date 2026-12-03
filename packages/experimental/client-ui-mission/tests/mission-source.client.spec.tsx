@@ -8,8 +8,10 @@ import {
 } from '../src/client/mission-source.ts'
 import type { MissionRouteChangeRequest, MissionTicketAcceptRequest } from '@deepseek-ai/dsh-mission/types'
 import {
-  applicable, deferred, detail, failed, gateRefused, leadSession, mission, modelCatalog, notApplicable, ok, route, ticket,
-  type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
+  applicable, deferred, detail, executor, executorLine, failed, gateRefused, leadSession, mission, modelCatalog,
+  notApplicable, ok, route, ticket,
+  type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type ExecutorLinesCall, type GateCall,
+  type ListCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 /** Snapshot fields every list assertion shares while no row is selected. */
@@ -19,6 +21,7 @@ const idleChannels = {
   routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
   acceptingTicket: null,
   acceptFailure: null,
+  executors: { status: 'idle' },
 } as const
 
 /** Scripted Remote calls the source can address. */
@@ -31,6 +34,7 @@ interface SourceBench {
   readonly route?: RouteCall
   readonly lead?: RouteCall
   readonly accept?: AcceptCall
+  readonly lines?: ExecutorLinesCall
 }
 
 /**
@@ -62,6 +66,7 @@ function bench(calls: SourceBench = {}) {
   const acceptCall = vi.fn<AcceptCall>(calls.accept ?? (async request => ok(detail(request.id, {
     tickets: [ticket(request.ticket, { accepted: true })],
   }))))
+  const linesCall = vi.fn<ExecutorLinesCall>(calls.lines ?? (async () => ok([])))
   const source = createMissionSource({
     list: listCall,
     create: createCall,
@@ -71,9 +76,12 @@ function bench(calls: SourceBench = {}) {
     setArchitectRoute: routeCall,
     setLeadRoute: leadCall,
     acceptTicket: acceptCall,
+    executorLines: linesCall,
   })
   const snapshot = (): MissionSnapshot => source.hooks.missions.getSnapshot()
-  return { source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall, snapshot }
+  return {
+    source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall, linesCall, snapshot,
+  }
 }
 
 describe('mission source', () => {
@@ -876,5 +884,52 @@ describe('mission source', () => {
     expect(snapshot()).toMatchObject({ confirming: false, gateFailed: false })
     expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
     stop()
+  })
+})
+
+describe('mission source executor lines', () => {
+  it('reads every executor last line once the selected Mission carries executors', async () => {
+    const alpha = executor('alpha')
+    const beta = executor('beta', { status: 'stalled' })
+    const card = detail('m-lines', { phase: 'execution', executors: [alpha, beta] })
+    const lines = [executorLine(alpha.session, 'Alpha slice shipped'), executorLine(beta.session)]
+    const { source, linesCall, snapshot } = bench({
+      list: async () => ok([mission('m-lines', { phase: 'execution' })]),
+      read: async () => ok(card),
+      lines: async () => ok(lines),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+    expect(linesCall).toHaveBeenCalledWith(card.id)
+    expect(snapshot().executors).toEqual({ status: 'ready', mission: card.id, lines })
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: card })
+    stop()
+  })
+
+  it('leaves the line channel idle without executors and reports a failed read', async () => {
+    const idle = bench({
+      list: async () => ok([mission('m-plain')]),
+      read: async id => ok(detail(id)),
+    })
+    const stopIdle = idle.source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(idle.snapshot().status).toBe('ready') })
+    await idle.source.select('m-plain' as MissionId)
+    expect(idle.linesCall).not.toHaveBeenCalled()
+    expect(idle.snapshot().executors).toEqual({ status: 'idle' })
+    stopIdle()
+
+    const card = detail('m-broken', { phase: 'execution', executors: [executor('alpha')] })
+    const broken = bench({
+      list: async () => ok([mission('m-broken', { phase: 'execution' })]),
+      read: async () => ok(card),
+      lines: async () => { throw new Error('the Host dropped the read') },
+    })
+    const stopBroken = broken.source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(broken.snapshot().status).toBe('ready') })
+    await broken.source.select(card.id)
+    expect(broken.snapshot().executors).toEqual({ status: 'failed', mission: card.id })
+    expect(broken.snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: card })
+    stopBroken()
   })
 })

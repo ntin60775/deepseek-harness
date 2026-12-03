@@ -1,9 +1,10 @@
 /**
  * Mission service tests boot a real Cordis Context, a real domain facility over
- * an in-memory backend, a real Session store, and the production Session
- * Controller. Every harness owns a fresh temporary repository with one existing
- * directory per configured application, so configuration resolution runs
- * against the real filesystem instead of a mock.
+ * an in-memory backend, a real Session store, the production Session
+ * Controller, and the worktree runtime over a fresh Git repository with one
+ * existing directory per configured application, so configuration resolution,
+ * session-checkout allocation, and Session spawn run against the real
+ * filesystem instead of a mock.
  *
  * The Agent factory is the one deliberate fixture: it builds the same
  * Session-backed `AgentModel` the production loop uses, but no loop driver
@@ -11,9 +12,11 @@
  * @module
  */
 
-import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { promisify } from 'node:util'
 import { Context, Service } from '@deepseek-ai/cordis'
 import AgentRegistry, { AgentModel, modelSelectionProjectionDefinition } from '@deepseek-ai/dsh-agent'
 import type {
@@ -22,6 +25,17 @@ import type {
 import AgentDefaultModelConfig from '@deepseek-ai/dsh-agent-default-model'
 import SessionController from '@deepseek-ai/dsh-api-session-controller'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import LocalFileSystem from '@deepseek-ai/dsh-fs-local'
+import SandboxProvider from '@deepseek-ai/dsh-sandbox'
+import type { ConfinedArgv, SandboxMode, SandboxPolicy } from '@deepseek-ai/dsh-sandbox'
+import SandboxPolicyService from '@deepseek-ai/dsh-sandbox-policy'
+import LocalSandbox from '@deepseek-ai/dsh-sandbox-local'
+import LocalSubprocessRuntime from '@deepseek-ai/dsh-subprocess-local'
+import WorkingDirectoryService from '@deepseek-ai/dsh-working-directory'
+import WorktreeService from '@deepseek-ai/dsh-experimental-worktree'
+import {
+  apply as sessionStatsApply, inject as sessionStatsInject, name as sessionStatsName,
+} from '@deepseek-ai/dsh-session-stats'
 import LlmRuntime, { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import type {
   GenerateOptions, LlmModelInfo, LlmResolvedModelInfo, MessageId, ReasoningEffortId, StreamChunk, UserMessage,
@@ -43,6 +57,32 @@ import type {
 import {
   MemoryMediaPool, MemoryStorageBackend,
 } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
+
+const execute = promisify(execFile)
+
+/**
+ * Run one Git command in a test repository.
+ * @param cwd - repository directory.
+ * @param args - Git arguments.
+ * @returns trimmed stdout.
+ */
+export async function git(cwd: string, ...args: string[]): Promise<string> {
+  const result = await execute('git', ['-c', 'core.hooksPath=/dev/null', ...args], {
+    cwd,
+    env: {
+      ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '', GIT_CONFIG_PARAMETERS: '', GIT_CONFIG_COUNT: '0',
+      GIT_DIR: undefined, GIT_WORK_TREE: undefined, GIT_INDEX_FILE: undefined,
+    },
+  })
+  return result.stdout.trim()
+}
+
+/** Sandbox provider of an unconfined fixture; any confinement request fails the test. */
+class UnusedSandbox extends SandboxProvider {
+  async confine(_argv: readonly string[], _policy: SandboxPolicy): Promise<ConfinedArgv> {
+    throw new Error('unexpected confinement in a danger-full-access fixture')
+  }
+}
 
 /** Application registry a default harness writes into every created Mission. */
 const DEFAULT_APPLICATIONS: readonly MissionApplicationConfig[] = [
@@ -198,6 +238,8 @@ export interface MissionHarnessOptions {
   readonly applications?: readonly MissionApplicationConfig[]
   /** Adjust the valid base configuration before the service validates it. */
   readonly configure?: (base: Config) => Config
+  /** Agent presets the fake roster resolves by name; the roster accepts any name it lists. */
+  readonly presets?: readonly string[]
 }
 
 /** Booted Mission service and the fixture around it. */
@@ -220,6 +262,10 @@ export interface MissionHarness {
   readonly pool: MemoryMediaPool
   /** Backend serving the domain; reuse it to simulate a service restart. */
   readonly backend: MemoryStorageBackend
+  /** Worktree runtime the Mission service allocates executors' checkouts with. */
+  readonly worktrees: WorktreeService
+  /** Sandbox provider of the fixture: unconfined or the local confinement backend. */
+  readonly sandbox: SandboxProvider
   /** One stored record read back through the durable schema. */
   readRecord(id: MissionId): MissionRecord
   /** Live Sessions of every kind, in creation order. */
@@ -250,6 +296,14 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       await mkdir(root, { recursive: true })
       applicationRoots[application.name] = await realpath(root)
     }
+    await git(repository, 'init', '-b', 'main')
+    await git(repository, 'config', 'core.autocrlf', 'false')
+    await git(repository, 'config', 'user.name', 'Mission fixture')
+    await git(repository, 'config', 'user.email', 'mission@example.invalid')
+    await git(repository, 'config', 'commit.gpgSign', 'false')
+    await writeFile(join(repository, 'tracked.txt'), 'initial\n')
+    await git(repository, 'add', 'tracked.txt')
+    await git(repository, 'commit', '-m', 'initial')
   }
   const base: Config = {
     repository,
@@ -263,6 +317,7 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     validationPool: [route('validation-1'), route('validation-2'), route('validation-3')],
   }
   const requested = options.configure?.(base) ?? base
+  const executorMode: SandboxMode = requested.executor.sandboxMode
   const ctx = new Context()
   let disposed = false
   const dispose = async (): Promise<void> => {
@@ -295,14 +350,41 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       archivedSessionIds: [],
       forgetSession: async () => {},
     } as never)
+    // The state controller reads pending approvals and input-request events
+    // from the gateway; no interaction domain is composed in these tests.
+    ctx.provide('typertGateway', { getPendingRemoteEvents: () => [] } as never)
     await ctx.plugin(LlmRuntime)
     ctx.llm.registerAdapter([TEST_PROVIDER], new TestLlmAdapter())
     await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin({
+      name: sessionStatsName,
+      inject: sessionStatsInject,
+      apply: sessionStatsApply,
+    })
     await ctx.plugin(AgentRegistry)
     await ctx.plugin(SystemPrompt, {})
     await ctx.plugin(ToolRuntime)
     new TypertRegistry(ctx)
     new TestDefaultModel(ctx)
+    if (options.presets !== undefined) {
+      const known = new Set(options.presets)
+      const presetForSession = new Map<SessionId, string>()
+      ctx.provide('agentPresets', {
+        defaultId: options.presets[0],
+        presetForSession: (session: Session) => presetForSession.get(session.id),
+        resolve: (id?: string) => Promise.resolve({ id: id ?? options.presets?.[0] ?? '' }),
+        mount: (agentCtx: Context, id: string) => {
+          /* v8 ignore next -- test fixtures always name presets the fake roster lists */
+          if (!known.has(id)) throw new Error(`unknown preset ${id}`)
+          return Promise.resolve({ id })
+        },
+        select: async (agent: Agent, agentPreset: string) => {
+          presetForSession.set(agent.id, agentPreset)
+          agent.session.append('agent-preset/selected', { agentPreset })
+          return agentPreset
+        },
+      } as never)
+    }
     await new TestSessionQuery(ctx).initialize()
     ctx.provide('attachments', {
       imageLimits: {
@@ -321,6 +403,12 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       bindPrompt: () => ({ commit: () => {}, [Symbol.dispose]: () => {} }),
       retirePrompt: () => {},
     } as never)
+    await ctx.plugin(LocalFileSystem, { cwd: repository })
+    await ctx.plugin(LocalSubprocessRuntime)
+    await ctx.plugin(executorMode === 'danger-full-access' ? UnusedSandbox : LocalSandbox)
+    await ctx.plugin(SandboxPolicyService, { mode: executorMode, workspaceRoot: repository })
+    await ctx.plugin(WorkingDirectoryService)
+    await ctx.plugin(WorktreeService, {})
     ctx.agents.setFactory(missionAgentFactory(ctx))
     const sessionController = new TestSessionController(ctx, {})
     await sessionController.initialize()
@@ -335,6 +423,8 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       applications: config.applications,
       applicationRoots,
       config,
+      worktrees: ctx.worktrees,
+      sandbox: ctx.sandbox,
       pool: backend.pool,
       backend,
       readRecord: id => missionRecordSchema.parse(

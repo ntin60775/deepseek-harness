@@ -2,9 +2,10 @@
 
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  MissionDetail, MissionId, MissionPreflight, MissionRoleRoute, MissionRouteChangeRequest, MissionSummary,
-  MissionTicketAcceptRequest, MissionTicketIndex,
+  MissionDetail, MissionExecutor, MissionExecutorLine, MissionId, MissionPreflight, MissionRoleRoute,
+  MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest, MissionTicketIndex,
 } from '@deepseek-ai/dsh-mission/types'
 
 /** One stored Mission row for the cases below. */
@@ -23,6 +24,7 @@ export function detail(id: string, overrides: Partial<MissionDetail> = {}): Miss
     architectSession: 'architect-session' as NonNullable<MissionDetail['architectSession']>,
     architectRoute: null,
     leadRoute: null,
+    executors: [],
     tickets: [],
     updatedAt: 0,
     ...overrides,
@@ -42,6 +44,7 @@ export function detailWithoutArchitectSession(
     applications: [],
     architectRoute: null,
     leadRoute: null,
+    executors: [],
     tickets: [],
     updatedAt: 0,
     ...overrides,
@@ -63,6 +66,25 @@ export function ticket(id: string, overrides: Partial<MissionTicketIndex> = {}):
     blockers: [],
     ...overrides,
   }
+}
+
+/** One recorded executor of a Mission for the execution-card cases below. */
+export function executor(application: string, overrides: Partial<MissionExecutor> = {}): MissionExecutor {
+  return {
+    application,
+    session: `${application}-session` as SessionId,
+    branch: `mission/mission-1-${application}`,
+    worktree: `/checkouts/mission/mission-1-${application}`,
+    baseCommit: 'a'.repeat(40),
+    startedAt: 1_000,
+    status: 'running',
+    ...overrides,
+  }
+}
+
+/** One executor last line for the cases below. */
+export function executorLine(session: SessionId, line?: string): MissionExecutorLine {
+  return { session, ...line === undefined ? {} : { line } }
 }
 
 /** One architect route for the cases below. */
@@ -168,3 +190,6 @@ export type RouteCall = (request: MissionRouteChangeRequest) => Promise<RemoteRe
 
 /** Ticket-acceptance call the page and source address. */
 export type AcceptCall = (request: MissionTicketAcceptRequest) => Promise<RemoteResult<MissionDetail>>
+
+/** Executor last-line call the page and source address. */
+export type ExecutorLinesCall = (id: MissionId) => Promise<RemoteResult<MissionExecutorLine[]>>

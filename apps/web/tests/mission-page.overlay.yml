@@ -1,21 +1,29 @@
-# Test-only composition: mount the opt-in Mission mode host service and its
-# Missions page beside the shipped Chat surface. No shipped profile mounts
-# either package (the mode ships disabled), so this overlay is the only
-# real-Web composition that can render the page.
+# Test-only composition: mount the opt-in Mission mode host service, the
+# worktree runtime it allocates executor checkouts with, and the Missions page
+# beside the shipped Chat surface. No shipped profile mounts these packages
+# (the mode ships disabled), so this overlay is the only real-Web composition
+# that can render the page and start executors.
 - insert:
+    - id: worktrees
+      name: '@deepseek-ai/dsh-experimental-worktree'
     - id: mission
       name: '@deepseek-ai/dsh-mission'
       config:
-        repository: !!js process.cwd()
+        # The scenario creates a throwaway Git repository and names it through
+        # this variable, so no branch or checkout lands in the developer's tree.
+        repository: !!js process.env.DSH_MISSION_E2E_REPO ?? process.cwd()
         applications:
           - name: workspace
             path: .
           - name: mode
             path: .
+        # The keyless lane records no model turn for an executor, so every role
+        # route is a registered one; pinning the route proves the spawn without a
+        # replay fixture.
         roles:
           architect: { provider: deepseek-official, model: deepseek-v4-flash }
           lead: { provider: deepseek-official, model: deepseek-v4-flash }
-          executor: { provider: fixture, model: fixture, reasoningEffort: medium }
+          executor: { provider: deepseek-official, model: deepseek-v4-flash }
         executor:
           sandboxMode: workspace-write
         validationPool:

@@ -44,7 +44,7 @@ function seededRecord(updatedAt: number, overrides: Partial<MissionRecord> = {})
     phase: 'design',
     applications: [],
     tickets: [],
-    sessions: { executors: [] },
+    sessions: {},
     applicationBranches: {},
     marks: {},
     createdAt: updatedAt,
@@ -76,7 +76,7 @@ describe('MissionService create', () => {
     ])
     expect(record.applications.every(application => isAbsolute(application.path))).toBe(true)
     expect(record.tickets).toEqual([])
-    expect(record.sessions.executors).toEqual([])
+    expect(record.executors ?? []).toEqual([])
     expect(record.sessions.architect).toBeDefined()
     expect(record.applicationBranches).toEqual({})
     expect(record.marks).toEqual({})
@@ -127,8 +127,17 @@ describe('Mission record vocabulary', () => {
       sessions: {
         architect: 'architect-session',
         lead: 'lead-session',
-        executors: ['executor-alpha', 'executor-beta'],
       },
+      executors: [
+        {
+          application: 'alpha', session: 'executor-alpha', branch: 'mission/mission-shaped/alpha',
+          worktree: '/checkouts/alpha', baseCommit: 'a'.repeat(40), startedAt: 900, status: 'running',
+        },
+        {
+          application: 'beta', session: 'executor-beta', branch: 'mission/mission-shaped/beta',
+          worktree: '/checkouts/beta', baseCommit: 'b'.repeat(40), startedAt: 950, status: 'stalled',
+        },
+      ],
       specPath: 'tickets/mission-mode.md',
       branch: 'mission/mission-shaped',
       applicationBranches: {
@@ -161,8 +170,17 @@ describe('Mission record vocabulary', () => {
       sessions: {
         architect: 'architect-session',
         lead: 'lead-session',
-        executors: ['executor-alpha', 'executor-beta'],
       },
+      executors: [
+        {
+          application: 'alpha', session: 'executor-alpha', branch: 'mission/mission-shaped/alpha',
+          worktree: '/checkouts/alpha', baseCommit: 'a'.repeat(40), startedAt: 900, status: 'running',
+        },
+        {
+          application: 'beta', session: 'executor-beta', branch: 'mission/mission-shaped/beta',
+          worktree: '/checkouts/beta', baseCommit: 'b'.repeat(40), startedAt: 950, status: 'stalled',
+        },
+      ],
       specPath: 'tickets/mission-mode.md',
       branch: 'mission/mission-shaped',
       applicationBranches: {

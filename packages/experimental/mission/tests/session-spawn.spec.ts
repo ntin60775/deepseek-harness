@@ -97,7 +97,7 @@ describe('Mission architect Session spawn', () => {
     if (session === undefined) throw new Error('expected the architect Session to be live')
     const record = harness.readRecord(summary.id)
     expect(record.sessions.architect).toBe(session.id)
-    expect(record.sessions.executors).toEqual([])
+    expect(record.executors ?? []).toEqual([])
   })
 })
 

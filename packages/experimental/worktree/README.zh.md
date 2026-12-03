@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-从本地提交创建隔离的检出目录，并在其中继续同一个 Session。每次操作创建新的具名分支，源检出目录保持不变。所有写入均受现有沙箱约束。离开检出目录会保留文件与分支。
+从本地提交创建隔离的检出目录，并在其中继续同一个 Session。每次操作创建新的具名分支，源检出目录保持不变。所有写入均受现有沙箱约束。离开检出目录会保留文件与分支。只拥有分支而不拥有 Session 的调用方也可以单独创建分支、为尚不存在的 Session 分配检出目录，并在之后释放它。
 
 ## 目录
 
@@ -40,6 +40,8 @@ kind: "package-reference"
 
 `ctx.worktrees.restore(agent, { path, branch, baseCommit, repositoryRoot }, signal?, onPhase?)` 在记录的目录重新检出被删除的 worktree。它在修改前校验记录中的仓库根目录、完整提交对象名、分支和配置池内的规范目标路径。它只通过 `git worktree remove` 移除缺失目标的未锁定登记；其他 worktree 与锁定登记保持不变。其命令在 Session 的策略下运行，边界是记录中的源检出目录，它包含目标目录，因此自身根就是被删除 worktree 的 Session 也能恢复它。随后在分支仍存在时检出该分支，否则在 `baseCommit` 重新创建同名分支，并通过 `branchRecreated` 报告是哪种情况。目录已存在时会报错。调用方 Session 的工作目录不变，从未提交的修改无法恢复。检出与创建时一样禁用过滤器。`onPhase` 在检查目录、清理登记与创建分支之前收到 `prepare`，在写入文件之前收到 `checkout`；它不能抛出异常。
 
+`ctx.worktrees.createBranch({ repositoryRoot, branch, from, policy }, signal?)` 为只拥有分支而不拥有 Session 的调用方创建一个不带检出的分支：不涉及 Agent，也不写 Session 日志。源根必须是某个 Git 检出目录的规范绝对顶层目录，`from` 解析为提交，已存在的分支在其顶端被采用，因此重试的分配会从已记录的工作继续。它解析为分支、其指向的提交，以及本次调用是否创建了该分支。`ctx.worktrees.createSessionCheckout({ repositoryRoot, branch, from, policy, bootstrap? }, signal?)` 为尚不存在的 Session 分配检出目录。缺失的分支在 `from` 处创建；已存在的分支在其顶端检出。其 `policy` 携带 Git 命令与引导运行的模式，以及调用方开放的可写目录——例如检出目录之外的依赖存储目录。可选的 `bootstrap` 在检出目录中按顺序运行 argv `commands`，并在 `linkSkills: true` 时把源检出目录 `.agents/skills` 下新检出尚未拥有的条目逐个链接进来；分支已跟踪的条目保持原样，目录条目在 Windows 上成为 junction。它解析为 `path`、`branch`、`baseCommit`、`repositoryRoot` 与 `bootstrapMs`——引导耗时，带时限的调用方把它计入该限制。已存在的检出路径会失败，分配之后的失败会保留检出目录与分支。`ctx.worktrees.releaseSessionCheckout({ path, branch, baseCommit, repositoryRoot, policy }, signal?)` 以不带 force 的方式移除这样的检出目录及其登记，保留其分支与历史；带有跟踪改动、未跟踪文件、锁定的登记或身份校验失败的检出目录会被保留，并报告为 `{ removed: false }`。
+
 每次创建都会在目录切换之后向 Session 日志追加一条 `plugin:worktree/created` 事件，因此 `worktree` 投影列出该 Session 的检出目录，位于 fork 继承前缀内的条目 `owned` 为 false。每次进入都会追加一条 `plugin:worktree/entered` 记录，只有 `exit` 读取它：归档 Session 从不移除它只是进入过的检出目录，进入记录也不会让 Session 已离开的检出目录保留下来。Workspace 归档某个 Session 时，服务为该 Session 自己创建的第一个检出目录登记一条 `scheduled` 清理并立即返回；检查在后台进行。`retainOnArchive` 开启时，归档不登记任何清理，所有检出目录都保留；该字段是 volatile 字段，每次归档时读取，[Forge 面板](../client-ui-forge/README.zh.md)在插件页该套件的 worktree 行上以开关编辑它。只要任一未归档 Session 仍引用该目录——通过记录的创建，或通过位于其中的工作目录（祖先子代理已归档的 Session 视为已归档；冷 Session 从投影缓存或其日志读取）——或创建者的沙箱策略为只读，目录就保留。符合条件的目录在路径锁内再做一次使用检查后，用创建者的策略执行不带 force 的 `git worktree remove`，边界是记录中的源检出目录，它包含目标目录；路径锁同时通过 `working-directory/access` 阻塞进入该路径的 `ensure` 与 `set`；分支及其提交保留。跟踪文件改动、未跟踪文件、已初始化的子模块（仓库位于检出目录管理目录的 `modules` 中）、锁、分离 HEAD、分支不匹配以及位于配置池之外的目标都会保留目录。被忽略的文件以及对 skip-worktree 或 assume-unchanged 文件的改动不会：`git status` 不报告这两类内容，Git 删除目录时一并丢弃它们。检查不识别已提交的内嵌仓库；Git 会拒绝这类删除，本次尝试以 `failed` 结束。检查读到 `git status` 的第一条记录即停止，并以流式读取工作树列表，查找该检出目录期间在内存中保留其条目；两者的输出都不受 `maxOutputBytes` 限制。不检查进程：仍在写入的进程会让 Git 拒绝删除，空闲进程的下一条命令会失败。取消归档会取消尚未获准的删除，并等待已获准的删除结束。`cleanupOf(session, revision)` 读取本次尝试，或等待指定修订号结束，状态为 `scheduled`、`retained`、`removed` 或 `failed`；失败时 Session 仍保持归档并记录警告。此事件存在之前创建的检出目录，以及更早归档的 Session，不会被扫描。
 
 预期失败抛出 `WorktreeError`，其 `code` 为：名称被 Git 或池规则拒绝、起始修订为空或恢复记录违反文档约束时为 `WORKTREE_INVALID_ARGUMENT`，Git 无法解析的起始修订或基础提交则以 `WORKTREE_COMMAND_FAILED` 失败；分支或路径已存在时为 `WORKTREE_ALREADY_EXISTS`；登记被锁定时为 `WORKTREE_LOCKED`；进入时名称在池中选不到已登记的工作树为 `WORKTREE_NOT_FOUND`；Session 的目录不在任何已记录工作树内却调用退出时为 `WORKTREE_NOT_ENTERED`；命令以失败状态退出、超过 `maxOutputBytes` 或超过 `timeoutMs` 时分别为 `WORKTREE_COMMAND_FAILED`、`WORKTREE_OUTPUT_TOO_LARGE` 和 `WORKTREE_TIMEOUT`；服务释放后为 `WORKTREE_UNAVAILABLE`。目录分配之后的失败会在消息中加入保留产物的说明，并保留原错误的 `name` 与 `code`；调用方取消仍是 `AbortError`。
@@ -61,6 +63,7 @@ Git 与目录分配通过挂载的子进程及沙箱提供方执行，沿用调�
 | [`src/index.ts`](src/index.ts) | 解析源提交、创建检出目录并发布新的工作目录 |
 | [`src/process.ts`](src/process.ts) | 约束字面参数、限制输出并等待进程终止 |
 | [`src/directory.ts`](src/directory.ts) | 申请目标目录并初始化新建工作树父目录的忽略文件 |
+| [`src/session-bootstrap.ts`](src/session-bootstrap.ts) | 链接无 Agent 检出目录尚未携带的技能条目 |
 
 本包不发布运行时不变量伴随入口：Git 拥有工作树注册信息，工作目录服务拥有 Session 目录；本包不保留二者的独立投影。
 
@@ -92,6 +95,8 @@ Git 与目录分配通过挂载的子进程及沙箱提供方执行，沿用调�
 
 <a id="known-limitations-and-deferred-work"></a>
 
+- **无 Agent 引导不会隐式安装任何东西**——`createSessionCheckout` 只运行调用方给出的 argv 命令，并链接源检出目录的技能条目；依赖管理器、锁文件策略与其可写存储目录都属于调用方的配置。
+- **无 Agent 释放是保守的**——`releaseSessionCheckout` 只移除 Git 报告为干净的检出目录，`createSessionCheckout` 在失败时把结果留在原地供检查；两者都保留分支。
 - **按池内名称进入**——`enter` 只能到达 Session 所在检出的配置池中已登记的工作树。位于另一个检出的池中的工作树要从那个检出进入，位于所有池之外的工作树无法到达。
 - **保留的产物**——离开工作树时保留其分支和文件，归档清理也从不删除分支。安装失败同样可能保留部分产物；删除失败可能留下部分目录，可在保留的分支上恢复覆盖。
 - **默认仅限本地提交**——创建操作只获取请求指定的那一个远程分支，不会获取其他远端提交或部分克隆中缺失的对象、初始化子模块、安装依赖或复制未提交文件。Git 满足执行要求时，本地对象缺失会导致创建失败。

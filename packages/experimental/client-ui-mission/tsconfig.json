@@ -34,6 +34,12 @@
     },
     {
       "path": "../../client/ui-slots"
+    },
+    {
+      "path": "../../client/ui-session-status/tsconfig.client.json"
+    },
+    {
+      "path": "../../client/ui-workspace/tsconfig.client.json"
     }
   ]
 }

@@ -1,0 +1,64 @@
+# К6.3 — права и лимиты исполнителя (probe tickets/mission-mode/06-evidence/rights.txt)
+
+Прогон 2026-12-03, ветка `mission-06-executors`, пакет `packages/experimental/mission`.
+Демо-путь: `sandbox/mode` и writable roots записаны в сессию; лимит исчерпан — сессия
+отменена и помечена «завис».
+
+## Команда и результат
+
+$ pnpm exec vitest run packages/experimental/mission/tests/execute.spec.ts --testTimeout=120000
+
+ ✓ records the configured sandbox mode and writable roots on the executor Session  10017ms
+ ✓ cancels the Session and marks it stalled when the step limit is spent  10092ms
+ ✓ cancels the Session and marks it stalled when the duration limit is spent  10035ms
+ ✓ reads each executor last assistant line through the Session state controller  9874ms
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+
+## Права сессии
+
+Конфиг `executor: { sandboxMode: 'workspace-write', writableRoots: [/tmp/dsh-mission-store-BJFF94] }`.
+Захваченный `harness.ctx.sandboxPolicy.resolve({ session })` сразу после спавна:
+
+```json
+{
+  "mode": "workspace-write",
+  "workspaceRoot": "/tmp/dsh-mission-SjAG9n/.agents/worktrees/mission/mission-47df9d19-1fd0-4d43-89ab-d603448a3bb8-alpha",
+  "additionalWritableRoots": ["/tmp/dsh-mission-store-BJFF94"],
+  "sessionId": "session-752b4d93-402e-4ea2-92bf-3601c36546f3"
+}
+```
+
+События сессии `sandbox/mode`: `[{"mode":"workspace-write"}]` — ровно одно, durable.
+Ожидания взяты из конфига: режим из `executor.sandboxMode`, корни из
+`executor.writableRoots`; рабочая граница — checkout исполнителя, а не репозиторий.
+
+## Лимит шагов
+
+Тест `cancels the Session and marks it stalled when the step limit is spent`:
+`maxSteps: 2`. Сессия исполнителя получает два `step/start` + `step/end`; после первого
+закрытого шага запись остаётся `running`, после второго — `stalled`, а
+`sessionController.cancel` вызван ровно один раз; второй исполнитель остаётся `running`.
+
+## Лимит длительности
+
+Тест `cancels the Session and marks it stalled when the duration limit is spent`:
+`maxMinutes: 1`, таймер взводится при спавне от `startedAt`. Часы переводятся на 60 001 мс:
+оба исполнителя помечены `stalled`, `sessionController.cancel` вызван дважды.
+
+## Что доказывает
+
+- `sandbox/mode` исполнителя равен `executor.sandboxMode`, writable roots —
+  `executor.writableRoots`; обе величины видны в разрешённой политике и в логе сессии.
+- Исчерпанный лимит шагов и исчерпанный лимит длительности отменяют сессию через
+  `sessionController.cancel` и пишут `status: 'stalled'` в домен; страница показывает
+  этот статус (см. `page-exec.txt`).
+- Отмена не блокирует запись статуса: сессия без живого Agent тоже помечается, а сбой
+  отмены пишется в лог.
+
+## Красное на базовом коммите (4f3a311c4a)
+
+$ git show 4f3a311c4a:packages/experimental/mission/src/index.ts | grep -c "registerWritableRoot\|setSandboxMode\|sessionStats"
+0
+
+Файла `packages/experimental/mission/tests/execute.spec.ts` на базовом коммите нет.
