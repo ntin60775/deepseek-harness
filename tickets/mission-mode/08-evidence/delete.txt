@@ -54,6 +54,17 @@ component-спекой `deletes the Mission, drops its row and tab, and clears i
 (`packages/experimental/client-ui-mission/tests/mission-page.client.spec.tsx`) и
 unit-спекой хранилища `forget` в `mission-view.client.spec.ts`.
 
+## Разбор и пробелы
+
+- Порядок в `remoteDelete`: архив сессии через Workspace-реестр с `stopActivity`, затем
+  снятие рантайм-состояния (лимиты и grants), затем `releaseSessionCheckout`, затем
+  удаление записи. Отказ архива оставляет задачу и её исполнителя под прежней политикой —
+  это и есть причина такого порядка.
+- `releaseSessionCheckout` возвращает `removed: false` не только при изменениях в
+  checkout'е, но и при неудачной проверке личности или занятой регистрации; предупреждение
+  в логе теперь говорит «удержан релизом», не приписывая причину изменениям.
+- Base-proof новых спек — `base-proof.txt`.
+
 ## Где смотреть
 
 - `packages/experimental/mission/src/index.ts` — `remoteDelete`: архив через

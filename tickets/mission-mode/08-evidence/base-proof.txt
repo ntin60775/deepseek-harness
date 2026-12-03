@@ -1,0 +1,44 @@
+# Base-proof новых спек тикета 08 (probe tickets/mission-mode/08-evidence/base-proof.txt)
+
+Красный прогон новых спек на базовом коммите c234e1ae27. База выгружена
+`git archive c234e1ae27` в /tmp/mission08-base, зависимости поставлены
+`pnpm install --frozen-lockfile --prefer-offline`; в дерево базы скопированы только две
+новые спеки тикета (никакого кода тикета).
+
+$ cd /tmp/mission08-base
+$ pnpm exec vitest run packages/experimental/mission/tests/lifecycle.spec.ts \
+    packages/experimental/client-ui-mission/tests/mission-view.client.spec.ts --testTimeout=30000
+EXIT:1
+
+ FAIL  packages/experimental/client-ui-mission/tests/mission-view.client.spec.ts [ ... ]
+Error: Cannot find module '../src/client/mission-view.ts' imported from /tmp/mission08-base/packages/experimental/client-ui-mission/tests/mission-view.client.spec.ts
+⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  packages/experimental/mission/tests/lifecycle.spec.ts > К8.1 Host restart > starts no executor and keeps the stall after the Host restarts
+TypeError: second.archivedSessions is not a function
+ FAIL  packages/experimental/mission/tests/lifecycle.spec.ts > К8.2 Mission deletion > archives the executors, releases their checkouts, keeps the branches, and drops the record
+TypeError: harness.service.remoteDelete is not a function
+ FAIL  packages/experimental/mission/tests/lifecycle.spec.ts > К8.2 Mission deletion > keeps a checkout that holds uncommitted work and still drops the record
+TypeError: harness.service.remoteDelete is not a function
+ FAIL  packages/experimental/mission/tests/lifecycle.spec.ts > К8.2 Mission deletion > drops a Mission that never started an executor without archiving anything
+TypeError: harness.service.remoteDelete is not a function
+ FAIL  packages/experimental/mission/tests/lifecycle.spec.ts > К8.2 Mission deletion > refuses an identity no Mission carries
+TypeError: harness.service.remoteDelete is not a function
+
+ Test Files  2 failed (2)
+      Tests  5 failed (5)
+
+Что это доказывает:
+
+- `mission-view.client.spec.ts` не может загрузиться на базе: модуля хранилища вида в
+  базовом дереве нет — К8.3 не имеет носителя без изменения;
+- все пять случаев `lifecycle.spec.ts` падают на базе: `remoteDelete` в сервисе и
+  `archivedSessions` в тестовом стенде отсутствуют — К8.1/К8.2 не проходят на базе.
+
+Изменённые спеки (`mission-page.client.spec.tsx`, `mission-source.client.spec.tsx`,
+`browser-plugin.client.spec.tsx`) новые случаи несут через `onDelete`/`deleteMission`/
+`MissionViewStore`/`LEAD_TAB`, которых на базе нет: файл на базе не компилируется по тем
+же причинам, что и новые спеки, отдельного прогона не требует.
+
+Инвариантная часть К8.1 (запись домена не меняется, сервис ничего не создаёт) верна и на
+базе; носитель-спека падает на базе из-за отсутствия стендового аксессуара, а не из-за
+поведения — это названо, а не замаскировано.

@@ -2,7 +2,7 @@
   - navigation "Mission tabs":
     - button "Missions"
     - button "Billing v2"
-    - button "Close mission tab": ×
+    - 'button "Close mission tab: Billing v2"': ×
   - heading "Missions" [level=1]
   - group "Mission phases":
     - button "Design"

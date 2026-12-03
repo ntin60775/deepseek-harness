@@ -622,9 +622,6 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     return true
   }
   const deleteMission = async (id: MissionId): Promise<boolean> => {
-    // A detail read already in flight for this Mission must not publish its card
-    // after the delete; the delete outcome itself is list-wide and always lands.
-    ++detailEpoch
     publish({ ...snapshot, deleting: id, deleteFailure: null })
     let result: RemoteResult<void> | undefined
     try {
@@ -641,6 +638,9 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
       })
       return false
     }
+    // A detail read still in flight for the deleted Mission must not publish
+    // its card afterwards; a delete that failed above left that read untouched.
+    ++detailEpoch
     const selected = snapshot.detail.status !== 'idle' && snapshot.detail.selected === id
     publish({
       ...snapshot,

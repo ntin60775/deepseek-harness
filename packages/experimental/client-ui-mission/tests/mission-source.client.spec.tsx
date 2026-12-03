@@ -1064,6 +1064,7 @@ describe('mission pass review source', () => {
   })
 })
 
+// К8.2: deletion drops the row and the card and names a refused call.
 describe('mission deletion', () => {
   it('drops the row and the card of the deleted Mission', async () => {
     const row = mission('m-delete')
@@ -1154,6 +1155,7 @@ describe('mission deletion', () => {
   })
 })
 
+// К8.3: a superseded read never republishes after the operator moved on.
 describe('mission source superseded reads', () => {
   it('drops an executor line read the operator superseded', async () => {
     const first = mission('m-first', { phase: 'execution' })
@@ -1219,6 +1221,29 @@ describe('mission source superseded reads', () => {
     await expect(source.deleteMission(second.id)).resolves.toBe(true)
 
     expect(snapshot().executors).toMatchObject({ status: 'ready', mission: first.id })
+    stop()
+  })
+})
+
+describe('mission deletion keeps a failed call harmless', () => {
+  it('publishes the card read that a failed delete did not supersede', async () => {
+    const row = mission('m-delete')
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { source, snapshot } = bench({
+      list: async () => ok([row]),
+      read: () => pending.promise,
+      delete: async () => failed(),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+
+    const selecting = source.select(row.id)
+    await expect(source.deleteMission(row.id)).resolves.toBe(false)
+    pending.resolve(ok(detail(row.id)))
+    await selecting
+
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: row.id, value: detail(row.id) })
+    expect(snapshot()).toMatchObject({ deleting: null, deleteFailure: 'host' })
     stop()
   })
 })

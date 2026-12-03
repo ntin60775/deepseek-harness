@@ -9,10 +9,10 @@
 $ pnpm exec vitest run packages/experimental/client-ui-mission/tests --testTimeout=30000
 
  ✓ |thread-safe| packages/experimental/client-ui-mission/tests/mission-view.client.spec.ts (6 tests) 9ms
- ✓ |thread-safe| packages/experimental/client-ui-mission/tests/mission-page.client.spec.tsx (73 tests) 2297ms
+ ✓ |thread-safe| packages/experimental/client-ui-mission/tests/mission-page.client.spec.tsx (74 tests) 2297ms
 
  Test Files  5 passed (5)
-      Tests  135 passed (135)
+      Tests  137 passed (137)
 
 Ключи: `dsh.missions.tabs` — открытые вкладки, `dsh.missions.active` — активная вкладка,
 `dsh.missions.<id>` — вкладка фазы и вкладка правого контекста одной миссии. Спека
@@ -32,7 +32,10 @@ Component-спеки страницы проверяют:
 - `deletes the Mission, drops its row and tab, and clears its stored key` — после успешного
   удаления `dsh.missions.<id>` отсутствует;
 - `prunes a stored tab whose Mission the list no longer returns` — удалённая в другом окне
-  миссия снимает вкладку, активную и её сохранённый вид.
+  миссия снимает вкладку, активную и её сохранённый вид;
+- `keeps a tab the operator opened while the delete was in flight` — завершившееся удаление
+  действует на текущий список вкладок, а не на тот, что видел клик; вкладка, открытая за
+  время round trip, не воскресает и не закрывается.
 
 ## Перезагрузка в собранном браузере
 

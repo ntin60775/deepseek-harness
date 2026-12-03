@@ -50,11 +50,11 @@ const TABS_KEY = `${PREFIX}tabs`
 /** Key of the active mission tab. */
 const ACTIVE_KEY = `${PREFIX}active`
 
-/** Phases a stored view may name. */
-const PHASES: readonly MissionPhase[] = ['design', 'gates', 'slicing', 'execution', 'merge', 'closed']
+/** Phases a stored view may name, in workflow order. */
+export const PHASE_ORDER: readonly MissionPhase[] = ['design', 'gates', 'slicing', 'execution', 'merge', 'closed']
 
-/** Context tabs a stored view may name, in tab order. */
-const CONTEXT_ORDER: readonly MissionContextTab[] = [LEAD_TAB, EXECUTORS_TAB, ARCHITECT_TAB]
+/** Context tabs the right panel renders, in tab order. */
+export const CONTEXT_ORDER: readonly MissionContextTab[] = [LEAD_TAB, EXECUTORS_TAB, ARCHITECT_TAB]
 
 /**
  * Parse one stored value.
@@ -94,7 +94,7 @@ function tabList(value: unknown): MissionId[] {
 function missionView(value: unknown): MissionView | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
   const { phase, context } = value as { phase?: unknown; context?: unknown }
-  if (typeof phase !== 'string' || !(PHASES as readonly string[]).includes(phase)) return undefined
+  if (typeof phase !== 'string' || !(PHASE_ORDER as readonly string[]).includes(phase)) return undefined
   if (typeof context !== 'string' || !(CONTEXT_ORDER as readonly string[]).includes(context)) return undefined
   return { phase: phase as MissionPhase, context: context as MissionContextTab }
 }

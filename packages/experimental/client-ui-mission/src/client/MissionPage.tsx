@@ -16,7 +16,7 @@ import type {
 } from './mission-source.ts'
 import type { MissionPageKey } from './locales.ts'
 import {
-  ARCHITECT_TAB, EXECUTORS_TAB, LEAD_TAB, MissionViewStore, type MissionContextTab, type MissionView,
+  CONTEXT_ORDER, LEAD_TAB, MissionViewStore, PHASE_ORDER, type MissionContextTab, type MissionView,
 } from './mission-view.ts'
 import css from './MissionPage.module.css'
 
@@ -870,12 +870,6 @@ function DesignCard({ detail, confirming, gateFailed, onConfirm, t, children }: 
   )
 }
 
-/** Phase tabs the mission view renders, in workflow order. */
-const PHASE_ORDER: readonly MissionPhase[] = ['design', 'gates', 'slicing', 'execution', 'merge', 'closed']
-
-/** Context tabs of the right panel, in tab order. */
-const CONTEXT_ORDER: readonly MissionContextTab[] = [LEAD_TAB, EXECUTORS_TAB, ARCHITECT_TAB]
-
 /** Locale key of each context tab. */
 const CONTEXT_KEYS: Record<MissionContextTab, MissionPageKey> = {
   lead: 'leadRoute.label',
@@ -897,10 +891,11 @@ function phaseRank(phase: MissionPhase): number {
  * @param props - open tabs, the active tab, the rows naming them, and the tab callbacks.
  * @returns the tab strip.
  */
-function MissionTabs({ tabs, active, missions, onHome, onActivate, onClose, t }: {
+function MissionTabs({ tabs, active, missions, ready, onHome, onActivate, onClose, t }: {
   readonly tabs: readonly MissionId[]
   readonly active: MissionId | undefined
   readonly missions: readonly MissionSummary[]
+  readonly ready: boolean
   readonly onHome: () => void
   readonly onActivate: (id: MissionId) => void
   readonly onClose: (id: MissionId) => void
@@ -917,7 +912,7 @@ function MissionTabs({ tabs, active, missions, onHome, onActivate, onClose, t }:
         {t('tabs.home')}
       </button>
       {tabs.map((id) => {
-        const title = missions.find(row => row.id === id)?.title ?? t('tabs.missing')
+        const title = !ready ? '…' : missions.find(row => row.id === id)?.title ?? t('tabs.missing')
         return (
           <span key={id} className={css.tabGroup} data-mission-tab={id}>
             <button
@@ -931,7 +926,7 @@ function MissionTabs({ tabs, active, missions, onHome, onActivate, onClose, t }:
             <button
               type="button"
               className={css.tabClose}
-              aria-label={t('tabs.close')}
+              aria-label={`${t('tabs.close')}: ${title}`}
               data-mission-tab-close=""
               onClick={() => { onClose(id) }}
             >
@@ -1095,6 +1090,14 @@ export function MissionPage({
   const cardFailed = active !== undefined && detail.status === 'failed' && detail.selected === active
   const cardLoading = active !== undefined && card === undefined && !cardFailed
   const restoredSelection = useRef(false)
+  // An async completion (a delete round trip) must act on the tabs the operator
+  // has now, not on the ones the click that started it saw.
+  const latestTabs = useRef(tabs)
+  const latestActive = useRef(active)
+  useEffect(() => {
+    latestTabs.current = tabs
+    latestActive.current = active
+  }, [tabs, active])
 
   // The stored tab strip survives a reload, but a Mission deleted elsewhere is
   // pruned once the list proves it gone, together with its stored view.
@@ -1103,11 +1106,13 @@ export function MissionPage({
     const known = new Set(snapshot.missions.map(row => row.id))
     const kept = tabs.filter(id => known.has(id))
     if (kept.length !== tabs.length) {
+      latestTabs.current = kept
       setTabs(kept)
       store.writeTabs(kept)
       for (const id of tabs) if (!known.has(id)) store.forget(id)
     }
     if (active !== undefined && !known.has(active)) {
+      latestActive.current = undefined
       setActive(undefined)
       setView(undefined)
       setDeleteOpen(false)
@@ -1124,6 +1129,7 @@ export function MissionPage({
   }, [snapshot.status, snapshot.missions, active, onSelect])
 
   const activate = (id: MissionId | undefined): void => {
+    latestActive.current = id
     setActive(id)
     setDeleteOpen(false)
     store.writeActive(id)
@@ -1131,19 +1137,23 @@ export function MissionPage({
     if (id !== undefined) void onSelect(id)
   }
   const openMission = (id: MissionId): void => {
-    if (!tabs.includes(id)) {
-      const next = [...tabs, id]
+    if (!latestTabs.current.includes(id)) {
+      const next = [...latestTabs.current, id]
+      latestTabs.current = next
       setTabs(next)
       store.writeTabs(next)
     }
     activate(id)
   }
   const closeTab = (id: MissionId): void => {
-    const next = tabs.filter(tab => tab !== id)
+    const open = latestTabs.current
+    const next = open.filter(tab => tab !== id)
+    latestTabs.current = next
     setTabs(next)
     store.writeTabs(next)
-    if (active !== id) return
-    const fallback = next[next.length - 1]
+    if (latestActive.current !== id) return
+    const index = open.indexOf(id)
+    const fallback = open[index - 1] ?? open[index + 1]
     if (fallback === undefined) {
       activate(undefined)
       return
@@ -1192,6 +1202,7 @@ export function MissionPage({
         tabs={tabs}
         active={active}
         missions={snapshot.missions}
+        ready={snapshot.status === 'ready'}
         onHome={() => { activate(undefined) }}
         onActivate={openMission}
         onClose={closeTab}
@@ -1202,6 +1213,14 @@ export function MissionPage({
           <h1 id={headingId} className={css.title}>{t('title')}</h1>
           {active === undefined && <p className={css.subtitle}>{t('subtitle')}</p>}
         </header>
+        {snapshot.failure === 'load' && (
+          <div className={css.notice} role="alert">
+            <p className={css.noticeText}>{t('loadFailed')}</p>
+            <button type="button" className={css.retry} onClick={() => { void onRetry() }}>
+              {t('retry')}
+            </button>
+          </div>
+        )}
         {active === undefined && (
           <>
             {!formOpen && (
@@ -1250,14 +1269,6 @@ export function MissionPage({
             )}
             {(snapshot.status === 'idle' || snapshot.status === 'loading') && (
               <p className={css.notice} role="status">{t('loading')}</p>
-            )}
-            {snapshot.failure === 'load' && (
-              <div className={css.notice} role="alert">
-                <p className={css.noticeText}>{t('loadFailed')}</p>
-                <button type="button" className={css.retry} onClick={() => { void onRetry() }}>
-                  {t('retry')}
-                </button>
-              </div>
             )}
             {snapshot.status === 'ready' && snapshot.missions.length === 0 && (
               <p className={css.empty} role="status">{t('empty')}</p>

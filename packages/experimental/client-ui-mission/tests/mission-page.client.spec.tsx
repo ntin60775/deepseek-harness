@@ -1443,11 +1443,22 @@ function viewKey(id: string): string {
   return `dsh.missions.${id}`
 }
 
+/**
+ * Parse one stored value the way a later page lifetime reads it.
+ * @param key - storage key.
+ * @returns the parsed value, or undefined when the key is absent.
+ */
+function stored(key: string): unknown {
+  const raw = localStorage.getItem(key)
+  return raw === null ? undefined : JSON.parse(raw) as unknown
+}
+
 /** Store one Mission view the way a previous page lifetime did. */
 function storeView(id: string, phase: string, context: string): void {
   localStorage.setItem(viewKey(id), JSON.stringify({ phase, context }))
 }
 
+// К8.3: the tab stop and the place inside each Mission survive a reload.
 describe('Missions page tab stop', () => {
   it('restores the open tabs, the active Mission, and its phase and context tab', async () => {
     const first = mission('m-first', { title: 'First mission' })
@@ -1485,8 +1496,8 @@ describe('Missions page tab stop', () => {
     await findDetail(row.id)
     expect(readCall).toHaveBeenCalledWith(row.id)
     expect(screen.queryByRole('list', { name: en['list.label'] })).toBeNull()
-    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([row.id]))
-    expect(localStorage.getItem('dsh.missions.active')).toBe(JSON.stringify(row.id))
+    expect(stored('dsh.missions.tabs')).toEqual([row.id])
+    expect(stored('dsh.missions.active')).toBe(row.id)
     // The default view is the Mission's own phase; a stored view appears when the operator moves it.
     expect(localStorage.getItem(viewKey(row.id))).toBeNull()
 
@@ -1519,7 +1530,7 @@ describe('Missions page tab stop', () => {
     if (firstClose === undefined) throw new Error('no close button on the first tab')
     fireEvent.click(firstClose)
     expect(screen.getByRole('list', { name: en['list.label'] })).toBeTruthy()
-    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([]))
+    expect(stored('dsh.missions.tabs')).toEqual([])
   })
 
   it('shows the cards of the selected phase tab only', async () => {
@@ -1546,12 +1557,12 @@ describe('Missions page tab stop', () => {
     expect(screen.queryByRole('region', { name: en['slicing.title'] })).toBeNull()
     expect(screen.queryByRole('region', { name: en['execution.title'] })).toBeNull()
     expect(screen.queryByRole('region', { name: en['merge.title'] })).toBeNull()
-    expect(localStorage.getItem(viewKey(row.id))).toBe(JSON.stringify({ phase: 'design', context: 'lead' }))
+    expect(stored(viewKey(row.id))).toEqual({ phase: 'design', context: 'lead' })
 
     fireEvent.click(screen.getByRole('button', { name: en['phase.merge'] }))
     expect(screen.getByRole('region', { name: en['merge.title'] })).toBeTruthy()
     expect(screen.getByRole('region', { name: en['slicing.title'] })).toBeTruthy()
-    expect(localStorage.getItem(viewKey(row.id))).toBe(JSON.stringify({ phase: 'merge', context: 'lead' }))
+    expect(stored(viewKey(row.id))).toEqual({ phase: 'merge', context: 'lead' })
   })
 
   it('switches the right context between the lead, the executors, and the architect', async () => {
@@ -1580,11 +1591,11 @@ describe('Missions page tab stop', () => {
     if (executorOpen === undefined) throw new Error('no executor open action')
     fireEvent.click(executorOpen)
     expect(onOpenSession).toHaveBeenCalledWith('core-session')
-    expect(localStorage.getItem(viewKey(row.id))).toBe(JSON.stringify({ phase: 'execution', context: 'executors' }))
+    expect(stored(viewKey(row.id))).toEqual({ phase: 'execution', context: 'executors' })
 
     fireEvent.click(screen.getByRole('button', { name: en['route.label'] }))
     expect(screen.getByText(en['context.architectEmpty'])).toBeTruthy()
-    expect(localStorage.getItem(viewKey(row.id))).toBe(JSON.stringify({ phase: 'execution', context: 'architect' }))
+    expect(stored(viewKey(row.id))).toEqual({ phase: 'execution', context: 'architect' })
   })
 
   it('deletes the Mission, drops its row and tab, and clears its stored key', async () => {
@@ -1606,7 +1617,7 @@ describe('Missions page tab stop', () => {
     // The deleted row is gone, so the page returns to the empty list.
     expect(screen.getByText(en.empty)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'First mission' })).toBeNull()
-    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([]))
+    expect(stored('dsh.missions.tabs')).toEqual([])
   })
 
   it('keeps the tab and names the failure when the deletion fails', async () => {
@@ -1636,12 +1647,13 @@ describe('Missions page tab stop', () => {
 
     await screen.findByText(en.empty)
     expect(readCall).not.toHaveBeenCalled()
-    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([]))
+    expect(stored('dsh.missions.tabs')).toEqual([])
     expect(localStorage.getItem('dsh.missions.active')).toBeNull()
     expect(localStorage.getItem(viewKey('m-gone'))).toBeNull()
   })
 })
 
+// К8.3: the restored and live tab strip, the right context, and the delete key.
 describe('Missions page tabs and context details', () => {
   it('switches between open tabs, reopens a Mission from the list, and closes an inactive tab', async () => {
     const first = mission('m-first', { title: 'First mission' })
@@ -1701,8 +1713,8 @@ describe('Missions page tabs and context details', () => {
 
     await findDetail(kept.id)
     expect(readCall).toHaveBeenCalledWith(kept.id)
-    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([kept.id]))
-    expect(localStorage.getItem('dsh.missions.active')).toBe(JSON.stringify(kept.id))
+    expect(stored('dsh.missions.tabs')).toEqual([kept.id])
+    expect(stored('dsh.missions.active')).toBe(kept.id)
     expect(localStorage.getItem(viewKey('m-gone'))).toBeNull()
   })
 
@@ -1727,5 +1739,36 @@ describe('Missions page tabs and context details', () => {
     fireEvent.click(screen.getByRole('button', { name: en['delete.confirm'] }))
     await screen.findByText(en['delete.failedMissing'])
     expect(screen.getByRole('button', { name: 'First mission' })).toBeTruthy()
+  })
+})
+
+// К8.2: a delete round trip must not act on the tab strip the click saw.
+describe('Missions page deletion race', () => {
+  it('keeps a tab the operator opened while the delete was in flight', async () => {
+    const first = mission('m-first', { title: 'First mission' })
+    const second = mission('m-second', { title: 'Second mission' })
+    const pending = deferred<RemoteResult<void>>()
+    mountPage({ list: async () => ok([first, second]), read: async id => ok(detail(id)), delete: () => pending.promise })
+    await findRow(first.id)
+    await selectRow(first.id)
+    await findDetail(first.id)
+
+    fireEvent.click(screen.getByRole('button', { name: en['delete.action'] }))
+    fireEvent.click(screen.getByRole('button', { name: en['delete.confirm'] }))
+    // While the Host call runs, the operator returns to the list and opens the
+    // second Mission in its own tab.
+    fireEvent.click(screen.getByRole('button', { name: en['tabs.home'] }))
+    await selectRow(second.id)
+    await findDetail(second.id)
+
+    await act(async () => {
+      pending.resolve(ok(undefined))
+      await Promise.resolve()
+    })
+
+    await waitFor(() => { expect(stored('dsh.missions.tabs')).toEqual([second.id]) })
+    expect(screen.getByRole('button', { name: 'Second mission' }).getAttribute('aria-current')).toBe('page')
+    expect(document.querySelector(`[data-mission-tab="${first.id}"]`)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'First mission' })).toBeNull()
   })
 })

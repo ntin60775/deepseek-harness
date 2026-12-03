@@ -1,5 +1,5 @@
 ---
-description: "Missions sidebar entry and page for the opt-in mission mode: list, design card, design gate, executor cards, pass review with the merge card, and creation over the mission Remote."
+description: "Missions sidebar entry and page for the opt-in mission mode: tabs, list, design card, design gate, executor cards, pass review with the merge card, deletion, and creation over the mission Remote."
 kind: "package-reference"
 ---
 

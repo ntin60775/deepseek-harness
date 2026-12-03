@@ -1038,9 +1038,11 @@ export class MissionService extends TypertRemoteService {
     const record = await this.requireRecord(id)
     for (const executor of record.executors ?? []) {
       const sessionId = brandString<SessionId>(executor.session)
-      // Limits and grants are runtime state of a live Session; the archive stops it.
-      this.releaseExecutorLifetime(sessionId)
+      // The archive stops the Session and hides it; the runtime limits and
+      // grants stay until it settles, so a refused archive leaves the Mission
+      // executor under the same policy it had before the delete.
       await this.ctx.workspaceRegistry.archiveSession(sessionId, { stopActivity: true })
+      this.releaseExecutorLifetime(sessionId)
     }
     // The record is dropped last: a checkout that still holds uncommitted work
     // is retained by the release, and its warning names what stayed.
@@ -1053,7 +1055,7 @@ export class MissionService extends TypertRemoteService {
         policy: this.executorPolicy(),
       })
       if (!removed) {
-        this.ctx.logger.warn(`mission: executor checkout ${executor.worktree} of ${id} holds changes and was retained`)
+        this.ctx.logger.warn(`mission: executor checkout ${executor.worktree} of ${id} was retained by the release`)
       }
     }
     await (await this.ready).table('missions').delete(id)
