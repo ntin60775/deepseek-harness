@@ -83,12 +83,12 @@ SESSION alpha {"cwd":"/tmp/dsh-mission-SjAG9n/.agents/worktrees/mission/mission-
   "model":"executor","reasoningEffort":"high"}`), а не полем заголовка.
 - Связь «миссия → сессия» живёт только в домене: `parentSession` не выставлен.
 
-## Красное на базовом коммите (4f3a311c4a)
+## Красное на базовом коммите (master до среза)
 
-$ git show 4f3a311c4a:packages/experimental/mission/src/index.ts | grep -c "createSessionCheckout"
+$ git show master:packages/experimental/mission/src/index.ts | grep -c "createSessionCheckout"
 0
 
-Файла спека на базовом коммите нет; прогон того же файла в чекауте базового коммита:
+Файла спека на базовом коммите нет; прогон того же файла в чекауте master до среза:
 
 $ pnpm exec vitest run packages/experimental/mission/tests/execute.spec.ts
      × starts one Session per application in its own checkout of the application branch 54ms

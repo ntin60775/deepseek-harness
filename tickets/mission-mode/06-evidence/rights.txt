@@ -60,10 +60,10 @@ Writable roots — не событие лога, а runtime-грант `sandboxP
 - Отмена не блокирует запись статуса: сессия без живого Agent тоже помечается, а сбой
   отмены пишется в лог.
 
-## Красное на базовом коммите (4f3a311c4a)
+## Красное на базовом коммите (master до среза)
 
-$ git show 4f3a311c4a:packages/experimental/mission/src/index.ts | grep -c "registerWritableRoot\|setSandboxMode\|sessionStats"
+$ git show master:packages/experimental/mission/src/index.ts | grep -c "registerWritableRoot\|setSandboxMode\|sessionStats"
 0
 
-Прогон того же спека в чекауте базового коммита — см. `spawn.txt`, раздел «Красное»:
+Прогон того же спека в чекауте master до среза — см. `spawn.txt`, раздел «Красное»:
 кейсы прав и лимитов падают вместе с остальными, потому что спавна на базе нет.

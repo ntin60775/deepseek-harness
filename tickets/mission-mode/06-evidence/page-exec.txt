@@ -106,15 +106,15 @@ and reports a failed read`.
   читается `Idle`, записанный `stalled` показывается как «завис».
 - Действие «открыть сессию» переводит в обычный вид чата этой сессии.
 
-## Красное на базовом коммите (4f3a311c4a)
+## Красное на базовом коммите (master до среза)
 
-$ git show 4f3a311c4a:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "ExecutionCard\|data-mission-executor"
+$ git show master:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "ExecutionCard\|data-mission-executor"
 0
 
-$ git show 4f3a311c4a:apps/web/tests/snapshots/mission-page/page.expected.md | grep -c "Executors"
+$ git show master:apps/web/tests/snapshots/mission-page/page.expected.md | grep -c "Executors"
 0
 
-Прогон компонентной спеки страницы в чекауте базового коммита (файл спека современный):
+Прогон компонентной спеки страницы в чекауте master до среза (файл спека современный):
 
 $ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-page.client.spec.tsx
  FAIL ... > shows the executor cards with their branch, state, last line, and the open action

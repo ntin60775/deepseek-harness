@@ -83,9 +83,9 @@ checkout (1796294073413): часы исполнителя идут раньше,
   измерено и входит в окно лимита исполнителя.
 - Освобождение снимает чистый checkout и сохраняет ветку; грязный checkout остаётся.
 
-## Красное на базовом коммите (4f3a311c4a)
+## Красное на базовом коммите (master до среза)
 
-Файла спека на базовом коммите нет; прогон того же файла в чекауте базового коммита:
+Файла спека на базовом коммите нет; прогон того же файла в чекауте master до среза:
 
 $ pnpm exec vitest run packages/experimental/worktree/tests/session-checkout.spec.ts
      × creates the branch at the requested revision and its checkout in the pool 37ms
