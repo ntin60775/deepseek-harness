@@ -64,12 +64,17 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 | `confirmDesign` | `{ id }` | the same detail after the operator's plan gate moved the phase to `gates` |
 | `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | the detail card after the architect Session's route changed |
 | `setLeadRoute` | `{ id, provider, model, reasoningEffort? }` | the detail card after the lead Session's route changed |
+| `acceptTicket` | `{ id, ticket }` | the detail card after the operator accepted one ticket slice |
 
 `create` rejects a blank title or task with the Remote error `mission/input-invalid`; its `details.field` names `title` or `task`, and no record is written. `list` iterates the `missions` table once per call and projects each record to the page row: id, title, phase, application names in registry order, and `updatedAt`. `confirmDesign` is the operator's single plan gate: an applicable design moves to `gates`, and a not-applicable verdict closes the Mission with its stored reason. It refuses with `mission/gate-invalid` and a named reason: `no-verdict` or `wrong-phase`.
 
 ### Design gates and handover
 
 After the plan gate the architect calls the `mission_handover` tool once. The service starts the lead Session in the configured repository, pins the `roles.lead` route as its durable `model/selection`, and delivers the lead prompt: run `critic` as it is with exactly the three `validationPool` routes; the critic writes `tickets/<slug>/00-consilium/*` and the lead writes the gate record `tickets/<slug>/00-projection-report.md`, one critic run per design iteration. The record then carries `sessions.lead`, and a second run is refused with `MISSION_HANDOVER_CLOSED` until the tool receives the operator decision, which is stored as `criticDecision` and delivered with the lead prompt. The architect prompt directs `logika` to write `tickets/<slug>/00-logic-spec.md` before the plan gate.
+
+### Slicing
+
+After the critic gate the lead calls the `mission_slice` tool once. The service validates the slice — one or more tickets, each with a unique id, a title, a registered application, a demo path, and blockers that exist without cycles — writes the rows with `accepted: false`, and moves the phase to `slicing`. The operator accepts each ticket through `acceptTicket`; an unknown ticket fails with `mission/ticket-not-found`. The unit checks `00-obligations.md`, `00-logic-report.md`, and the commit of the unit files belong to the lead's prompt, not to this service.
 
 ### Role route
 
@@ -147,7 +152,7 @@ The prompt and the tool definition are stable for a Mission: the same text and s
 
 - **Architect and lead only** — executor Sessions, worktree creation, branch setup, merges, and return handling are later slices; the record already carries the fields they will fill.
 - **Gate artefacts are prompts, not service writes** — the `logika` spec, the consilium records, and the projection report are written by the role Sessions following the prompts; this service does not parse or validate those files. Slicing and the operator's per-ticket acceptance stay in later slices.
-- **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, `setArchitectRoute`, and `setLeadRoute` only. There is no rename, phase rollback, delete, or return call yet.
+- **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, `setArchitectRoute`, `setLeadRoute`, and `acceptTicket` only. There is no rename, phase rollback, delete, or return call yet.
 - **Unbounded list** — `list` reads every Mission in one table pass and returns the complete set; there is no pagination or filter because the page lists all Missions.
 - **Load-time configuration only** — the repository, application registry, role routes, executor policy, and validation pool are fixed for the life of the plugin. Changing them requires reloading the plugin.
 - **Verdict refusal for close calls** — the tool refuses a caller that is not the Mission's architect Session and a second verdict; a verdict submitted after the Mission left `design` is refused with `MISSION_PREFLIGHT_CLOSED`.

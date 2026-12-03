@@ -24,13 +24,17 @@ import {
   validateOperatorDecision,
 } from './handover.ts'
 import { MissionPreflightError, PREFLIGHT_CLOSED, validatePreflight } from './preflight.ts'
+import {
+  MissionSliceError, SLICE_CLOSED, SLICE_FOREIGN_SESSION, SLICE_WRONG_PHASE, validateSlice,
+  type SliceTicketInput,
+} from './slice.ts'
 import { architectPrompt, leadPrompt } from './prompt.ts'
 import { missionDomain, type MissionRecord } from './spec.ts'
 import { PREFLIGHT_FOREIGN_SESSION } from './preflight.ts'
-import { missionHandoverTool, missionPreflightTool } from './tool.ts'
+import { missionHandoverTool, missionPreflightTool, missionSliceTool } from './tool.ts'
 import type {
   MissionApplication, MissionCreateRequest, MissionDetail, MissionHandoverResult, MissionId, MissionPreflight,
-  MissionRoleRoute, MissionRouteChangeRequest, MissionSummary,
+  MissionRoleRoute, MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
 } from './types.ts'
 
 export { Config, MissionConfigError, resolveMissionConfig } from './config.ts'
@@ -45,13 +49,17 @@ export {
   MissionPreflightError, PREFLIGHT_CLOSED, PREFLIGHT_FOREIGN_SESSION, PREFLIGHT_INVALID, validatePreflight,
 } from './preflight.ts'
 export type { MissionPreflightErrorCode } from './preflight.ts'
-export { HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, architectPrompt, leadPrompt } from './prompt.ts'
-export { missionHandoverTool, missionPreflightTool, preflightFromArgs } from './tool.ts'
+export { HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, SLICE_TOOL_NAME, architectPrompt, leadPrompt } from './prompt.ts'
+export { missionHandoverTool, missionPreflightTool, missionSliceTool, preflightFromArgs } from './tool.ts'
 export {
   HANDOVER_CLOSED, HANDOVER_FOREIGN_SESSION, HANDOVER_INVALID, HANDOVER_WRONG_PHASE, MissionHandoverError,
   validateOperatorDecision,
 } from './handover.ts'
 export type { MissionHandoverErrorCode } from './handover.ts'
+export {
+  MissionSliceError, SLICE_CLOSED, SLICE_FOREIGN_SESSION, SLICE_INVALID, SLICE_WRONG_PHASE, validateSlice,
+} from './slice.ts'
+export type { MissionSliceErrorCode, SliceTicketInput } from './slice.ts'
 export type { PreflightRecorder } from './tool.ts'
 export type {
   MissionApplication, MissionCreateRequest, MissionDetail, MissionEntryPoint, MissionId, MissionPhase,
@@ -73,6 +81,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'mission/architect-unavailable': { readonly missionId: string }
     /** The Mission has no lead Session yet. */
     'mission/lead-unavailable': { readonly missionId: string }
+    /** The Mission slice has no such ticket row. */
+    'mission/ticket-not-found': { readonly missionId: string; readonly ticket: string }
   }
 }
 
@@ -118,6 +128,7 @@ function toDetail(id: MissionId, record: MissionRecord): MissionDetail {
     ...record.sessions.lead === undefined ? {} : { leadSession: brandString<SessionId>(record.sessions.lead) },
     architectRoute: record.architectRoute ?? null,
     leadRoute: record.leadRoute ?? null,
+    tickets: record.tickets.map(ticket => ({ ...ticket, blockers: [...ticket.blockers] })),
     updatedAt: record.updatedAt,
   }
 }
@@ -142,6 +153,7 @@ export class MissionService extends TypertRemoteService {
     ctx.inject(['tools'], (toolsCtx) => {
       toolsCtx.effect(() => toolsCtx.tools.register(missionPreflightTool(this)), 'mission: preflight tool')
       toolsCtx.effect(() => toolsCtx.tools.register(missionHandoverTool(this)), 'mission: handover tool')
+      toolsCtx.effect(() => toolsCtx.tools.register(missionSliceTool(this)), 'mission: slice tool')
     })
   }
 
@@ -449,6 +461,67 @@ export class MissionService extends TypertRemoteService {
     } catch (error: unknown) {
       this.ctx.logger.warn(`mission: restored default model selection failed: ${messageOf(error)}`)
     }
+  }
+
+  /**
+   * Record the lead's slice for the Mission whose lead Session submitted it.
+   * @param sessionId - identity of the calling lead Session.
+   * @param tickets - ticket slices the lead submitted.
+   * @returns the detail card with the recorded slice.
+   * @throws MissionSliceError when the caller owns no Mission, the gate has not run, a slice exists, or the slice is invalid.
+   */
+  async slice(sessionId: SessionId, tickets: readonly SliceTicketInput[]): Promise<MissionDetail> {
+    const domain = await this.ready
+    const table = domain.table('missions')
+    for (const [key, record] of table.entries()) {
+      if (record.sessions.lead !== sessionId) continue
+      if (record.phase !== 'gates') {
+        throw new MissionSliceError(
+          `mission ${key} is in phase "${record.phase}", not "gates"; the lead slices only after the critic gate`,
+          SLICE_WRONG_PHASE,
+        )
+      }
+      if (record.tickets.length > 0) {
+        throw new MissionSliceError(`mission ${key} already has a recorded slice`, SLICE_CLOSED)
+      }
+      const rows = validateSlice(record.applications, tickets)
+      const id = brandString<MissionId>(key)
+      const next = await table.update(id, current => ({
+        ...current,
+        tickets: rows,
+        phase: 'slicing',
+        updatedAt: Date.now(),
+      }))
+      return toDetail(id, next)
+    }
+    throw new MissionSliceError(
+      'mission_slice may only be called by the lead Session of a Mission',
+      SLICE_FOREIGN_SESSION,
+    )
+  }
+
+  /**
+   * Mark one sliced ticket accepted by the operator.
+   * @param request - Mission identity and the accepted ticket id.
+   * @returns the detail card after the acceptance.
+   */
+  @Remote('acceptTicket')
+  async remoteAcceptTicket(request: MissionTicketAcceptRequest): Promise<MissionDetail> {
+    const record = await this.requireRecord(request.id)
+    if (!record.tickets.some(ticket => ticket.id === request.ticket)) {
+      throw new RemoteError(
+        'mission/ticket-not-found',
+        `mission ${request.id} has no ticket "${request.ticket}"`,
+        { missionId: request.id, ticket: request.ticket },
+      )
+    }
+    const next = await (await this.ready).table('missions').update(request.id, current => ({
+      ...current,
+      tickets: current.tickets.map(ticket =>
+        ticket.id === request.ticket ? { ...ticket, accepted: true } : ticket),
+      updatedAt: Date.now(),
+    }))
+    return toDetail(request.id, next)
   }
 
   private async requireRecord(id: MissionId): Promise<MissionRecord> {

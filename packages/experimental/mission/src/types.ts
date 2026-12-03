@@ -27,8 +27,14 @@ export interface MissionApplication {
 export interface MissionTicketIndex {
   /** Ticket file stem inside the unit. */
   readonly id: string
+  /** Operator-facing ticket title. */
+  readonly title: string
   /** Application name that owns the ticket. */
   readonly application: string
+  /** Demo path the ticket must make walkable. */
+  readonly demoPath: string
+  /** Whether the operator accepted the ticket slice. */
+  readonly accepted: boolean
   /** Execution state the page shows. */
   readonly status: MissionTicketStatus
   /** Ticket ids this ticket waits for. */
@@ -116,6 +122,8 @@ export interface MissionDetail {
   readonly architectRoute: MissionRoleRoute | null
   /** Route the Mission record keeps for the lead role; null until a lead exists. */
   readonly leadRoute: MissionRoleRoute | null
+  /** Ticket slices the lead recorded, in slice order. */
+  readonly tickets: readonly MissionTicketIndex[]
   /** Last write time, milliseconds since the epoch. */
   readonly updatedAt: number
 }
@@ -134,6 +142,24 @@ export interface MissionRoleRoute {
 export interface MissionRouteChangeRequest extends MissionRoleRoute {
   /** Mission whose architect Session takes the new route. */
   readonly id: MissionId
+}
+
+/** Body of one ticket acceptance at the slicing card. */
+export interface MissionTicketAcceptRequest {
+  /** Mission whose slice holds the ticket. */
+  readonly id: MissionId
+  /** Ticket row the operator accepted. */
+  readonly ticket: string
+}
+
+/** Result of recording a slice. */
+export interface MissionSliceResult {
+  /** Mission the slice belongs to. */
+  readonly id: MissionId
+  /** Phase after the slice. */
+  readonly phase: MissionPhase
+  /** Number of recorded tickets. */
+  readonly tickets: number
 }
 
 /** Result of starting the lead Session for a Mission. */

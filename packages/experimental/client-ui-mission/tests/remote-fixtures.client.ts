@@ -4,6 +4,7 @@ import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type {
   MissionDetail, MissionId, MissionPreflight, MissionRoleRoute, MissionRouteChangeRequest, MissionSummary,
+  MissionTicketAcceptRequest, MissionTicketIndex,
 } from '@deepseek-ai/dsh-mission/types'
 
 /** One stored Mission row for the cases below. */
@@ -22,6 +23,7 @@ export function detail(id: string, overrides: Partial<MissionDetail> = {}): Miss
     architectSession: 'architect-session' as NonNullable<MissionDetail['architectSession']>,
     architectRoute: null,
     leadRoute: null,
+    tickets: [],
     updatedAt: 0,
     ...overrides,
   }
@@ -40,6 +42,7 @@ export function detailWithoutArchitectSession(
     applications: [],
     architectRoute: null,
     leadRoute: null,
+    tickets: [],
     updatedAt: 0,
     ...overrides,
   }
@@ -47,6 +50,20 @@ export function detailWithoutArchitectSession(
 
 /** Lead Session identity the lead-route cases assume. */
 export const leadSession = 'lead-session' as NonNullable<MissionDetail['leadSession']>
+
+/** One sliced ticket for the cases below. */
+export function ticket(id: string, overrides: Partial<MissionTicketIndex> = {}): MissionTicketIndex {
+  return {
+    id,
+    title: id,
+    application: 'core',
+    demoPath: `demo/${id}.md`,
+    accepted: false,
+    status: 'pending',
+    blockers: [],
+    ...overrides,
+  }
+}
 
 /** One architect route for the cases below. */
 export function route(overrides: Partial<MissionRoleRoute> = {}): MissionRoleRoute {
@@ -148,3 +165,6 @@ export type CatalogCall = () => Promise<RemoteResult<ModelCatalog>>
 
 /** Architect-route call the page and source address. */
 export type RouteCall = (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>
+
+/** Ticket-acceptance call the page and source address. */
+export type AcceptCall = (request: MissionTicketAcceptRequest) => Promise<RemoteResult<MissionDetail>>

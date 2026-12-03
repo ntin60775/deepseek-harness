@@ -190,6 +190,36 @@ describe('web e2e: Missions page', () => {
       model: 'deepseek-v4-flash-vision-exp',
     })
 
+    // The lead slices the confirmed design; the operator accepts each ticket
+    // on the slicing card, and the durable rows follow.
+    const withLead = await mission.remoteDetail(row.id)
+    if (withLead.leadSession === undefined) throw new Error('the mission has no lead session to slice')
+    await mission.slice(withLead.leadSession, [
+      { id: '01-page', title: 'Missions page', application: 'workspace', demoPath: 'probe the Missions page' },
+      {
+        id: '02-gate', title: 'Mission gate', application: 'workspace',
+        demoPath: 'probe the operator gate', blockers: ['01-page'],
+      },
+    ])
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    const slicePanel = page.getByRole('button', { name: 'Missions', exact: true })
+    await slicePanel.waitFor({ timeout: 30_000 })
+    await slicePanel.click()
+    const sliceRegion = page.getByRole('region', { name: 'Missions', exact: true })
+    const sliceRowButton = sliceRegion.getByRole('button', { name: new RegExp(TITLE) })
+    await sliceRowButton.waitFor({ timeout: 15_000 })
+    await sliceRowButton.click()
+    const sliceCard = sliceRegion.locator('[data-mission-slicing]')
+    await sliceCard.waitFor({ timeout: 15_000 })
+    expect(await sliceCard.locator('[data-mission-ticket]').count()).toBe(2)
+    await sliceCard.locator('[data-mission-ticket="01-page"] [data-mission-ticket-accept]').click()
+    await expect.poll(async () => await sliceCard.locator('[data-mission-ticket="01-page"] [data-mission-ticket-accepted]').count())
+      .toBe(1)
+    const sliced = await mission.remoteDetail(row.id)
+    expect(sliced.phase).toBe('slicing')
+    expect(sliced.tickets.map(ticket => [ticket.id, ticket.accepted])).toEqual([['01-page', true], ['02-gate', false]])
+
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
     const snapshot = await captureStableAria(page, '[data-missions-page]', scaffold.workspaceCwd)

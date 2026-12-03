@@ -4,9 +4,10 @@ import type { ModelCatalog, ModelCatalogModel, ModelProviderGroup } from '@deeps
 import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type {
   MissionCreateRequest, MissionDetail, MissionId, MissionPhase, MissionRouteChangeRequest,
+  MissionTicketAcceptRequest, MissionTicketStatus,
 } from '@deepseek-ai/dsh-mission/types'
 import type {
-  MissionCatalogState, MissionCreateOutcome, MissionRouteFailure, MissionRouteRole, MissionSnapshot,
+  MissionCatalogState, MissionCreateOutcome, MissionRouteFailure, MissionRouteRole, MissionSnapshot, MissionTicketFailure,
 } from './mission-source.ts'
 import type { MissionPageKey } from './locales.ts'
 import css from './MissionPage.module.css'
@@ -57,10 +58,32 @@ export interface MissionPageInjected {
    * @returns Whether the Host stored the route.
    */
   readonly onSetLeadRoute: (request: MissionRouteChangeRequest) => Promise<boolean>
+  /**
+   * Accept one sliced ticket of a Mission.
+   * @param request - Mission identity plus the ticket the operator accepted.
+   * @returns Whether the Host recorded the acceptance.
+   */
+  readonly onAcceptTicket: (request: MissionTicketAcceptRequest) => Promise<boolean>
 }
 
 /** Props of the Missions page, from the locale and inject shares it reads. */
 export type MissionPageProps = PropsLocale<'mission.page'> & InjectFace<MissionPageInjected>
+
+/** Locale key of each ticket execution state. */
+const TICKET_STATUS_KEYS: Record<MissionTicketStatus, MissionPageKey> = {
+  pending: 'slicing.status.pending',
+  running: 'slicing.status.running',
+  ready: 'slicing.status.ready',
+  merged: 'slicing.status.merged',
+  returned: 'slicing.status.returned',
+}
+
+/** Locale key of each ticket-acceptance failure. */
+const TICKET_FAILURE_KEYS: Record<MissionTicketFailure, MissionPageKey> = {
+  'ticket-not-found': 'slicing.failedTicket',
+  'not-found': 'slicing.failedMissing',
+  'host': 'slicing.failed',
+}
 
 /** Locale key of each workflow phase the list shows. */
 const PHASE_KEYS: Record<MissionPhase, MissionPageKey> = {
@@ -340,7 +363,7 @@ function RoleRoute({
           {sessionAvailable && !open && (
             <button
               type="button"
-              className={css.routeChange}
+              className={css.textAction}
               {...{ [hooks.change]: '' }}
               aria-label={role === 'lead' ? t(copy.form) : undefined}
               onClick={openForm}
@@ -411,6 +434,84 @@ function RoleRoute({
         </form>
       )}
     </>
+  )
+}
+
+/** Props of the slicing card. */
+interface SlicingCardProps {
+  /** Detail the Host returned for the selected Mission. */
+  readonly detail: MissionDetail
+  /** Ticket whose acceptance is in flight, or `null` when none is. */
+  readonly accepting: string | null
+  /** Why the latest ticket acceptance failed, or `null` when it did not. */
+  readonly failure: MissionTicketFailure | null
+  /** Accept one ticket of the selected Mission. */
+  readonly onAccept: (request: MissionTicketAcceptRequest) => void
+  /** Localized copy. */
+  readonly t: MissionPageProps['t']
+}
+
+/**
+ * Render the sliced tickets of the selected Mission grouped by application.
+ * @param props - the Mission detail, acceptance state, and localized copy.
+ * @returns the slicing card.
+ */
+function SlicingCard({ detail, accepting, failure, onAccept, t }: SlicingCardProps) {
+  const groups = detail.applications
+    .map(application => ({
+      application: application.name,
+      tickets: detail.tickets.filter(ticket => ticket.application === application.name),
+    }))
+    .filter(group => group.tickets.length > 0)
+  return (
+    <section className={css.slicing} aria-label={t('slicing.title')} data-mission-slicing="">
+      <h2 className={css.formHeading}>{t('slicing.title')}</h2>
+      {failure !== null && <p className={css.error} role="alert">{t(TICKET_FAILURE_KEYS[failure])}</p>}
+      {detail.tickets.length === 0 && <p className={css.note}>{t('slicing.empty')}</p>}
+      {groups.map(group => (
+        <div key={group.application} className={css.slicingGroup}>
+          <h3 className={css.applicationName}>{group.application}</h3>
+          <ul className={css.ticketList} aria-label={group.application}>
+            {group.tickets.map(ticket => (
+              <li key={ticket.id} className={css.ticket} data-mission-ticket={ticket.id}>
+                <h4 className={css.ticketTitle}>{ticket.title}</h4>
+                <div className={css.ticketFields}>
+                  <span className={css.ticketLabel}>{t('slicing.id')}</span>
+                  <p className={css.ticketValue}>{ticket.id}</p>
+                  <span className={css.ticketLabel}>{t('slicing.demo')}</span>
+                  <p className={css.ticketValue}>{ticket.demoPath}</p>
+                  <span className={css.ticketLabel}>{t('slicing.blockers')}</span>
+                  {ticket.blockers.length === 0
+                    ? <p className={css.ticketValue}>{t('slicing.blockers.none')}</p>
+                    : (
+                      <ul className={css.ticketBlockers}>
+                        {ticket.blockers.map(blocker => (
+                          <li key={blocker} className={css.entryPoint}>{blocker}</li>
+                        ))}
+                      </ul>
+                    )}
+                  <span className={css.ticketLabel}>{t('slicing.status')}</span>
+                  <p className={css.ticketValue}>{t(TICKET_STATUS_KEYS[ticket.status])}</p>
+                </div>
+                {ticket.accepted
+                  ? <span className={css.accepted} data-mission-ticket-accepted="">{t('slicing.accepted')}</span>
+                  : (
+                    <button
+                      type="button"
+                      className={css.textAction}
+                      data-mission-ticket-accept=""
+                      disabled={accepting !== null}
+                      onClick={() => { onAccept({ id: detail.id, ticket: ticket.id }) }}
+                    >
+                      {t('slicing.accept')}
+                    </button>
+                  )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   )
 }
 
@@ -523,6 +624,7 @@ export function MissionPage({
   onLoadCatalog,
   onSetArchitectRoute,
   onSetLeadRoute,
+  onAcceptTicket,
 }: MissionPageProps) {
   const snapshot = useMissions(value => value)
   const detail = snapshot.detail
@@ -695,6 +797,16 @@ export function MissionPage({
               </DesignCard>
             )}
           </section>
+        )}
+        {detail.status === 'ready' && (detail.value.tickets.length > 0 || detail.value.phase === 'slicing') && (
+          <SlicingCard
+            key={`slicing:${detail.value.id}`}
+            detail={detail.value}
+            accepting={snapshot.acceptingTicket}
+            failure={snapshot.acceptFailure}
+            onAccept={(request) => { void onAcceptTicket(request) }}
+            t={t}
+          />
         )}
       </div>
     </section>

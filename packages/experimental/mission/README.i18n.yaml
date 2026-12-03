@@ -18,11 +18,14 @@
   en: 6f1d8e1311898854
   zh: f826c4ebd445a8d6
 /deepseek-ai-dsh-mission/use-this-package/remote-calls:
-  en: 9b2a9034999c4c96
-  zh: 12fda7a05a24c735
+  en: 7e52923611453985
+  zh: 17aaf7a132863ac7
 /deepseek-ai-dsh-mission/use-this-package/design-gates-and-handover:
   en: 00a5cc2ffb210f08
   zh: 6646885d2f84bb83
+/deepseek-ai-dsh-mission/use-this-package/slicing:
+  en: 633040adb4ecf86b
+  zh: 0c2a603728a6b303
 /deepseek-ai-dsh-mission/use-this-package/role-route:
   en: 851d11627a43fab6
   zh: 4c724f7d17e1c0c4
@@ -51,8 +54,8 @@
   en: e581c0d26d046147
   zh: dffb033d4413d3e0
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work:
-  en: 983a3be7dee3cdcd
-  zh: 118400cbbad617ef
+  en: 8d8990c6ad1f9766
+  zh: 17d885525e7578a4
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work/dev-note:
   en: b972dade257a32ca
   zh: f8b94a8539139ac6

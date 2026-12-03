@@ -1,0 +1,37 @@
+К4.1 — нарезка записывает тикеты-срезы по приложениям с демо-путями и рёбрами; оператор принимает каждый тикет.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/slice.spec.ts
+
+Тесты (прошли):
+  К4.1 slicing records the operator-accepted ticket rows > stores the slice in submitted order with demo paths and blockers
+  К4.1 slicing records the operator-accepted ticket rows > accepts one ticket, leaves the others pending, and repeats idempotently
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  18 passed (18)
+
+Захваченные строки тикетов после записи нарезки (record.tickets, в порядке подачи):
+  [{"id":"01-alpha","title":"Alpha domain","application":"alpha","demoPath":"create an alpha record","accepted":false,"status":"pending","blockers":[]},{"id":"02-beta","title":"Beta page","application":"beta","demoPath":"open the beta page","accepted":false,"status":"pending","blockers":["01-alpha"]}]
+
+Захваченная фаза после нарезки (record.phase):
+  "slicing"
+
+Захваченные тикеты после принятия оператором 02-beta (одна строка изменена):
+  [{"id":"01-alpha","title":"Alpha domain","application":"alpha","demoPath":"create an alpha record","accepted":false,"status":"pending","blockers":[]},{"id":"02-beta","title":"Beta page","application":"beta","demoPath":"open the beta page","accepted":true,"status":"pending","blockers":["01-alpha"]}]
+
+Захваченные тикеты после повторного принятия 02-beta (идемпотентно):
+  [{"id":"01-alpha","title":"Alpha domain","application":"alpha","demoPath":"create an alpha record","accepted":false,"status":"pending","blockers":[]},{"id":"02-beta","title":"Beta page","application":"beta","demoPath":"open the beta page","accepted":true,"status":"pending","blockers":["01-alpha"]}]
+
+Захваченная строка промпта лида про приёмку:
+  - The operator accepts every ticket in the app; the slice is recorded once.
+
+Что доказывает: нарезка сохраняет тикеты в порядке подачи с приложением, демо-путём, кросс-приложенческим ребром blockers и accepted=false, переводит миссию в slicing, а acceptTicket меняет accepted ровно у названного тикета и идемпотентен при повторе.
+
+Красное на базовом коммите (коммит до среза, HEAD^) — нарезки ещё нет:
+
+  $ git show HEAD^:packages/experimental/mission/src/slice.ts
+  fatal: path 'packages/experimental/mission/src/slice.ts' exists on disk, but not in 'HEAD^'
+
+  $ git show HEAD^:packages/experimental/mission/src/index.ts | grep -c acceptTicket
+  0

@@ -64,12 +64,17 @@ kind: "package-reference"
 | `confirmDesign` | `{ id }` | 操作员计划闸门把阶段推进到 `gates` 之后的同一详情 |
 | `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | 架构师会话路由变更之后的详情卡片 |
 | `setLeadRoute` | `{ id, provider, model, reasoningEffort? }` | lead 会话路由变更之后的详情卡片 |
+| `acceptTicket` | `{ id, ticket }` | 操作员接受一张票据切片之后的详情卡片 |
 
 `create` 对空白标题或空白任务返回 Remote 错误 `mission/input-invalid`，其 `details.field` 指出 `title` 或 `task`，并且不会写入记录。`list` 每次调用只遍历一遍 `missions` 表，把每条记录投影为页面行：id、标题、阶段、按注册表顺序排列的应用名，以及 `updatedAt`。`confirmDesign` 是操作员唯一的计划闸门：可适用的设计进入 `gates`，不适用结论则以已存原因关闭任务。它以 `mission/gate-invalid` 拒绝，并给出具名原因：`no-verdict` 或 `wrong-phase`。
 
 ### 设计闸门与移交
 
 计划闸门之后，架构师调用一次 `mission_handover` 工具。服务在配置的仓库中启动 lead 会话，把 `roles.lead` 路由作为持久 `model/selection` 固定下来，并投递 lead 提示：按原样运行 `critic`，成员严格使用 `validationPool` 的三条路由，consilium 记录 `tickets/<slug>/00-consilium/*` 由 critic 写出，闸门记录 `tickets/<slug>/00-projection-report.md` 由 lead 写出，每次设计迭代只跑一次 critic。记录随后带有 `sessions.lead`；在工具收到操作员决定之前，第二次运行以 `MISSION_HANDOVER_CLOSED` 拒绝，决定存入 `criticDecision` 并随 lead 提示投递。架构师提示要求 `logika` 在计划闸门之前写 `tickets/<slug>/00-logic-spec.md`。
+
+### 切分
+
+critic 闸门之后，lead 调用一次 `mission_slice` 工具。服务校验切分——至少一张票据，每张有唯一 id、标题、注册表内的应用、演示路径，阻塞票据必须存在且无环——写入 `accepted: false` 的行并把阶段推进到 `slicing`。操作员通过 `acceptTicket` 逐票接受；未知票据以 `mission/ticket-not-found` 失败。`00-obligations.md`、`00-logic-report.md` 与单元文件提交属于 lead 的提示，不由本服务写入。
 
 ### 角色路由
 
@@ -147,7 +152,7 @@ kind: "package-reference"
 
 - **只有架构师与 lead** — 执行者会话、worktree 创建、分支准备、合并与返回处理属于后续切片；记录中已经预留了它们要填写的字段。
 - **闸门产物是提示，不是服务写入** — `logika` 规格、consilium 记录与投影报告由角色会话按提示写出；本服务不解析也不校验这些文件。切分与操作员逐票验收留在后续切片。
-- **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`、`setLeadRoute`，尚无重命名、阶段回退、删除或返回调用。
+- **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`、`setLeadRoute`、`acceptTicket`，尚无重命名、阶段回退、删除或返回调用。
 - **列表无界** — `list` 在一次表遍历中读取全部任务并返回完整集合；页面列出所有任务，因此没有分页或过滤。
 - **配置仅在加载时确定** — 仓库、应用注册表、角色路由、执行者策略和校验池在插件生命周期内固定不变。修改它们需要重新加载插件。
 - **拒绝条件** — 工具拒绝并非该任务架构师会话的调用者，也拒绝第二次结论；任务离开 `design` 后提交的结论以 `MISSION_PREFLIGHT_CLOSED` 拒绝。

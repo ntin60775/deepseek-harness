@@ -9,8 +9,8 @@ import { MissionPage, type MissionPageProps } from '../src/client/MissionPage.ts
 import { en, zh } from '../src/client/locales.ts'
 import {
   applicable, deferred, detail, detailWithoutArchitectSession, emptyCatalog, failed, gateRefused, leadSession, mission,
-  modelCatalog, notApplicable, ok, route,
-  type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
+  modelCatalog, notApplicable, ok, route, ticket,
+  type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 type Dictionary = typeof en | typeof zh
@@ -24,6 +24,7 @@ interface PageBench {
   readonly catalog?: CatalogCall
   readonly route?: RouteCall
   readonly lead?: RouteCall
+  readonly accept?: AcceptCall
   readonly dictionary?: Dictionary
 }
 
@@ -53,6 +54,9 @@ function mountPage(calls: PageBench = {}) {
       ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
     },
   }))))
+  const acceptCall = vi.fn<AcceptCall>(calls.accept ?? (async request => ok(detail(request.id, {
+    tickets: [ticket(request.ticket, { accepted: true })],
+  }))))
   const source = createMissionSource({
     list: listCall,
     create: createCall,
@@ -61,6 +65,7 @@ function mountPage(calls: PageBench = {}) {
     modelCatalog: catalogCall,
     setArchitectRoute: routeCall,
     setLeadRoute: leadCall,
+    acceptTicket: acceptCall,
   })
   const props: MissionPageProps = {
     useMissions: bindSnapshotSelector(source.hooks.missions),
@@ -72,10 +77,11 @@ function mountPage(calls: PageBench = {}) {
     onLoadCatalog: source.loadCatalog,
     onSetArchitectRoute: source.setArchitectRoute,
     onSetLeadRoute: source.setLeadRoute,
+    onAcceptTicket: source.acceptTicket,
     t: makeTranslate(calls.dictionary ?? en),
   }
   const view = render(<MissionPage {...props} />)
-  return { view, props, source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall }
+  return { view, props, source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall }
 }
 
 /** Open the create form and fill both fields. */
@@ -165,6 +171,22 @@ async function openRouteForm(role: RouteRole = 'architect'): Promise<HTMLElement
 /** The design card region of the selected Mission. */
 function detailRegion(): HTMLElement {
   return screen.getByRole('region', { name: en['detail.label'] })
+}
+
+/** The slicing card of the selected Mission. */
+function slicingRegion(): HTMLElement {
+  return screen.getByRole('region', { name: en['slicing.title'] })
+}
+
+/**
+ * One ticket row of the slicing card.
+ * @param id - ticket identity the row carries.
+ * @returns the row element.
+ */
+function ticketRow(id: string): HTMLElement {
+  const row = slicingRegion().querySelector<HTMLElement>(`[data-mission-ticket="${id}"]`)
+  if (row === null) throw new Error(`No ticket row for ${id}`)
+  return row
 }
 
 /**
@@ -917,6 +939,164 @@ describe('Missions page', () => {
     fireEvent.click(within(leadForm).getByRole('button', { name: en.cancel }))
     expect(screen.queryByRole('form', { name: en['leadRoute.form'] })).toBeNull()
     expect(screen.getByRole('form', { name: en['route.form'] })).not.toBeNull()
+  })
+
+  it('hides the slicing card for a Mission without tickets', async () => {
+    const row = mission('m-plain', { title: 'Plain release', phase: 'design' })
+    mountPage({ list: async () => ok([row]), read: async () => ok(detail('m-plain')) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    expect(screen.queryByRole('region', { name: en['slicing.title'] })).toBeNull()
+  })
+
+  it('groups sliced tickets by application in registry order', async () => {
+    const row = mission('m-slice', { title: 'Slice release', phase: 'slicing' })
+    const card = detail('m-slice', {
+      phase: 'slicing',
+      applications: [{ name: 'core', path: 'core' }, { name: 'web', path: 'web' }, { name: 'idle', path: 'idle' }],
+      tickets: [
+        ticket('t-1', {
+          title: 'Core slice', application: 'core', demoPath: 'demo/t1.md', status: 'ready', blockers: ['t-0'],
+        }),
+        ticket('t-2', { title: 'Web slice', application: 'web', demoPath: 'demo/t2.md' }),
+        ticket('t-3', { title: 'Core follow-up', application: 'core', demoPath: 'demo/t3.md', blockers: ['t-1', 't-2'] }),
+      ],
+    })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const region = slicingRegion()
+    expect(region.getAttribute('data-mission-slicing')).toBe('')
+    expect(within(region).getAllByRole('heading', { level: 3 }).map(heading => heading.textContent))
+      .toEqual(['core', 'web'])
+    expect(within(region).getByRole('list', { name: 'core' }).children).toHaveLength(2)
+
+    const first = ticketRow('t-1')
+    expect(within(first).getByText('Core slice')).not.toBeNull()
+    expect(within(first).getByText('t-1')).not.toBeNull()
+    expect(within(first).getByText('demo/t1.md')).not.toBeNull()
+    expect(within(first).getByText('t-0')).not.toBeNull()
+    expect(within(first).getByText(en['slicing.status.ready'])).not.toBeNull()
+    const second = ticketRow('t-2')
+    expect(within(second).getByText(en['slicing.blockers.none'])).not.toBeNull()
+    expect(within(second).getByText(en['slicing.status.pending'])).not.toBeNull()
+  })
+
+  it('states that no tickets are sliced yet', async () => {
+    const row = mission('m-slice', { title: 'Slice release', phase: 'slicing' })
+    mountPage({ list: async () => ok([row]), read: async () => ok(detail('m-slice', { phase: 'slicing' })) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    expect(within(slicingRegion()).getByText(en['slicing.empty'])).not.toBeNull()
+  })
+
+  it('marks accepted tickets and offers acceptance to the rest', async () => {
+    const row = mission('m-slice', { title: 'Slice release', phase: 'slicing' })
+    const card = detail('m-slice', {
+      phase: 'slicing',
+      applications: [{ name: 'core', path: 'core' }],
+      tickets: [ticket('t-1', { accepted: true }), ticket('t-2')],
+    })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const accepted = ticketRow('t-1')
+    expect(accepted.querySelector('[data-mission-ticket-accepted]')).not.toBeNull()
+    expect(within(accepted).getByText(en['slicing.accepted'])).not.toBeNull()
+    expect(within(accepted).queryByRole('button', { name: en['slicing.accept'] })).toBeNull()
+    expect(within(ticketRow('t-2')).getByRole('button', { name: en['slicing.accept'] })).not.toBeNull()
+  })
+
+  it('accepts a ticket and updates the card without a list read', async () => {
+    const row = mission('m-slice', { title: 'Slice release', phase: 'slicing' })
+    const card = detail('m-slice', {
+      phase: 'slicing',
+      applications: [{ name: 'core', path: 'core' }],
+      tickets: [ticket('t-1')],
+    })
+    const accepted = detail('m-slice', {
+      phase: 'slicing',
+      applications: [{ name: 'core', path: 'core' }],
+      tickets: [ticket('t-1', { accepted: true })],
+    })
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { acceptCall, listCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      accept: () => pending.promise,
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const target = ticketRow('t-1')
+    fireEvent.click(within(target).getByRole('button', { name: en['slicing.accept'] }))
+    expect(acceptCall).toHaveBeenCalledWith({ id: row.id, ticket: 't-1' })
+    expect(within(target).getByRole<HTMLButtonElement>('button', { name: en['slicing.accept'] }).disabled).toBe(true)
+
+    pending.resolve(ok(accepted))
+    await waitFor(() => { expect(within(target).getByText(en['slicing.accepted'])).not.toBeNull() })
+    expect(within(target).queryByRole('button', { name: en['slicing.accept'] })).toBeNull()
+    expect(listCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('accepts two tickets one after another', async () => {
+    const row = mission('m-slice', { title: 'Slice release', phase: 'slicing' })
+    const tickets = [ticket('t-1'), ticket('t-2')]
+    const card = detail('m-slice', {
+      phase: 'slicing',
+      applications: [{ name: 'core', path: 'core' }],
+      tickets,
+    })
+    const { acceptCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      accept: async request => ok(detail('m-slice', {
+        phase: 'slicing',
+        applications: [{ name: 'core', path: 'core' }],
+        tickets: tickets.map(item => (item.id === request.ticket ? { ...item, accepted: true } : item)),
+      })),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    fireEvent.click(within(ticketRow('t-1')).getByRole('button', { name: en['slicing.accept'] }))
+    await waitFor(() => { expect(within(ticketRow('t-1')).getByText(en['slicing.accepted'])).not.toBeNull() })
+    fireEvent.click(within(ticketRow('t-2')).getByRole('button', { name: en['slicing.accept'] }))
+    await waitFor(() => { expect(within(ticketRow('t-2')).getByText(en['slicing.accepted'])).not.toBeNull() })
+
+    expect(acceptCall.mock.calls.map(([request]) => request)).toEqual([
+      { id: row.id, ticket: 't-1' },
+      { id: row.id, ticket: 't-2' },
+    ])
+  })
+
+  it('reports a refused ticket acceptance and keeps the row', async () => {
+    const row = mission('m-slice', { title: 'Slice release', phase: 'slicing' })
+    const card = detail('m-slice', {
+      phase: 'slicing',
+      applications: [{ name: 'core', path: 'core' }],
+      tickets: [ticket('t-1')],
+    })
+    mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      accept: async () => ({
+        ok: false,
+        error: new RemoteError('mission/ticket-not-found', 'Gone', { missionId: 'm-slice', ticket: 't-1' }),
+      }),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    fireEvent.click(within(ticketRow('t-1')).getByRole('button', { name: en['slicing.accept'] }))
+
+    const alert = await within(slicingRegion()).findByRole('alert')
+    expect(alert.textContent).toBe(en['slicing.failedTicket'])
+    expect(within(ticketRow('t-1')).getByRole('button', { name: en['slicing.accept'] })).not.toBeNull()
   })
 
   it('renders the design card copy in the active dictionary', async () => {

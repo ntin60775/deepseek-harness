@@ -5,7 +5,7 @@ import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type {
-  MissionDetail, MissionId, MissionRouteChangeRequest, MissionSummary,
+  MissionDetail, MissionId, MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
 } from '@deepseek-ai/dsh-mission/types'
 import { apply, inject } from '../src/client/index.ts'
 import { apply as applyNodeHalf } from '../src/index.ts'
@@ -77,6 +77,20 @@ async function bench(declareSlots = true) {
         },
       }),
     })),
+    acceptTicket: vi.fn(async (request: MissionTicketAcceptRequest): Promise<RemoteResult<MissionDetail>> => ({
+      ok: true,
+      value: storedDetail(request.id, {
+        tickets: [{
+          id: request.ticket,
+          title: request.ticket,
+          application: 'core',
+          demoPath: `demo/${request.ticket}.md`,
+          accepted: true,
+          status: 'pending',
+          blockers: [],
+        }],
+      }),
+    })),
   }
   const sessionApi = {
     modelCatalog: vi.fn(async (): Promise<RemoteResult<ModelCatalog>> => ({ ok: true, value: modelCatalog })),
@@ -123,6 +137,8 @@ describe('Missions browser plugin', () => {
       gateFailed: false,
       catalog: { status: 'idle' },
       routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
+      acceptingTicket: null,
+      acceptFailure: null,
     })
     const stop = injected.hooks.missions.subscribe(() => {})
     await vi.waitFor(() => { expect(browser.missionApi.list).toHaveBeenCalledTimes(1) })
@@ -142,6 +158,8 @@ describe('Missions browser plugin', () => {
     expect(browser.missionApi.setLeadRoute).toHaveBeenCalledWith({
       id: stored.id, provider: 'deepseek', model: 'deepseek-chat',
     })
+    await injected.onAcceptTicket({ id: stored.id, ticket: 't-1' })
+    expect(browser.missionApi.acceptTicket).toHaveBeenCalledWith({ id: stored.id, ticket: 't-1' })
     stop()
 
     const panel = browser.slots.entries('sidebar.panellist')[0]

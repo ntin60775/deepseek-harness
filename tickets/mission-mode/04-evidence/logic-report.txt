@@ -1,0 +1,25 @@
+К4.3 — промпт лида требует прогнать `logika` по спеке и тикетам и записать `00-logic-report.md` с триажем.
+
+Команда:
+  pnpm exec vitest run packages/experimental/mission/tests/slice.spec.ts
+
+Тест (прошёл):
+  К4.2–К4.4 lead prompt names the unit checks and commit rule > names the slice tool, per-application rule, both artifacts, and the commit before executors
+
+Итог прогона:
+   Test Files  1 passed (1)
+        Tests  18 passed (18)
+
+Захваченная строка промпта лида про логический отчёт:
+  - Run the unit checks before the executors start: `validate_criteria.py --check` writes `tickets/<slug>/00-obligations.md`, `logika` over the spec and tickets writes `tickets/<slug>/00-logic-report.md`, and the spec, tickets, and gate records are committed to the mission branch.
+
+Что доказывает: модель-видимый промпт лида называет скилл `logika` над спекой и тикетами, его артефакт `tickets/<slug>/00-logic-report.md`, то есть отчёт с триажем предусмотрен до старта исполнителей.
+
+## Пробелы, названные честно
+
+- With-key прогон живой моделью здесь не исполнялся: доказательство проверяет текст промпта, который сервис отдаёт сессии лида, а не исполнение скилла. Живой прогон демо-миссии с сохранённым доказательством — носитель Г17, он входит в тикет 09.
+
+Красное на базовом коммите (коммит до среза, HEAD^) — секции нарезки в промпте ещё нет:
+
+  $ git show HEAD^:packages/experimental/mission/src/prompt.ts | grep -c Slicing
+  0

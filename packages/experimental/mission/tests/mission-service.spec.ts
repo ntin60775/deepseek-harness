@@ -115,8 +115,14 @@ describe('Mission record vocabulary', () => {
     const record = seededRecord(1_000, {
       phase: 'execution',
       tickets: [
-        { id: '01-domain', application: 'alpha', status: 'merged', blockers: [] },
-        { id: '02-page', application: 'beta', status: 'pending', blockers: ['01-domain'] },
+        {
+          id: '01-domain', title: 'Domain', application: 'alpha', demoPath: 'probe alpha', accepted: true,
+          status: 'merged', blockers: [],
+        },
+        {
+          id: '02-page', title: 'Page', application: 'beta', demoPath: 'probe beta', accepted: false,
+          status: 'pending', blockers: ['01-domain'],
+        },
       ],
       sessions: {
         architect: 'architect-session',
@@ -143,8 +149,14 @@ describe('Mission record vocabulary', () => {
       phase: 'execution',
       applications: [],
       tickets: [
-        { id: '01-domain', application: 'alpha', status: 'merged', blockers: [] },
-        { id: '02-page', application: 'beta', status: 'pending', blockers: ['01-domain'] },
+        {
+          id: '01-domain', title: 'Domain', application: 'alpha', demoPath: 'probe alpha', accepted: true,
+          status: 'merged', blockers: [],
+        },
+        {
+          id: '02-page', title: 'Page', application: 'beta', demoPath: 'probe beta', accepted: false,
+          status: 'pending', blockers: ['01-domain'],
+        },
       ],
       sessions: {
         architect: 'architect-session',

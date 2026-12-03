@@ -4,12 +4,12 @@
   - button "New mission"
   - list "Mission list":
     - listitem:
-      - button "Billing v2 Gates"
+      - button "Billing v2 Slicing"
       - list "Applications":
         - listitem: workspace
   - region "Design card":
     - heading "Billing v2" [level=2]
-    - text: Gates Task
+    - text: Slicing Task
     - paragraph: Move billing to the v2 tariff model.
     - text: Verdict
     - paragraph: Applicable
@@ -25,3 +25,30 @@
     - button "Change route"
     - text: Lead deepseek-official / deepseek-v4-flash-vision-exp
     - button "Lead route": Change route
+  - region "Slicing":
+    - heading "Slicing" [level=2]
+    - heading "workspace" [level=3]
+    - list "workspace":
+      - listitem:
+        - heading "Missions page" [level=4]
+        - text: Ticket
+        - paragraph: 01-page
+        - text: Demo path
+        - paragraph: probe the Missions page
+        - text: Blockers
+        - paragraph: None
+        - text: Status
+        - paragraph: Pending
+        - text: Accepted
+      - listitem:
+        - heading "Mission gate" [level=4]
+        - text: Ticket
+        - paragraph: 02-gate
+        - text: Demo path
+        - paragraph: probe the operator gate
+        - text: Blockers
+        - list:
+          - listitem: 01-page
+        - text: Status
+        - paragraph: Pending
+        - button "Accept ticket"

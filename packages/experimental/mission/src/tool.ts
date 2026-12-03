@@ -7,8 +7,9 @@
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { ToolContextUnavailableError, defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
-import type { MissionHandoverResult, MissionPreflight, MissionSummary } from './types.ts'
-import { HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME } from './prompt.ts'
+import type { SliceTicketInput } from './slice.ts'
+import type { MissionDetail, MissionHandoverResult, MissionPreflight, MissionSummary } from './types.ts'
+import { HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, SLICE_TOOL_NAME } from './prompt.ts'
 
 /** Model-facing description of the verdict tool. */
 const DESCRIPTION = [
@@ -194,6 +195,92 @@ export function missionHandoverTool(recorder: HandoverRecorder): ToolDefinition 
     presentCall: args => ({
       card: 'generic',
       title: args.operatorDecision === undefined ? 'Handover: start lead' : 'Handover: second critic run',
+      kind: 'other',
+      rawInput: args,
+    }),
+  })
+}
+
+/** Model-facing description of the slice tool. */
+const SLICE_DESCRIPTION = [
+  'Record the ticket slice of this mission after the critic gate is green.',
+  'One vertical slice per application, each with a demo path and the tickets it waits for.',
+  'Call it exactly once; the operator accepts every ticket in the app afterwards.',
+].join(' ')
+
+/** Slice arguments as the model supplies them. */
+interface SliceArgs {
+  readonly tickets: readonly SliceTicketInput[]
+}
+
+/** Service face the slice tool calls; kept narrow so the tool owns no validation. */
+export interface SliceRecorder {
+  /**
+   * Record the slice submitted by the given lead Session.
+   * @param sessionId - identity of the calling lead Session.
+   * @param tickets - ticket slices the lead submitted.
+   * @returns the detail card with the recorded slice.
+   */
+  slice(sessionId: SessionId, tickets: readonly SliceTicketInput[]): Promise<MissionDetail>
+}
+
+/**
+ * Build the slice tool bound to one Mission service.
+ * @param recorder - service that owns slice validation and persistence.
+ * @returns the registry-ready tool definition.
+ */
+export function missionSliceTool(recorder: SliceRecorder): ToolDefinition {
+  return defineTool({
+    name: SLICE_TOOL_NAME,
+    description: SLICE_DESCRIPTION,
+    parameters: {
+      tickets: {
+        type: 'array',
+        required: true,
+        description: 'Vertical ticket slices, one per application, in dependency order.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            id: { type: 'string', required: true, description: 'Ticket file stem inside the unit.' },
+            title: { type: 'string', required: true, description: 'Operator-facing ticket title.' },
+            application: { type: 'string', required: true, description: 'Registered application the ticket belongs to.' },
+            demoPath: { type: 'string', required: true, description: 'Demo path the ticket must make walkable.' },
+            blockers: {
+              type: 'array',
+              description: 'Ticket ids this ticket waits for.',
+              items: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          missionId: { type: 'string', required: true },
+          phase: { type: 'string', required: true },
+          tickets: { type: 'number', required: true },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: `Recorded ${value.tickets} ticket slice(s) for mission ${value.missionId}; the mission is in phase "${value.phase}".`,
+      }],
+    },
+    async execute(args: SliceArgs, exec) {
+      const sessionId = exec.agent?.session.id
+      if (sessionId === undefined) {
+        throw new ToolContextUnavailableError('mission_slice requires an owning lead session')
+      }
+      const detail = await recorder.slice(sessionId, args.tickets)
+      return { missionId: detail.id, phase: detail.phase, tickets: detail.tickets.length }
+    },
+    presentCall: args => ({
+      card: 'generic',
+      title: `Slice: ${args.tickets.length} ticket(s)`,
       kind: 'other',
       rawInput: args,
     }),

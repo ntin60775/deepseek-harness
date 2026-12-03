@@ -3,11 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { MissionDetail, MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
-import { createMissionSource, type MissionRouteFailure, type MissionSnapshot } from '../src/client/mission-source.ts'
-import type { MissionRouteChangeRequest } from '@deepseek-ai/dsh-mission/types'
 import {
-  applicable, deferred, detail, failed, gateRefused, leadSession, mission, modelCatalog, notApplicable, ok, route,
-  type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
+  createMissionSource, type MissionRouteFailure, type MissionSnapshot, type MissionTicketFailure,
+} from '../src/client/mission-source.ts'
+import type { MissionRouteChangeRequest, MissionTicketAcceptRequest } from '@deepseek-ai/dsh-mission/types'
+import {
+  applicable, deferred, detail, failed, gateRefused, leadSession, mission, modelCatalog, notApplicable, ok, route, ticket,
+  type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type GateCall, type ListCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 /** Snapshot fields every list assertion shares while no row is selected. */
@@ -15,6 +17,8 @@ const idleChannels = {
   detail: { status: 'idle' }, confirming: false, gateFailed: false,
   catalog: { status: 'idle' },
   routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
+  acceptingTicket: null,
+  acceptFailure: null,
 } as const
 
 /** Scripted Remote calls the source can address. */
@@ -26,6 +30,7 @@ interface SourceBench {
   readonly catalog?: CatalogCall
   readonly route?: RouteCall
   readonly lead?: RouteCall
+  readonly accept?: AcceptCall
 }
 
 /**
@@ -54,6 +59,9 @@ function bench(calls: SourceBench = {}) {
       ...request.reasoningEffort === undefined ? {} : { reasoningEffort: request.reasoningEffort },
     },
   }))))
+  const acceptCall = vi.fn<AcceptCall>(calls.accept ?? (async request => ok(detail(request.id, {
+    tickets: [ticket(request.ticket, { accepted: true })],
+  }))))
   const source = createMissionSource({
     list: listCall,
     create: createCall,
@@ -62,9 +70,10 @@ function bench(calls: SourceBench = {}) {
     modelCatalog: catalogCall,
     setArchitectRoute: routeCall,
     setLeadRoute: leadCall,
+    acceptTicket: acceptCall,
   })
   const snapshot = (): MissionSnapshot => source.hooks.missions.getSnapshot()
-  return { source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, snapshot }
+  return { source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall, snapshot }
 }
 
 describe('mission source', () => {
@@ -608,6 +617,216 @@ describe('mission source', () => {
 
     await source.select(card.id)
     expect(snapshot().routes.lead.failure).toBeNull()
+    stop()
+  })
+
+  it('accepts one ticket and publishes the returned detail', async () => {
+    const card = detail('m-slice', { phase: 'slicing', tickets: [ticket('t-1'), ticket('t-2')] })
+    const accepted = detail('m-slice', {
+      phase: 'slicing',
+      tickets: [ticket('t-1', { accepted: true }), ticket('t-2')],
+    })
+    const { source, acceptCall, listCall, snapshot } = bench({
+      list: async () => ok([mission('m-slice', { phase: 'slicing' })]),
+      read: async () => ok(card),
+      accept: async () => ok(accepted),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    const request: MissionTicketAcceptRequest = { id: card.id, ticket: 't-1' }
+    const accepting = source.acceptTicket(request)
+    expect(snapshot()).toMatchObject({ acceptingTicket: 't-1', acceptFailure: null })
+    await expect(accepting).resolves.toBe(true)
+    expect(acceptCall).toHaveBeenCalledWith(request)
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: accepted })
+    expect(snapshot()).toMatchObject({ acceptingTicket: null, acceptFailure: null })
+    expect(listCall).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('maps ticket acceptance failures and clears them on the next selection', async () => {
+    const card = detail('m-slice', { phase: 'slicing', tickets: [ticket('t-1')] })
+    const failures: readonly (readonly [AcceptCall, MissionTicketFailure])[] = [
+      [async () => ({
+        ok: false,
+        error: new RemoteError('mission/ticket-not-found', 'Gone', { missionId: 'm-slice', ticket: 't-1' }),
+      }), 'ticket-not-found'],
+      [async () => ({
+        ok: false,
+        error: new RemoteError('mission/not-found', 'Gone', { missionId: 'm-slice' }),
+      }), 'not-found'],
+      [async () => ({
+        ok: false,
+        error: new RemoteError('gateway/internal', 'Unavailable', {}),
+      }), 'host'],
+    ]
+    for (const [accept, expected] of failures) {
+      const { source, snapshot } = bench({ read: async () => ok(card), accept })
+      const stop = source.hooks.missions.subscribe(() => {})
+      await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+      await source.select(card.id)
+
+      await expect(source.acceptTicket({ id: card.id, ticket: 't-1' })).resolves.toBe(false)
+      expect(snapshot()).toMatchObject({ acceptingTicket: null, acceptFailure: expected })
+      expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: card })
+
+      await source.select(card.id)
+      expect(snapshot().acceptFailure).toBeNull()
+      stop()
+    }
+  })
+
+  it('reports a rejected ticket acceptance as a host failure', async () => {
+    const card = detail('m-slice', { phase: 'slicing', tickets: [ticket('t-1')] })
+    const { source, snapshot } = bench({
+      read: async () => ok(card),
+      accept: async () => { throw new Error('transport gone') },
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    await expect(source.acceptTicket({ id: card.id, ticket: 't-1' })).resolves.toBe(false)
+    expect(snapshot()).toMatchObject({ acceptingTicket: null, acceptFailure: 'host' })
+    stop()
+  })
+
+  it('keeps the card of a later selection when an acceptance settles', async () => {
+    const first = mission('m-first', { phase: 'slicing' })
+    const second = mission('m-second', { phase: 'slicing' })
+    const firstCard = detail('m-first', { phase: 'slicing', tickets: [ticket('t-1')] })
+    const secondCard = detail('m-second', { phase: 'slicing' })
+    const accepted = detail('m-first', { phase: 'slicing', tickets: [ticket('t-1', { accepted: true })] })
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { source, snapshot } = bench({
+      list: async () => ok([first, second]),
+      read: async id => ok(id === first.id ? firstCard : secondCard),
+      accept: () => pending.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(first.id)
+
+    const accepting = source.acceptTicket({ id: first.id, ticket: 't-1' })
+    await source.select(second.id)
+    pending.resolve(ok(accepted))
+    await expect(accepting).resolves.toBe(true)
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
+    expect(snapshot()).toMatchObject({ acceptingTicket: null, acceptFailure: null })
+    stop()
+  })
+
+  it('returns after a newer save for the same role supersedes an earlier one', async () => {
+    const card = detail('m-route', { architectRoute: route() })
+    const earlier = deferred<RemoteResult<MissionDetail>>()
+    const later = deferred<RemoteResult<MissionDetail>>()
+    let calls = 0
+    const newerCard = detail('m-route', { architectRoute: route({ reasoningEffort: 'high' }) })
+    const { source, snapshot } = bench({
+      read: async () => ok(card),
+      route: () => {
+        calls += 1
+        return calls === 1 ? earlier.promise : later.promise
+      },
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    const older = source.setArchitectRoute({ id: card.id, provider: 'deepseek', model: 'deepseek-reasoner' })
+    const newer = source.setArchitectRoute({ id: card.id, provider: 'deepseek', model: 'deepseek-chat', reasoningEffort: 'high' })
+    later.resolve(ok(newerCard))
+    await expect(newer).resolves.toBe(true)
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: newerCard })
+
+    earlier.resolve(ok(detail('m-route', { architectRoute: route({ model: 'deepseek-reasoner' }) })))
+    await expect(older).resolves.toBe(true)
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: newerCard })
+    stop()
+  })
+
+  it('keeps the loading card when an architect route save settles', async () => {
+    const card = detail('m-route', { architectRoute: route() })
+    const pendingSave = deferred<RemoteResult<MissionDetail>>()
+    const pendingRead = deferred<RemoteResult<MissionDetail>>()
+    let reads = 0
+    const { source, snapshot } = bench({
+      read: () => {
+        reads += 1
+        return reads === 1 ? Promise.resolve(ok(card)) : pendingRead.promise
+      },
+      route: () => pendingSave.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    const saving = source.setArchitectRoute({ id: card.id, provider: 'deepseek', model: 'deepseek-reasoner' })
+    const reread = source.select(card.id)
+    expect(snapshot().detail).toEqual({ status: 'loading', selected: card.id })
+
+    pendingSave.resolve(ok(detail('m-route', { architectRoute: route({ model: 'deepseek-reasoner' }) })))
+    await expect(saving).resolves.toBe(true)
+    expect(snapshot().detail).toEqual({ status: 'loading', selected: card.id })
+    pendingRead.resolve(ok(card))
+    await reread
+    stop()
+  })
+
+  it('keeps the loading card when a lead route save settles', async () => {
+    const card = detail('m-lead', { leadSession, leadRoute: route() })
+    const pendingSave = deferred<RemoteResult<MissionDetail>>()
+    const pendingRead = deferred<RemoteResult<MissionDetail>>()
+    let reads = 0
+    const { source, snapshot } = bench({
+      read: () => {
+        reads += 1
+        return reads === 1 ? Promise.resolve(ok(card)) : pendingRead.promise
+      },
+      lead: () => pendingSave.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    const saving = source.setLeadRoute({ id: card.id, provider: 'deepseek', model: 'deepseek-reasoner' })
+    const reread = source.select(card.id)
+    expect(snapshot().detail).toEqual({ status: 'loading', selected: card.id })
+
+    pendingSave.resolve(ok(detail('m-lead', { leadSession, leadRoute: route({ model: 'deepseek-reasoner' }) })))
+    await expect(saving).resolves.toBe(true)
+    expect(snapshot().detail).toEqual({ status: 'loading', selected: card.id })
+    pendingRead.resolve(ok(card))
+    await reread
+    stop()
+  })
+
+  it('drops an acceptance failure for a mission the operator has left', async () => {
+    const first = mission('m-slice', { phase: 'slicing' })
+    const second = mission('m-other', { phase: 'design' })
+    const firstCard = detail('m-slice', { phase: 'slicing', tickets: [ticket('t-1')] })
+    const secondCard = detail('m-other')
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { source, snapshot } = bench({
+      list: async () => ok([first, second]),
+      read: async id => ok(id === first.id ? firstCard : secondCard),
+      accept: () => pending.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(first.id)
+
+    const accepting = source.acceptTicket({ id: first.id, ticket: 't-1' })
+    await source.select(second.id)
+    pending.resolve({
+      ok: false,
+      error: new RemoteError('mission/ticket-not-found', 'Gone', { missionId: first.id, ticket: 't-1' }),
+    })
+    await expect(accepting).resolves.toBe(false)
+    expect(snapshot()).toMatchObject({ acceptingTicket: null, acceptFailure: null })
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
     stop()
   })
 

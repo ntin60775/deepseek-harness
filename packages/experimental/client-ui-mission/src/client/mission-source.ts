@@ -1,9 +1,9 @@
-/** Observable list, detail card, design-gate, and role-route state behind the Missions page. */
+/** Observable list, detail card, design-gate, role-route, and slicing state behind the Missions page. */
 
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
 import type {
-  MissionCreateRequest, MissionDetail, MissionId, MissionRouteChangeRequest, MissionSummary,
+  MissionCreateRequest, MissionDetail, MissionId, MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
 } from '@deepseek-ai/dsh-mission/types'
 import type { RemoteErrorCode } from '@deepseek-ai/dsh-typert-protocol'
 
@@ -19,6 +19,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'mission/architect-unavailable': { readonly missionId: string }
     /** The Mission has no lead Session to take the route. */
     'mission/lead-unavailable': { readonly missionId: string }
+    /** The Mission holds no ticket with the requested identity. */
+    'mission/ticket-not-found': { readonly missionId: string; readonly ticket: string }
   }
 }
 
@@ -53,6 +55,9 @@ export type MissionRouteFailure =
 
 /** One Mission role whose route the page shows and changes. */
 export type MissionRouteRole = 'architect' | 'lead'
+
+/** Why the latest ticket acceptance failed. */
+export type MissionTicketFailure = 'ticket-not-found' | 'not-found' | 'host'
 
 /** Save state of one role-route change. */
 export interface MissionRouteSave {
@@ -109,6 +114,10 @@ export interface MissionSnapshot {
   readonly catalog: MissionCatalogState
   /** Save state of each role's route change. */
   readonly routes: Record<MissionRouteRole, MissionRouteSave>
+  /** Ticket whose acceptance is in flight, or `null` when none is. */
+  readonly acceptingTicket: string | null
+  /** Why the latest ticket acceptance failed, or `null` after a later success or selection. */
+  readonly acceptFailure: MissionTicketFailure | null
 }
 
 /** How one create call settled for the page. */
@@ -130,6 +139,8 @@ export interface MissionSourceDependencies {
   readonly setArchitectRoute: (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>
   /** Move the lead Session of one Mission to another route. */
   readonly setLeadRoute: (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>
+  /** Accept one sliced ticket of a Mission. */
+  readonly acceptTicket: (request: MissionTicketAcceptRequest) => Promise<RemoteResult<MissionDetail>>
 }
 
 /** Observable source plus the callbacks the page invokes. */
@@ -178,6 +189,12 @@ export interface MissionSource {
    */
   readonly setLeadRoute: (request: MissionRouteChangeRequest) => Promise<boolean>
   /**
+   * Accept one sliced ticket of a Mission.
+   * @param request - Mission identity plus the ticket the operator accepted.
+   * @returns Whether the Host recorded the acceptance; failures remain in the snapshot.
+   */
+  readonly acceptTicket: (request: MissionTicketAcceptRequest) => Promise<boolean>
+  /**
    * Drop the last failure so a reopened form starts without stale error copy.
    * @returns Nothing; later failures publish again.
    */
@@ -204,6 +221,17 @@ function routeFailureOf(code: RemoteErrorCode): MissionRouteFailure {
 }
 
 /**
+ * Map one ticket-acceptance failure code to the failure the page localizes.
+ * @param code - stable code of the failed Remote call.
+ * @returns the failure the slicing card reports.
+ */
+function ticketFailureOf(code: RemoteErrorCode): MissionTicketFailure {
+  if (code === 'mission/ticket-not-found') return 'ticket-not-found'
+  if (code === 'mission/not-found') return 'not-found'
+  return 'host'
+}
+
+/**
  * Create the Missions source. The first subscriber starts the initial read;
  * reads and gates settle in the order the operator starts them.
  * @param deps - Remote operations the source addresses.
@@ -219,6 +247,8 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     gateFailed: false,
     catalog: { status: 'idle' },
     routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
+    acceptingTicket: null,
+    acceptFailure: null,
   }
   const listeners = new Set<() => void>()
   let epoch = 0
@@ -237,6 +267,8 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     gateFailed: snapshot.gateFailed,
     catalog: snapshot.catalog,
     routes: snapshot.routes,
+    acceptingTicket: snapshot.acceptingTicket,
+    acceptFailure: snapshot.acceptFailure,
   })
   /** Publish one list change; every other channel keeps its current value. */
   const publishList = (
@@ -316,6 +348,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
         architect: { ...snapshot.routes.architect, failure: null },
         lead: { ...snapshot.routes.lead, failure: null },
       },
+      acceptFailure: null,
     })
     return readDetail(id, current)
   }
@@ -406,6 +439,36 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     saveRoute('architect', request, deps.setArchitectRoute)
   const setLeadRoute = (request: MissionRouteChangeRequest): Promise<boolean> =>
     saveRoute('lead', request, deps.setLeadRoute)
+  const acceptTicket = async (request: MissionTicketAcceptRequest): Promise<boolean> => {
+    const current = ++detailEpoch
+    publish({ ...snapshot, acceptingTicket: request.ticket, acceptFailure: null })
+    let result: DetailResult
+    try {
+      result = await deps.acceptTicket(request)
+    } catch (_error: unknown) {
+      // A rejected call does not establish whether the Host recorded the acceptance.
+      result = undefined
+    }
+    if (result === undefined || !result.ok) {
+      // An acceptance the operator superseded by another selection reports nothing on the new card.
+      const failure = current === detailEpoch
+        ? (result === undefined ? 'host' : ticketFailureOf(result.error.code))
+        : null
+      publish({ ...snapshot, acceptingTicket: null, acceptFailure: failure })
+      return false
+    }
+    const detail = result.value
+    publish({
+      ...snapshot,
+      acceptingTicket: null,
+      acceptFailure: null,
+      missions: snapshot.missions.map(row => (row.id === detail.id ? { ...row, phase: detail.phase } : row)),
+      detail: current === detailEpoch
+        ? { status: 'ready', selected: detail.id, value: detail }
+        : snapshot.detail,
+    })
+    return true
+  }
   const clearFailure = (): void => {
     if (snapshot.failure === undefined) return
     publishList(snapshot.status, snapshot.missions, snapshot.submitting)
@@ -428,6 +491,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     loadCatalog,
     setArchitectRoute,
     setLeadRoute,
+    acceptTicket,
     clearFailure,
   }
 }

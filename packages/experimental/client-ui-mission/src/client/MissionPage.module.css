@@ -73,7 +73,7 @@
     color: var(--dsw-alias-state-business-primary);
   }
 
-  .routeChange:hover {
+  .textAction:hover {
     background: var(--dsw-alias-interactive-bg-hover);
   }
 }
@@ -88,7 +88,7 @@
 .retry:focus-visible,
 .cancel:focus-visible,
 .cardSelect:focus-visible,
-.routeChange:focus-visible,
+.textAction:focus-visible,
 .input:focus-visible,
 .textarea:focus-visible {
   outline: none;
@@ -390,7 +390,7 @@
   overflow-wrap: anywhere;
 }
 
-.routeChange {
+.textAction {
   flex: none;
   box-sizing: border-box;
   padding: 3px 10px;
@@ -420,6 +420,87 @@
   font-size: 13px;
   line-height: 20px;
   font-weight: 500;
+}
+
+/* Slicing card: tickets grouped by application, below the design card. */
+.slicing {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-sizing: border-box;
+  padding: 16px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-lg, 12px);
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.slicingGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ticketList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-base);
+}
+
+.ticketTitle {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.ticketFields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.ticketLabel {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.ticketValue {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.ticketBlockers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.accepted {
+  align-self: flex-start;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 /* Coarse pointers get the 16px floor that keeps iOS Safari from zooming on focus. */

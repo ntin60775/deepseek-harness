@@ -17,7 +17,10 @@ const missionApplicationSchema = z.object({
 
 const missionTicketIndexSchema = z.object({
   id: z.string().min(1),
+  title: z.string().min(1),
   application: z.string().min(1),
+  demoPath: z.string().min(1),
+  accepted: z.boolean(),
   status: z.enum([...MISSION_TICKET_STATUSES]),
   blockers: z.array(z.string().min(1)),
 })

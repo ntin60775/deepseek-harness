@@ -11,6 +11,9 @@ export const PREFLIGHT_TOOL_NAME = 'mission_preflight'
 /** Tool that starts the lead after the operator's plan gate. */
 export const HANDOVER_TOOL_NAME = 'mission_handover'
 
+/** Tool the lead calls once to record the ticket slice. */
+export const SLICE_TOOL_NAME = 'mission_slice'
+
 /** Render the application registry as one bullet per registered application. */
 function registryLines(applications: readonly MissionApplication[]): string {
   return applications.map(application => `- ${application.name} (${application.path})`).join('\n')
@@ -82,6 +85,11 @@ export function leadPrompt(
     '- The `critic` skill writes the consilium records to `tickets/<slug>/00-consilium/*`; you write the gate record `tickets/<slug>/00-projection-report.md` yourself.',
     '- One critic run per design iteration; a second run after a conflict return happens only by the operator decision recorded in the gate report.',
     '- Slice the design into tickets only when the gate is green.',
+    '',
+    '# Slicing',
+    `- Call \`${SLICE_TOOL_NAME}\` exactly once with one vertical slice per application: \`id\` (the ticket file stem), \`title\`, \`application\` from the registry, \`demoPath\`, and \`blockers\` (ticket ids it waits for, across applications).`,
+    '- The operator accepts every ticket in the app; the slice is recorded once.',
+    '- Run the unit checks before the executors start: `validate_criteria.py --check` writes `tickets/<slug>/00-obligations.md`, `logika` over the spec and tickets writes `tickets/<slug>/00-logic-report.md`, and the spec, tickets, and gate records are committed to the mission branch.',
     ...operatorDecision === undefined
       ? []
       : ['', '# Operator decision for a second run', operatorDecision],
