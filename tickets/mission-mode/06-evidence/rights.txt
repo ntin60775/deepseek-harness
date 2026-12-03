@@ -30,8 +30,11 @@ $ pnpm exec vitest run packages/experimental/mission/tests/execute.spec.ts --tes
 ```
 
 События сессии `sandbox/mode`: `[{"mode":"workspace-write"}]` — ровно одно, durable.
-Ожидания взяты из конфига: режим из `executor.sandboxMode`, корни из
-`executor.writableRoots`; рабочая граница — checkout исполнителя, а не репозиторий.
+Writable roots — не событие лога, а runtime-грант `sandboxPolicy.registerWritableRoot`:
+он виден в `resolve({ session })` (`additionalWritableRoots`) и не переживает рестарт
+хоста; в логе сессии остаётся только `sandbox/mode`. Ожидания взяты из конфига: режим
+из `executor.sandboxMode`, корни из `executor.writableRoots`; рабочая граница — checkout
+исполнителя, а не репозиторий.
 
 ## Лимит шагов
 
@@ -48,8 +51,9 @@ $ pnpm exec vitest run packages/experimental/mission/tests/execute.spec.ts --tes
 
 ## Что доказывает
 
-- `sandbox/mode` исполнителя равен `executor.sandboxMode`, writable roots —
-  `executor.writableRoots`; обе величины видны в разрешённой политике и в логе сессии.
+- `sandbox/mode` исполнителя равен `executor.sandboxMode` и лежит в логе сессии;
+  writable roots равны `executor.writableRoots` и видны в разрешённой политике
+  (`resolve({ session })`), будучи runtime-грантом.
 - Исчерпанный лимит шагов и исчерпанный лимит длительности отменяют сессию через
   `sessionController.cancel` и пишут `status: 'stalled'` в домен; страница показывает
   этот статус (см. `page-exec.txt`).
@@ -61,4 +65,5 @@ $ pnpm exec vitest run packages/experimental/mission/tests/execute.spec.ts --tes
 $ git show 4f3a311c4a:packages/experimental/mission/src/index.ts | grep -c "registerWritableRoot\|setSandboxMode\|sessionStats"
 0
 
-Файла `packages/experimental/mission/tests/execute.spec.ts` на базовом коммите нет.
+Прогон того же спека в чекауте базового коммита — см. `spawn.txt`, раздел «Красное»:
+кейсы прав и лимитов падают вместе с остальными, потому что спавна на базе нет.

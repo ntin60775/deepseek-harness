@@ -35,7 +35,7 @@ function gatePhaseMedium(): MemoryMediaPool {
     phase: 'gates',
     applications: [{ name: 'alpha', path: '/legacy/alpha' }],
     tickets: [],
-    sessions: { architect: brandString<SessionId>('mission-architect'), executors: [] },
+    sessions: { architect: brandString<SessionId>('mission-architect') },
     applicationBranches: {},
     marks: {},
     createdAt: 1_000,

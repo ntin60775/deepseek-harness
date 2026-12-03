@@ -88,7 +88,14 @@ SESSION alpha {"cwd":"/tmp/dsh-mission-SjAG9n/.agents/worktrees/mission/mission-
 $ git show 4f3a311c4a:packages/experimental/mission/src/index.ts | grep -c "createSessionCheckout"
 0
 
-$ git show 4f3a311c4a:packages/experimental/mission/src/index.ts | grep -c "async execute"
-0
+Файла спека на базовом коммите нет; прогон того же файла в чекауте базового коммита:
 
-Файла `packages/experimental/mission/tests/execute.spec.ts` на базовом коммите нет.
+$ pnpm exec vitest run packages/experimental/mission/tests/execute.spec.ts
+     × starts one Session per application in its own checkout of the application branch 54ms
+     × records the application preset on the executor Session when the registry names one 19ms
+     × refuses a foreign Session, an unaccepted slice, a wrong phase, and a second start 13ms
+     × refuses a second start while the first spawn is in flight 13ms
+     × waits for the operator to accept every ticket of the slice 12ms
+     × records nothing and removes the executor Sessions when a later allocation fails 12ms
+
+Все кейсы падают: `MissionService` базового коммита не имеет метода `execute`.

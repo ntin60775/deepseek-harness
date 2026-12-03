@@ -341,8 +341,8 @@ async slice(sessionId: SessionId, tickets: readonly SliceTicketInput[]): Promise
  * its own checkout of that application's branch of the Mission branch.
  *
  * The Mission branch `mission/<id>` is created at HEAD when it does not
- * exist; an application branch `mission/<id>/<application>` starts from the
- * Mission branch. Each executor works in its own checkout, carries the
+ * exist; an application branch `mission/<id>-<application>` starts from the
+ * Mission branch (a slash there would collide with the Mission branch's ref). Each executor works in its own checkout, carries the
  * configured sandbox mode and writable roots, and runs the executor prompt.
  * The executors start once per slice; a failure removes the Sessions and
  * checkouts this call created and leaves the branches.

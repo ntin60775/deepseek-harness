@@ -206,6 +206,8 @@ export class MissionService extends TypertRemoteService {
   private readonly executorTimers = new Map<SessionId, () => void>()
   /** Executor Session a limit settled or is settling, so overlapping checks cancel and mark it once. */
   private readonly settling = new Set<SessionId>()
+  /** Mission whose executor spawn is in flight, so a second call cannot start them twice. */
+  private readonly spawning = new Set<MissionId>()
 
   /**
    * @param ctx - Host services owning the domain, durable Sessions, and Session creation.
@@ -575,14 +577,13 @@ export class MissionService extends TypertRemoteService {
     )
   }
 
-
   /**
    * Start one executor Session per application of the accepted slice, each in
    * its own checkout of that application's branch of the Mission branch.
    *
    * The Mission branch `mission/<id>` is created at HEAD when it does not
-   * exist; an application branch `mission/<id>/<application>` starts from the
-   * Mission branch. Each executor works in its own checkout, carries the
+   * exist; an application branch `mission/<id>-<application>` starts from the
+   * Mission branch (a slash there would collide with the Mission branch's ref). Each executor works in its own checkout, carries the
    * configured sandbox mode and writable roots, and runs the executor prompt.
    * The executors start once per slice; a failure removes the Sessions and
    * checkouts this call created and leaves the branches.
@@ -597,7 +598,7 @@ export class MissionService extends TypertRemoteService {
     const table = domain.table('missions')
     for (const [key, record] of table.entries()) {
       if (record.sessions.lead !== sessionId) continue
-      if ((record.executors ?? []).length > 0) {
+      if ((record.executors ?? []).length > 0 || this.spawning.has(brandString<MissionId>(key))) {
         throw new MissionExecuteError(`mission ${key} already started its executors; they start once per slice`, EXECUTE_CLOSED)
       }
       if (record.phase !== 'slicing') {
@@ -619,38 +620,43 @@ export class MissionService extends TypertRemoteService {
       const applications = record.applications
         .filter(application => record.tickets.some(ticket => ticket.application === application.name))
       const branch = `mission/${id}`
-      await this.ctx.worktrees.createBranch({ repositoryRoot: this.resolved.repository, branch, from: 'HEAD', policy: this.executorPolicy() })
-      const executors: MissionExecutor[] = []
-      const checkouts: SessionCheckout[] = []
+      this.spawning.add(id)
       try {
-        for (const application of applications) {
-          const startedAt = Date.now()
-          const checkout = await this.ctx.worktrees.createSessionCheckout({
-            repositoryRoot: this.resolved.repository,
-            branch: `${branch}-${application.name}`,
-            from: branch,
-            policy: this.executorPolicy(),
-            bootstrap: {
-              ...this.resolved.executor.bootstrap === undefined ? {} : { commands: this.resolved.executor.bootstrap },
-              linkSkills: true,
-            },
-          })
-          checkouts.push(checkout)
-          executors.push(await this.startExecutor(id, record.task, application, record.tickets, checkout, startedAt))
+        await this.ctx.worktrees.createBranch({ repositoryRoot: this.resolved.repository, branch, from: 'HEAD', policy: this.executorPolicy() })
+        const executors: MissionExecutor[] = []
+        const checkouts: SessionCheckout[] = []
+        try {
+          for (const application of applications) {
+            const startedAt = Date.now()
+            const checkout = await this.ctx.worktrees.createSessionCheckout({
+              repositoryRoot: this.resolved.repository,
+              branch: `${branch}-${application.name}`,
+              from: branch,
+              policy: this.executorPolicy(),
+              bootstrap: {
+                ...this.resolved.executor.bootstrap === undefined ? {} : { commands: this.resolved.executor.bootstrap },
+                linkSkills: true,
+              },
+            })
+            checkouts.push(checkout)
+            executors.push(await this.startExecutor(id, record.task, application, record.tickets, checkout, startedAt))
+          }
+        } catch (error) {
+          await this.abandonExecutors(id, executors, checkouts)
+          throw error
         }
-      } catch (error) {
-        await this.abandonExecutors(id, executors, checkouts)
-        throw error
+        const next = await table.update(id, current => ({
+          ...current,
+          phase: 'execution',
+          branch,
+          applicationBranches: Object.fromEntries(executors.map(executor => [executor.application, executor.branch])),
+          executors,
+          updatedAt: Date.now(),
+        }))
+        return toDetail(id, next)
+      } finally {
+        this.spawning.delete(id)
       }
-      const next = await table.update(id, current => ({
-        ...current,
-        phase: 'execution',
-        branch,
-        applicationBranches: Object.fromEntries(executors.map(executor => [executor.application, executor.branch])),
-        executors,
-        updatedAt: Date.now(),
-      }))
-      return toDetail(id, next)
     }
     throw new MissionExecuteError('mission_execute may only be called by the lead Session of a Mission', EXECUTE_FOREIGN_SESSION)
   }
@@ -675,9 +681,10 @@ export class MissionService extends TypertRemoteService {
         const [entry] = value.output.records
         const line = entry === undefined ? undefined : assistantLineOf(entry)
         return { session, ...line === undefined ? {} : { line } }
-      } catch (_error: unknown) {
-        // A Session whose state cannot be read before the deadline still has
-        // its card: the line is unknown, the recorded status stands.
+      } catch (error: unknown) {
+        // A Session whose state cannot be read keeps its card: the line is
+        // unknown, the recorded status stands, and the failure is named in the log.
+        this.ctx.logger.warn(`mission: executor Session ${session} last line was not read: ${messageOf(error)}`)
         return { session }
       }
     }))
@@ -741,11 +748,25 @@ export class MissionService extends TypertRemoteService {
     this.executorGrants.set(sessionId, (this.resolved.executor.writableRoots ?? [])
       .map(root => this.ctx.sandboxPolicy.registerWritableRoot(session, root)))
     const ownTickets = tickets.filter(ticket => ticket.application === application.name)
-    await this.deliverPrompt(
-      sessionId,
-      executorPrompt(task, application, checkout, ownTickets),
-      'executor',
-    )
+    try {
+      await this.deliverPrompt(
+        sessionId,
+        executorPrompt(task, application, checkout, ownTickets),
+        'executor',
+      )
+    } catch (error: unknown) {
+      // A Session that never received its prompt has no owner and no way into
+      // the Mission, so it is removed with its grants instead of lingering.
+      this.releaseExecutorLifetime(sessionId)
+      const cleanup = await controller.delete({ sessionId }).then(
+        () => undefined,
+        (failure: unknown) => messageOf(failure),
+      )
+      if (cleanup !== undefined) {
+        this.ctx.logger.warn(`mission: executor Session ${sessionId} could not be removed: ${cleanup}`)
+      }
+      throw error
+    }
     this.executorMissions.set(sessionId, id)
     this.armDurationLimit(sessionId, startedAt)
     return {
@@ -868,27 +889,29 @@ export class MissionService extends TypertRemoteService {
     if (this.settling.has(sessionId)) return
     this.settling.add(sessionId)
     try {
-      // A Session whose agent is already gone is still stalled: the limit
-      // fired, and only the recorded mark can tell the operator why.
+      const domain = await this.ready
+      const table = domain.table('missions')
+      const owner = [...table.entries()].find(([, record]) =>
+        (record.executors ?? []).some(row => row.session === sessionId && row.status === 'running'))
+      // A settled or already stalled Session has nothing left to cancel.
+      if (owner === undefined) return
+      this.executorTimers.get(sessionId)?.()
+      this.executorTimers.delete(sessionId)
       try {
         this.ctx.sessionController.cancel({ sessionId })
       } catch (error: unknown) {
+        // A Session whose agent is already gone is still stalled: the limit
+        // fired, and only the recorded mark can tell the operator why.
         this.ctx.logger.warn(`mission: executor Session ${sessionId} could not be cancelled: ${messageOf(error)}`)
       }
-      const domain = await this.ready
-      const table = domain.table('missions')
-      for (const [key, record] of table.entries()) {
-        const rows = record.executors ?? []
-        if (!rows.some(row => row.session === sessionId && row.status === 'running')) continue
-        this.ctx.logger.warn(`mission: executor Session ${sessionId} spent the ${limit} and is stalled`)
-        await table.update(brandString<MissionId>(key), current => ({
-          ...current,
-          executors: (current.executors ?? []).map(row => row.session === sessionId && row.status === 'running'
-            ? { ...row, status: 'stalled' as const }
-            : row),
-          updatedAt: Date.now(),
-        }))
-      }
+      this.ctx.logger.warn(`mission: executor Session ${sessionId} spent the ${limit} and is stalled`)
+      await table.update(brandString<MissionId>(owner[0]), current => ({
+        ...current,
+        executors: (current.executors ?? []).map(row => row.session === sessionId && row.status === 'running'
+          ? { ...row, status: 'stalled' as const }
+          : row),
+        updatedAt: Date.now(),
+      }))
     } finally {
       this.settling.delete(sessionId)
     }

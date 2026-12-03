@@ -373,7 +373,7 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
         defaultId: options.presets[0],
         presetForSession: (session: Session) => presetForSession.get(session.id),
         resolve: (id?: string) => Promise.resolve({ id: id ?? options.presets?.[0] ?? '' }),
-        mount: (agentCtx: Context, id: string) => {
+        mount: (_agentCtx: Context, id: string) => {
           /* v8 ignore next -- test fixtures always name presets the fake roster lists */
           if (!known.has(id)) throw new Error(`unknown preset ${id}`)
           return Promise.resolve({ id })

@@ -68,7 +68,7 @@ function seededRecord(updatedAt: number, overrides: Partial<MissionRecord> = {})
     phase: 'design',
     applications: [],
     tickets: [],
-    sessions: { executors: [] },
+    sessions: {},
     applicationBranches: {},
     marks: {},
     createdAt: updatedAt,
@@ -132,7 +132,7 @@ describe('К10.1 architect route is visible on the Mission card', () => {
     await harness.sessionController.selectModel({ sessionId: created.agent.id, ...CHANGED_ROUTE })
     const id = brandString<MissionId>('mission-unpinned')
     await seedRecord(harness, id, seededRecord(1_000, {
-      sessions: { architect: created.agent.id, executors: [] },
+      sessions: { architect: created.agent.id },
     }))
 
     const detail = await harness.service.remoteDetail(id)
@@ -357,7 +357,7 @@ describe('architect route refusals', () => {
     const id = brandString<MissionId>('mission-cold-architect')
     const architect = brandString<SessionId>('session-missing')
     await seedRecord(harness, id, missionRecordSchema.parse(seededRecord(1_000, {
-      sessions: { architect, executors: [] },
+      sessions: { architect },
     })))
 
     const detail = await harness.service.remoteDetail(id)

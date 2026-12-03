@@ -1,0 +1,13 @@
+# Замер часов старта исполнителя против появления его checkout.
+# Прогон 2026-12-03, ветка mission-06-executors, временная проба на harness миссии
+# (missionHarness без configure-хуков), удалена после прогона.
+
+$ pnpm exec vitest run packages/experimental/mission/tests/probe-evidence.spec.ts --testTimeout=180000
+ ✓ |thread-safe| packages/experimental/mission/tests/probe-evidence.spec.ts (1 test)
+
+stdout | probe evidence
+TIMING {"before":1796294068586,"startedAt":1796294070970,"checkoutBirth":1796294073413.1235,"checkoutCtime":1796294074817.1233,"after":1796294074840}
+
+Чтение: before < startedAt < checkoutBirth < checkoutCtime < after.
+startedAt — часы исполнителя, взятые в цикле спавна до аллокации checkout; самая
+ранняя точка окна лимита. checkoutBirth — рождение каталога checkout.

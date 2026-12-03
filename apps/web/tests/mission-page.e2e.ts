@@ -270,6 +270,13 @@ describe('web e2e: Missions page', () => {
       .toEqual([`mission/${row.id}-workspace`, `mission/${row.id}-mode`])
     expect(executing.executors.every(executor => executor.worktree.startsWith(repository))).toBe(true)
 
+    // No key answers the executor model call, so both Sessions settle idle; the
+    // page's live status assertion below is deterministic only after that.
+    await expect.poll(async () => executing.executors.every((executor) => {
+      const status = scaffold.ctx.agents.get(executor.session)?.status
+      return status === undefined || status === 'idle'
+    }), { timeout: 30_000 }).toBe(true)
+
     // The keyless lane records no model turn for an executor, so the card's last
     // line is written into the Session log the way a completed step would.
     const [firstExecutor] = executing.executors

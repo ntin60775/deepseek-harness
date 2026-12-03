@@ -11,7 +11,9 @@
       config:
         # The scenario creates a throwaway Git repository and names it through
         # this variable, so no branch or checkout lands in the developer's tree.
-        repository: !!js process.env.DSH_MISSION_E2E_REPO ?? process.cwd()
+        repository: !!js process.env.DSH_MISSION_E2E_REPO
+        # Unset fails config validation loudly: a fallback to the test process
+        # cwd would allocate branches inside the developer's checkout.
         applications:
           - name: workspace
             path: .

@@ -78,7 +78,7 @@ function seededRecord(updatedAt: number, overrides: Partial<MissionRecord> = {})
     phase: 'design',
     applications: [],
     tickets: [],
-    sessions: { executors: [] },
+    sessions: {},
     applicationBranches: {},
     marks: {},
     createdAt: updatedAt,
@@ -245,7 +245,7 @@ describe('Mission slice refusals', () => {
     const id = brandString<MissionId>('mission-design-phase')
     await seedRecord(harness, id, seededRecord(1_000, {
       phase: 'design',
-      sessions: { lead: brandString<SessionId>('session-seeded-lead'), executors: [] },
+      sessions: { lead: brandString<SessionId>('session-seeded-lead') },
     }))
 
     const rejection = await sliceRejection(harness, brandString<SessionId>('session-seeded-lead'), SLICE)
@@ -263,7 +263,7 @@ describe('Mission slice refusals', () => {
     await seedRecord(harness, id, seededRecord(1_000, {
       phase: 'gates',
       tickets: [ticket],
-      sessions: { lead: brandString<SessionId>('session-seeded-lead-2'), executors: [] },
+      sessions: { lead: brandString<SessionId>('session-seeded-lead-2') },
     }))
 
     const rejection = await sliceRejection(harness, brandString<SessionId>('session-seeded-lead-2'), SLICE)

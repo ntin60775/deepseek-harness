@@ -462,11 +462,7 @@ export class WorktreeService extends Service {
     const path = this.ctx.fs.processPath(destination)
     if (await this.ctx.fs.lstat(path, undefined, signal) !== undefined) throw new WorktreeError(`worktree path already exists: ${path}`, 'WORKTREE_ALREADY_EXISTS')
     try {
-      await this.prepareDirectory(policy, repositoryRoot, poolPath, path, signal)
-      await run(repositoryRoot, ['--work-tree', repositoryRoot, 'worktree', 'add', '--no-checkout', '-b', branch, '--', path, baseCommit])
-      const overrides = await filterOverrides(run, path)
-      onPhase?.('checkout')
-      await run(path, ['--work-tree', path, 'reset', '--hard', '--no-recurse-submodules', baseCommit], undefined, overrides)
+      await this.installCheckout(policy, repositoryRoot, poolPath, path, branch, baseCommit, false, signal, onPhase)
       const canonicalPath = await this.ctx.workingDirectory.set(agent, path, signal)
       const created: CreatedWorktree = { path: canonicalPath, branch, baseCommit, repositoryRoot }
       appendPluginRecord(agent.session, CREATED_RECORD, created)
@@ -562,6 +558,44 @@ export class WorktreeService extends Service {
   }
 
   /**
+   * Allocate the destination directory, register the worktree, and write its
+   * files: an adopted branch is checked out at its tip, a new one at `revision`.
+   * @param policy - policy of the Git commands and the directory allocation.
+   * @param repositoryRoot - canonical source checkout root.
+   * @param poolPath - canonical pool directory.
+   * @param path - canonical destination directory.
+   * @param branch - branch the checkout records.
+   * @param revision - commit a new branch starts from.
+   * @param adopted - whether the branch already exists.
+   * @param signal - cancellation of the commands.
+   * @param onPhase - receives the checkout stage before the files are written.
+   */
+  private async installCheckout(
+    policy: SandboxExecutionPolicy,
+    repositoryRoot: string,
+    poolPath: string,
+    path: string,
+    branch: string,
+    revision: string,
+    adopted: boolean,
+    signal: AbortSignal,
+    onPhase?: (phase: Exclude<CreateWorktreePhase, 'fetch'>) => void,
+  ): Promise<void> {
+    const run = this.gitRunner(policy, signal)
+    await this.prepareDirectory(policy, repositoryRoot, poolPath, path, signal)
+    await run(repositoryRoot, [
+      '--work-tree', repositoryRoot, 'worktree', 'add', '--no-checkout',
+      ...adopted ? ['--', path, branch] : ['-b', branch, '--', path, revision],
+    ])
+    const overrides = await filterOverrides(run, path)
+    onPhase?.('checkout')
+    await run(path, [
+      '--work-tree', path, 'reset', '--hard', '--no-recurse-submodules',
+      adopted ? 'HEAD' : revision,
+    ], undefined, overrides)
+  }
+
+  /**
    * Reject a source root that is not the canonical absolute top level of a Git checkout.
    * @param repositoryRoot - requested source checkout root.
    * @param policy - policy the probe command runs under.
@@ -621,16 +655,7 @@ export class WorktreeService extends Service {
       throw new WorktreeError(`worktree path already exists: ${path}`, 'WORKTREE_ALREADY_EXISTS')
     }
     try {
-      await this.prepareDirectory(creationPolicy, repositoryRoot, poolPath, path, signal)
-      await run(repositoryRoot, [
-        '--work-tree', repositoryRoot, 'worktree', 'add', '--no-checkout',
-        ...existing.exitCode === 0 ? ['--', path, branch] : ['-b', branch, '--', path, baseCommit],
-      ])
-      const overrides = await filterOverrides(run, path)
-      await run(path, [
-        '--work-tree', path, 'reset', '--hard', '--no-recurse-submodules',
-        existing.exitCode === 0 ? 'HEAD' : baseCommit,
-      ], undefined, overrides)
+      await this.installCheckout(creationPolicy, repositoryRoot, poolPath, path, branch, baseCommit, existing.exitCode === 0, signal)
       const started = performance.now()
       await this.bootstrapCheckout(bootstrap, repositoryRoot, path, creationPolicy, signal)
       const bootstrapMs = Math.round(performance.now() - started)

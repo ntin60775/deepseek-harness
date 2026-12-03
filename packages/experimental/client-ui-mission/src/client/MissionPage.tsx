@@ -3,7 +3,7 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import type { ModelCatalog, ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
-import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type { SessionStatusSnapshot, UseSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
   MissionCreateRequest, MissionDetail, MissionExecutor, MissionId, MissionPhase, MissionRouteChangeRequest,
@@ -78,7 +78,7 @@ export interface MissionPageInjected {
 /** Props of the Missions page: locale, injected operations, and the global Session status hook. */
 export type MissionPageProps = PropsLocale<'mission.page'> & InjectFace<MissionPageInjected> & {
   /** Live Session status the executor cards read running state from. */
-  readonly useSessionStatus: (selector: (value: SessionStatusSnapshot) => SessionStatusSnapshot) => SessionStatusSnapshot
+  readonly useSessionStatus: UseSessionStatus
 }
 
 /** Executor state one card shows: the recorded stall wins, live running comes next. */

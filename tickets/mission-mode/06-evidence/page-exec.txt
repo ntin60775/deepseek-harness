@@ -113,3 +113,13 @@ $ git show 4f3a311c4a:packages/experimental/client-ui-mission/src/client/Mission
 
 $ git show 4f3a311c4a:apps/web/tests/snapshots/mission-page/page.expected.md | grep -c "Executors"
 0
+
+Прогон компонентной спеки страницы в чекауте базового коммита (файл спека современный):
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-page.client.spec.tsx
+ FAIL ... > shows the executor cards with their branch, state, last line, and the open action
+ FAIL ... > reports a failed executor-line read and keeps the cards
+      Tests  2 failed | 53 passed (55)
+
+Два новых кейса падают: на базовом коммите страницы нет секции `Executors`, поэтому
+поиск её региона находит другие регионы страницы.

@@ -130,19 +130,19 @@ describe('Mission record vocabulary', () => {
       },
       executors: [
         {
-          application: 'alpha', session: 'executor-alpha', branch: 'mission/mission-shaped/alpha',
+          application: 'alpha', session: 'executor-alpha', branch: 'mission/mission-shaped-alpha',
           worktree: '/checkouts/alpha', baseCommit: 'a'.repeat(40), startedAt: 900, status: 'running',
         },
         {
-          application: 'beta', session: 'executor-beta', branch: 'mission/mission-shaped/beta',
+          application: 'beta', session: 'executor-beta', branch: 'mission/mission-shaped-beta',
           worktree: '/checkouts/beta', baseCommit: 'b'.repeat(40), startedAt: 950, status: 'stalled',
         },
       ],
       specPath: 'tickets/mission-mode.md',
       branch: 'mission/mission-shaped',
       applicationBranches: {
-        alpha: 'mission/mission-shaped/alpha',
-        beta: 'mission/mission-shaped/beta',
+        alpha: 'mission/mission-shaped-alpha',
+        beta: 'mission/mission-shaped-beta',
       },
       marks: { application: 'beta', ticket: '02-page', reason: 'merge conflict' },
     })
@@ -173,19 +173,19 @@ describe('Mission record vocabulary', () => {
       },
       executors: [
         {
-          application: 'alpha', session: 'executor-alpha', branch: 'mission/mission-shaped/alpha',
+          application: 'alpha', session: 'executor-alpha', branch: 'mission/mission-shaped-alpha',
           worktree: '/checkouts/alpha', baseCommit: 'a'.repeat(40), startedAt: 900, status: 'running',
         },
         {
-          application: 'beta', session: 'executor-beta', branch: 'mission/mission-shaped/beta',
+          application: 'beta', session: 'executor-beta', branch: 'mission/mission-shaped-beta',
           worktree: '/checkouts/beta', baseCommit: 'b'.repeat(40), startedAt: 950, status: 'stalled',
         },
       ],
       specPath: 'tickets/mission-mode.md',
       branch: 'mission/mission-shaped',
       applicationBranches: {
-        alpha: 'mission/mission-shaped/alpha',
-        beta: 'mission/mission-shaped/beta',
+        alpha: 'mission/mission-shaped-alpha',
+        beta: 'mission/mission-shaped-beta',
       },
       marks: { application: 'beta', ticket: '02-page', reason: 'merge conflict' },
       createdAt: 1_000,

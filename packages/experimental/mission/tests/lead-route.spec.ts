@@ -72,7 +72,7 @@ function seededRecord(updatedAt: number, overrides: Partial<MissionRecord> = {})
     phase: 'design',
     applications: [],
     tickets: [],
-    sessions: { executors: [] },
+    sessions: {},
     applicationBranches: {},
     marks: {},
     createdAt: updatedAt,

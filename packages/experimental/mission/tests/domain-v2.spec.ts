@@ -34,7 +34,7 @@ function versionOneMedium(): MemoryMediaPool {
     phase: 'design',
     applications: [{ name: 'alpha', path: '/legacy/alpha' }],
     tickets: [],
-    sessions: { executors: [] },
+    sessions: {},
     applicationBranches: {},
     marks: {},
     createdAt: 1_000,

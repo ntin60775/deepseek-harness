@@ -66,6 +66,14 @@ function mountPage(calls: PageBench = {}) {
   const linesCall = vi.fn<ExecutorLinesCall>(calls.lines ?? (async () => ok([])))
   const statuses: SessionStatusSnapshot = calls.statuses ?? new Map()
   const onOpenSession = vi.fn<(session: SessionId) => void>()
+  /**
+   * Scripted Session status hook with the framework's selector shape.
+   * @param selector - caller selector over the scripted table.
+   * @returns the selected value.
+   */
+  function useSessionStatus<Selected>(selector: (value: SessionStatusSnapshot) => Selected): Selected {
+    return selector(statuses)
+  }
   const source = createMissionSource({
     list: listCall,
     create: createCall,
@@ -79,7 +87,7 @@ function mountPage(calls: PageBench = {}) {
   })
   const props: MissionPageProps = {
     useMissions: bindSnapshotSelector(source.hooks.missions),
-    useSessionStatus: selector => selector(statuses),
+    useSessionStatus,
     onOpenSession,
     onCreate: source.create,
     onRetry: source.refresh,

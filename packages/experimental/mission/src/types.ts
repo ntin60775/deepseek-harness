@@ -55,7 +55,7 @@ export interface MissionExecutor {
   readonly application: string
   /** Executor Session identity; present in the Mission record only. */
   readonly session: SessionId
-  /** Application branch `mission/<id>/<application>`. */
+  /** Application branch `mission/<id>-<application>`. */
   readonly branch: string
   /** Absolute checkout directory the Session works in. */
   readonly worktree: string

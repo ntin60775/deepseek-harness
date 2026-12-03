@@ -35,7 +35,8 @@ $ pnpm exec vitest run packages/experimental/worktree/tests/session-checkout.spe
 - `createSessionCheckout({ branch: 'mission/mission-1-alpha', from: 'mission/mission-1' })`
   даёт checkout в `.agents/worktrees` с `baseCommit` ветки миссии, файлом `tracked.txt`
   из коммита и живой регистрацией в `git worktree list`.
-- Сессий в момент аллокации нет (`ctx.sessions.list()` пуст): методам не нужен Agent.
+- Метод не принимает Agent и не пишет запись в лог сессии: в его сигнатуре и в коде
+  нет ни `Agent`, ни `appendPluginRecord`; владение записывает вызывающий домен.
 
 `adopts an existing branch at its tip...` доказывает, что существующая ветка приложения
 проверяется в её tip (новый коммит в checkout виден после повторной аллокации), а
@@ -58,7 +59,7 @@ store writable root.
 ## Бутстрап входит в лимит исполнителя
 
 `startedAt` строки исполнителя берётся до аллокации checkout, поэтому время бутстрапа
-попадает в окно лимита. Замер на прогоне (миссия с одним приложением):
+попадает в окно лимита. Замер прогона миссии с одним приложением — [timing.log](timing.log):
 
 ```
 TIMING {"before":1796294068586,"startedAt":1796294070970,"checkoutBirth":1796294073413.1235,
@@ -84,7 +85,15 @@ checkout (1796294073413): часы исполнителя идут раньше,
 
 ## Красное на базовом коммите (4f3a311c4a)
 
-$ git show 4f3a311c4a:packages/experimental/worktree/src/index.ts | grep -c "createSessionCheckout\|releaseSessionCheckout\|createBranch"
-0
+Файла спека на базовом коммите нет; прогон того же файла в чекауте базового коммита:
 
-Файла `packages/experimental/worktree/tests/session-checkout.spec.ts` на базовом коммите нет.
+$ pnpm exec vitest run packages/experimental/worktree/tests/session-checkout.spec.ts
+     × creates the branch at the requested revision and its checkout in the pool 37ms
+     × adopts an existing branch at its tip and refuses an occupied checkout path 22ms
+     × measures the bootstrap wall time a caller counts against its limit 24ms
+     × runs the bootstrap commands in the checkout and links the skills it does not carry 29ms
+     × fails the allocation when a bootstrap command exits nonzero and retains the checkout 22ms
+     × opens the dependency store to the bootstrap only when the policy names it writable 22ms
+
+Все кейсы падают на отсутствующем методе (`ctx.worktrees.createBranch` /
+`createSessionCheckout` не существуют на базовом коммите).

@@ -157,6 +157,15 @@ describe('Mission executor spawn', () => {
       .rejects.toMatchObject({ name: 'MissionExecuteError', code: EXECUTE_CLOSED })
   }, 60_000)
 
+  it('refuses a second start while the first spawn is in flight', async () => {
+    const harness = await open()
+    const mission = await sliced(harness)
+    const first = harness.service.execute(mission.lead)
+    await expect(harness.service.execute(mission.lead))
+      .rejects.toMatchObject({ name: 'MissionExecuteError', code: EXECUTE_CLOSED })
+    await expect(first).resolves.toMatchObject({ phase: 'execution' })
+  }, 60_000)
+
   it('waits for the operator to accept every ticket of the slice', async () => {
     const harness = await open()
     const summary = await harness.service.remoteCreate({ title: 'Gate mission', task: 'Slice it.' })
