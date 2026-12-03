@@ -4,13 +4,13 @@
   - button "New mission"
   - list "Mission list":
     - listitem:
-      - button "Billing v2 Execution"
+      - button "Billing v2 Merge"
       - list "Applications":
         - listitem: workspace
         - listitem: mode
   - region "Design card":
     - heading "Billing v2" [level=2]
-    - text: Execution Task
+    - text: Merge Task
     - paragraph: Move billing to the v2 tariff model.
     - text: Verdict
     - paragraph: Applicable
@@ -47,6 +47,38 @@
         - text: Last line
         - paragraph: No assistant output yet.
         - button "Open session"
+  - region "Merge":
+    - heading "Merge" [level=2]
+    - heading "Step" [level=3]
+    - list "Merge":
+      - listitem:
+        - heading "1" [level=4]
+        - text: Branch
+        - paragraph: mission/mission-id-workspace
+        - text: State
+        - paragraph: Accepted
+      - listitem:
+        - heading "2" [level=4]
+        - text: Branch
+        - paragraph: mission/mission-id-mode
+        - text: State
+        - paragraph: Accepted
+    - article:
+      - heading "workspace" [level=3]
+      - text: Tickets
+      - paragraph: 01-page
+      - text: Tests
+      - list "Tests":
+        - listitem: executor-0 suite — 3 passed
+      - text: Diff executor-0.txt | 1 + 1 file changed, 1 insertion(+) Accepted
+    - article:
+      - heading "mode" [level=3]
+      - text: Tickets
+      - paragraph: 02-gate
+      - text: Tests
+      - list "Tests":
+        - listitem: executor-1 suite — 3 passed
+      - text: Diff executor-1.txt | 1 + 1 file changed, 1 insertion(+) Accepted
   - region "Slicing":
     - heading "Slicing" [level=2]
     - heading "workspace" [level=3]
@@ -60,7 +92,7 @@
         - text: Blockers
         - paragraph: None
         - text: Status
-        - paragraph: Pending
+        - paragraph: Ready
         - text: Accepted
     - heading "mode" [level=3]
     - list "mode":
@@ -74,5 +106,5 @@
         - list:
           - listitem: 01-page
         - text: Status
-        - paragraph: Pending
+        - paragraph: Ready
         - text: Accepted

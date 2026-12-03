@@ -503,6 +503,16 @@
   line-height: 18px;
 }
 
+.diff {
+  margin: 0;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-label-secondary);
+}
+
 /* Coarse pointers get the 16px floor that keeps iOS Safari from zooming on focus. */
 @media (pointer: coarse) {
   .input,

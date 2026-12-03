@@ -6,9 +6,13 @@
 
 import type { Branded } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { MissionExecutorStatus, MissionPhase, MissionTicketStatus } from './phases.ts'
+import type {
+  MissionExecutorStatus, MissionMergeStepState, MissionPhase, MissionTicketStatus,
+} from './phases.ts'
 
-export type { MissionExecutorStatus, MissionPhase, MissionTicketStatus } from './phases.ts'
+export type {
+  MissionExecutorStatus, MissionMergeStepState, MissionPhase, MissionTicketStatus,
+} from './phases.ts'
 
 /** Host-generated identity of one stored Mission. */
 export type MissionId = Branded<'MissionId'>
@@ -75,14 +79,66 @@ export interface MissionExecutorLine {
   readonly line?: string
 }
 
+/**
+ * One executor pass summarised for the operator: the tickets of the
+ * application, the tests the executor reported, and the diff the Host read
+ * from the application branch over the Mission branch.
+ */
+export interface MissionPass {
+  /** Application whose branch the pass covers. */
+  readonly application: string
+  /** Ticket ids of the application, in slice order. */
+  readonly tickets: readonly string[]
+  /** Test commands the executor reported as run, one entry each. */
+  readonly tests: readonly string[]
+  /** Diff of the application branch over the Mission branch, as the Host read it. */
+  readonly diff: string
+  /** When the executor signalled readiness, milliseconds since the epoch. */
+  readonly readyAt: number
+}
+
+/** Operator decision on one recorded pass. */
+export type MissionPassDecision = 'accepted' | 'returned'
+
+/** The operator's verdict on one pass; a returned pass keeps the remark it was returned with. */
+export interface MissionPassReview {
+  /** Application whose pass was reviewed. */
+  readonly application: string
+  /** Whether the operator accepted the pass or returned it to the executor. */
+  readonly decision: MissionPassDecision
+  /** Remark the executor receives on a return; absent on an acceptance. */
+  readonly remark?: string | undefined
+  /** When the operator reviewed the pass, milliseconds since the epoch. */
+  readonly at: number
+}
+
+/**
+ * One step of the edge-ordered merge into the Mission branch: the application
+ * branch to merge and how far that step has come.
+ */
+export interface MissionMergeStep {
+  /** One-based position of the step in the merge order. */
+  readonly step: number
+  /** Application whose branch this step merges. */
+  readonly application: string
+  /** Application branch merged into the Mission branch. */
+  readonly branch: string
+  /** Step state the page renders. */
+  readonly state: MissionMergeStepState
+  /** Commit the step landed on, after it merged. */
+  readonly commit?: string | undefined
+  /** Conflict report, when the step found a conflict. */
+  readonly reason?: string | undefined
+}
+
 /** Return mark the merge conflict path writes so the architect resumes the named application and ticket. */
 export interface MissionReturnMark {
   /** Application the conflict was found in. */
-  readonly application?: string
+  readonly application?: string | undefined
   /** Ticket the conflict belongs to. */
-  readonly ticket?: string
+  readonly ticket?: string | undefined
   /** Human-readable conflict reason recorded on the return. */
-  readonly reason?: string
+  readonly reason?: string | undefined
 }
 
 /** One row of the Mission list: what the page renders without reading unit files. */
@@ -150,6 +206,14 @@ export interface MissionDetail {
   readonly leadRoute: MissionRoleRoute | null
   /** Ticket slices the lead recorded, in slice order. */
   readonly tickets: readonly MissionTicketIndex[]
+  /** Passes the executors recorded, in slice order; absent before the first signal. */
+  readonly passes: readonly MissionPass[]
+  /** Reviews the operator recorded, one per application at most. */
+  readonly reviews: readonly MissionPassReview[]
+  /** Edge-ordered merge steps; absent before the executors start. */
+  readonly mergeSteps: readonly MissionMergeStep[]
+  /** Return mark the last merge conflict wrote; absent while no return stands. */
+  readonly marks: MissionReturnMark
   /** Last write time, milliseconds since the epoch. */
   readonly updatedAt: number
 }
@@ -176,6 +240,30 @@ export interface MissionTicketAcceptRequest {
   readonly id: MissionId
   /** Ticket row the operator accepted. */
   readonly ticket: string
+}
+
+/** Body of one pass review at the merge card. */
+export interface MissionPassReviewRequest {
+  /** Mission whose pass the operator reviewed. */
+  readonly id: MissionId
+  /** Application whose pass the review addresses. */
+  readonly application: string
+  /** Whether the operator accepted the pass or returned it to the executor. */
+  readonly decision: MissionPassDecision
+  /** Remark the executor receives on a return, required for that decision. */
+  readonly remark?: string
+}
+
+/** Result of one executor readiness signal. */
+export interface MissionReadyResult {
+  /** Mission the pass belongs to. */
+  readonly id: MissionId
+  /** Application the pass covers. */
+  readonly application: string
+  /** Phase the Mission had when the pass was recorded. */
+  readonly phase: MissionPhase
+  /** Ticket ids the pass makes ready, in slice order. */
+  readonly tickets: readonly string[]
 }
 
 /** Result of starting the lead Session for a Mission. */

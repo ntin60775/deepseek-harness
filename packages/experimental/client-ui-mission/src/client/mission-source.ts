@@ -1,10 +1,10 @@
-/** Observable list, detail card, design-gate, role-route, slicing, and executor state behind the Missions page. */
+/** Observable list, detail card, design-gate, role-route, slicing, executor, and merge state behind the Missions page. */
 
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
 import type {
-  MissionCreateRequest, MissionDetail, MissionExecutorLine, MissionId, MissionRouteChangeRequest, MissionSummary,
-  MissionTicketAcceptRequest,
+  MissionCreateRequest, MissionDetail, MissionExecutorLine, MissionId, MissionPassReviewRequest,
+  MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
 } from '@deepseek-ai/dsh-mission/types'
 import type { RemoteErrorCode } from '@deepseek-ai/dsh-typert-protocol'
 
@@ -22,6 +22,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'mission/lead-unavailable': { readonly missionId: string }
     /** The Mission holds no ticket with the requested identity. */
     'mission/ticket-not-found': { readonly missionId: string; readonly ticket: string }
+    /** The Mission holds no recorded pass for the named application. */
+    'mission/pass-not-found': { readonly missionId: string; readonly application: string }
+    /** The pass review cannot be recorded as asked. */
+    'mission/review-invalid': { readonly reason: 'remark-required' | 'wrong-phase' }
   }
 }
 
@@ -59,6 +63,9 @@ export type MissionRouteRole = 'architect' | 'lead'
 
 /** Why the latest ticket acceptance failed. */
 export type MissionTicketFailure = 'ticket-not-found' | 'not-found' | 'host'
+
+/** Why the latest pass review failed. */
+export type MissionReviewFailure = 'pass-not-found' | 'invalid' | 'not-found' | 'host'
 
 /** Save state of one role-route change. */
 export interface MissionRouteSave {
@@ -146,6 +153,10 @@ export interface MissionSnapshot {
   readonly acceptingTicket: string | null
   /** Why the latest ticket acceptance failed, or `null` after a later success or selection. */
   readonly acceptFailure: MissionTicketFailure | null
+  /** Application whose pass review is in flight, or `null` when none is. */
+  readonly reviewing: string | null
+  /** Why the latest pass review failed, or `null` after a later success or selection. */
+  readonly reviewFailure: MissionReviewFailure | null
   /** Last-line state of the selected Mission's executors. */
   readonly executors: MissionExecutorState
 }
@@ -171,6 +182,8 @@ export interface MissionSourceDependencies {
   readonly setLeadRoute: (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>
   /** Accept one sliced ticket of a Mission. */
   readonly acceptTicket: (request: MissionTicketAcceptRequest) => Promise<RemoteResult<MissionDetail>>
+  /** Record the operator's verdict on one executor pass. */
+  readonly reviewPass: (request: MissionPassReviewRequest) => Promise<RemoteResult<MissionDetail>>
   /** Read the bounded last assistant line of every executor Session. */
   readonly executorLines: (id: MissionId) => Promise<RemoteResult<MissionExecutorLine[]>>
 }
@@ -227,6 +240,12 @@ export interface MissionSource {
    */
   readonly acceptTicket: (request: MissionTicketAcceptRequest) => Promise<boolean>
   /**
+   * Record the operator's verdict on one executor pass.
+   * @param request - Mission, application, decision, and the return remark.
+   * @returns Whether the Host recorded the review; failures remain in the snapshot.
+   */
+  readonly reviewPass: (request: MissionPassReviewRequest) => Promise<boolean>
+  /**
    * Drop the last failure so a reopened form starts without stale error copy.
    * @returns Nothing; later failures publish again.
    */
@@ -264,6 +283,18 @@ function ticketFailureOf(code: RemoteErrorCode): MissionTicketFailure {
 }
 
 /**
+ * Map one pass-review failure code to the failure the page localizes.
+ * @param code - stable code of the failed Remote call.
+ * @returns the failure the merge card reports.
+ */
+function reviewFailureOf(code: RemoteErrorCode): MissionReviewFailure {
+  if (code === 'mission/pass-not-found') return 'pass-not-found'
+  if (code === 'mission/review-invalid') return 'invalid'
+  if (code === 'mission/not-found') return 'not-found'
+  return 'host'
+}
+
+/**
  * Create the Missions source. The first subscriber starts the initial read;
  * reads and gates settle in the order the operator starts them.
  * @param deps - Remote operations the source addresses.
@@ -281,6 +312,8 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
     acceptingTicket: null,
     acceptFailure: null,
+    reviewing: null,
+    reviewFailure: null,
     executors: { status: 'idle' },
   }
   const listeners = new Set<() => void>()
@@ -302,6 +335,8 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     routes: snapshot.routes,
     acceptingTicket: snapshot.acceptingTicket,
     acceptFailure: snapshot.acceptFailure,
+    reviewing: snapshot.reviewing,
+    reviewFailure: snapshot.reviewFailure,
     executors: snapshot.executors,
   })
   /** Publish one list change; every other channel keeps its current value. */
@@ -403,6 +438,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
         lead: { ...snapshot.routes.lead, failure: null },
       },
       acceptFailure: null,
+      reviewFailure: null,
     })
     return readDetail(id, current)
   }
@@ -523,6 +559,36 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     })
     return true
   }
+  const reviewPass = async (request: MissionPassReviewRequest): Promise<boolean> => {
+    const current = ++detailEpoch
+    publish({ ...snapshot, reviewing: request.application, reviewFailure: null })
+    let result: DetailResult
+    try {
+      result = await deps.reviewPass(request)
+    } catch (_error: unknown) {
+      // A rejected call does not establish whether the Host recorded the review.
+      result = undefined
+    }
+    if (result === undefined || !result.ok) {
+      // A review the operator superseded by another selection reports nothing on the new card.
+      const failure = current === detailEpoch
+        ? (result === undefined ? 'host' : reviewFailureOf(result.error.code))
+        : null
+      publish({ ...snapshot, reviewing: null, reviewFailure: failure })
+      return false
+    }
+    const detail = result.value
+    publish({
+      ...snapshot,
+      reviewing: null,
+      reviewFailure: null,
+      missions: snapshot.missions.map(row => (row.id === detail.id ? { ...row, phase: detail.phase } : row)),
+      detail: current === detailEpoch
+        ? { status: 'ready', selected: detail.id, value: detail }
+        : snapshot.detail,
+    })
+    return true
+  }
   const clearFailure = (): void => {
     if (snapshot.failure === undefined) return
     publishList(snapshot.status, snapshot.missions, snapshot.submitting)
@@ -546,6 +612,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     setArchitectRoute,
     setLeadRoute,
     acceptTicket,
+    reviewPass,
     clearFailure,
   }
 }

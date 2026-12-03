@@ -1,4 +1,4 @@
-/** Missions page body: the mission list, the selected design and execution cards, and the create form. */
+/** Missions page body: the mission list, the selected design, execution, and merge cards, and the create form. */
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import type { ModelCatalog, ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
@@ -6,12 +6,12 @@ import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionStatusSnapshot, UseSessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  MissionCreateRequest, MissionDetail, MissionExecutor, MissionId, MissionPhase, MissionRouteChangeRequest,
-  MissionTicketAcceptRequest, MissionTicketStatus,
+  MissionCreateRequest, MissionDetail, MissionExecutor, MissionId, MissionMergeStepState, MissionPass,
+  MissionPassReviewRequest, MissionPhase, MissionRouteChangeRequest, MissionTicketAcceptRequest, MissionTicketStatus,
 } from '@deepseek-ai/dsh-mission/types'
 import type {
-  MissionCatalogState, MissionCreateOutcome, MissionExecutorState, MissionRouteFailure, MissionRouteRole,
-  MissionSnapshot, MissionTicketFailure,
+  MissionCatalogState, MissionCreateOutcome, MissionExecutorState, MissionReviewFailure, MissionRouteFailure,
+  MissionRouteRole, MissionSnapshot, MissionTicketFailure,
 } from './mission-source.ts'
 import type { MissionPageKey } from './locales.ts'
 import css from './MissionPage.module.css'
@@ -69,6 +69,12 @@ export interface MissionPageInjected {
    */
   readonly onAcceptTicket: (request: MissionTicketAcceptRequest) => Promise<boolean>
   /**
+   * Record the operator's verdict on one executor pass.
+   * @param request - Mission, application, decision, and the return remark.
+   * @returns Whether the Host recorded the review.
+   */
+  readonly onReviewPass: (request: MissionPassReviewRequest) => Promise<boolean>
+  /**
    * Show one executor Session in the ordinary conversation view.
    * @param session - executor Session to open.
    */
@@ -115,6 +121,23 @@ const PHASE_KEYS: Record<MissionPhase, MissionPageKey> = {
   execution: 'phase.execution',
   merge: 'phase.merge',
   closed: 'phase.closed',
+}
+
+/** Locale key of each merge-step state. */
+const MERGE_STATE_KEYS: Record<MissionMergeStepState, MissionPageKey> = {
+  pending: 'merge.state.pending',
+  ready: 'merge.state.ready',
+  accepted: 'merge.state.accepted',
+  merged: 'merge.state.merged',
+  conflict: 'merge.state.conflict',
+}
+
+/** Locale key of each pass-review failure. */
+const REVIEW_FAILURE_KEYS: Record<MissionReviewFailure, MissionPageKey> = {
+  'pass-not-found': 'merge.failedPass',
+  'invalid': 'merge.failedInvalid',
+  'not-found': 'merge.failedMissing',
+  'host': 'merge.failed',
 }
 
 /** Locale key of each architect-route failure the picker reports. */
@@ -611,6 +634,142 @@ function ExecutionCard({ detail, lines, statuses, onOpen, t }: ExecutionCardProp
   )
 }
 
+
+/** Props of the merge card. */
+interface MergeCardProps {
+  /** Detail the Host returned for the selected Mission. */
+  readonly detail: MissionDetail
+  /** Application whose pass review is in flight, or `null` when none is. */
+  readonly reviewing: string | null
+  /** Why the latest pass review failed, or `null` when it did not. */
+  readonly failure: MissionReviewFailure | null
+  /** Record one pass review. */
+  readonly onReview: (request: MissionPassReviewRequest) => void
+  /** Localized copy. */
+  readonly t: MissionPageProps['t']
+}
+
+/**
+ * Render the operator's pass review of the execution: each executor's tests and
+ * diff with the actions that accept or return it, and the edge-ordered merge
+ * steps with their state.
+ * @param props - the Mission detail, review state, and localized copy.
+ * @returns the merge card.
+ */
+function MergeCard({ detail, reviewing, failure, onReview, t }: MergeCardProps) {
+  const [remarks, setRemarks] = useState<Record<string, string>>({})
+  const remarkId = useId()
+  const reviewOf = (application: string) => detail.reviews.find(review => review.application === application)
+  /**
+   * Read the remark the operator typed for one pass.
+   * @param application - application whose remark field is read.
+   * @returns the trimmed remark, empty when the operator typed none.
+   */
+  const remarkOf = (application: string): string => (remarks[application] ?? '').trim()
+  return (
+    <section className={css.slicing} aria-label={t('merge.title')} data-mission-merge="">
+      <h2 className={css.formHeading}>{t('merge.title')}</h2>
+      {failure !== null && <p className={css.error} role="alert">{t(REVIEW_FAILURE_KEYS[failure])}</p>}
+      {detail.marks.reason !== undefined && (
+        <div className={css.detailField} data-mission-merge-return="">
+          <span className={css.detailLabel}>{t('merge.returnMark')}</span>
+          <p className={css.detailText}>{detail.marks.reason}</p>
+        </div>
+      )}
+      <div className={css.slicingGroup}>
+        <h3 className={css.applicationName}>{t('merge.step')}</h3>
+        <ol className={css.ticketList} aria-label={t('merge.title')}>
+          {detail.mergeSteps.map(step => (
+            <li key={step.step} className={css.ticket} data-mission-merge-step={step.state}>
+              <h4 className={css.ticketTitle}>{step.step}</h4>
+              <div className={css.ticketFields}>
+                <span className={css.ticketLabel}>{t('merge.branch')}</span>
+                <p className={css.ticketValue} data-mission-merge-branch="">{step.branch}</p>
+                <span className={css.ticketLabel}>{t('merge.state')}</span>
+                <p className={css.ticketValue} data-mission-merge-state={step.state}>
+                  {t(MERGE_STATE_KEYS[step.state])}
+                </p>
+              </div>
+              {step.reason !== undefined && <p className={css.error}>{step.reason}</p>}
+            </li>
+          ))}
+        </ol>
+      </div>
+      {detail.passes.map((pass: MissionPass) => {
+        const review = reviewOf(pass.application)
+        const accepted = review?.decision === 'accepted'
+        const remark = remarkOf(pass.application)
+        return (
+          <article key={pass.application} className={css.slicingGroup} data-mission-pass={pass.application}>
+            <h3 className={css.applicationName}>{pass.application}</h3>
+            <div className={css.ticketFields}>
+              <span className={css.ticketLabel}>{t('merge.tickets')}</span>
+              <p className={css.ticketValue} data-mission-pass-tickets="">{pass.tickets.join(', ')}</p>
+              <span className={css.ticketLabel}>{t('merge.tests')}</span>
+              <ul className={css.entryPoints} aria-label={t('merge.tests')}>
+                {pass.tests.map(test => <li key={test} className={css.entryPoint} data-mission-pass-test="">{test}</li>)}
+              </ul>
+              <span className={css.ticketLabel}>{t('merge.diff')}</span>
+              <pre className={css.diff} data-mission-pass-diff="">{pass.diff}</pre>
+            </div>
+            {accepted
+              ? <span className={css.accepted} data-mission-pass-accepted="">{t('merge.accepted')}</span>
+              : review?.decision === 'returned' && (
+                <div className={css.detailField} data-mission-pass-returned="">
+                  <span className={css.detailLabel}>{t('merge.returned')}</span>
+                  <p className={css.detailText}>{review.remark}</p>
+                </div>
+              )}
+            {!accepted && (
+              <>
+                <label className={css.field} htmlFor={`${remarkId}-${pass.application}`}>
+                  <span className={css.fieldLabel}>{t('merge.remark')}</span>
+                  <input
+                    id={`${remarkId}-${pass.application}`}
+                    className={css.input}
+                    data-mission-pass-remark=""
+                    value={remarks[pass.application] ?? ''}
+                    onChange={(event) => {
+                      const value = event.target.value
+                      setRemarks(current => ({ ...current, [pass.application]: value }))
+                    }}
+                  />
+                </label>
+                <div className={css.actions}>
+                  <button
+                    type="button"
+                    className={css.submit}
+                    data-mission-pass-accept=""
+                    disabled={reviewing !== null}
+                    onClick={() => {
+                      onReview({ id: detail.id, application: pass.application, decision: 'accepted' })
+                    }}
+                  >
+                    {t('merge.accept')}
+                  </button>
+                  <button
+                    type="button"
+                    className={css.cancel}
+                    data-mission-pass-return=""
+                    disabled={reviewing !== null || remark === ''}
+                    onClick={() => {
+                      onReview({
+                        id: detail.id, application: pass.application, decision: 'returned', remark,
+                      })
+                    }}
+                  >
+                    {t('merge.return')}
+                  </button>
+                </div>
+              </>
+            )}
+          </article>
+        )
+      })}
+    </section>
+  )
+}
+
 /** Props of the design card the page renders for the selected Mission. */
 interface DesignCardProps {
   /** Detail the Host returned for the selected Mission. */
@@ -721,6 +880,7 @@ export function MissionPage({
   onSetArchitectRoute,
   onSetLeadRoute,
   onAcceptTicket,
+  onReviewPass,
   onOpenSession,
   useSessionStatus,
 }: MissionPageProps) {
@@ -904,6 +1064,16 @@ export function MissionPage({
             lines={snapshot.executors}
             statuses={statuses}
             onOpen={onOpenSession}
+            t={t}
+          />
+        )}
+        {detail.status === 'ready' && detail.value.mergeSteps.length > 0 && (
+          <MergeCard
+            key={`merge:${detail.value.id}`}
+            detail={detail.value}
+            reviewing={snapshot.reviewing}
+            failure={snapshot.reviewFailure}
+            onReview={(request) => { void onReviewPass(request) }}
             t={t}
           />
         )}

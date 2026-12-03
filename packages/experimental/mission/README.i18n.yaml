@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/mission/README.md
 /:
-  en: 35c9e4ea1246707a
-  zh: b093e6a8ff274e4b
+  en: 4ded6de303687d90
+  zh: f0e5cccc9fc19925
 /deepseek-ai-dsh-mission:
   en: 99cffc838e5dc9da
   zh: 2af4cf9d3e407c6b
 /deepseek-ai-dsh-mission/summary:
-  en: cd52d203cec70e1f
-  zh: 67ce1d68f09a5902
+  en: 6bcb6863aa5fc6df
+  zh: 1bb22a02fde7773d
 /deepseek-ai-dsh-mission/table-of-contents:
   en: d152484eb41ac6b4
   zh: b00dddf4c88f0a45
@@ -18,8 +18,8 @@
   en: 0c418b072dff0429
   zh: f95e27a5b9e7f387
 /deepseek-ai-dsh-mission/use-this-package/remote-calls:
-  en: d33e38d3a3349a90
-  zh: 77a820e54ebed847
+  en: a73c81a36d04af06
+  zh: 8e7d9a7fea94c07a
 /deepseek-ai-dsh-mission/use-this-package/design-gates-and-handover:
   en: 00a5cc2ffb210f08
   zh: 6646885d2f84bb83
@@ -30,8 +30,11 @@
   en: 851d11627a43fab6
   zh: 4c724f7d17e1c0c4
 /deepseek-ai-dsh-mission/use-this-package/executor-sessions:
-  en: 15aed338d67851b7
-  zh: 72c8f476f1b9ae25
+  en: 1fe3b14561cd8f5e
+  zh: 53c405c9a2333ed8
+/deepseek-ai-dsh-mission/use-this-package/pass-acceptance-and-merge:
+  en: b9b6618bdc8cd5a5
+  zh: feab9250ca6a9aa2
 /deepseek-ai-dsh-mission/use-this-package/executor-limits:
   en: 0713fe1244fb8fd9
   zh: 50e159ed72107cf4
@@ -39,8 +42,8 @@
   en: e0d3557e717f2bba
   zh: 0002306c57dca399
 /deepseek-ai-dsh-mission/understand-the-implementation:
-  en: bccf465bfe232389
-  zh: 6b043b5f6373117d
+  en: fd714acef6c7cc61
+  zh: 16c9bbeff65551e0
 /deepseek-ai-dsh-mission/further-exploration:
   en: 8613b5f07cc33893
   zh: ff30384347e10d70
@@ -51,17 +54,17 @@
   en: d515075056e57ed0
   zh: d6756ee2347a3777
 /deepseek-ai-dsh-mission/model-experience/mission-page-calls/what-the-model-sees:
-  en: 6c694d43eced9b52
-  zh: ed3301fa4528815f
+  en: c8dc7a15dbeb37a0
+  zh: fd1b911259130b62
 /deepseek-ai-dsh-mission/model-experience/mission-page-calls/token-effect:
-  en: d4988f06918d664a
-  zh: 2e1b0fe330737fbb
+  en: 0e13ae2d16afba0e
+  zh: 6ddd6c676aa03ab5
 /deepseek-ai-dsh-mission/model-experience/mission-page-calls/kv-cache-effect:
   en: e581c0d26d046147
   zh: dffb033d4413d3e0
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work:
-  en: e4b70a1bf30c838f
-  zh: 04e9d462283f976c
+  en: 8c77dd34975a62e2
+  zh: 04ec6f59fdbc3f6f
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work/dev-note:
-  en: cb044846c0fbcc9e
-  zh: d8179052552cd582
+  en: ea02f8e9f6950efb
+  zh: 0c23730d3a46a370

@@ -1,5 +1,5 @@
 ---
-description: "Missions sidebar entry and page for the opt-in mission mode: list, design card, design gate, and creation over the mission Remote."
+description: "Missions sidebar entry and page for the opt-in mission mode: list, design card, design gate, executor cards, pass review with the merge card, and creation over the mission Remote."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, shows each mission's workflow phase and applications, opens the selected mission's design card, runs its single plan gate, changes the architect and lead Sessions' routes, accepts sliced tickets, and shows the executor cards with their branch, state, last assistant line, and the action that opens the Session without leaving the page. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
+The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, shows each mission's phase and applications, opens the selected mission's design card, runs its single plan gate, changes the architect and lead routes, accepts sliced tickets, shows the executor cards with their branch, state, last assistant line, and open-session action, and reviews each executor pass against the edge-ordered merge card. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
 
 ## Table of Contents
 
@@ -43,6 +43,8 @@ The executor card appears below the design card while the Mission carries execut
 
 The slicing card appears below the design card once the Mission carries tickets or enters the slicing phase. It groups tickets by application in registry order and shows each ticket's title, id, demo path, blockers, and status. Accept ticket records the operator's acceptance through `acceptTicket`, and the card marks the row Accepted in place without reading the list again. A refused acceptance keeps the row and names the failure; an accepted ticket shows no action.
 
+The merge card appears below the executor cards once the Mission carries merge steps, which the Host records when the executors start. It lists every step with its number, application branch, and state: Planned, Awaiting acceptance, Accepted, Merged, or Conflict. A conflict also shows the recorded return mark, so the operator sees why the Mission went back to design. Below the steps, every recorded pass shows its application, ticket ids, the test lines the executor reported, and the diff the Host read from the application branch. Accept pass records an acceptance through `reviewPass`, and the card shows the step as accepted without reading the list again; once every step is accepted the row and the card read Merge. Return pass needs a remark: the button stays disabled until one is typed, and the review delivers it to the executor while the pass shows as returned with that remark. A refused review names a missing pass, a missing remark, or a Host failure and keeps the card.
+
 Every visible string, including the sidebar label, form labels, phase names, verdict names, and failure messages, follows the application language: Chinese, English, Japanese, Spanish, French, German, Russian, or Portuguese.
 
 ## Understand the implementation
@@ -55,7 +57,7 @@ Every visible string, including the sidebar label, form labels, phase names, ver
 
 The route pickers read the session-controller model catalog on demand and publish it with the mission state. Architect and lead keep separate save state. A route change shares the detail ordinal, so a result addressed to a Mission the operator has left never replaces the newer card; `mission/architect-unavailable`, `mission/lead-unavailable`, `mission/not-found`, and `session/model-unavailable` map to distinct failures, and every other code maps to a generic Host failure.
 
-Accepting a ticket shares the detail ordinal with the other card operations: the card updates from the returned detail, and a result addressed to a Mission the operator has left never replaces the newer card. `mission/ticket-not-found` and `mission/not-found` map to distinct failures, and every other code maps to a generic Host failure.
+Accepting a ticket shares the detail ordinal with the other card operations: the card updates from the returned detail, and a result addressed to a Mission the operator has left never replaces the newer card. `mission/ticket-not-found` and `mission/not-found` map to distinct failures, and every other code maps to a generic Host failure. Reviewing a pass follows the same rule with its own in-flight application and failure channel: `mission/pass-not-found`, `mission/review-invalid`, and `mission/not-found` map to distinct failures, and a saved review also rewrites the row's phase, which an accepted last pass moves to Merge.
 
 Detail reads and the design gate share a second ordinal. Selecting a row publishes the loading card, then the detail or its load failure; a later selection supersedes a read or gate already in flight. A confirmed gate publishes the detail the Host returns and rewrites the matching row's phase, so neither the card nor the row waits for a list read. A gate the operator superseded by another selection still updates its row, but never replaces the card that selection opened.
 
@@ -66,8 +68,8 @@ Executor lines ride their own channel: selecting a Mission whose detail carries 
 | Source | Responsibility |
 |---|---|
 | [`src/client/index.ts`](src/client/index.ts) | Locale namespace, Remote mount, page and sidebar contributions |
-| [`src/client/mission-source.ts`](src/client/mission-source.ts) | Observable list, detail card, design gate, role routes, slicing, executor lines, failure, and submission state |
-| [`src/client/MissionPage.tsx`](src/client/MissionPage.tsx) | Page body, selectable rows, design card, role-route pickers, slicing card, executor cards, empty and failure states, and create form |
+| [`src/client/mission-source.ts`](src/client/mission-source.ts) | Observable list, detail card, design gate, role routes, slicing, executor lines, pass review, failure, and submission state |
+| [`src/client/MissionPage.tsx`](src/client/MissionPage.tsx) | Page body, selectable rows, design card, role-route pickers, slicing card, executor cards, merge card, empty and failure states, and create form |
 | [`src/client/MissionIcon.tsx`](src/client/MissionIcon.tsx) | Decorative sidebar glyph |
 | [`src/client/locales.ts`](src/client/locales.ts) | Eight `mission.page` dictionaries |
 
@@ -94,7 +96,7 @@ None; the package contributes no request tokens and therefore cannot invalidate 
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **No merge card yet** — the page lists Missions, opens their design cards, runs the single plan gate, changes the architect and lead routes, accepts sliced tickets, shows the executor cards, and creates Missions. The merge card and the remaining phase transitions belong to later slices; the page offers no delete action.
+- **The merge card shows and reviews, it does not merge** — the merge itself runs from the lead Session through `mission_merge`; the page reads the steps the Host recorded and records each pass review. A merge that another browser started appears only after a later read or a remount. The page offers no delete action.
 - **Lines are read once per selection** — the executor cards read their last lines when the operator selects the Mission; a line written later appears only after another selection or a reload, while the live running state keeps updating.
 - **The model catalog is read on demand** — the picker loads the catalog when it first opens and keeps it for the page lifetime. A catalog changed in another browser appears only after a remount.
 - **Reads happen on demand** — the page reads the list once per subscriber and on Retry, and reads one detail card per selection. A Mission changed in another browser appears only after a later read or a remount; the page does not poll.

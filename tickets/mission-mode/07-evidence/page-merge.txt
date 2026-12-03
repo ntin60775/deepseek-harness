@@ -1,0 +1,153 @@
+# К7.3 — карточка мержа на странице (probe tickets/mission-mode/07-evidence/page-merge.txt)
+
+Прогон 2026-12-03, ветка `mission-07-acceptance-merge`, реальная web-сборка
+(`pnpm run build:artifacts`) + overlay `apps/web/tests/mission-page.overlay.yml`, Chromium,
+английская локаль, keyless replay.
+
+## Команда и результат
+
+$ pnpm run build:artifacts
+run-gates: 8 passed, 0 failed, 0 skipped in 34.57s.
+build: recorded 387 client artifact(s) with 3 public value(s)
+
+$ DSH_SNAPSHOT=refresh pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-page.e2e.ts
+ ✓ apps/web/tests/mission-page.e2e.ts (3 tests) 14082ms
+
+$ DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-page.e2e.ts
+ ✓ apps/web/tests/mission-page.e2e.ts (3 tests) 14151ms
+     ✓ lists missions, creates one, and reads it back after a reload  9272ms
+     ✓ mounts the experimental host service and its client plugin over the shipped Web surface
+     ✓ keeps the fixture inventory closed
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+
+## Демо-путь сценария
+
+1. Сценарий создаёт одноразовый Git-репозиторий и передаёт его хосту через
+   `DSH_MISSION_E2E_REPO`: ни одна ветка и ни один checkout не попадает в дерево
+   разработчика.
+2. Миссия создаётся, вердикт пишется тем же сервисным вызовом, что делает
+   `mission_preflight`; гейт, маршруты, слайс и приёмка тикетов идут как раньше.
+3. Лид запускает исполнителей; тест коммитит по файлу в каждый checkout и вызывает
+   `mission.recordReady` — тот же сервисный вызов, что делает `mission_ready`.
+4. Оператор принимает оба прохода через `mission.remoteReviewPass`; миссия входит в фазу
+   `merge`, страница перезагружается.
+5. Карточка мержа показывает два шага с ветками и состоянием `Accepted`, а под ними —
+   сводку каждого прохода: тикеты, тесты, дифф.
+6. `mission.merge(leadSession)` сливает ветки; после перезагрузки оба шага читаются
+   `Merged`, а миссия — `Closed`.
+
+## Проверки страницы (e2e)
+
+```ts
+const mergeCard = execRegion.getByRole('region', { name: 'Merge', exact: true })
+expect(await mergeCard.locator('[data-mission-merge-step]').count()).toBe(2)
+expect(await mergeCard.locator('[data-mission-merge-branch]').first().innerText())
+  .toBe(`mission/${row.id}-workspace`)
+expect(await mergeCard.locator('[data-mission-merge-state]').first().innerText()).toBe('Accepted')
+expect(await mergeCard.locator('[data-mission-pass="workspace"] [data-mission-pass-tickets]').innerText())
+  .toBe('01-page')
+expect(await mergeCard.locator('[data-mission-pass="workspace"] [data-mission-pass-test]').first().innerText())
+  .toBe('executor-0 suite — 3 passed')
+expect(await mergeCard.locator('[data-mission-pass="workspace"] [data-mission-pass-diff]').innerText())
+  .toContain('executor-0.txt')
+// после mission.merge(leadSession)
+expect(await mergedCard.locator('[data-mission-merge-state]').first().innerText()).toBe('Merged')
+expect(await mergedCard.locator('[data-mission-merge-state]').nth(1).innerText()).toBe('Merged')
+expect(await mergedRegion.getByRole('region', { name: 'Design card', exact: true })
+  .getByText('Closed', { exact: true }).count()).toBe(1)
+```
+
+## Голден ARIA (apps/web/tests/snapshots/mission-page/page.expected.md)
+
+```
+  - region "Merge":
+    - heading "Merge" [level=2]
+    - heading "Step" [level=3]
+    - list "Merge":
+      - listitem:
+        - heading "1" [level=4]
+        - text: Branch
+        - paragraph: mission/mission-id-workspace
+        - text: State
+        - paragraph: Accepted
+      - listitem:
+        - heading "2" [level=4]
+        - text: Branch
+        - paragraph: mission/mission-id-mode
+        - text: State
+        - paragraph: Accepted
+    - article:
+      - heading "workspace" [level=3]
+      - text: Tickets
+      - paragraph: 01-page
+      - text: Tests
+      - list "Tests":
+        - listitem: executor-0 suite — 3 passed
+      - text: Diff executor-0.txt | 1 + 1 file changed, 1 insertion(+) Accepted
+    - article:
+      - heading "mode" [level=3]
+      - text: Tickets
+      - paragraph: 02-gate
+      - text: Tests
+      - list "Tests":
+        - listitem: executor-1 suite — 3 passed
+      - text: Diff executor-1.txt | 1 + 1 file changed, 1 insertion(+) Accepted
+```
+
+Идентификатор миссии в голдене заменён токеном `mission-id` (нормализация
+`captureStableAria` с `replacements`), поэтому голден стабилен между прогонами.
+
+## Компонентные и unit-проверки страницы
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests
+
+ ✓ browser-plugin.client.spec.tsx (3 tests)
+ ✓ mission-icon.client.spec.tsx (2 tests)
+ ✓ mission-page.client.spec.tsx (60 tests)
+ ✓ mission-source.client.spec.tsx (44 tests)
+      Tests  109 passed (109)
+
+Новые кейсы страницы: `shows every merge step with its branch and state`,
+`shows the tickets, tests, and diff of every pass and marks an accepted one`,
+`accepts a pass and turns the card into the merge phase without a list read`,
+`returns a pass with the remark the operator typed`,
+`keeps the return action disabled until a remark is typed`,
+`reports a refused review and keeps the card`, `names the return mark of a conflict`.
+В источнике: `records a pass review, publishes the returned detail, and rewrites the row phase`,
+`maps pass-review failures and clears them on the next selection`,
+`reports a rejected pass review as a host failure`,
+`keeps the card of a later selection when a review settles`.
+
+## Что доказывает
+
+- Карточка мержа строится из домена миссии (`mergeSteps`, `passes`, `reviews`, `marks`):
+  каждый шаг называет ветку и состояние, каждый проход — тикеты, тесты и дифф.
+- Кнопка «вернуть» недоступна без замечания; приёмка обновляет карточку и фазу без
+  перечитывания списка; отказ называет причину и сохраняет карточку.
+- Отметка возврата после конфликта видна на карточке (`data-mission-merge-return`).
+
+## Красное на базовом коммите (d1e4a87be0 до среза)
+
+$ git show d1e4a87be0:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "MergeCard\|data-mission-merge"
+0
+
+$ git show d1e4a87be0:packages/experimental/client-ui-mission/src/client/locales.ts | grep -c "merge.title"
+0
+
+$ git show d1e4a87be0:apps/web/tests/snapshots/mission-page/page.expected.md | grep -c "region \"Merge\""
+0
+
+Прогон современной компонентной спеки на чекауте базового коммита (`/tmp/mission07-base`,
+deps поставлены):
+
+```
+ ✓ 53 passed
+ × 7 failed
+ Test Files  1 failed (1)
+      Tests  7 failed | 53 passed (60)
+```
+
+Семь новых кейсов падают: на базовой странице нет региона `Merge`, поэтому поиск карточки
+находит другие регионы страницы.

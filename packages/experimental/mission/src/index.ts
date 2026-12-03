@@ -1,13 +1,13 @@
 /**
  * Mission mode host half: the durable Mission domain behind the Missions page,
  * the architect Session a created Mission starts with, the preflight verdict
- * that decides whether the Mission proceeds or closes, and the executor
- * Sessions the lead starts on the sliced applications.
+ * that decides whether the Mission proceeds or closes, the executor Sessions
+ * the lead starts on the sliced applications, the operator's acceptance of
+ * each executor pass, and the edge-ordered merge into the Mission branch.
  *
  * The service owns record persistence, application-registry snapshots, role
  * Session creation, executor worktree allocation and rights, executor limits,
- * and the Typert Remote namespace `mission`. Slicing and merges belong to
- * other slices.
+ * the pass review, the merge order, and the Typert Remote namespace `mission`.
  * @module @deepseek-ai/dsh-mission
  */
 
@@ -27,22 +27,33 @@ import type {} from '@deepseek-ai/dsh-session-stats'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import { Config, resolveMissionConfig, type ResolvedMissionConfig } from './config.ts'
 import { EXECUTE_CLOSED, EXECUTE_FOREIGN_SESSION, EXECUTE_WRONG_PHASE, MissionExecuteError } from './execute.ts'
+import { diffStat, mergeBranch } from './git.ts'
 import {
   HANDOVER_CLOSED, HANDOVER_FOREIGN_SESSION, HANDOVER_INVALID, HANDOVER_WRONG_PHASE, MissionHandoverError,
   validateOperatorDecision,
 } from './handover.ts'
+import {
+  assertMergeAccepted, MERGE_CLOSED, MERGE_FOREIGN_SESSION, MERGE_NOT_READY, MERGE_WRONG_PHASE, MissionMergeError,
+  mergeOrder,
+} from './merge.ts'
 import { MissionPreflightError, PREFLIGHT_CLOSED, validatePreflight } from './preflight.ts'
+import {
+  MissionReadyError, normalizeTests, READY_EMPTY, READY_FOREIGN_SESSION, READY_STALLED, READY_WRONG_PHASE,
+} from './ready.ts'
 import {
   MissionSliceError, SLICE_CLOSED, SLICE_FOREIGN_SESSION, SLICE_WRONG_PHASE, validateSlice,
   type SliceTicketInput,
 } from './slice.ts'
-import { architectPrompt, executorPrompt, leadPrompt } from './prompt.ts'
+import { architectPrompt, executorPrompt, leadPrompt, returnedPassPrompt } from './prompt.ts'
 import { missionDomain, type MissionRecord } from './spec.ts'
 import { PREFLIGHT_FOREIGN_SESSION } from './preflight.ts'
-import { missionExecuteTool, missionHandoverTool, missionPreflightTool, missionSliceTool } from './tool.ts'
+import {
+  missionExecuteTool, missionHandoverTool, missionMergeTool, missionPreflightTool, missionReadyTool, missionSliceTool,
+} from './tool.ts'
 import type {
   MissionApplication, MissionCreateRequest, MissionDetail, MissionExecutor, MissionExecutorLine,
-  MissionHandoverResult, MissionId, MissionPreflight, MissionRoleRoute, MissionRouteChangeRequest, MissionSummary,
+  MissionHandoverResult, MissionId, MissionMergeStep, MissionPassReview, MissionPassReviewRequest,
+  MissionPreflight, MissionReadyResult, MissionRoleRoute, MissionRouteChangeRequest, MissionSummary,
   MissionTicketAcceptRequest, MissionTicketIndex,
 } from './types.ts'
 
@@ -53,18 +64,35 @@ export type {
 } from './config.ts'
 export { missionDomain, missionRecordSchema } from './spec.ts'
 export type { MissionRecord } from './spec.ts'
-export { MISSION_EXECUTOR_STATUSES, MISSION_PHASES, MISSION_TICKET_STATUSES } from './phases.ts'
+export {
+  MISSION_EXECUTOR_STATUSES, MISSION_MERGE_STEP_STATES, MISSION_PHASES, MISSION_TICKET_STATUSES,
+} from './phases.ts'
 export {
   MissionPreflightError, PREFLIGHT_CLOSED, PREFLIGHT_FOREIGN_SESSION, PREFLIGHT_INVALID, validatePreflight,
 } from './preflight.ts'
 export type { MissionPreflightErrorCode } from './preflight.ts'
 export {
-  EXECUTE_TOOL_NAME, HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, SLICE_TOOL_NAME, architectPrompt, executorPrompt,
-  leadPrompt,
+  EXECUTE_TOOL_NAME, HANDOVER_TOOL_NAME, MERGE_TOOL_NAME, PREFLIGHT_TOOL_NAME, READY_TOOL_NAME, SLICE_TOOL_NAME,
+  architectPrompt, executorPrompt, leadPrompt, returnedPassPrompt,
 } from './prompt.ts'
-export { missionExecuteTool, missionHandoverTool, missionPreflightTool, missionSliceTool, preflightFromArgs } from './tool.ts'
+export {
+  missionExecuteTool, missionHandoverTool, missionMergeTool, missionPreflightTool, missionReadyTool, missionSliceTool,
+  preflightFromArgs,
+} from './tool.ts'
 export { EXECUTE_CLOSED, EXECUTE_FOREIGN_SESSION, EXECUTE_WRONG_PHASE, MissionExecuteError } from './execute.ts'
 export type { MissionExecuteErrorCode } from './execute.ts'
+export {
+  assertMergeAccepted, MERGE_CLOSED, MERGE_COMMAND_FAILED, MERGE_FOREIGN_SESSION, MERGE_NOT_READY,
+  MERGE_ORDER_CYCLE, MERGE_UNAPPROVED, MERGE_WRONG_PHASE, MissionMergeError, mergeOrder,
+} from './merge.ts'
+export type { MissionMergeErrorCode } from './merge.ts'
+export { diffStat, mergeBranch } from './git.ts'
+export type { MergeOutcome } from './git.ts'
+export {
+  MissionReadyError, normalizeTests, READY_EMPTY, READY_FOREIGN_SESSION, READY_INVALID, READY_STALLED,
+  READY_WRONG_PHASE,
+} from './ready.ts'
+export type { MissionReadyErrorCode } from './ready.ts'
 export {
   HANDOVER_CLOSED, HANDOVER_FOREIGN_SESSION, HANDOVER_INVALID, HANDOVER_WRONG_PHASE, MissionHandoverError,
   validateOperatorDecision,
@@ -74,12 +102,13 @@ export {
   MissionSliceError, SLICE_CLOSED, SLICE_FOREIGN_SESSION, SLICE_INVALID, SLICE_WRONG_PHASE, validateSlice,
 } from './slice.ts'
 export type { MissionSliceErrorCode, SliceTicketInput } from './slice.ts'
-export type { ExecuteRecorder, PreflightRecorder } from './tool.ts'
+export type { ExecuteRecorder, MergeRecorder, PreflightRecorder, ReadyRecorder } from './tool.ts'
 export type {
   MissionApplication, MissionCreateRequest, MissionDetail, MissionEntryPoint, MissionExecutor, MissionExecutorLine,
-  MissionExecutorStatus, MissionId, MissionPhase, MissionHandoverResult, MissionPreflight, MissionReturnMark,
-  MissionRoleRoute, MissionRouteChangeRequest, MissionSessionIds, MissionSummary, MissionTicketIndex,
-  MissionTicketStatus,
+  MissionExecutorStatus, MissionId, MissionMergeStep, MissionMergeStepState, MissionPass, MissionPassDecision,
+  MissionPassReview, MissionPassReviewRequest, MissionPhase, MissionHandoverResult, MissionPreflight,
+  MissionReadyResult, MissionReturnMark, MissionRoleRoute, MissionRouteChangeRequest, MissionSessionIds,
+  MissionSummary, MissionTicketIndex, MissionTicketStatus,
 } from './types.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
@@ -98,6 +127,10 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
     'mission/lead-unavailable': { readonly missionId: string }
     /** The Mission slice has no such ticket row. */
     'mission/ticket-not-found': { readonly missionId: string; readonly ticket: string }
+    /** The Mission holds no recorded pass for the named application. */
+    'mission/pass-not-found': { readonly missionId: string; readonly application: string }
+    /** The pass review cannot be recorded as asked. */
+    'mission/review-invalid': { readonly reason: 'remark-required' | 'wrong-phase' }
   }
 }
 
@@ -148,6 +181,14 @@ function toDetail(id: MissionId, record: MissionRecord): MissionDetail {
       session: brandString<SessionId>(executor.session),
     })),
     tickets: record.tickets.map(ticket => ({ ...ticket, blockers: [...ticket.blockers] })),
+    passes: (record.passes ?? []).map(pass => ({
+      ...pass,
+      tickets: [...pass.tickets],
+      tests: [...pass.tests],
+    })),
+    reviews: (record.reviews ?? []).map(review => ({ ...review })),
+    mergeSteps: (record.mergeSteps ?? []).map(step => ({ ...step })),
+    marks: { ...record.marks },
     updatedAt: record.updatedAt,
   }
 }
@@ -208,6 +249,8 @@ export class MissionService extends TypertRemoteService {
   private readonly settling = new Set<SessionId>()
   /** Mission whose executor spawn is in flight, so a second call cannot start them twice. */
   private readonly spawning = new Set<MissionId>()
+  /** Mission whose merge is in flight, so overlapping calls cannot merge a branch twice. */
+  private readonly merging = new Set<MissionId>()
 
   /**
    * @param ctx - Host services owning the domain, durable Sessions, and Session creation.
@@ -222,6 +265,8 @@ export class MissionService extends TypertRemoteService {
       toolsCtx.effect(() => toolsCtx.tools.register(missionHandoverTool(this)), 'mission: handover tool')
       toolsCtx.effect(() => toolsCtx.tools.register(missionSliceTool(this)), 'mission: slice tool')
       toolsCtx.effect(() => toolsCtx.tools.register(missionExecuteTool(this)), 'mission: execute tool')
+      toolsCtx.effect(() => toolsCtx.tools.register(missionReadyTool(this)), 'mission: ready tool')
+      toolsCtx.effect(() => toolsCtx.tools.register(missionMergeTool(this)), 'mission: merge tool')
     })
     // A closed step is the only event that raises the step count.
     ctx.on('session/event', (session, event) => { if (event.type === 'step/end') this.checkStepLimit(session) })
@@ -231,6 +276,7 @@ export class MissionService extends TypertRemoteService {
       for (const grants of this.executorGrants.values()) for (const dispose of grants) dispose()
       this.executorGrants.clear()
       this.executorMissions.clear()
+      this.merging.clear()
     }, 'mission.executorLifetime')
   }
 
@@ -586,11 +632,14 @@ export class MissionService extends TypertRemoteService {
    * Mission branch (a slash there would collide with the Mission branch's ref). Each executor works in its own checkout, carries the
    * configured sandbox mode and writable roots, and runs the executor prompt.
    * The executors start once per slice; a failure removes the Sessions and
-   * checkouts this call created and leaves the branches.
+   * checkouts this call created and leaves the branches. The call also fixes
+   * the merge plan: one step per ticket-owning application in edge order.
    * @param sessionId - identity of the calling lead Session.
-   * @returns the detail card with the recorded executors and the execution phase.
+   * @returns the detail card with the recorded executors, the merge plan, and the execution phase.
    * @throws MissionExecuteError when the caller owns no Mission, the slice is not ready, or
    *   the executors already started.
+   * @throws MissionMergeError `MISSION_MERGE_ORDER_CYCLE` when the cross-application edges
+   *   do not order the applications.
    * @throws RemoteError `mission/session-failed` when a checkout or Session cannot be created.
    */
   async execute(sessionId: SessionId): Promise<MissionDetail> {
@@ -620,6 +669,14 @@ export class MissionService extends TypertRemoteService {
       const applications = record.applications
         .filter(application => record.tickets.some(ticket => ticket.application === application.name))
       const branch = `mission/${id}`
+      // The merge plan is fixed when the executors start, so the card shows the
+      // steps and their state before any merge runs.
+      const mergeSteps: MissionMergeStep[] = mergeOrder(record).map((application, index) => ({
+        step: index + 1,
+        application,
+        branch: `${branch}-${application}`,
+        state: 'pending',
+      }))
       this.spawning.add(id)
       try {
         await this.ctx.worktrees.createBranch({ repositoryRoot: this.resolved.repository, branch, from: 'HEAD', policy: this.executorPolicy() })
@@ -651,6 +708,7 @@ export class MissionService extends TypertRemoteService {
           branch,
           applicationBranches: Object.fromEntries(executors.map(executor => [executor.application, executor.branch])),
           executors,
+          mergeSteps,
           updatedAt: Date.now(),
         }))
         return toDetail(id, next)
@@ -659,6 +717,253 @@ export class MissionService extends TypertRemoteService {
       }
     }
     throw new MissionExecuteError('mission_execute may only be called by the lead Session of a Mission', EXECUTE_FOREIGN_SESSION)
+  }
+
+  /**
+   * Record the readiness signal of one executor Session: the tests it reports,
+   * the diff the Host reads from its application branch over the Mission
+   * branch, and the tickets the pass covers. The pass waits for the operator's
+   * review; a later signal from the same application replaces it.
+   * @param sessionId - identity of the calling executor Session.
+   * @param tests - test commands and their outcomes the executor ran.
+   * @returns the Mission, the application, its phase, and the tickets the pass made ready.
+   * @throws MissionReadyError when the caller owns no executor, the Mission is not
+   *   executing, the executor is stalled, the tests are empty, or the branch carries no change.
+   */
+  async recordReady(sessionId: SessionId, tests: readonly string[]): Promise<MissionReadyResult> {
+    const lines = normalizeTests(tests)
+    const domain = await this.ready
+    const table = domain.table('missions')
+    for (const [key, record] of table.entries()) {
+      const executor = (record.executors ?? []).find(row => row.session === sessionId)
+      if (executor === undefined) continue
+      const id = brandString<MissionId>(key)
+      if (record.phase !== 'execution') {
+        throw new MissionReadyError(
+          `mission ${id} is in phase "${record.phase}", not "execution"; the pass is recorded while the executors work`,
+          READY_WRONG_PHASE,
+        )
+      }
+      if (executor.status === 'stalled') {
+        throw new MissionReadyError(
+          `executor of application "${executor.application}" is stalled; a stalled executor records no pass`,
+          READY_STALLED,
+        )
+      }
+      const branch = record.branch
+      if (branch === undefined) {
+        throw new MissionReadyError(`mission ${id} has no recorded Mission branch`, READY_WRONG_PHASE)
+      }
+      const diff = await diffStat(this.resolved.repository, branch, executor.branch)
+      if (diff === '') {
+        throw new MissionReadyError(
+          `application branch "${executor.branch}" carries no change over "${branch}"; nothing is ready to merge`,
+          READY_EMPTY,
+        )
+      }
+      const tickets = record.tickets
+        .filter(ticket => ticket.application === executor.application)
+        .map(ticket => ticket.id)
+      // The stored pass is built from plain arrays: the record schema owns the
+      // mutable shape the durable table writes.
+      const pass = {
+        application: executor.application,
+        tickets: [...tickets],
+        tests: [...lines],
+        diff,
+        readyAt: Date.now(),
+      }
+      const next = await table.update(id, current => ({
+        ...current,
+        executors: (current.executors ?? []).map(row =>
+          row.session === sessionId ? { ...row, status: 'ready' as const } : row),
+        tickets: current.tickets.map(ticket => ticket.application === executor.application
+          ? { ...ticket, status: 'ready' as const }
+          : ticket),
+        // A new signal replaces the pass of its application and drops the review
+        // an earlier signal received.
+        passes: [...(current.passes ?? []).filter(row => row.application !== executor.application), pass],
+        reviews: (current.reviews ?? []).filter(review => review.application !== executor.application),
+        mergeSteps: (current.mergeSteps ?? []).map(step => step.application === executor.application
+          ? { ...step, state: 'ready' as const }
+          : step),
+        updatedAt: Date.now(),
+      }))
+      return { id, application: executor.application, phase: next.phase, tickets }
+    }
+    throw new MissionReadyError(
+      'mission_ready may only be called by an executor Session of a Mission',
+      READY_FOREIGN_SESSION,
+    )
+  }
+
+  /**
+   * Record the operator's verdict on one pass. An acceptance moves the Mission
+   * to the merge phase once every pass is accepted; a return delivers the
+   * remark to the executor Session and puts its application back to work.
+   * @param request - Mission, application, decision, and the return remark.
+   * @returns the detail card after the review.
+   * @throws RemoteError `mission/pass-not-found` when the application has no pass,
+   *   `mission/review-invalid` when the decision cannot be recorded, and
+   *   `mission/session-failed` when the return remark is not delivered.
+   */
+  @Remote('reviewPass')
+  async remoteReviewPass(request: MissionPassReviewRequest): Promise<MissionDetail> {
+    const record = await this.requireRecord(request.id)
+    const executor = (record.executors ?? []).find(row => row.application === request.application)
+    const pass = (record.passes ?? []).find(row => row.application === request.application)
+    if (executor === undefined || pass === undefined) {
+      throw new RemoteError(
+        'mission/pass-not-found',
+        `mission ${request.id} holds no pass of application "${request.application}"`,
+        { missionId: request.id, application: request.application },
+      )
+    }
+    if (record.phase !== 'execution' && record.phase !== 'merge') {
+      throw new RemoteError(
+        'mission/review-invalid',
+        `mission ${request.id} is in phase "${record.phase}"; a pass is reviewed while the Mission executes or waits to merge`,
+        { reason: 'wrong-phase' },
+      )
+    }
+    const remark = (request.remark ?? '').trim()
+    if (request.decision === 'returned' && remark === '') {
+      throw new RemoteError(
+        'mission/review-invalid',
+        'a returned pass needs the remark the executor receives',
+        { reason: 'remark-required' },
+      )
+    }
+    // The remark is delivered before the review is recorded: a Session that
+    // cannot receive it leaves the pass waiting instead of silently returned.
+    if (request.decision === 'returned') {
+      await this.deliverPrompt(
+        brandString<SessionId>(executor.session),
+        returnedPassPrompt(request.application, remark),
+        'executor',
+      )
+    }
+    const now = Date.now()
+    const next = await (await this.ready).table('missions').update(request.id, (current) => {
+      const reviews: MissionPassReview[] = [
+        ...(current.reviews ?? []).filter(review => review.application !== request.application),
+        request.decision === 'accepted'
+          ? { application: request.application, decision: 'accepted', at: now }
+          : { application: request.application, decision: 'returned', remark, at: now },
+      ]
+      const mergeSteps = (current.mergeSteps ?? []).map(step => step.application === request.application
+        ? { ...step, state: request.decision === 'accepted' ? 'accepted' as const : 'ready' as const }
+        : step)
+      const accepted = mergeSteps.every(step => step.state === 'accepted' || step.state === 'merged')
+      return {
+        ...current,
+        reviews,
+        mergeSteps,
+        phase: request.decision === 'accepted'
+          ? (accepted && current.phase === 'execution' ? 'merge' : current.phase)
+          : (current.phase === 'merge' ? 'execution' : current.phase),
+        executors: request.decision === 'accepted'
+          ? current.executors
+          : (current.executors ?? []).map(row => row.application === request.application && row.status === 'ready'
+            ? { ...row, status: 'running' as const }
+            : row),
+        tickets: request.decision === 'accepted'
+          ? current.tickets
+          : current.tickets.map(ticket => ticket.application === request.application && ticket.status === 'ready'
+            ? { ...ticket, status: 'running' as const }
+            : ticket),
+        updatedAt: now,
+      }
+    })
+    return toDetail(request.id, next)
+  }
+
+  /**
+   * Merge the accepted application branches into the Mission branch in the
+   * edge order the merge plan recorded. The first conflict aborts that step,
+   * records a return mark on the application and its first ticket, moves the
+   * Mission back to design, and leaves the steps before it merged.
+   * @param sessionId - identity of the calling lead Session.
+   * @returns the detail card after the merge, with the step states it reached.
+   * @throws MissionMergeError when the caller owns no Mission, the Mission is not
+   *   in the merge phase, or the operator has not accepted every pass.
+   * @throws MissionMergeError `MISSION_MERGE_COMMAND_FAILED` when Git refuses a command.
+   */
+  async merge(sessionId: SessionId): Promise<MissionDetail> {
+    const domain = await this.ready
+    const table = domain.table('missions')
+    for (const [key, record] of table.entries()) {
+      if (record.sessions.lead !== sessionId) continue
+      const id = brandString<MissionId>(key)
+      if (record.phase === 'closed') {
+        throw new MissionMergeError(`mission ${id} already closed its merge`, MERGE_CLOSED)
+      }
+      if (record.phase !== 'merge') {
+        throw new MissionMergeError(
+          `mission ${id} is in phase "${record.phase}", not "merge"; the operator accepts every pass before the merge`,
+          MERGE_WRONG_PHASE,
+        )
+      }
+      if (this.merging.has(id)) {
+        throw new MissionMergeError(`mission ${id} is already merging`, MERGE_WRONG_PHASE)
+      }
+      assertMergeAccepted(record)
+      const branch = record.branch
+      if (branch === undefined) {
+        throw new MissionMergeError(`mission ${id} has no recorded Mission branch`, MERGE_NOT_READY)
+      }
+      this.merging.add(id)
+      try {
+        let steps = (record.mergeSteps ?? []).map(step => ({ ...step }))
+        for (const step of steps) {
+          if (step.state === 'merged') continue
+          const outcome = await mergeBranch(
+            this.resolved.repository,
+            branch,
+            step.branch,
+            `Merge ${step.branch} into ${branch}`,
+          )
+          if ('conflict' in outcome) {
+            const ticket = record.tickets.find(candidate => candidate.application === step.application)?.id
+            const next = await table.update(id, current => ({
+              ...current,
+              phase: 'design' as const,
+              marks: {
+                application: step.application,
+                ...ticket === undefined ? {} : { ticket },
+                reason: outcome.conflict,
+              },
+              tickets: current.tickets.map(row => row.application === step.application
+                ? { ...row, status: 'returned' as const }
+                : row),
+              mergeSteps: (current.mergeSteps ?? []).map(row => row.step === step.step
+                ? { ...row, state: 'conflict' as const, reason: outcome.conflict }
+                : row),
+              updatedAt: Date.now(),
+            }))
+            return toDetail(id, next)
+          }
+          steps = steps.map(row => row.step === step.step
+            ? { ...row, state: 'merged' as const, commit: outcome.commit }
+            : row)
+          await table.update(id, current => ({ ...current, mergeSteps: steps, updatedAt: Date.now() }))
+        }
+        const next = await table.update(id, current => ({
+          ...current,
+          phase: 'closed' as const,
+          tickets: current.tickets.map(ticket => ({ ...ticket, status: 'merged' as const })),
+          mergeSteps: steps,
+          updatedAt: Date.now(),
+        }))
+        return toDetail(id, next)
+      } finally {
+        this.merging.delete(id)
+      }
+    }
+    throw new MissionMergeError(
+      'mission_merge may only be called by the lead Session of a Mission',
+      MERGE_FOREIGN_SESSION,
+    )
   }
 
   /**

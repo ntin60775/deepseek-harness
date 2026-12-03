@@ -19,6 +19,12 @@ export const SLICE_TOOL_NAME = 'mission_slice'
 /** Tool the lead calls once to start one executor Session per application. */
 export const EXECUTE_TOOL_NAME = 'mission_execute'
 
+/** Tool an executor calls once when its tickets are shipped, with the tests it ran. */
+export const READY_TOOL_NAME = 'mission_ready'
+
+/** Tool the lead calls once after the operator accepted every pass. */
+export const MERGE_TOOL_NAME = 'mission_merge'
+
 /** Render the application registry as one bullet per registered application. */
 function registryLines(applications: readonly MissionApplication[]): string {
   return applications.map(application => `- ${application.name} (${application.path})`).join('\n')
@@ -95,6 +101,11 @@ export function leadPrompt(
     '- Call `mission_slice` exactly once with vertical slices: `id` (the ticket file stem), `title`, `application` from the registry, `demoPath`, and `blockers` naming tickets in other applications this one waits for. Tickets inside one application run sequentially in slice order and take no edges.',
     '- The operator accepts every ticket in the app; the slice is recorded once.',
     '- Run the unit checks before the executors start: `validate_criteria.py --check` writes `tickets/<slug>/00-obligations.md`, `logika` over the spec and tickets writes `tickets/<slug>/00-logic-report.md`, and the spec, tickets, and gate records are committed to the mission branch.',
+    '',
+    '# Acceptance and merge',
+    '- Each executor signals its pass with `mission_ready`, naming the tests it ran. The operator accepts or returns every pass on the Mission page; you do not review it yourself.',
+    '- Call `mission_merge` exactly once, after the operator accepted every pass. The Mission merges the application branches in edge order into the mission branch.',
+    '- A conflict stops the merge and returns the Mission to design with the return mark on the conflicting application and its first ticket. Do not resolve a conflict by hand.',
     ...operatorDecision === undefined
       ? []
       : ['', '# Operator decision for a second run', operatorDecision],
@@ -140,5 +151,23 @@ export function executorPrompt(
     '- Work only inside this checkout. Do not change your working directory and do not touch the source checkout.',
     '- Run the `ship` skill as it is, one ticket per pass.',
     '- Do not push and do not merge: the mission merges the application branch into the mission branch after the operator accepts the run.',
+    `- When every ticket is shipped and its tests are green, call \`${READY_TOOL_NAME}\` exactly once with the test commands you ran; the operator reviews the pass and returns it with a remark when it is not accepted.`,
+  ].join('\n')
+}
+
+/**
+ * Compose the message an executor receives when the operator returns its pass.
+ * @param application - application whose pass was returned.
+ * @param remark - operator remark the executor must address.
+ * @returns the message text delivered as a queued user input.
+ */
+export function returnedPassPrompt(application: string, remark: string): string {
+  return [
+    `The operator returned the pass of application "${application}".`,
+    '',
+    '# Remark',
+    remark,
+    '',
+    `Fix what the remark names, then call \`${READY_TOOL_NAME}\` again with the tests you ran.`,
   ].join('\n')
 }

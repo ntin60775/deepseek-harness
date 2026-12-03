@@ -4,8 +4,9 @@ import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
-  MissionDetail, MissionExecutor, MissionExecutorLine, MissionId, MissionPreflight, MissionRoleRoute,
-  MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest, MissionTicketIndex,
+  MissionDetail, MissionExecutor, MissionExecutorLine, MissionId, MissionMergeStep, MissionPass,
+  MissionPassReview, MissionPassReviewRequest, MissionPreflight, MissionRoleRoute, MissionRouteChangeRequest,
+  MissionSummary, MissionTicketAcceptRequest, MissionTicketIndex,
 } from '@deepseek-ai/dsh-mission/types'
 
 /** One stored Mission row for the cases below. */
@@ -26,6 +27,10 @@ export function detail(id: string, overrides: Partial<MissionDetail> = {}): Miss
     leadRoute: null,
     executors: [],
     tickets: [],
+    passes: [],
+    reviews: [],
+    mergeSteps: [],
+    marks: {},
     updatedAt: 0,
     ...overrides,
   }
@@ -46,6 +51,10 @@ export function detailWithoutArchitectSession(
     leadRoute: null,
     executors: [],
     tickets: [],
+    passes: [],
+    reviews: [],
+    mergeSteps: [],
+    marks: {},
     updatedAt: 0,
     ...overrides,
   }
@@ -80,6 +89,43 @@ export function executor(application: string, overrides: Partial<MissionExecutor
     status: 'running',
     ...overrides,
   }
+}
+
+/** One recorded executor pass for the merge-card cases below. */
+export function pass(application: string, overrides: Partial<MissionPass> = {}): MissionPass {
+  return {
+    application,
+    tickets: [`${application}-ticket`],
+    tests: ['pnpm exec vitest run tests/unit.spec.ts — 12 passed'],
+    diff: 'src/index.ts | 2 +-',
+    readyAt: 1_000,
+    ...overrides,
+  }
+}
+
+/** One operator review of a pass for the merge-card cases below. */
+export function review(application: string, overrides: Partial<MissionPassReview> = {}): MissionPassReview {
+  return { application, decision: 'accepted', at: 2_000, ...overrides }
+}
+
+/** One merge step for the merge-card cases below. */
+export function mergeStep(step: number, overrides: Partial<MissionMergeStep> = {}): MissionMergeStep {
+  return {
+    step,
+    application: `app-${step}`,
+    branch: `mission/mission-1-app-${step}`,
+    state: 'pending',
+    ...overrides,
+  }
+}
+
+/** One pass-review request for the merge-card cases below. */
+export function reviewRequest(
+  id: string,
+  application: string,
+  overrides: Partial<MissionPassReviewRequest> = {},
+): MissionPassReviewRequest {
+  return { id: id as MissionId, application, decision: 'accepted', ...overrides }
 }
 
 /** One executor last line for the cases below. */
@@ -190,6 +236,9 @@ export type RouteCall = (request: MissionRouteChangeRequest) => Promise<RemoteRe
 
 /** Ticket-acceptance call the page and source address. */
 export type AcceptCall = (request: MissionTicketAcceptRequest) => Promise<RemoteResult<MissionDetail>>
+
+/** Scripted pass-review call the merge cases address. */
+export type ReviewCall = (request: MissionPassReviewRequest) => Promise<RemoteResult<MissionDetail>>
 
 /** Executor last-line call the page and source address. */
 export type ExecutorLinesCall = (id: MissionId) => Promise<RemoteResult<MissionExecutorLine[]>>

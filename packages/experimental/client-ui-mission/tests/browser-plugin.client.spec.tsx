@@ -5,7 +5,8 @@ import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { describe, expect, it, vi } from 'vitest'
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type {
-  MissionDetail, MissionExecutorLine, MissionId, MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
+  MissionDetail, MissionExecutorLine, MissionId, MissionPassReviewRequest, MissionRouteChangeRequest, MissionSummary,
+  MissionTicketAcceptRequest,
 } from '@deepseek-ai/dsh-mission/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { apply, inject } from '../src/client/index.ts'
@@ -93,6 +94,12 @@ async function bench(declareSlots = true) {
         }],
       }),
     })),
+    reviewPass: vi.fn(async (request: MissionPassReviewRequest): Promise<RemoteResult<MissionDetail>> => ({
+      ok: true,
+      value: storedDetail(request.id, {
+        reviews: [{ application: request.application, decision: request.decision, at: 2_000 }],
+      }),
+    })),
   }
   const sessionApi = {
     modelCatalog: vi.fn(async (): Promise<RemoteResult<ModelCatalog>> => ({ ok: true, value: modelCatalog })),
@@ -143,6 +150,8 @@ describe('Missions browser plugin', () => {
       routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
       acceptingTicket: null,
       acceptFailure: null,
+      reviewing: null,
+      reviewFailure: null,
       executors: { status: 'idle' },
     })
     const stop = injected.hooks.missions.subscribe(() => {})
@@ -165,6 +174,10 @@ describe('Missions browser plugin', () => {
     })
     await injected.onAcceptTicket({ id: stored.id, ticket: 't-1' })
     expect(browser.missionApi.acceptTicket).toHaveBeenCalledWith({ id: stored.id, ticket: 't-1' })
+    await injected.onReviewPass({ id: stored.id, application: 'core', decision: 'returned', remark: 'Fix the diff' })
+    expect(browser.missionApi.reviewPass).toHaveBeenCalledWith({
+      id: stored.id, application: 'core', decision: 'returned', remark: 'Fix the diff',
+    })
     injected.onOpenSession('executor-session' as SessionId)
     expect(browser.openSession).toHaveBeenCalledWith('executor-session')
     stop()

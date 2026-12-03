@@ -1,7 +1,7 @@
 /**
- * Invariant guard for K2.2/K2.3 storage: a stored version-1 Mission record without a preflight
- * verdict still opens and lists under the version-2 Mission domain, and a
- * version-2 verdict survives a reopen on the same medium.
+ * Invariant guard for the Mission domain generation: stored version-1 and
+ * version-2 records still open and list under the version-3 domain, and a
+ * record written by the current generation survives a reopen on the same medium.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -26,9 +26,14 @@ async function open(pool: MemoryMediaPool): Promise<MissionHarness> {
   return harness
 }
 
-/** A medium holding one version-1 record: no preflight, no architect Session, no tickets. */
-function versionOneMedium(): MemoryMediaPool {
-  const record: Omit<MissionRecord, 'preflight'> = {
+/**
+ * A medium holding one stored Mission record at the given domain version.
+ * @param version - stored domain generation.
+ * @param extras - fields the generation carried, such as a preflight verdict.
+ * @returns the medium the next Mission service opens.
+ */
+function storedMedium(version: number, extras: Partial<MissionRecord> = {}): MemoryMediaPool {
+  const record: MissionRecord = {
     title: 'Legacy mission',
     task: 'Design the legacy application',
     phase: 'design',
@@ -39,22 +44,23 @@ function versionOneMedium(): MemoryMediaPool {
     marks: {},
     createdAt: 1_000,
     updatedAt: 1_000,
+    ...extras,
   }
   const medium: MemoryMedium = {
-    tables: new Map([['missions', new Map([['mission-v1', record]])]]),
+    tables: new Map([['missions', new Map([[`mission-v${version}`, record]])]]),
     global: null,
   }
   const pool = new MemoryMediaPool()
   pool.media.set('mission', medium)
-  pool.versions.set('mission', 1)
+  pool.versions.set('mission', version)
   return pool
 }
 
-describe('Mission domain version 2 compatibility', () => {
-  it('opens and lists a stored version-1 record under the version-2 domain', async () => {
-    expect(missionDomain.version).toBe(2)
-    expect(missionDomain.compatibleVersions).toEqual([1])
-    const harness = await open(versionOneMedium())
+describe('Mission domain version 3 compatibility', () => {
+  it('opens and lists a stored version-1 record under the version-3 domain', async () => {
+    expect(missionDomain.version).toBe(3)
+    expect(missionDomain.compatibleVersions).toEqual([1, 2])
+    const harness = await open(storedMedium(1))
 
     await expect(harness.service.remoteList()).resolves.toEqual([{
       id: 'mission-v1',
@@ -78,7 +84,23 @@ describe('Mission domain version 2 compatibility', () => {
     expect(detail.architectSession).toBeUndefined()
   })
 
-  it('round-trips a version-2 verdict through a reopen on the same medium', async () => {
+  it('opens a stored version-2 record that carries a preflight verdict', async () => {
+    const verdict: MissionPreflight = {
+      verdict: 'not_applicable',
+      reason: 'no registered application is affected',
+    }
+    const harness = await open(storedMedium(2, { preflight: verdict }))
+
+    const detail = await harness.service.remoteDetail(brandString<MissionId>('mission-v2'))
+
+    expect(detail.preflight).toEqual(verdict)
+    expect(detail.passes).toEqual([])
+    expect(detail.reviews).toEqual([])
+    expect(detail.mergeSteps).toEqual([])
+    expect(detail.marks).toEqual({})
+  })
+
+  it('round-trips a current record through a reopen on the same medium', async () => {
     const pool = new MemoryMediaPool()
     const first = await open(pool)
     const summary = await first.service.remoteCreate({
@@ -96,7 +118,7 @@ describe('Mission domain version 2 compatibility', () => {
       }],
     }
     await first.service.recordPreflight(brandString<SessionId>(architect), verdict)
-    expect(pool.versions.get('mission')).toBe(2)
+    expect(pool.versions.get('mission')).toBe(3)
     await first.ctx.fiber.dispose()
 
     const second = await missionHarness({ pool })

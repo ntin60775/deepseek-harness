@@ -345,14 +345,55 @@ async slice(sessionId: SessionId, tickets: readonly SliceTicketInput[]): Promise
  * Mission branch (a slash there would collide with the Mission branch's ref). Each executor works in its own checkout, carries the
  * configured sandbox mode and writable roots, and runs the executor prompt.
  * The executors start once per slice; a failure removes the Sessions and
- * checkouts this call created and leaves the branches.
+ * checkouts this call created and leaves the branches. The call also fixes
+ * the merge plan: one step per ticket-owning application in edge order.
  * @param sessionId - identity of the calling lead Session.
- * @returns the detail card with the recorded executors and the execution phase.
+ * @returns the detail card with the recorded executors, the merge plan, and the execution phase.
  * @throws MissionExecuteError when the caller owns no Mission, the slice is not ready, or
  *   the executors already started.
+ * @throws MissionMergeError `MISSION_MERGE_ORDER_CYCLE` when the cross-application edges
+ *   do not order the applications.
  * @throws RemoteError `mission/session-failed` when a checkout or Session cannot be created.
  */
 async execute(sessionId: SessionId): Promise<MissionDetail>
+
+/**
+ * Record the readiness signal of one executor Session: the tests it reports,
+ * the diff the Host reads from its application branch over the Mission
+ * branch, and the tickets the pass covers. The pass waits for the operator's
+ * review; a later signal from the same application replaces it.
+ * @param sessionId - identity of the calling executor Session.
+ * @param tests - test commands and their outcomes the executor ran.
+ * @returns the Mission, the application, its phase, and the tickets the pass made ready.
+ * @throws MissionReadyError when the caller owns no executor, the Mission is not
+ *   executing, the executor is stalled, the tests are empty, or the branch carries no change.
+ */
+async recordReady(sessionId: SessionId, tests: readonly string[]): Promise<MissionReadyResult>
+
+/**
+ * Record the operator's verdict on one pass. An acceptance moves the Mission
+ * to the merge phase once every pass is accepted; a return delivers the
+ * remark to the executor Session and puts its application back to work.
+ * @param request - Mission, application, decision, and the return remark.
+ * @returns the detail card after the review.
+ * @throws RemoteError `mission/pass-not-found` when the application has no pass,
+ *   `mission/review-invalid` when the decision cannot be recorded, and
+ *   `mission/session-failed` when the return remark is not delivered.
+ */
+@Remote('reviewPass') async remoteReviewPass(request: MissionPassReviewRequest): Promise<MissionDetail>
+
+/**
+ * Merge the accepted application branches into the Mission branch in the
+ * edge order the merge plan recorded. The first conflict aborts that step,
+ * records a return mark on the application and its first ticket, moves the
+ * Mission back to design, and leaves the steps before it merged.
+ * @param sessionId - identity of the calling lead Session.
+ * @returns the detail card after the merge, with the step states it reached.
+ * @throws MissionMergeError when the caller owns no Mission, the Mission is not
+ *   in the merge phase, or the operator has not accepted every pass.
+ * @throws MissionMergeError `MISSION_MERGE_COMMAND_FAILED` when Git refuses a command.
+ */
+async merge(sessionId: SessionId): Promise<MissionDetail>
 
 /**
  * Read the bounded last assistant line of every executor Session.

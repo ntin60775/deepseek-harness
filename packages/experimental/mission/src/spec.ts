@@ -6,7 +6,9 @@
 
 import { z } from 'zod'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
-import { MISSION_EXECUTOR_STATUSES, MISSION_PHASES, MISSION_TICKET_STATUSES } from './phases.ts'
+import {
+  MISSION_EXECUTOR_STATUSES, MISSION_MERGE_STEP_STATES, MISSION_PHASES, MISSION_TICKET_STATUSES,
+} from './phases.ts'
 import type { MissionId } from './types.ts'
 
 const missionApplicationSchema = z.object({
@@ -63,6 +65,30 @@ const missionReturnMarkSchema = z.object({
   reason: z.string().min(1).optional(),
 })
 
+const missionPassSchema = z.object({
+  application: z.string().min(1),
+  tickets: z.array(z.string().min(1)),
+  tests: z.array(z.string().min(1)).min(1),
+  diff: z.string().min(1),
+  readyAt: z.number(),
+})
+
+const missionPassReviewSchema = z.object({
+  application: z.string().min(1),
+  decision: z.enum(['accepted', 'returned']),
+  remark: z.string().min(1).optional(),
+  at: z.number(),
+})
+
+const missionMergeStepSchema = z.object({
+  step: z.number().int().min(1),
+  application: z.string().min(1),
+  branch: z.string().min(1),
+  state: z.enum([...MISSION_MERGE_STEP_STATES]),
+  commit: z.string().min(1).optional(),
+  reason: z.string().min(1).optional(),
+})
+
 /** Stored Mission value; every write is validated against this schema at the durable boundary. */
 export const missionRecordSchema = z.object({
   title: z.string().min(1),
@@ -72,6 +98,9 @@ export const missionRecordSchema = z.object({
   tickets: z.array(missionTicketIndexSchema),
   sessions: missionSessionIdsSchema,
   executors: z.array(missionExecutorSchema).optional(),
+  passes: z.array(missionPassSchema).optional(),
+  reviews: z.array(missionPassReviewSchema).optional(),
+  mergeSteps: z.array(missionMergeStepSchema).optional(),
   architectRoute: missionRoleRouteSchema.optional(),
   leadRoute: missionRoleRouteSchema.optional(),
   criticDecision: z.string().min(1).optional(),
@@ -90,7 +119,7 @@ export type MissionRecord = z.infer<typeof missionRecordSchema>
 /** The Mission domain: one `missions` table keyed by the Host-generated Mission identity. */
 export const missionDomain = defineDomain({
   name: 'mission',
-  version: 2,
-  compatibleVersions: [1],
+  version: 3,
+  compatibleVersions: [1, 2],
   tables: { missions: domainTable<MissionId, MissionRecord>(missionRecordSchema) },
 })

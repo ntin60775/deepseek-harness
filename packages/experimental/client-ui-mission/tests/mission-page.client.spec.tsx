@@ -11,9 +11,9 @@ import { MissionPage, type MissionPageProps } from '../src/client/MissionPage.ts
 import { en, zh } from '../src/client/locales.ts'
 import {
   applicable, deferred, detail, detailWithoutArchitectSession, emptyCatalog, executor, executorLine, failed,
-  gateRefused, leadSession, mission, modelCatalog, notApplicable, ok, route, ticket,
+  gateRefused, leadSession, mergeStep, mission, modelCatalog, notApplicable, ok, pass, review, route, ticket,
   type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type ExecutorLinesCall, type GateCall,
-  type ListCall, type RouteCall,
+  type ListCall, type ReviewCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 type Dictionary = typeof en | typeof zh
@@ -28,6 +28,7 @@ interface PageBench {
   readonly route?: RouteCall
   readonly lead?: RouteCall
   readonly accept?: AcceptCall
+  readonly review?: ReviewCall
   readonly lines?: ExecutorLinesCall
   readonly dictionary?: Dictionary
   /** Live Session status the executor cards read; no entry leaves a Session idle. */
@@ -63,6 +64,9 @@ function mountPage(calls: PageBench = {}) {
   const acceptCall = vi.fn<AcceptCall>(calls.accept ?? (async request => ok(detail(request.id, {
     tickets: [ticket(request.ticket, { accepted: true })],
   }))))
+  const reviewCall = vi.fn<ReviewCall>(calls.review ?? (async request => ok(detail(request.id, {
+    reviews: [review(request.application, { decision: request.decision })],
+  }))))
   const linesCall = vi.fn<ExecutorLinesCall>(calls.lines ?? (async () => ok([])))
   const statuses: SessionStatusSnapshot = calls.statuses ?? new Map()
   const onOpenSession = vi.fn<(session: SessionId) => void>()
@@ -83,6 +87,7 @@ function mountPage(calls: PageBench = {}) {
     setArchitectRoute: routeCall,
     setLeadRoute: leadCall,
     acceptTicket: acceptCall,
+    reviewPass: reviewCall,
     executorLines: linesCall,
   })
   const props: MissionPageProps = {
@@ -98,12 +103,13 @@ function mountPage(calls: PageBench = {}) {
     onSetArchitectRoute: source.setArchitectRoute,
     onSetLeadRoute: source.setLeadRoute,
     onAcceptTicket: source.acceptTicket,
+    onReviewPass: source.reviewPass,
     t: makeTranslate(calls.dictionary ?? en),
   }
   const view = render(<MissionPage {...props} />)
   return {
     view, props, source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall,
-    linesCall, onOpenSession,
+    linesCall, reviewCall, onOpenSession,
   }
 }
 
@@ -1191,5 +1197,212 @@ describe('Missions page', () => {
     expect(await within(region).findByText(zh['detail.applicable'])).not.toBeNull()
     expect(within(region).getByText(zh['detail.entryPoints'])).not.toBeNull()
     expect(within(region).getByRole('button', { name: zh['gate.confirm'] })).not.toBeNull()
+  })
+})
+
+describe('Missions merge card', () => {
+  /** The merge card of the selected Mission. */
+  function mergeRegion(): HTMLElement {
+    return screen.getByRole('region', { name: en['merge.title'] })
+  }
+
+  /**
+   * One merge step row.
+   * @param state - state the row carries.
+   * @returns the row element.
+   */
+  function stepRow(state: string): HTMLElement {
+    const row = mergeRegion().querySelector<HTMLElement>(`[data-mission-merge-step="${state}"]`)
+    if (row === null) throw new Error(`No merge step in state ${state}`)
+    return row
+  }
+
+  /**
+   * One pass block.
+   * @param application - application the block belongs to.
+   * @returns the block element.
+   */
+  function passBlock(application: string): HTMLElement {
+    const block = mergeRegion().querySelector<HTMLElement>(`[data-mission-pass="${application}"]`)
+    if (block === null) throw new Error(`No pass block for ${application}`)
+    return block
+  }
+
+  it('shows every merge step with its branch and state', async () => {
+    const row = mission('m-merge', { title: 'Merge release', phase: 'execution' })
+    const card = detail('m-merge', {
+      phase: 'execution',
+      mergeSteps: [
+        mergeStep(1, { application: 'core', branch: 'mission/mission-1-core', state: 'accepted' }),
+        mergeStep(2, { application: 'web', branch: 'mission/mission-1-web', state: 'ready' }),
+      ],
+    })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const region = mergeRegion()
+    expect(region.getAttribute('data-mission-merge')).toBe('')
+    expect(stepRow('accepted').querySelector('[data-mission-merge-branch]')?.textContent)
+      .toBe('mission/mission-1-core')
+    expect(stepRow('accepted').querySelector('[data-mission-merge-state]')?.textContent)
+      .toBe(en['merge.state.accepted'])
+    expect(stepRow('ready').querySelector('[data-mission-merge-state]')?.textContent)
+      .toBe(en['merge.state.ready'])
+    expect(within(region).getAllByRole('heading', { level: 4 }).map(heading => heading.textContent))
+      .toEqual(['1', '2'])
+  })
+
+  it('shows the tickets, tests, and diff of every pass and marks an accepted one', async () => {
+    const row = mission('m-merge', { title: 'Merge release', phase: 'execution' })
+    const card = detail('m-merge', {
+      phase: 'execution',
+      mergeSteps: [mergeStep(1, { application: 'core' })],
+      passes: [
+        pass('core', {
+          tickets: ['t-1', 't-2'],
+          tests: ['pnpm exec vitest run core — 12 passed', 'pnpm run lint — clean'],
+          diff: 'src/core.ts | 4 ++--',
+        }),
+      ],
+      reviews: [review('core')],
+    })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const block = passBlock('core')
+    expect(block.querySelector('[data-mission-pass-tickets]')?.textContent).toBe('t-1, t-2')
+    expect([...block.querySelectorAll('[data-mission-pass-test]')].map(node => node.textContent))
+      .toEqual(['pnpm exec vitest run core — 12 passed', 'pnpm run lint — clean'])
+    expect(block.querySelector('[data-mission-pass-diff]')?.textContent).toBe('src/core.ts | 4 ++--')
+    expect(block.querySelector('[data-mission-pass-accepted]')?.textContent).toBe(en['merge.accepted'])
+    expect(within(block).queryByRole('button', { name: en['merge.accept'] })).toBeNull()
+  })
+
+  it('accepts a pass and turns the card into the merge phase without a list read', async () => {
+    const row = mission('m-merge', { title: 'Merge release', phase: 'execution' })
+    const card = detail('m-merge', {
+      phase: 'execution',
+      mergeSteps: [mergeStep(1, { application: 'core', state: 'ready' })],
+      passes: [pass('core')],
+    })
+    const accepted = detail('m-merge', {
+      phase: 'merge',
+      mergeSteps: [mergeStep(1, { application: 'core', state: 'accepted' })],
+      passes: [pass('core')],
+      reviews: [review('core')],
+    })
+    const { reviewCall, listCall, source } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      review: async () => ok(accepted),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    fireEvent.click(within(passBlock('core')).getByRole('button', { name: en['merge.accept'] }))
+
+    expect(reviewCall).toHaveBeenCalledWith({ id: row.id, application: 'core', decision: 'accepted' })
+    await waitFor(() => { expect(stepRow('accepted')).not.toBeNull() })
+    expect(source.hooks.missions.getSnapshot().missions[0]?.phase).toBe('merge')
+    expect(listCall).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns a pass with the remark the operator typed', async () => {
+    const row = mission('m-merge', { title: 'Merge release', phase: 'execution' })
+    const card = detail('m-merge', {
+      phase: 'execution',
+      mergeSteps: [mergeStep(1, { application: 'core', state: 'ready' })],
+      passes: [pass('core')],
+    })
+    const returned = detail('m-merge', {
+      phase: 'execution',
+      mergeSteps: [mergeStep(1, { application: 'core', state: 'ready' })],
+      passes: [pass('core')],
+      reviews: [review('core', { decision: 'returned', remark: 'Cover the retry path' })],
+    })
+    const { reviewCall } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      review: async () => ok(returned),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const block = passBlock('core')
+    fireEvent.change(within(block).getByLabelText(en['merge.remark']), { target: { value: 'Cover the retry path' } })
+    fireEvent.click(within(block).getByRole('button', { name: en['merge.return'] }))
+
+    expect(reviewCall).toHaveBeenCalledWith({
+      id: row.id, application: 'core', decision: 'returned', remark: 'Cover the retry path',
+    })
+    await waitFor(() => {
+      expect(passBlock('core').querySelector('[data-mission-pass-returned]')?.textContent)
+        .toContain('Cover the retry path')
+    })
+  })
+
+  it('keeps the return action disabled until a remark is typed', async () => {
+    const row = mission('m-merge', { title: 'Merge release', phase: 'execution' })
+    const card = detail('m-merge', {
+      phase: 'execution',
+      mergeSteps: [mergeStep(1, { application: 'core', state: 'ready' })],
+      passes: [pass('core')],
+    })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const block = passBlock('core')
+    const returnButton = within(block).getByRole<HTMLButtonElement>('button', { name: en['merge.return'] })
+    expect(returnButton.disabled).toBe(true)
+    fireEvent.change(within(block).getByLabelText(en['merge.remark']), { target: { value: '   ' } })
+    expect(returnButton.disabled).toBe(true)
+    fireEvent.change(within(block).getByLabelText(en['merge.remark']), { target: { value: 'Fix it' } })
+    expect(returnButton.disabled).toBe(false)
+  })
+
+  it('reports a refused review and keeps the card', async () => {
+    const row = mission('m-merge', { title: 'Merge release', phase: 'execution' })
+    const card = detail('m-merge', {
+      phase: 'execution',
+      mergeSteps: [mergeStep(1, { application: 'core', state: 'ready' })],
+      passes: [pass('core')],
+    })
+    mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      review: async () => ({ ok: false, error: new RemoteError('mission/review-invalid', 'Remark required', { reason: 'remark-required' }) }),
+    })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    fireEvent.click(within(passBlock('core')).getByRole('button', { name: en['merge.accept'] }))
+
+    expect((await within(mergeRegion()).findByRole('alert')).textContent).toBe(en['merge.failedInvalid'])
+    expect(passBlock('core').querySelector('[data-mission-pass-accepted]')).toBeNull()
+  })
+
+  it('names the return mark of a conflict', async () => {
+    const row = mission('m-merge', { title: 'Merge release', phase: 'design' })
+    const card = detail('m-merge', {
+      phase: 'design',
+      mergeSteps: [
+        mergeStep(1, { application: 'core', state: 'merged' }),
+        mergeStep(2, { application: 'web', state: 'conflict', reason: 'CONFLICT (content): web.txt' }),
+      ],
+      passes: [pass('core'), pass('web')],
+      reviews: [review('core'), review('web')],
+      marks: { application: 'web', ticket: 't-2', reason: 'CONFLICT (content): web.txt' },
+    })
+    mountPage({ list: async () => ok([row]), read: async () => ok(card) })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    expect(mergeRegion().querySelector('[data-mission-merge-return]')?.textContent)
+      .toContain('CONFLICT (content): web.txt')
+    expect(stepRow('conflict').querySelector('[data-mission-merge-state]')?.textContent)
+      .toBe(en['merge.state.conflict'])
   })
 })

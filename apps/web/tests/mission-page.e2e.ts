@@ -33,6 +33,23 @@ const INSTALL_ANCHORS = [
 const execute = promisify(execFile)
 
 /**
+ * Run one Git command in a throwaway checkout.
+ * @param cwd - checkout directory.
+ * @param args - Git arguments.
+ * @returns trimmed stdout.
+ */
+async function gitAt(cwd: string, ...args: string[]): Promise<string> {
+  const result = await execute('git', ['-c', 'core.hooksPath=/dev/null', ...args], {
+    cwd,
+    env: {
+      ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '', GIT_CONFIG_PARAMETERS: '', GIT_CONFIG_COUNT: '0',
+      GIT_DIR: undefined, GIT_WORK_TREE: undefined, GIT_INDEX_FILE: undefined,
+    },
+  })
+  return result.stdout.trim()
+}
+
+/**
  * Create the throwaway Git repository the Mission mode allocates its executor
  * checkouts in, and name it through the environment the overlay reads.
  * @returns the canonical repository root.
@@ -294,6 +311,20 @@ describe('web e2e: Missions page', () => {
       }),
     }, { surfaceOp: 'append' })
 
+    // Each executor branch carries a real change; the keyless lane records the
+    // pass through the same service call the mission_ready tool makes, and the
+    // operator accepts both passes on the merge card.
+    for (const [index, executor] of executing.executors.entries()) {
+      const file = `executor-${index}.txt`
+      await writeFile(join(executor.worktree, file), `executor ${index}\n`)
+      await gitAt(executor.worktree, 'add', file)
+      await gitAt(executor.worktree, 'commit', '-m', `executor ${index} ships`)
+      await mission.recordReady(executor.session, [`executor-${index} suite — 3 passed`])
+    }
+    await mission.remoteReviewPass({ id: row.id, application: 'workspace', decision: 'accepted' })
+    const merging = await mission.remoteReviewPass({ id: row.id, application: 'mode', decision: 'accepted' })
+    expect(merging.phase).toBe('merge')
+
     await page.reload({ waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
     const execPanel = page.getByRole('button', { name: 'Missions', exact: true })
@@ -315,6 +346,21 @@ describe('web e2e: Missions page', () => {
     expect(await execution.locator('[data-mission-executor-line]').nth(1).innerText())
       .toBe('No assistant output yet.')
 
+    // The merge card lists the edge-ordered steps and the operator-accepted
+    // passes with their tickets, tests, and diff.
+    const mergeCard = execRegion.getByRole('region', { name: 'Merge', exact: true })
+    await mergeCard.waitFor({ timeout: 15_000 })
+    expect(await mergeCard.locator('[data-mission-merge-step]').count()).toBe(2)
+    expect(await mergeCard.locator('[data-mission-merge-branch]').first().innerText())
+      .toBe(`mission/${row.id}-workspace`)
+    expect(await mergeCard.locator('[data-mission-merge-state]').first().innerText()).toBe('Accepted')
+    expect(await mergeCard.locator('[data-mission-pass="workspace"] [data-mission-pass-tickets]').innerText())
+      .toBe('01-page')
+    expect(await mergeCard.locator('[data-mission-pass="workspace"] [data-mission-pass-test]').first().innerText())
+      .toBe('executor-0 suite — 3 passed')
+    expect(await mergeCard.locator('[data-mission-pass="workspace"] [data-mission-pass-diff]').innerText())
+      .toContain('executor-0.txt')
+
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
     const snapshot = await captureStableAria(page, '[data-missions-page]', scaffold.workspaceCwd, {
@@ -322,9 +368,30 @@ describe('web e2e: Missions page', () => {
     })
     await compareOrRefreshGolden(PAGE_EXPECTED, snapshot, MODE)
 
+    // The lead merges the accepted branches in edge order; a reload shows the
+    // steps merged and the Mission closed.
+    await mission.merge(ready.leadSession)
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    const mergedPanel = page.getByRole('button', { name: 'Missions', exact: true })
+    await mergedPanel.waitFor({ timeout: 30_000 })
+    await mergedPanel.click()
+    const mergedRegion = page.getByRole('region', { name: 'Missions', exact: true })
+    const mergedRow = mergedRegion.getByRole('button', { name: new RegExp(TITLE) })
+    await mergedRow.waitFor({ timeout: 15_000 })
+    await mergedRow.click()
+    const mergedCard = mergedRegion.getByRole('region', { name: 'Merge', exact: true })
+    await mergedCard.waitFor({ timeout: 15_000 })
+    expect(await mergedCard.locator('[data-mission-merge-state]').first().innerText()).toBe('Merged')
+    expect(await mergedCard.locator('[data-mission-merge-state]').nth(1).innerText()).toBe('Merged')
+    expect(await mergedRegion.getByRole('region', { name: 'Design card', exact: true })
+      .getByText('Closed', { exact: true }).count()).toBe(1)
+
     // The executor card's action leaves the Mission page for the ordinary
     // conversation view of that Session.
-    await execution.locator('[data-mission-executor-open]').first().click()
+    const closedExecution = mergedRegion.getByRole('region', { name: 'Executors', exact: true })
+    await closedExecution.waitFor({ timeout: 15_000 })
+    await closedExecution.locator('[data-mission-executor-open]').first().click()
     await expect.poll(async () => await page.locator('[data-missions-page]').count(), { timeout: 15_000 }).toBe(0)
     const conversation = page.locator('[data-conversation-scroll]')
     await conversation.waitFor({ timeout: 15_000 })

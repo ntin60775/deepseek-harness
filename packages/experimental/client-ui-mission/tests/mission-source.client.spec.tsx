@@ -4,14 +4,17 @@ import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
 import type { MissionDetail, MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
 import {
-  createMissionSource, type MissionRouteFailure, type MissionSnapshot, type MissionTicketFailure,
+  createMissionSource, type MissionReviewFailure, type MissionRouteFailure, type MissionSnapshot,
+  type MissionTicketFailure,
 } from '../src/client/mission-source.ts'
-import type { MissionRouteChangeRequest, MissionTicketAcceptRequest } from '@deepseek-ai/dsh-mission/types'
+import type {
+  MissionPassReviewRequest, MissionRouteChangeRequest, MissionTicketAcceptRequest,
+} from '@deepseek-ai/dsh-mission/types'
 import {
-  applicable, deferred, detail, executor, executorLine, failed, gateRefused, leadSession, mission, modelCatalog,
-  notApplicable, ok, route, ticket,
+  applicable, deferred, detail, executor, executorLine, failed, gateRefused, leadSession, mergeStep, mission,
+  modelCatalog, notApplicable, ok, pass, review, route, ticket,
   type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type ExecutorLinesCall, type GateCall,
-  type ListCall, type RouteCall,
+  type ListCall, type ReviewCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 /** Snapshot fields every list assertion shares while no row is selected. */
@@ -21,6 +24,8 @@ const idleChannels = {
   routes: { architect: { saving: false, failure: null }, lead: { saving: false, failure: null } },
   acceptingTicket: null,
   acceptFailure: null,
+  reviewing: null,
+  reviewFailure: null,
   executors: { status: 'idle' },
 } as const
 
@@ -34,6 +39,7 @@ interface SourceBench {
   readonly route?: RouteCall
   readonly lead?: RouteCall
   readonly accept?: AcceptCall
+  readonly review?: ReviewCall
   readonly lines?: ExecutorLinesCall
 }
 
@@ -66,6 +72,9 @@ function bench(calls: SourceBench = {}) {
   const acceptCall = vi.fn<AcceptCall>(calls.accept ?? (async request => ok(detail(request.id, {
     tickets: [ticket(request.ticket, { accepted: true })],
   }))))
+  const reviewCall = vi.fn<ReviewCall>(calls.review ?? (async request => ok(detail(request.id, {
+    reviews: [review(request.application, { decision: request.decision })],
+  }))))
   const linesCall = vi.fn<ExecutorLinesCall>(calls.lines ?? (async () => ok([])))
   const source = createMissionSource({
     list: listCall,
@@ -76,11 +85,13 @@ function bench(calls: SourceBench = {}) {
     setArchitectRoute: routeCall,
     setLeadRoute: leadCall,
     acceptTicket: acceptCall,
+    reviewPass: reviewCall,
     executorLines: linesCall,
   })
   const snapshot = (): MissionSnapshot => source.hooks.missions.getSnapshot()
   return {
-    source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall, linesCall, snapshot,
+    source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall, reviewCall, linesCall,
+    snapshot,
   }
 }
 
@@ -931,5 +942,118 @@ describe('mission source executor lines', () => {
     expect(broken.snapshot().executors).toEqual({ status: 'failed', mission: card.id })
     expect(broken.snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: card })
     stopBroken()
+  })
+})
+
+describe('mission pass review source', () => {
+  it('records a pass review, publishes the returned detail, and rewrites the row phase', async () => {
+    const card = detail('m-merge', { phase: 'execution', passes: [pass('core')], mergeSteps: [mergeStep(1)] })
+    const accepted = detail('m-merge', {
+      phase: 'merge',
+      passes: [pass('core')],
+      mergeSteps: [mergeStep(1, { state: 'accepted' })],
+      reviews: [review('core')],
+    })
+    const { source, reviewCall, listCall, snapshot } = bench({
+      list: async () => ok([mission('m-merge', { phase: 'execution' })]),
+      read: async () => ok(card),
+      review: async () => ok(accepted),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    const request: MissionPassReviewRequest = { id: card.id, application: 'core', decision: 'accepted' }
+    const reviewing = source.reviewPass(request)
+    expect(snapshot()).toMatchObject({ reviewing: 'core', reviewFailure: null })
+    await expect(reviewing).resolves.toBe(true)
+    expect(reviewCall).toHaveBeenCalledWith(request)
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: accepted })
+    expect(snapshot()).toMatchObject({ reviewing: null, reviewFailure: null })
+    expect(snapshot().missions[0]?.phase).toBe('merge')
+    expect(listCall).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
+  it('maps pass-review failures and clears them on the next selection', async () => {
+    const card = detail('m-merge', { phase: 'execution', passes: [pass('core')], mergeSteps: [mergeStep(1)] })
+    const failures: readonly (readonly [ReviewCall, MissionReviewFailure])[] = [
+      [async () => ({
+        ok: false,
+        error: new RemoteError('mission/pass-not-found', 'Gone', { missionId: 'm-merge', application: 'core' }),
+      }), 'pass-not-found'],
+      [async () => ({
+        ok: false,
+        error: new RemoteError('mission/review-invalid', 'Remark required', { reason: 'remark-required' }),
+      }), 'invalid'],
+      [async () => ({
+        ok: false,
+        error: new RemoteError('mission/not-found', 'Gone', { missionId: 'm-merge' }),
+      }), 'not-found'],
+      [async () => ({
+        ok: false,
+        error: new RemoteError('gateway/internal', 'Unavailable', {}),
+      }), 'host'],
+    ]
+    for (const [reviewPassCall, expected] of failures) {
+      const { source, snapshot } = bench({ read: async () => ok(card), review: reviewPassCall })
+      const stop = source.hooks.missions.subscribe(() => {})
+      await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+      await source.select(card.id)
+
+      await expect(source.reviewPass({ id: card.id, application: 'core', decision: 'returned', remark: 'fix' }))
+        .resolves.toBe(false)
+      expect(snapshot()).toMatchObject({ reviewing: null, reviewFailure: expected })
+      expect(snapshot().detail).toEqual({ status: 'ready', selected: card.id, value: card })
+
+      await source.select(card.id)
+      expect(snapshot().reviewFailure).toBeNull()
+      stop()
+    }
+  })
+
+  it('reports a rejected pass review as a host failure', async () => {
+    const card = detail('m-merge', { phase: 'execution', passes: [pass('core')], mergeSteps: [mergeStep(1)] })
+    const { source, snapshot } = bench({
+      read: async () => ok(card),
+      review: async () => { throw new Error('transport gone') },
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(card.id)
+
+    await expect(source.reviewPass({ id: card.id, application: 'core', decision: 'accepted' })).resolves.toBe(false)
+    expect(snapshot()).toMatchObject({ reviewing: null, reviewFailure: 'host' })
+    stop()
+  })
+
+  it('keeps the card of a later selection when a review settles', async () => {
+    const first = mission('m-first', { phase: 'execution' })
+    const second = mission('m-second', { phase: 'execution' })
+    const firstCard = detail('m-first', { phase: 'execution', passes: [pass('core')], mergeSteps: [mergeStep(1)] })
+    const secondCard = detail('m-second', { phase: 'execution' })
+    const reviewed = detail('m-first', {
+      phase: 'merge',
+      passes: [pass('core')],
+      mergeSteps: [mergeStep(1, { state: 'accepted' })],
+      reviews: [review('core')],
+    })
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { source, snapshot } = bench({
+      list: async () => ok([first, second]),
+      read: async id => ok(id === first.id ? firstCard : secondCard),
+      review: () => pending.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(first.id)
+
+    const reviewing = source.reviewPass({ id: first.id, application: 'core', decision: 'accepted' })
+    await source.select(second.id)
+    pending.resolve(ok(reviewed))
+    await expect(reviewing).resolves.toBe(true)
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
+    expect(snapshot()).toMatchObject({ reviewing: null, reviewFailure: null })
+    stop()
   })
 })

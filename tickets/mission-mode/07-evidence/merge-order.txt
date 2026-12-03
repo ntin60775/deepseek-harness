@@ -1,0 +1,103 @@
+# К7.2 — мерж по рёбрам и возврат по конфликту (probe tickets/mission-mode/07-evidence/merge-order.txt)
+
+Прогон 2026-12-03, ветка `mission-07-acceptance-merge`, пакет `packages/experimental/mission`.
+Демо-путь: миссия мержит ветки приложений в порядке рёбер в ветку миссии; конфликт
+останавливает мерж, ставит отметку возврата на приложение и тикет и уводит фазу в дизайн.
+
+## Команда и результат
+
+$ pnpm exec vitest run packages/experimental/mission/tests/merge.spec.ts --testTimeout=200000
+
+ ✓ |thread-safe| packages/experimental/mission/tests/merge.spec.ts (11 tests) 95034ms
+     ✓ merges in edge order, not registry order  14017ms
+     ✓ stops at a conflict, records the return mark, and moves the Mission back to design  10032ms
+     ✓ refuses a merge from a Session that owns no Mission, and to an application cycle  9828ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+
+## Порядок рёбер, а не реестра
+
+Реестр приложений в пробе: `admin, api, web`. Тикеты: `01-web` без блокеров,
+`02-api` ждёт `01-web`, `03-admin` ждёт `02-api`. Записанный план мержа:
+
+```json
+[[1, "web"], [2, "api"], [3, "admin"]]
+```
+
+После приёмки каждого прохода `merge(lead)` прошёл все три шага в том же порядке:
+
+```json
+[[1, "web", "merged"], [2, "api", "merged"], [3, "admin", "merged"]]
+```
+
+История ветки миссии подтверждает порядок (новые коммиты сверху):
+
+```json
+["Merge mission/mission-e84a4061-…-admin into mission/mission-e84a4061-…",
+ "Merge mission/mission-e84a4061-…-api into mission/mission-e84a4061-…",
+ "Merge mission/mission-e84a4061-…-web into mission/mission-e84a4061-…"]
+```
+
+Мерж — это плумбинг Git без checkout: `merge-tree --write-tree` считает дерево,
+`commit-tree` создаёт коммит с двумя родителями, `update-ref` двигает `mission/<id>`
+сравнением-и-обменом. Рабочее дерево оператора не переключается, ветки приложений не
+трогаются.
+
+## Конфликт: остановка, отметка возврата, фаза дизайн
+
+Оба исполнителя правят одну строку `tracked.txt`; оба прохода приняты. Запись после
+`merge(lead)`:
+
+```json
+{
+  "phase": "design",
+  "marks": {
+    "application": "beta",
+    "ticket": "02-beta",
+    "reason": "9cc377fc…\n100644 e79c5e8f… 1\ttracked.txt\n100644 d9ec602f… 2\ttracked.txt\n100644 c033abc3… 3\ttracked.txt\n\nAuto-merging tracked.txt\nCONFLICT (content): Merge conflict in tracked.txt"
+  },
+  "steps": [["alpha", "merged", null], ["beta", "conflict", "9cc377fc… CONFLICT (content): Merge conflict in tracked.txt"]],
+  "tickets": [["01-alpha", "ready"], ["02-beta", "returned"]],
+  "branchTracked": "alpha wins"
+}
+```
+
+Шаг 1 слит, шаг 2 несёт конфликт; отметка возврата называет приложение `beta` и первый
+тикет приложения `02-beta`, причина — вывод `git merge-tree`; тикеты приложения помечены
+`returned`, фаза ушла в `design`. Ветка миссии содержит результат первого шага
+(`alpha wins`) и не содержит частичного слияния второго — конфликт не «слеплен руками».
+Повторный мерж в фазе дизайна отказывает `MISSION_MERGE_WRONG_PHASE`.
+
+## Цикл рёбер между приложениями
+
+Слайс, где `02-alpha` ждёт `01-beta`, а `01-beta` ждёт `01-alpha`, проходит валидацию
+тикетов (цикла тикетов нет), но не упорядочивается по приложениям. `mission_execute`
+отказывает до создания сессий:
+
+```json
+{"name": "MissionMergeError", "code": "MISSION_MERGE_ORDER_CYCLE"}
+```
+
+## Что доказывает
+
+- Порядок мержа выводится из кросс-приложенческих рёбер тикетов, а не из порядка реестра
+  и не из порядка сессий; шаги фиксируются в записи миссии при старте исполнителей.
+- Конфликт — штатный исход: шаг помечается `conflict`, отметка возврата ложится на
+  приложение и его первый тикет, фаза уходит в `design`, уже слитые шаги остаются слитыми,
+  конфликтующий — нет.
+- Неупорядочиваемый слайс отказывается названной ошибкой, а не мержится наугад.
+
+## Красное на базовом коммите (d1e4a87be0 до среза)
+
+$ git show d1e4a87be0:packages/experimental/mission/src/index.ts | grep -c "recordReady\|mergeSteps\|reviewPass"
+0
+
+$ git show d1e4a87be0:packages/experimental/mission/src/merge.ts
+fatal: path 'packages/experimental/mission/src/merge.ts' exists on disk, but not in 'd1e4a87be0'
+
+$ git show d1e4a87be0:packages/experimental/mission/src/git.ts
+fatal: path 'packages/experimental/mission/src/git.ts' exists on disk, but not in 'd1e4a87be0'
+
+Прогон спеки на чекауте базового коммита (спека современная): 11 из 11 падают, включая
+`mergeOrder`-случаи — экспортов `mergeOrder` и `MissionMergeError` в базовом сервисе нет.

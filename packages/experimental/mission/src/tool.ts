@@ -8,8 +8,12 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
 import { ToolContextUnavailableError, defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolDefinition } from '@deepseek-ai/dsh-tools'
 import type { SliceTicketInput } from './slice.ts'
-import type { MissionDetail, MissionHandoverResult, MissionPreflight, MissionSummary } from './types.ts'
-import { EXECUTE_TOOL_NAME, HANDOVER_TOOL_NAME, PREFLIGHT_TOOL_NAME, SLICE_TOOL_NAME } from './prompt.ts'
+import type {
+  MissionDetail, MissionHandoverResult, MissionPreflight, MissionReadyResult, MissionSummary,
+} from './types.ts'
+import {
+  EXECUTE_TOOL_NAME, HANDOVER_TOOL_NAME, MERGE_TOOL_NAME, PREFLIGHT_TOOL_NAME, READY_TOOL_NAME, SLICE_TOOL_NAME,
+} from './prompt.ts'
 
 /** Model-facing description of the verdict tool. */
 const DESCRIPTION = [
@@ -340,6 +344,155 @@ export function missionExecuteTool(recorder: ExecuteRecorder): ToolDefinition {
     presentCall: () => ({
       card: 'generic',
       title: 'Execute: start executors',
+      kind: 'other',
+      rawInput: {},
+    }),
+  })
+}
+
+/** Model-facing description of the readiness signal. */
+const READY_DESCRIPTION = [
+  'Record the pass of this executor once every ticket of your application is shipped and its tests are green.',
+  'List the test commands you ran and their outcome; the operator reviews the pass before the mission merges.',
+  'The mission reads the diff of your application branch itself. A returned pass comes back as a remark.',
+].join(' ')
+
+/** Readiness arguments as the model supplies them. */
+interface ReadyArgs {
+  readonly tests: readonly string[]
+}
+
+/** Service face the readiness tool calls; kept narrow so the tool owns no validation. */
+export interface ReadyRecorder {
+  /**
+   * Record the pass of the calling executor Session.
+   * @param sessionId - identity of the calling executor Session.
+   * @param tests - test commands and their outcomes the executor ran.
+   * @returns the Mission, application, phase, and ticket ids the pass made ready.
+   */
+  recordReady(sessionId: SessionId, tests: readonly string[]): Promise<MissionReadyResult>
+}
+
+/**
+ * Build the readiness tool bound to one Mission service.
+ * @param recorder - service that owns pass validation, the diff read, and persistence.
+ * @returns the registry-ready tool definition.
+ */
+export function missionReadyTool(recorder: ReadyRecorder): ToolDefinition {
+  return defineTool({
+    name: READY_TOOL_NAME,
+    description: READY_DESCRIPTION,
+    parameters: {
+      tests: {
+        type: 'array',
+        required: true,
+        description: 'Test commands you ran and their outcome, one entry each.',
+        items: { type: 'string' },
+      },
+    },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          missionId: { type: 'string', required: true },
+          application: { type: 'string', required: true },
+          phase: { type: 'string', required: true },
+          tickets: { type: 'number', required: true },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: `Recorded the pass of application "${value.application}" for mission ${value.missionId}; ${value.tickets} ticket(s) are ready for the operator's review.`,
+      }],
+    },
+    async execute(args: ReadyArgs, exec) {
+      const sessionId = exec.agent?.session.id
+      if (sessionId === undefined) {
+        throw new ToolContextUnavailableError('mission_ready requires an owning executor session')
+      }
+      const result = await recorder.recordReady(sessionId, args.tests)
+      return {
+        missionId: result.id,
+        application: result.application,
+        phase: result.phase,
+        tickets: result.tickets.length,
+      }
+    },
+    presentCall: args => ({
+      card: 'generic',
+      title: `Ready: ${args.tests.length} test line(s)`,
+      kind: 'other',
+      rawInput: args,
+    }),
+  })
+}
+
+/** Model-facing description of the merge tool. */
+const MERGE_DESCRIPTION = [
+  'Merge the accepted application branches into the mission branch in edge order.',
+  'Call it once, after the operator accepted every executor pass; without that acceptance the call fails.',
+  'A conflict stops the merge at that application, records the return mark, and returns the mission to design.',
+].join(' ')
+
+/** Service face the merge tool calls; kept narrow so the tool owns no merge mechanics. */
+export interface MergeRecorder {
+  /**
+   * Merge the accepted branches of the Mission whose lead Session is calling.
+   * @param sessionId - identity of the calling lead Session.
+   * @returns the detail card with the step states the merge reached.
+   */
+  merge(sessionId: SessionId): Promise<MissionDetail>
+}
+
+/**
+ * Build the merge tool bound to one Mission service.
+ * @param recorder - service that owns the merge guard, order, and Git plumbing.
+ * @returns the registry-ready tool definition.
+ */
+export function missionMergeTool(recorder: MergeRecorder): ToolDefinition {
+  return defineTool({
+    name: MERGE_TOOL_NAME,
+    description: MERGE_DESCRIPTION,
+    parameters: {},
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          missionId: { type: 'string', required: true },
+          phase: { type: 'string', required: true },
+          merged: { type: 'number', required: true },
+          stoppedApplication: { type: 'string' },
+          stoppedReason: { type: 'string' },
+        },
+      },
+      render: (_args, value) => [{
+        type: 'text',
+        text: value.stoppedApplication === undefined
+          ? `Merged ${value.merged} application branch(es) of mission ${value.missionId}; the mission is in phase "${value.phase}".`
+          : `Merge of mission ${value.missionId} stopped at application "${value.stoppedApplication}": ${value.stoppedReason ?? ''} The mission is in phase "${value.phase}".`,
+      }],
+    },
+    async execute(_args, exec) {
+      const sessionId = exec.agent?.session.id
+      if (sessionId === undefined) {
+        throw new ToolContextUnavailableError('mission_merge requires an owning lead session')
+      }
+      const detail = await recorder.merge(sessionId)
+      const conflict = detail.mergeSteps.find(step => step.state === 'conflict')
+      return {
+        missionId: detail.id,
+        phase: detail.phase,
+        merged: detail.mergeSteps.filter(step => step.state === 'merged').length,
+        ...conflict === undefined
+          ? {}
+          : { stoppedApplication: conflict.application, stoppedReason: conflict.reason ?? '' },
+      }
+    },
+    presentCall: () => ({
+      card: 'generic',
+      title: 'Merge: applications by edge order',
       kind: 'other',
       rawInput: {},
     }),

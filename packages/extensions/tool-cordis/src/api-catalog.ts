@@ -2764,10 +2764,31 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: 'async execute(sessionId: SessionId): Promise<MissionDetail>',
-        description: 'Start one executor Session per application of the accepted slice, each in its own checkout of that application\'s branch of the Mission branch.\n\nThe Mission branch `mission/<id>` is created at HEAD when it does not exist; an application branch `mission/<id>-<application>` starts from the Mission branch (a slash there would collide with the Mission branch\'s ref). Each executor works in its own checkout, carries the configured sandbox mode and writable roots, and runs the executor prompt. The executors start once per slice; a failure removes the Sessions and checkouts this call created and leaves the branches.',
+        description: 'Start one executor Session per application of the accepted slice, each in its own checkout of that application\'s branch of the Mission branch.\n\nThe Mission branch `mission/<id>` is created at HEAD when it does not exist; an application branch `mission/<id>-<application>` starts from the Mission branch (a slash there would collide with the Mission branch\'s ref). Each executor works in its own checkout, carries the configured sandbox mode and writable roots, and runs the executor prompt. The executors start once per slice; a failure removes the Sessions and checkouts this call created and leaves the branches. The call also fixes the merge plan: one step per ticket-owning application in edge order.',
         parameters: [{ name: 'sessionId', description: 'identity of the calling lead Session.' }],
-        returns: 'the detail card with the recorded executors and the execution phase.',
-        throws: ['MissionExecuteError when the caller owns no Mission, the slice is not ready, or the executors already started.', 'RemoteError `mission/session-failed` when a checkout or Session cannot be created.'],
+        returns: 'the detail card with the recorded executors, the merge plan, and the execution phase.',
+        throws: ['MissionExecuteError when the caller owns no Mission, the slice is not ready, or the executors already started.', 'MissionMergeError `MISSION_MERGE_ORDER_CYCLE` when the cross-application edges do not order the applications.', 'RemoteError `mission/session-failed` when a checkout or Session cannot be created.'],
+      },
+      {
+        signature: 'async recordReady(sessionId: SessionId, tests: readonly string[]): Promise<MissionReadyResult>',
+        description: 'Record the readiness signal of one executor Session: the tests it reports, the diff the Host reads from its application branch over the Mission branch, and the tickets the pass covers. The pass waits for the operator\'s review; a later signal from the same application replaces it.',
+        parameters: [{ name: 'sessionId', description: 'identity of the calling executor Session.' }, { name: 'tests', description: 'test commands and their outcomes the executor ran.' }],
+        returns: 'the Mission, the application, its phase, and the tickets the pass made ready.',
+        throws: ['MissionReadyError when the caller owns no executor, the Mission is not executing, the executor is stalled, the tests are empty, or the branch carries no change.'],
+      },
+      {
+        signature: '@Remote(\'reviewPass\') async remoteReviewPass(request: MissionPassReviewRequest): Promise<MissionDetail>',
+        description: 'Record the operator\'s verdict on one pass. An acceptance moves the Mission to the merge phase once every pass is accepted; a return delivers the remark to the executor Session and puts its application back to work.',
+        parameters: [{ name: 'request', description: 'Mission, application, decision, and the return remark.' }],
+        returns: 'the detail card after the review.',
+        throws: ['RemoteError `mission/pass-not-found` when the application has no pass, `mission/review-invalid` when the decision cannot be recorded, and `mission/session-failed` when the return remark is not delivered.'],
+      },
+      {
+        signature: 'async merge(sessionId: SessionId): Promise<MissionDetail>',
+        description: 'Merge the accepted application branches into the Mission branch in the edge order the merge plan recorded. The first conflict aborts that step, records a return mark on the application and its first ticket, moves the Mission back to design, and leaves the steps before it merged.',
+        parameters: [{ name: 'sessionId', description: 'identity of the calling lead Session.' }],
+        returns: 'the detail card after the merge, with the step states it reached.',
+        throws: ['MissionMergeError when the caller owns no Mission, the Mission is not in the merge phase, or the operator has not accepted every pass.', 'MissionMergeError `MISSION_MERGE_COMMAND_FAILED` when Git refuses a command.'],
       },
       {
         signature: '@Remote(\'executorLines\') async remoteExecutorLines(id: MissionId, signal: AbortSignal): Promise<MissionExecutorLine[]>',
@@ -8775,7 +8796,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'MissionDetail',
-    declaration: 'export interface MissionDetail {\n    readonly id: MissionId;\n    readonly title: string;\n    readonly task: string;\n    readonly phase: MissionPhase;\n    readonly applications: readonly MissionApplication[];\n    readonly preflight?: MissionPreflight;\n    readonly architectSession?: SessionId;\n    readonly leadSession?: SessionId;\n    readonly executors: readonly MissionExecutor[];\n    readonly architectRoute: MissionRoleRoute | null;\n    readonly leadRoute: MissionRoleRoute | null;\n    readonly tickets: readonly MissionTicketIndex[];\n    readonly updatedAt: number;\n}',
+    declaration: 'export interface MissionDetail {\n    readonly id: MissionId;\n    readonly title: string;\n    readonly task: string;\n    readonly phase: MissionPhase;\n    readonly applications: readonly MissionApplication[];\n    readonly preflight?: MissionPreflight;\n    readonly architectSession?: SessionId;\n    readonly leadSession?: SessionId;\n    readonly executors: readonly MissionExecutor[];\n    readonly architectRoute: MissionRoleRoute | null;\n    readonly leadRoute: MissionRoleRoute | null;\n    readonly tickets: readonly MissionTicketIndex[];\n    readonly passes: readonly MissionPass[];\n    readonly reviews: readonly MissionPassReview[];\n    readonly mergeSteps: readonly MissionMergeStep[];\n    readonly marks: MissionReturnMark;\n    readonly updatedAt: number;\n}',
   },
   {
     name: 'MissionEntryPoint',
@@ -8802,12 +8823,44 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type MissionId = Branded<\'MissionId\'>;',
   },
   {
+    name: 'MissionMergeStep',
+    declaration: 'export interface MissionMergeStep {\n    readonly step: number;\n    readonly application: string;\n    readonly branch: string;\n    readonly state: MissionMergeStepState;\n    readonly commit?: string | undefined;\n    readonly reason?: string | undefined;\n}',
+  },
+  {
+    name: 'MissionMergeStepState',
+    declaration: 'export type MissionMergeStepState = typeof MISSION_MERGE_STEP_STATES[number];',
+  },
+  {
+    name: 'MissionPass',
+    declaration: 'export interface MissionPass {\n    readonly application: string;\n    readonly tickets: readonly string[];\n    readonly tests: readonly string[];\n    readonly diff: string;\n    readonly readyAt: number;\n}',
+  },
+  {
+    name: 'MissionPassDecision',
+    declaration: 'export type MissionPassDecision = \'accepted\' | \'returned\';',
+  },
+  {
+    name: 'MissionPassReview',
+    declaration: 'export interface MissionPassReview {\n    readonly application: string;\n    readonly decision: MissionPassDecision;\n    readonly remark?: string | undefined;\n    readonly at: number;\n}',
+  },
+  {
+    name: 'MissionPassReviewRequest',
+    declaration: 'export interface MissionPassReviewRequest {\n    readonly id: MissionId;\n    readonly application: string;\n    readonly decision: MissionPassDecision;\n    readonly remark?: string;\n}',
+  },
+  {
     name: 'MissionPhase',
     declaration: 'export type MissionPhase = typeof MISSION_PHASES[number];',
   },
   {
     name: 'MissionPreflight',
     declaration: 'export type MissionPreflight = {\n    readonly verdict: \'applicable\';\n    readonly applications: MissionEntryPoint[];\n} | {\n    readonly verdict: \'not_applicable\';\n    readonly reason: string;\n};',
+  },
+  {
+    name: 'MissionReadyResult',
+    declaration: 'export interface MissionReadyResult {\n    readonly id: MissionId;\n    readonly application: string;\n    readonly phase: MissionPhase;\n    readonly tickets: readonly string[];\n}',
+  },
+  {
+    name: 'MissionReturnMark',
+    declaration: 'export interface MissionReturnMark {\n    readonly application?: string | undefined;\n    readonly ticket?: string | undefined;\n    readonly reason?: string | undefined;\n}',
   },
   {
     name: 'MissionRoleRoute',

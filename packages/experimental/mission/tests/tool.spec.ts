@@ -202,3 +202,44 @@ describe('preflightFromArgs', () => {
     expect(entry?.entryPoints).toEqual(entryPoints)
   })
 })
+
+describe('mission_ready and mission_merge tools', () => {
+  /** Run one named tool call through the shared pipeline. */
+  async function callNamed(
+    harness: MissionHarness,
+    name: string,
+    argumentsValue: unknown,
+    agent?: Agent,
+  ): Promise<ToolExecutionResult> {
+    return executeToolFixture(harness.ctx, {
+      signal: new AbortController().signal,
+      callId: brandString<ToolCallId>(`call-${Math.random()}`),
+      name,
+      arguments: argumentsValue,
+      ...agent === undefined ? {} : { agent },
+    })
+  }
+
+  it('registers the readiness signal and the merge under their model-facing names', async () => {
+    const harness = await open()
+
+    expect(harness.ctx.tools.get('mission_ready')?.description).toContain('Record the pass of this executor')
+    expect(harness.ctx.tools.get('mission_merge')?.description).toContain('Merge the accepted application branches')
+    expect(harness.ctx.tools.get('mission_ready')?.presentCall?.({ tests: ['suite — ok'] }))
+      .toMatchObject({ card: 'generic', title: 'Ready: 1 test line(s)' })
+    expect(harness.ctx.tools.get('mission_merge')?.presentCall?.({}))
+      .toMatchObject({ card: 'generic', title: 'Merge: applications by edge order' })
+  })
+
+  it('refuses both calls when no Agent owns them', async () => {
+    const harness = await open()
+
+    const ready = await callNamed(harness, 'mission_ready', { tests: ['suite — ok'] })
+    const merge = await callNamed(harness, 'mission_merge', {})
+
+    expect(ready.isError).toBe(true)
+    expect(ready.isError ? ready.error.info?.code : undefined).toBe('TOOL_CONTEXT_UNAVAILABLE')
+    expect(merge.isError).toBe(true)
+    expect(merge.isError ? merge.error.info?.code : undefined).toBe('TOOL_CONTEXT_UNAVAILABLE')
+  })
+})

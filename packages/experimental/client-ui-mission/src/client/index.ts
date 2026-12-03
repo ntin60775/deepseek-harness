@@ -2,8 +2,9 @@
  * Missions page, browser half: the sidebar entry and the main-panel page that
  * lists stored Missions, shows the selected Mission's design card, confirms its
  * design gate, changes the role routes, shows the executor cards with their
- * last lines, opens an executor Session, and creates a Mission from a title and
- * a task description.
+ * last lines, reviews each executor pass against the edge-ordered merge card,
+ * opens an executor Session, and creates a Mission from a title and a task
+ * description.
  *
  * The Host side is an opt-in plugin and is not part of the default Remote
  * assembly, so this face mounts the generated `mission` Remote contribution
@@ -66,6 +67,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
         setArchitectRoute: request => scope.remote.mission.setArchitectRoute(request),
         setLeadRoute: request => scope.remote.mission.setLeadRoute(request),
         acceptTicket: request => scope.remote.mission.acceptTicket(request),
+        reviewPass: request => scope.remote.mission.reviewPass(request),
         executorLines: id => scope.remote.mission.executorLines(id),
       })
       scope.slots.inject('main', () => scope.slots.register({
@@ -83,6 +85,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
           onSetArchitectRoute: source.setArchitectRoute,
           onSetLeadRoute: source.setLeadRoute,
           onAcceptTicket: source.acceptTicket,
+          onReviewPass: source.reviewPass,
           onOpenSession: (session) => { scope.uiWorkspace.openSession(session) },
         }),
       }, MissionPage))

@@ -1117,6 +1117,8 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   MissionSummary: 'packages/experimental/mission/README.md',
   MissionTicketAcceptRequest: 'packages/experimental/mission/README.md',
   MissionExecutorLine: 'packages/experimental/mission/README.md',
+  MissionReadyResult: 'packages/experimental/mission/README.md',
+  MissionPassReviewRequest: 'packages/experimental/mission/README.md',
   SliceTicketInput: 'packages/experimental/mission/README.md',
   ActionCardDecision: 'packages/experimental/action-cards/README.md',
   ActionCardId: 'packages/experimental/action-cards/README.md',
