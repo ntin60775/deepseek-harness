@@ -1,5 +1,5 @@
 /** Missions page body: the mission list, the selected design, execution, and merge cards, and the create form. */
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { ModelCatalog, ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api-remotes/client'
 import type { HostObservable, InjectFace, PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
@@ -7,13 +7,17 @@ import type { SessionStatusSnapshot, UseSessionStatus } from '@deepseek-ai/dsh-c
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {
   MissionCreateRequest, MissionDetail, MissionExecutor, MissionId, MissionMergeStepState, MissionPass,
-  MissionPassReviewRequest, MissionPhase, MissionRouteChangeRequest, MissionTicketAcceptRequest, MissionTicketStatus,
+  MissionPassReviewRequest, MissionPhase, MissionRouteChangeRequest, MissionSummary, MissionTicketAcceptRequest,
+  MissionTicketStatus,
 } from '@deepseek-ai/dsh-mission/types'
 import type {
   MissionCatalogState, MissionCreateOutcome, MissionExecutorState, MissionReviewFailure, MissionRouteFailure,
   MissionRouteRole, MissionSnapshot, MissionTicketFailure,
 } from './mission-source.ts'
 import type { MissionPageKey } from './locales.ts'
+import {
+  ARCHITECT_TAB, EXECUTORS_TAB, LEAD_TAB, MissionViewStore, type MissionContextTab, type MissionView,
+} from './mission-view.ts'
 import css from './MissionPage.module.css'
 
 /** Injected mission state and the operations the page invokes. */
@@ -79,6 +83,12 @@ export interface MissionPageInjected {
    * @param session - executor Session to open.
    */
   readonly onOpenSession: (session: SessionId) => void
+  /**
+   * Delete one Mission with its executor Sessions and checkouts.
+   * @param id - stored identity of the Mission to delete.
+   * @returns Whether the Host deleted the Mission.
+   */
+  readonly onDelete: (id: MissionId) => Promise<boolean>
 }
 
 /** Props of the Missions page: locale, injected operations, and the global Session status hook. */
@@ -860,13 +870,187 @@ function DesignCard({ detail, confirming, gateFailed, onConfirm, t, children }: 
   )
 }
 
+/** Phase tabs the mission view renders, in workflow order. */
+const PHASE_ORDER: readonly MissionPhase[] = ['design', 'gates', 'slicing', 'execution', 'merge', 'closed']
+
+/** Context tabs of the right panel, in tab order. */
+const CONTEXT_ORDER: readonly MissionContextTab[] = [LEAD_TAB, EXECUTORS_TAB, ARCHITECT_TAB]
+
+/** Locale key of each context tab. */
+const CONTEXT_KEYS: Record<MissionContextTab, MissionPageKey> = {
+  lead: 'leadRoute.label',
+  executors: 'execution.title',
+  architect: 'route.label',
+}
+
 /**
- * Render the mission list, the design card of the selected Mission, and the
- * create form. The first subscriber reads the list; a successful creation
- * closes the form and shows the returned row without a reload, a confirmed
- * design gate updates the row and the card in place, and a saved role route
- * republishes the returned detail the same way.
- * @param props - localized copy, the mission snapshot hook, and the list, detail, gate, and route callbacks.
+ * Position of one phase in the workflow order.
+ * @param phase - workflow phase.
+ * @returns its index in {@link PHASE_ORDER}.
+ */
+function phaseRank(phase: MissionPhase): number {
+  return PHASE_ORDER.indexOf(phase)
+}
+
+/**
+ * Render the mission tab strip: the list tab and one tab per open Mission.
+ * @param props - open tabs, the active tab, the rows naming them, and the tab callbacks.
+ * @returns the tab strip.
+ */
+function MissionTabs({ tabs, active, missions, onHome, onActivate, onClose, t }: {
+  readonly tabs: readonly MissionId[]
+  readonly active: MissionId | undefined
+  readonly missions: readonly MissionSummary[]
+  readonly onHome: () => void
+  readonly onActivate: (id: MissionId) => void
+  readonly onClose: (id: MissionId) => void
+  readonly t: MissionPageProps['t']
+}) {
+  return (
+    <nav className={css.tabs} aria-label={t('tabs.label')} data-mission-tabs="">
+      <button
+        type="button"
+        className={active === undefined ? `${css.tab} ${css.tabActive}` : css.tab}
+        aria-current={active === undefined ? 'page' : undefined}
+        onClick={onHome}
+      >
+        {t('tabs.home')}
+      </button>
+      {tabs.map((id) => {
+        const title = missions.find(row => row.id === id)?.title ?? t('tabs.missing')
+        return (
+          <span key={id} className={css.tabGroup} data-mission-tab={id}>
+            <button
+              type="button"
+              className={active === id ? `${css.tab} ${css.tabActive}` : css.tab}
+              aria-current={active === id ? 'page' : undefined}
+              onClick={() => { onActivate(id) }}
+            >
+              {title}
+            </button>
+            <button
+              type="button"
+              className={css.tabClose}
+              aria-label={t('tabs.close')}
+              data-mission-tab-close=""
+              onClick={() => { onClose(id) }}
+            >
+              ×
+            </button>
+          </span>
+        )
+      })}
+    </nav>
+  )
+}
+
+/**
+ * Render the phase tabs that place the view inside one Mission.
+ * @param props - the phase the view shows and the callback that moves it.
+ * @returns the phase tab strip.
+ */
+function PhaseTabs({ phase, onPhase, t }: {
+  readonly phase: MissionPhase | undefined
+  readonly onPhase: (phase: MissionPhase) => void
+  readonly t: MissionPageProps['t']
+}) {
+  return (
+    <div className={css.phases} role="group" aria-label={t('phases.label')} data-mission-phases="">
+      {PHASE_ORDER.map(candidate => (
+        <button
+          key={candidate}
+          type="button"
+          className={candidate === phase ? `${css.phaseTab} ${css.phaseTabActive}` : css.phaseTab}
+          aria-pressed={candidate === phase}
+          data-mission-phase={candidate}
+          onClick={() => { onPhase(candidate) }}
+        >
+          {t(PHASE_KEYS[candidate])}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Render the right context of one Mission: the lead, its executors, and the
+ * architect, each with the action that opens its Session.
+ * @param props - the Mission detail, the active context tab, and the callbacks.
+ * @returns the context panel.
+ */
+function ContextPanel({ detail, context, statuses, onContext, onOpen, t }: {
+  readonly detail: MissionDetail
+  readonly context: MissionContextTab
+  readonly statuses: SessionStatusSnapshot
+  readonly onContext: (tab: MissionContextTab) => void
+  readonly onOpen: (session: SessionId) => void
+  readonly t: MissionPageProps['t']
+}) {
+  return (
+    <aside className={css.context} aria-label={t('context.label')} data-mission-context-panel="">
+      <div className={css.contextTabs} role="group" aria-label={t('context.label')}>
+        {CONTEXT_ORDER.map(tab => (
+          <button
+            key={tab}
+            type="button"
+            className={tab === context ? `${css.contextTab} ${css.contextTabActive}` : css.contextTab}
+            aria-pressed={tab === context}
+            data-mission-context={tab}
+            onClick={() => { onContext(tab) }}
+          >
+            {t(CONTEXT_KEYS[tab])}
+          </button>
+        ))}
+      </div>
+      <div className={css.contextBody}>
+        {context === 'lead' && (detail.leadSession === undefined
+          ? <p className={css.note}>{t('context.leadEmpty')}</p>
+          : (
+            <div className={css.contextCard} data-mission-context-session={detail.leadSession}>
+              <button type="button" className={css.textAction} onClick={() => { onOpen(detail.leadSession as SessionId) }}>
+                {t('execution.open')}
+              </button>
+            </div>
+          ))}
+        {context === 'executors' && (detail.executors.length === 0
+          ? <p className={css.note}>{t('context.executorsEmpty')}</p>
+          : (
+            <ul className={css.ticketList} aria-label={t('execution.title')}>
+              {detail.executors.map((executor) => {
+                const view = executorView(executor, statuses.get(executor.session)?.running)
+                return (
+                  <li key={executor.session} className={css.contextCard} data-mission-context-executor={executor.application}>
+                    <span className={css.applicationName}>{executor.application}</span>
+                    <span className={css.ticketLabel}>{t(EXECUTOR_STATUS_KEYS[view])}</span>
+                    <button type="button" className={css.textAction} onClick={() => { onOpen(executor.session) }}>
+                      {t('execution.open')}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          ))}
+        {context === 'architect' && (detail.architectSession === undefined
+          ? <p className={css.note}>{t('context.architectEmpty')}</p>
+          : (
+            <div className={css.contextCard} data-mission-context-session={detail.architectSession}>
+              <button type="button" className={css.textAction} onClick={() => { onOpen(detail.architectSession as SessionId) }}>
+                {t('execution.open')}
+              </button>
+            </div>
+          ))}
+      </div>
+    </aside>
+  )
+}
+
+/**
+ * Render the Missions page: the tab strip, the mission list or the active
+ * Mission's phase and context tabs with its cards, and the create form. The
+ * first subscriber reads the list; the tab stop and the place inside each
+ * Mission are restored from browser storage, a successful creation closes the
+ * form, and a confirmed design gate updates the row and the card in place.
+ * @param props - localized copy, the mission snapshot hook, and the page callbacks.
  * @returns the Missions page body.
  */
 export function MissionPage({
@@ -883,13 +1067,20 @@ export function MissionPage({
   onAcceptTicket,
   onReviewPass,
   onOpenSession,
+  onDelete,
   useSessionStatus,
 }: MissionPageProps) {
   const snapshot = useMissions(value => value)
   const statuses = useSessionStatus(value => value)
   const detail = snapshot.detail
-  // A card exists only after a selection; the idle state carries no Mission.
-  const selectedId = detail.status === 'idle' ? undefined : detail.selected
+  const [store] = useState(() => new MissionViewStore())
+  const [restored] = useState(() => ({ tabs: store.readTabs(), active: store.readActive() }))
+  const [tabs, setTabs] = useState<MissionId[]>(restored.tabs)
+  const [active, setActive] = useState<MissionId | undefined>(restored.active)
+  const [view, setView] = useState<MissionView | undefined>(
+    restored.active === undefined ? undefined : store.readView(restored.active),
+  )
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [task, setTask] = useState('')
@@ -898,6 +1089,85 @@ export function MissionPage({
   const titleId = useId()
   const taskId = useId()
   const canSubmit = title.trim() !== '' && task.trim() !== '' && !snapshot.submitting
+  const card = active !== undefined && detail.status === 'ready' && detail.selected === active
+    ? detail.value
+    : undefined
+  const cardFailed = active !== undefined && detail.status === 'failed' && detail.selected === active
+  const cardLoading = active !== undefined && card === undefined && !cardFailed
+  const restoredSelection = useRef(false)
+
+  // The stored tab strip survives a reload, but a Mission deleted elsewhere is
+  // pruned once the list proves it gone, together with its stored view.
+  useEffect(() => {
+    if (snapshot.status !== 'ready') return
+    const known = new Set(snapshot.missions.map(row => row.id))
+    const kept = tabs.filter(id => known.has(id))
+    if (kept.length !== tabs.length) {
+      setTabs(kept)
+      store.writeTabs(kept)
+      for (const id of tabs) if (!known.has(id)) store.forget(id)
+    }
+    if (active !== undefined && !known.has(active)) {
+      setActive(undefined)
+      setView(undefined)
+      setDeleteOpen(false)
+      store.writeActive(undefined)
+    }
+  }, [snapshot.status, snapshot.missions, tabs, active, store])
+
+  // The first successful list read restores the stored mission tab: its card
+  // is read only once the list proves the Mission still exists.
+  useEffect(() => {
+    if (restoredSelection.current || snapshot.status !== 'ready') return
+    restoredSelection.current = true
+    if (active !== undefined && snapshot.missions.some(row => row.id === active)) void onSelect(active)
+  }, [snapshot.status, snapshot.missions, active, onSelect])
+
+  const activate = (id: MissionId | undefined): void => {
+    setActive(id)
+    setDeleteOpen(false)
+    store.writeActive(id)
+    setView(id === undefined ? undefined : store.readView(id))
+    if (id !== undefined) void onSelect(id)
+  }
+  const openMission = (id: MissionId): void => {
+    if (!tabs.includes(id)) {
+      const next = [...tabs, id]
+      setTabs(next)
+      store.writeTabs(next)
+    }
+    activate(id)
+  }
+  const closeTab = (id: MissionId): void => {
+    const next = tabs.filter(tab => tab !== id)
+    setTabs(next)
+    store.writeTabs(next)
+    if (active !== id) return
+    const fallback = next[next.length - 1]
+    if (fallback === undefined) {
+      activate(undefined)
+      return
+    }
+    activate(fallback)
+  }
+  const movePhase = (id: MissionId, phase: MissionPhase): void => {
+    const next: MissionView = { phase, context: view?.context ?? LEAD_TAB }
+    setView(next)
+    store.writeView(id, next)
+  }
+  const moveContext = (id: MissionId, phase: MissionPhase, context: MissionContextTab): void => {
+    const next: MissionView = { phase, context }
+    setView(next)
+    store.writeView(id, next)
+  }
+  const removeMission = (id: MissionId): void => {
+    void onDelete(id).then((ok) => {
+      if (!ok) return
+      store.forget(id)
+      setDeleteOpen(false)
+      closeTab(id)
+    })
+  }
 
   const closeForm = (): void => {
     setFormOpen(false)
@@ -912,181 +1182,244 @@ export function MissionPage({
     })
   }
 
+  const viewPhase = view?.phase ?? card?.phase
+  const shows = (phase: MissionPhase): boolean =>
+    viewPhase !== undefined && phaseRank(viewPhase) >= phaseRank(phase)
+
   return (
     <section className={css.page} aria-labelledby={headingId} data-missions-page="">
+      <MissionTabs
+        tabs={tabs}
+        active={active}
+        missions={snapshot.missions}
+        onHome={() => { activate(undefined) }}
+        onActivate={openMission}
+        onClose={closeTab}
+        t={t}
+      />
       <div className={css.content}>
         <header className={css.heading}>
           <h1 id={headingId} className={css.title}>{t('title')}</h1>
-          <p className={css.subtitle}>{t('subtitle')}</p>
+          {active === undefined && <p className={css.subtitle}>{t('subtitle')}</p>}
         </header>
-        {!formOpen && (
-          <button type="button" className={css.create} onClick={() => {
-            // A previous attempt's error copy belongs to the attempt, not to this form.
-            onClearFailure()
-            setFormOpen(true)
-          }}>
-            {t('create')}
-          </button>
-        )}
-        {formOpen && (
-          <form className={css.form} aria-labelledby={formHeadingId} onSubmit={submit} noValidate>
-            <h2 id={formHeadingId} className={css.formHeading}>{t('form.heading')}</h2>
-            <label className={css.field} htmlFor={titleId}>
-              <span className={css.fieldLabel}>{t('form.title')}</span>
-              <input
-                id={titleId}
-                className={css.input}
-                value={title}
-                onChange={(event) => { setTitle(event.target.value) }}
-              />
-            </label>
-            <label className={css.field} htmlFor={taskId}>
-              <span className={css.fieldLabel}>{t('form.task')}</span>
-              <textarea
-                id={taskId}
-                className={css.textarea}
-                rows={4}
-                value={task}
-                onChange={(event) => { setTask(event.target.value) }}
-              />
-            </label>
-            {snapshot.failure === 'create' && (
-              <p className={css.error} role="alert">{t('createFailed')}</p>
+        {active === undefined && (
+          <>
+            {!formOpen && (
+              <button type="button" className={css.create} onClick={() => {
+                // A previous attempt's error copy belongs to the attempt, not to this form.
+                onClearFailure()
+                setFormOpen(true)
+              }}>
+                {t('create')}
+              </button>
             )}
-            <div className={css.actions}>
-              <button type="submit" className={css.submit} disabled={!canSubmit}>
-                {t(snapshot.submitting ? 'submitting' : 'submit')}
-              </button>
-              <button type="button" className={css.cancel} onClick={closeForm}>
-                {t('cancel')}
-              </button>
-            </div>
-          </form>
+            {formOpen && (
+              <form className={css.form} aria-labelledby={formHeadingId} onSubmit={submit} noValidate>
+                <h2 id={formHeadingId} className={css.formHeading}>{t('form.heading')}</h2>
+                <label className={css.field} htmlFor={titleId}>
+                  <span className={css.fieldLabel}>{t('form.title')}</span>
+                  <input
+                    id={titleId}
+                    className={css.input}
+                    value={title}
+                    onChange={(event) => { setTitle(event.target.value) }}
+                  />
+                </label>
+                <label className={css.field} htmlFor={taskId}>
+                  <span className={css.fieldLabel}>{t('form.task')}</span>
+                  <textarea
+                    id={taskId}
+                    className={css.textarea}
+                    rows={4}
+                    value={task}
+                    onChange={(event) => { setTask(event.target.value) }}
+                  />
+                </label>
+                {snapshot.failure === 'create' && (
+                  <p className={css.error} role="alert">{t('createFailed')}</p>
+                )}
+                <div className={css.actions}>
+                  <button type="submit" className={css.submit} disabled={!canSubmit}>
+                    {t(snapshot.submitting ? 'submitting' : 'submit')}
+                  </button>
+                  <button type="button" className={css.cancel} onClick={closeForm}>
+                    {t('cancel')}
+                  </button>
+                </div>
+              </form>
+            )}
+            {(snapshot.status === 'idle' || snapshot.status === 'loading') && (
+              <p className={css.notice} role="status">{t('loading')}</p>
+            )}
+            {snapshot.failure === 'load' && (
+              <div className={css.notice} role="alert">
+                <p className={css.noticeText}>{t('loadFailed')}</p>
+                <button type="button" className={css.retry} onClick={() => { void onRetry() }}>
+                  {t('retry')}
+                </button>
+              </div>
+            )}
+            {snapshot.status === 'ready' && snapshot.missions.length === 0 && (
+              <p className={css.empty} role="status">{t('empty')}</p>
+            )}
+            {snapshot.missions.length > 0 && (
+              <ul className={css.list} aria-label={t('list.label')}>
+                {snapshot.missions.map(mission => (
+                  <li key={mission.id} className={css.card} data-mission-id={mission.id}>
+                    <button
+                      type="button"
+                      className={css.cardSelect}
+                      onClick={() => { openMission(mission.id) }}
+                    >
+                      <span className={css.cardTitle}>{mission.title}</span>
+                      <span className={css.phase}>{t(PHASE_KEYS[mission.phase])}</span>
+                    </button>
+                    {mission.applications.length > 0 && (
+                      <ul className={css.applications} aria-label={t('applications.label')}>
+                        {mission.applications.map(application => (
+                          <li key={application} className={css.application}>{application}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
-        {(snapshot.status === 'idle' || snapshot.status === 'loading') && (
-          <p className={css.notice} role="status">{t('loading')}</p>
-        )}
-        {snapshot.failure === 'load' && (
-          <div className={css.notice} role="alert">
-            <p className={css.noticeText}>{t('loadFailed')}</p>
-            <button type="button" className={css.retry} onClick={() => { void onRetry() }}>
-              {t('retry')}
-            </button>
-          </div>
-        )}
-        {snapshot.status === 'ready' && snapshot.missions.length === 0 && (
-          <p className={css.empty} role="status">{t('empty')}</p>
-        )}
-        {snapshot.missions.length > 0 && (
-          <ul className={css.list} aria-label={t('list.label')}>
-            {snapshot.missions.map((mission) => {
-              const selected = selectedId === mission.id
-              return (
-                <li
-                  key={mission.id}
-                  className={selected ? `${css.card} ${css.selected}` : css.card}
-                  data-mission-id={mission.id}
+        {active !== undefined && (
+          <>
+            <div className={css.missionHead}>
+              <PhaseTabs phase={viewPhase} onPhase={(phase) => { movePhase(active, phase) }} t={t} />
+              {!deleteOpen && (
+                <button
+                  type="button"
+                  className={css.cancel}
+                  data-mission-delete=""
+                  disabled={snapshot.deleting === active}
+                  onClick={() => { setDeleteOpen(true) }}
                 >
+                  {t('delete.action')}
+                </button>
+              )}
+            </div>
+            {deleteOpen && (
+              <div className={css.danger} role="alert" data-mission-delete-confirm="">
+                <p className={css.noticeText}>{t('delete.ask')}</p>
+                {snapshot.deleteFailure !== null && (
+                  <p className={css.error}>{t(snapshot.deleteFailure === 'not-found' ? 'delete.failedMissing' : 'delete.failed')}</p>
+                )}
+                <div className={css.actions}>
                   <button
                     type="button"
-                    className={css.cardSelect}
-                    aria-current={selected ? 'true' : undefined}
-                    onClick={() => { void onSelect(mission.id) }}
+                    className={css.submit}
+                    data-mission-delete-yes=""
+                    disabled={snapshot.deleting === active}
+                    onClick={() => { removeMission(active) }}
                   >
-                    <span className={css.cardTitle}>{mission.title}</span>
-                    <span className={css.phase}>{t(PHASE_KEYS[mission.phase])}</span>
+                    {t(snapshot.deleting === active ? 'delete.deleting' : 'delete.confirm')}
                   </button>
-                  {mission.applications.length > 0 && (
-                    <ul className={css.applications} aria-label={t('applications.label')}>
-                      {mission.applications.map(application => (
-                        <li key={application} className={css.application}>{application}</li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {selectedId !== undefined && (
-          <section
-            className={css.detail}
-            aria-label={t('detail.label')}
-            data-mission-detail={selectedId}
-          >
-            {detail.status === 'loading' && (
+                  <button
+                    type="button"
+                    className={css.cancel}
+                    disabled={snapshot.deleting === active}
+                    onClick={() => { setDeleteOpen(false) }}
+                  >
+                    {t('cancel')}
+                  </button>
+                </div>
+              </div>
+            )}
+            {cardLoading && (
               <p className={css.note} role="status">{t('detail.loading')}</p>
             )}
-            {detail.status === 'failed' && (
+            {cardFailed && (
               <p className={css.error} role="alert">{t('detail.failed')}</p>
             )}
-            {detail.status === 'ready' && (
-              <DesignCard
-                detail={detail.value}
-                confirming={snapshot.confirming}
-                gateFailed={snapshot.gateFailed}
-                onConfirm={(id) => { void onConfirmDesign(id) }}
-                t={t}
-              >
-                <RoleRoute
-                  key={`architect:${detail.value.id}`}
-                  role="architect"
-                  id={detail.value.id}
-                  route={detail.value.architectRoute}
-                  sessionAvailable={detail.value.architectSession !== undefined}
-                  catalog={snapshot.catalog}
-                  saving={snapshot.routes.architect.saving}
-                  failure={snapshot.routes.architect.failure}
-                  onLoadCatalog={onLoadCatalog}
-                  onSave={onSetArchitectRoute}
+            {card !== undefined && (
+              <div className={css.missionBody}>
+                <div className={css.cards}>
+                  {shows('design') && (
+                    <section className={css.detail} aria-label={t('detail.label')} data-mission-detail={card.id}>
+                      <DesignCard
+                        detail={card}
+                        confirming={snapshot.confirming}
+                        gateFailed={snapshot.gateFailed}
+                        onConfirm={(id) => { void onConfirmDesign(id) }}
+                        t={t}
+                      >
+                        <RoleRoute
+                          key={`architect:${card.id}`}
+                          role="architect"
+                          id={card.id}
+                          route={card.architectRoute}
+                          sessionAvailable={card.architectSession !== undefined}
+                          catalog={snapshot.catalog}
+                          saving={snapshot.routes.architect.saving}
+                          failure={snapshot.routes.architect.failure}
+                          onLoadCatalog={onLoadCatalog}
+                          onSave={onSetArchitectRoute}
+                          t={t}
+                        />
+                        <RoleRoute
+                          key={`lead:${card.id}`}
+                          role="lead"
+                          id={card.id}
+                          route={card.leadRoute}
+                          sessionAvailable={card.leadSession !== undefined}
+                          catalog={snapshot.catalog}
+                          saving={snapshot.routes.lead.saving}
+                          failure={snapshot.routes.lead.failure}
+                          onLoadCatalog={onLoadCatalog}
+                          onSave={onSetLeadRoute}
+                          t={t}
+                        />
+                      </DesignCard>
+                    </section>
+                  )}
+                  {shows('slicing') && (card.tickets.length > 0 || card.phase === 'slicing') && (
+                    <SlicingCard
+                      key={`slicing:${card.id}`}
+                      detail={card}
+                      accepting={snapshot.acceptingTicket}
+                      failure={snapshot.acceptFailure}
+                      onAccept={(request) => { void onAcceptTicket(request) }}
+                      t={t}
+                    />
+                  )}
+                  {shows('execution') && card.executors.length > 0 && (
+                    <ExecutionCard
+                      key={`execution:${card.id}`}
+                      detail={card}
+                      lines={snapshot.executors}
+                      statuses={statuses}
+                      onOpen={onOpenSession}
+                      t={t}
+                    />
+                  )}
+                  {/* Passes are reviewed while the Mission executes, so the merge card starts with that view. */}
+                  {shows('execution') && card.mergeSteps.length > 0 && (
+                    <MergeCard
+                      key={`merge:${card.id}`}
+                      detail={card}
+                      reviewing={snapshot.reviewing}
+                      failure={snapshot.reviewFailure}
+                      onReview={(request) => { void onReviewPass(request) }}
+                      t={t}
+                    />
+                  )}
+                </div>
+                <ContextPanel
+                  detail={card}
+                  context={view?.context ?? 'lead'}
+                  statuses={statuses}
+                  onContext={(context) => { moveContext(active, view?.phase ?? card.phase, context) }}
+                  onOpen={onOpenSession}
                   t={t}
                 />
-                <RoleRoute
-                  key={`lead:${detail.value.id}`}
-                  role="lead"
-                  id={detail.value.id}
-                  route={detail.value.leadRoute}
-                  sessionAvailable={detail.value.leadSession !== undefined}
-                  catalog={snapshot.catalog}
-                  saving={snapshot.routes.lead.saving}
-                  failure={snapshot.routes.lead.failure}
-                  onLoadCatalog={onLoadCatalog}
-                  onSave={onSetLeadRoute}
-                  t={t}
-                />
-              </DesignCard>
+              </div>
             )}
-          </section>
-        )}
-        {detail.status === 'ready' && detail.value.executors.length > 0 && (
-          <ExecutionCard
-            key={`execution:${detail.value.id}`}
-            detail={detail.value}
-            lines={snapshot.executors}
-            statuses={statuses}
-            onOpen={onOpenSession}
-            t={t}
-          />
-        )}
-        {detail.status === 'ready' && detail.value.mergeSteps.length > 0 && (
-          <MergeCard
-            key={`merge:${detail.value.id}`}
-            detail={detail.value}
-            reviewing={snapshot.reviewing}
-            failure={snapshot.reviewFailure}
-            onReview={(request) => { void onReviewPass(request) }}
-            t={t}
-          />
-        )}
-        {detail.status === 'ready' && (detail.value.tickets.length > 0 || detail.value.phase === 'slicing') && (
-          <SlicingCard
-            key={`slicing:${detail.value.id}`}
-            detail={detail.value}
-            accepting={snapshot.acceptingTicket}
-            failure={snapshot.acceptFailure}
-            onAccept={(request) => { void onAcceptTicket(request) }}
-            t={t}
-          />
+          </>
         )}
       </div>
     </section>

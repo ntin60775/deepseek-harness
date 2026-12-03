@@ -1,0 +1,58 @@
+# К8.3 — таб-стоп: вкладки миссий и вкладка контекста переживают перезагрузку (probe tickets/mission-mode/08-evidence/tabs.txt)
+
+Прогон 2026-12-03, ветка `mission-08-lifecycle-tabs`, пакеты
+`packages/experimental/client-ui-mission` и `apps/web`. Место просмотра — только клиент;
+фаза миссии остаётся данными домена.
+
+## Хранилище вида
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests --testTimeout=30000
+
+ ✓ |thread-safe| packages/experimental/client-ui-mission/tests/mission-view.client.spec.ts (6 tests) 9ms
+ ✓ |thread-safe| packages/experimental/client-ui-mission/tests/mission-page.client.spec.tsx (73 tests) 2297ms
+
+ Test Files  5 passed (5)
+      Tests  135 passed (135)
+
+Ключи: `dsh.missions.tabs` — открытые вкладки, `dsh.missions.active` — активная вкладка,
+`dsh.missions.<id>` — вкладка фазы и вкладка правого контекста одной миссии. Спека
+хранилища проверяет запись и чтение через новый экземпляр, чтение мусорных и чужих
+значений как «нет сохранённого вида», отказ браузерного storage (окно продолжает работать
+на копии в памяти) и `forget`: удаление миссии сносит только её ключ.
+
+Component-спеки страницы проверяют:
+
+- `restores the open tabs, the active Mission, and its phase and context tab` — сохранённые
+  ключи поднимают вкладки, активную миссию, вкладку `execution` и контекст `executors`;
+- `opens a Mission in its own tab and returns to the list from the list tab` — вкладка
+  миссии пишется в `dsh.missions.tabs`/`dsh.missions.active`, возврат на «Миссии» чистит
+  активную;
+- `closes a tab, falls back to the previous tab, then to the list`;
+- `switches the right context between the lead, the executors, and the architect`;
+- `deletes the Mission, drops its row and tab, and clears its stored key` — после успешного
+  удаления `dsh.missions.<id>` отсутствует;
+- `prunes a stored tab whose Mission the list no longer returns` — удалённая в другом окне
+  миссия снимает вкладку, активную и её сохранённый вид.
+
+## Перезагрузка в собранном браузере
+
+$ DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-page.e2e.ts
+
+ ✓ apps/web/tests/mission-page.e2e.ts (3 tests) 13641ms
+     ✓ lists missions, creates one, and reads it back after a reload  10265ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+
+Сценарий после передачи лиду перезагружает страницу и проверяет восстановление без клика
+по строке списка: вкладка миссии отмечена `aria-current="page"`, список миссий за
+вкладкой не показан (`.artifacts`-голден `apps/web/tests/snapshots/mission-page/page.expected.md`
+обновлён и воспроизведён в replay). Тот же прогон проходит с `DSH_SNAPSHOT=refresh` и
+`DSH_SNAPSHOT=replay`, голден стабилен.
+
+## Где смотреть
+
+- `packages/experimental/client-ui-mission/src/client/mission-view.ts` — хранилище вида.
+- `packages/experimental/client-ui-mission/src/client/MissionPage.tsx` — вкладки миссий,
+  вкладки фазы, правый контекст, восстановление и чистка.
+- `apps/web/tests/mission-page.e2e.ts` — проверка восстановления после перезагрузки.

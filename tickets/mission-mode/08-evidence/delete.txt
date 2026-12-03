@@ -1,0 +1,62 @@
+# К8.2 — удаление миссии: домен, worktree, архив сессий, ветки (probe tickets/mission-mode/08-evidence/delete.txt)
+
+Прогон 2026-12-03, ветка `mission-08-lifecycle-tabs`, пакет `packages/experimental/mission`.
+Демо-путь: удаление миссии удаляет запись домена, освобождает worktree, архивирует сессии
+исполнителей, оставляет ветки и историю, чистит клиентский ключ.
+
+## Проба: удаление исполняющей миссии
+
+$ pnpm exec tsx .scratch/mission08-probe.mts
+
+delete.before.branches "mission/mission-fe5798eb-ce36-4ae3-a624-cf46e502e9be\n+ mission/mission-fe5798eb-ce36-4ae3-a624-cf46e502e9be-alpha\n+ mission/mission-fe5798eb-ce36-4ae3-a624-cf46e502e9be-beta"
+delete.before.checkouts [true,true]
+delete.after.records 0
+delete.after.checkouts [false,false]
+delete.after.branches "mission/mission-fe5798eb-ce36-4ae3-a624-cf46e502e9be\n  mission/mission-fe5798eb-ce36-4ae3-a624-cf46e502e9be-alpha\n  mission/mission-fe5798eb-ce36-4ae3-a624-cf46e502e9be-beta"
+delete.after.archived ["session-b25f839c-e399-408a-aa91-d5300c45f0d0","session-93e4bfa6-ed8a-42e4-a070-9c04bae93cff"]
+delete.after.liveSessions 4
+delete.after.leadLive true
+delete.dirty.checkoutKept true
+delete.dirty.records 0
+
+Факты пробы:
+
+- запись домена удалена (`delete.after.records 0`), `remoteDetail` на её id отвечает
+  `mission/not-found`;
+- оба checkout'а исполнителей сняты (`[true,true]` → `[false,false]`);
+- обе ветки приложений и ветка миссии остались на месте: список `git branch --list
+  'mission/*'` до и после удаления называет те же три ветки (меняется только маркер `+`
+  текущего checkout'а, который сняли);
+- в архив ушли ровно две сессии исполнителей (`delete.after.archived`, порядок — записи
+  миссии); архитектор и лид остались живыми обычными сессиями
+  (`delete.after.leadLive true`, `liveSessions 4` = архитектор, лид и две архивные сессии
+  исполнителей, которые продолжают жить в хранилище);
+- грязный checkout с неотслеживаемым файлом сохраняется (`delete.dirty.checkoutKept true`),
+  запись домена всё равно удаляется (`delete.dirty.records 0`): несохранённая работа не
+  уничтожается, о сохранении пишется предупреждение в лог.
+
+## Unit-спека
+
+$ pnpm exec vitest run packages/experimental/mission/tests/lifecycle.spec.ts --testTimeout=200000
+
+ ✓ |thread-safe| packages/experimental/mission/tests/lifecycle.spec.ts (5 tests) 42985ms
+     ✓ archives the executors, releases their checkouts, keeps the branches, and drops the record  16761ms
+     ✓ keeps a checkout that holds uncommitted work and still drops the record  15585ms
+
+Спека проверяет: `remoteList` пуст, `remoteDetail` — `mission/not-found`, checkout'ы
+отсутствуют, ветки на месте (`git branch --list`), `archivedSessions()` равен сессиям
+исполнителей, архитектор и лид живы и не в архиве.
+
+## Клиентский ключ
+
+Ключ `dsh.missions.<id>` чистит клиент после успешного `delete` — доказано
+component-спекой `deletes the Mission, drops its row and tab, and clears its stored key`
+(`packages/experimental/client-ui-mission/tests/mission-page.client.spec.tsx`) и
+unit-спекой хранилища `forget` в `mission-view.client.spec.ts`.
+
+## Где смотреть
+
+- `packages/experimental/mission/src/index.ts` — `remoteDelete`: архив через
+  `workspaceRegistry.archiveSession(..., { stopActivity: true })`, затем
+  `worktrees.releaseSessionCheckout`, затем удаление записи домена.
+- `packages/experimental/mission/tests/lifecycle.spec.ts` — `К8.2 Mission deletion`.

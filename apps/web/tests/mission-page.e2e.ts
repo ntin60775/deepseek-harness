@@ -207,7 +207,9 @@ describe('web e2e: Missions page', () => {
     // The gate updates the row and the card in place: the sentinel set before
     // the route change must still be there after the phase change.
     await card.getByRole('button', { name: 'Approve design', exact: true }).click()
-    await reloadedRegion.getByText('Gates', { exact: true }).first().waitFor({ timeout: 15_000 })
+    // The card's own phase badge moves; the phase tab is a view position and
+    // would read Gates before the gate call settles.
+    await card.getByText('Gates', { exact: true }).waitFor({ timeout: 15_000 })
     expect(await card.locator('[data-mission-gate]').count()).toBe(0)
     expect(await page.evaluate(() => String(Reflect.get(window, '__missionGateSentinel')))).toBe('before-gate')
 
@@ -220,6 +222,11 @@ describe('web e2e: Missions page', () => {
     await leadPanel.waitFor({ timeout: 30_000 })
     await leadPanel.click()
     const leadRegion = page.getByRole('region', { name: 'Missions', exact: true })
+    // The open Mission tab and its place survive the reload: the page shows the
+    // Mission again without a row click, and the list stays behind the tab.
+    await expect.poll(async () => await leadRegion.locator('[data-mission-tab] [aria-current="page"]').count(),
+      { timeout: 15_000 }).toBe(1)
+    expect(await leadRegion.getByRole('list', { name: 'Mission list' }).count()).toBe(0)
     const leadRowButton = leadRegion.getByRole('button', { name: new RegExp(TITLE) })
     await leadRowButton.waitFor({ timeout: 15_000 })
     await leadRowButton.click()

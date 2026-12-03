@@ -270,6 +270,8 @@ export interface MissionHarness {
   readRecord(id: MissionId): MissionRecord
   /** Live Sessions of every kind, in creation order. */
   liveSessions(): readonly Session[]
+  /** Sessions the fixture Workspace registry archived, in archive order. */
+  archivedSessions(): readonly SessionId[]
   /** Immutable events of one live Session at its current cut. */
   sessionEvents(id: SessionId): Promise<readonly SessionEvent[]>
   /** Stop the service, close owned storage, and remove an owned repository. */
@@ -346,8 +348,12 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     ctx.provide('sessionPersistence', {
       delete: async () => true,
     } as never)
+    const archived: SessionId[] = []
     ctx.provide('workspaceRegistry', {
-      archivedSessionIds: [],
+      get archivedSessionIds(): readonly SessionId[] {
+        return archived
+      },
+      archiveSession: async (sessionId: SessionId) => { archived.push(sessionId) },
       forgetSession: async () => {},
     } as never)
     // The state controller reads pending approvals and input-request events
@@ -431,6 +437,7 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
         ctx.storageDomain.get('mission')?.table('missions').get(id),
       ),
       liveSessions: () => ctx.sessions.list(),
+      archivedSessions: () => [...archived],
       sessionEvents: async (id) => {
         using observation = await ctx.sessionQuery.observeSession(id)
         return [...observation.events]

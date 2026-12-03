@@ -2797,6 +2797,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'one entry per executor, in execution order.',
       },
       {
+        signature: '@Remote(\'delete\') async remoteDelete(id: MissionId): Promise<void>',
+        description: 'Delete one Mission: archive its executor Sessions, release their checkouts, and drop the record. The application branches and their history stay.',
+        parameters: [{ name: 'id', description: 'stored Mission identity.' }],
+        returns: 'resolution after the record is gone.',
+        throws: ['RemoteError `mission/not-found` when no record carries the identity.'],
+      },
+      {
         signature: '@Remote(\'acceptTicket\') async remoteAcceptTicket(request: MissionTicketAcceptRequest): Promise<MissionDetail>',
         description: 'Mark one sliced ticket accepted by the operator.',
         parameters: [{ name: 'request', description: 'Mission identity and the accepted ticket id.' }],

@@ -242,3 +242,6 @@ export type ReviewCall = (request: MissionPassReviewRequest) => Promise<RemoteRe
 
 /** Executor last-line call the page and source address. */
 export type ExecutorLinesCall = (id: MissionId) => Promise<RemoteResult<MissionExecutorLine[]>>
+
+/** Mission-deletion call the page and source address. */
+export type DeleteCall = (id: MissionId) => Promise<RemoteResult<void>>

@@ -1,5 +1,5 @@
 ---
-description: "Mission mode host half: the durable Mission domain, the architect Session a created Mission starts, the preflight verdict tool, executor passes with their operator review, the edge-ordered merge, and the Typert Remote namespace behind the Missions page."
+description: "Mission mode host half: the durable Mission domain, the architect Session a created Mission starts, the preflight verdict tool, executor passes with their operator review, the edge-ordered merge, Mission deletion, and the Typert Remote namespace behind the Missions page."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The Mission mode host half stores one durable record per Mission: title, task, phase, applications, the architect's preflight verdict, ticket indexes, role Session ids, executor rows, executor passes with the operator's review, merge steps, and return marks. Creating a Mission starts an architect Session with `mission_preflight`; the verdict holds it in `design` until the plan gate approves or closes it. After the slice the lead starts one executor Session per application, each in its own checkout under the configured policy. Executors signal passes, the operator accepts them, and the lead merges the branches into the Mission branch by edge order.
+The Mission mode host half stores one durable record per Mission: title, task, phase, applications, the architect's preflight verdict, ticket indexes, role Session ids, executor rows, executor passes with the operator's review, merge steps, and return marks. Creating a Mission starts an architect Session with `mission_preflight`; the verdict holds it in `design` until the plan gate approves or closes it. After the slice the lead starts one executor Session per application, each in its own checkout under the configured policy. Executors signal passes, the operator accepts them, and the lead merges the branches into the Mission branch by edge order. Deleting a Mission archives its executor Sessions, releases their checkouts, and keeps the branches.
 
 ## Table of Contents
 
@@ -70,6 +70,7 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 | `acceptTicket` | `{ id, ticket }` | the detail card after the operator accepted one ticket slice |
 | `reviewPass` | `{ id, application, decision, remark? }` | the detail card after the operator accepted or returned one executor pass |
 | `executorLines` | `{ id }` | the bounded last assistant line of each executor Session, in execution order |
+| `delete` | `{ id }` | nothing; the record is gone and its executor Sessions are archived |
 
 `create` rejects a blank title or task with the Remote error `mission/input-invalid`; its `details.field` names `title` or `task`, and no record is written. `list` iterates the `missions` table once per call and projects each record to the page row: id, title, phase, application names in registry order, and `updatedAt`. `confirmDesign` is the operator's single plan gate: an applicable design moves to `gates`, and a not-applicable verdict closes the Mission with its stored reason. It refuses with `mission/gate-invalid` and a named reason: `no-verdict` or `wrong-phase`.
 
@@ -103,6 +104,12 @@ The lead calls the `mission_merge` tool once, after every pass is accepted. The 
 
 A step limit and a duration limit, both optional, are counted by this domain. `maxSteps` reads the `sessionStats` projection on each committed `step/end` of an executor Session; `maxMinutes` starts at the executor's `startedAt`, which precedes its checkout allocation and bootstrap. When either limit is spent the domain cancels the Session through `sessionController.cancel` and writes `status: 'stalled'`, which the page shows in its own locale as a stalled executor; a Session whose agent is already gone is still marked stalled, and a failure to cancel is logged rather than swallowed. Both limits are runtime state of the running Host: a restarted Host resumes no executor and counts nothing, and the recorded stall survives.
 
+### Deletion and restart
+
+`delete` is the operator's removal of a Mission. The service archives every executor Session through the Workspace registry with `stopActivity`, which stops its running work and hides it from the Session list; the architect and lead Sessions stay ordinary Sessions. It then releases each recorded checkout through `worktrees.releaseSessionCheckout`: the checkout and its registration go, while an application branch and its history stay, and a checkout that still holds uncommitted work is retained with a logged warning instead of being destroyed. The Mission record is dropped last, so a failure before that point leaves the Mission readable and the deletion retryable. The application branches and the Mission branch are never touched.
+
+The Host restart path creates nothing. The domain and the executor Sessions are durable, but no Mission code runs on startup: a restarted Host does not resume an executor, does not prompt one, and does not clear the recorded `stalled` mark. The operator opens the page and continues from the recorded state.
+
 ### Architect Session and preflight
 
 Creating a Mission starts one durable architect Session: `ctx.sessionController.create({ cwd: repository })`, then `selectModel` with the configured `roles.architect` route, then the architect prompt as the first user message. The route is pinned by the durable `model/selection` event; the Session header carries no model field. The prompt makes the preflight verdict the first step and names the `mission_preflight` tool the architect must call exactly once:
@@ -120,11 +127,11 @@ The tool refuses a caller that does not own the Mission's architect Session (`MI
 <details>
 <summary>Implementation internals — click to expand</summary>
 
-`MissionService` extends `TypertRemoteService` and declares `static inject = ['storageDomain', 'sessionController', 'sessions', 'agentDefaultModel', 'sessionProjections', 'worktrees', 'sandboxPolicy']`. Its constructor validates the configuration and starts one domain open; `[Service.init]` awaits that open, and an effect registered in the same path closes the domain when the plugin fiber is disposed. The facility's single-open rule means a second `mission` domain cannot be opened while this service is mounted.
+`MissionService` extends `TypertRemoteService` and declares `static inject = ['storageDomain', 'sessionController', 'sessions', 'agentDefaultModel', 'sessionProjections', 'worktrees', 'sandboxPolicy', 'workspaceRegistry']`. Its constructor validates the configuration and starts one domain open; `[Service.init]` awaits that open, and an effect registered in the same path closes the domain when the plugin fiber is disposed. The facility's single-open rule means a second `mission` domain cannot be opened while this service is mounted.
 
 | Source | Contents |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`/`acceptTicket`/`reviewPass`/`executorLines`, role and executor spawn, verdict persistence, handover, pass review, merge, limits, domain lifecycle |
+| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`/`acceptTicket`/`reviewPass`/`executorLines`/`delete`, role and executor spawn, verdict persistence, handover, pass review, merge, limits, deletion, domain lifecycle |
 | [`src/execute.ts`](src/execute.ts) | `mission_execute` refusal codes and `MissionExecuteError` |
 | [`src/handover.ts`](src/handover.ts) | handover refusal codes, `MissionHandoverError`, operator-decision normalization |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`, `resolveMissionConfig`, `MissionConfigError` and its codes |
@@ -180,11 +187,11 @@ The prompt and the tool definition are stable for a Mission: the same text and s
 
 - **One merge run per Mission** — the merge starts once, from the `merge` phase, and a conflict returns the Mission to design with the return mark; re-slicing and a second merge after redesign are not part of this generation.
 - **Git plumbing floor** — the merge reads `git merge-tree --write-tree` and creates the merge commit with `commit-tree`, so the deployment's Git must support those commands; the merge needs no network, no checkout, and no configured signing identity.
-- **Executors are not resumed** — a restarted Host starts no executor and counts no limit; the operator continues the Mission from the page, and a recorded stall stays.
+- **Executors are not resumed** — a restarted Host starts no executor and counts no limit; the operator continues the Mission from the page, and a recorded stall stays. Deleting the Mission afterwards archives those Sessions and releases their checkouts.
 - **Branch spelling** — application branches are `mission/<id>-<app>`: Git forbids `mission/<id>/<app>` while `mission/<id>` exists as a branch, so the ticket and design text use the hyphen form.
 - **Last line budget** — `executorLines` asks the Session state controller for one assistant record with a one-second read budget; a Session whose state cannot be sampled in that window shows its card without a line, and a failed read of one Session is logged and leaves the other cards intact.
 - **Gate artefacts are prompts, not service writes** — the `logika` spec, the consilium records, the projection report, `00-obligations.md`, and `00-logic-report.md` are written by the role Sessions following the prompts; this service validates and stores the ticket index, not those files.
-- **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, `setArchitectRoute`, `setLeadRoute`, `acceptTicket`, `reviewPass`, and `executorLines` only. There is no rename, phase rollback, delete, release, or manual merge call yet.
+- **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, `setArchitectRoute`, `setLeadRoute`, `acceptTicket`, `reviewPass`, `executorLines`, and `delete` only. There is no rename, phase rollback, manual checkout release, or manual merge call.
 - **Unbounded list** — `list` reads every Mission in one table pass and returns the complete set; there is no pagination or filter because the page lists all Missions.
 - **Load-time configuration only** — the repository, application registry, role routes, executor policy, and validation pool are fixed for the life of the plugin. Changing them requires reloading the plugin.
 - **Verdict refusal for close calls** — the tool refuses a caller that is not the Mission's architect Session and a second verdict; a verdict submitted after the Mission left `design` is refused with `MISSION_PREFLIGHT_CLOSED`.

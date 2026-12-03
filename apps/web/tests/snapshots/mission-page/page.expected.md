@@ -1,13 +1,17 @@
 - region "Missions":
+  - navigation "Mission tabs":
+    - button "Missions"
+    - button "Billing v2"
+    - button "Close mission tab": ×
   - heading "Missions" [level=1]
-  - paragraph: Plan and track missions from a single task description.
-  - button "New mission"
-  - list "Mission list":
-    - listitem:
-      - button "Billing v2 Merge"
-      - list "Applications":
-        - listitem: workspace
-        - listitem: mode
+  - group "Mission phases":
+    - button "Design"
+    - button "Gates"
+    - button "Slicing"
+    - button "Execution"
+    - button "Merge" [pressed]
+    - button "Closed"
+  - button "Delete mission"
   - region "Design card":
     - heading "Billing v2" [level=2]
     - text: Merge Task
@@ -26,6 +30,35 @@
     - button "Change route"
     - text: Lead deepseek-official / deepseek-v4-flash-vision-exp
     - button "Lead route": Change route
+  - region "Slicing":
+    - heading "Slicing" [level=2]
+    - heading "workspace" [level=3]
+    - list "workspace":
+      - listitem:
+        - heading "Missions page" [level=4]
+        - text: Ticket
+        - paragraph: 01-page
+        - text: Demo path
+        - paragraph: probe the Missions page
+        - text: Blockers
+        - paragraph: None
+        - text: Status
+        - paragraph: Ready
+        - text: Accepted
+    - heading "mode" [level=3]
+    - list "mode":
+      - listitem:
+        - heading "Mission gate" [level=4]
+        - text: Ticket
+        - paragraph: 02-gate
+        - text: Demo path
+        - paragraph: probe the operator gate
+        - text: Blockers
+        - list:
+          - listitem: 01-page
+        - text: Status
+        - paragraph: Ready
+        - text: Accepted
   - region "Executors":
     - heading "Executors" [level=2]
     - list "Executors":
@@ -79,32 +112,9 @@
       - list "Tests":
         - listitem: executor-1 suite — 3 passed
       - text: Diff executor-1.txt | 1 + 1 file changed, 1 insertion(+) Accepted
-  - region "Slicing":
-    - heading "Slicing" [level=2]
-    - heading "workspace" [level=3]
-    - list "workspace":
-      - listitem:
-        - heading "Missions page" [level=4]
-        - text: Ticket
-        - paragraph: 01-page
-        - text: Demo path
-        - paragraph: probe the Missions page
-        - text: Blockers
-        - paragraph: None
-        - text: Status
-        - paragraph: Ready
-        - text: Accepted
-    - heading "mode" [level=3]
-    - list "mode":
-      - listitem:
-        - heading "Mission gate" [level=4]
-        - text: Ticket
-        - paragraph: 02-gate
-        - text: Demo path
-        - paragraph: probe the operator gate
-        - text: Blockers
-        - list:
-          - listitem: 01-page
-        - text: Status
-        - paragraph: Ready
-        - text: Accepted
+  - complementary "Sessions":
+    - group "Sessions":
+      - button "Lead" [pressed]
+      - button "Executors"
+      - button "Architect"
+    - button "Open session"

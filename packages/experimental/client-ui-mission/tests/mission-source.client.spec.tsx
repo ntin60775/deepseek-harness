@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
-import type { MissionDetail, MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
+import type { MissionDetail, MissionExecutorLine, MissionId, MissionSummary } from '@deepseek-ai/dsh-mission/types'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import {
   createMissionSource, type MissionReviewFailure, type MissionRouteFailure, type MissionSnapshot,
   type MissionTicketFailure,
@@ -13,8 +14,8 @@ import type {
 import {
   applicable, deferred, detail, executor, executorLine, failed, gateRefused, leadSession, mergeStep, mission,
   modelCatalog, notApplicable, ok, pass, review, route, ticket,
-  type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type ExecutorLinesCall, type GateCall,
-  type ListCall, type ReviewCall, type RouteCall,
+  type AcceptCall, type CatalogCall, type CreateCall, type DeleteCall, type DetailCall, type ExecutorLinesCall,
+  type GateCall, type ListCall, type ReviewCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 /** Snapshot fields every list assertion shares while no row is selected. */
@@ -27,6 +28,8 @@ const idleChannels = {
   reviewing: null,
   reviewFailure: null,
   executors: { status: 'idle' },
+  deleting: null,
+  deleteFailure: null,
 } as const
 
 /** Scripted Remote calls the source can address. */
@@ -41,6 +44,7 @@ interface SourceBench {
   readonly accept?: AcceptCall
   readonly review?: ReviewCall
   readonly lines?: ExecutorLinesCall
+  readonly delete?: DeleteCall
 }
 
 /**
@@ -76,6 +80,7 @@ function bench(calls: SourceBench = {}) {
     reviews: [review(request.application, { decision: request.decision })],
   }))))
   const linesCall = vi.fn<ExecutorLinesCall>(calls.lines ?? (async () => ok([])))
+  const deleteCall = vi.fn<DeleteCall>(calls.delete ?? (async () => ok(undefined)))
   const source = createMissionSource({
     list: listCall,
     create: createCall,
@@ -87,11 +92,12 @@ function bench(calls: SourceBench = {}) {
     acceptTicket: acceptCall,
     reviewPass: reviewCall,
     executorLines: linesCall,
+    deleteMission: deleteCall,
   })
   const snapshot = (): MissionSnapshot => source.hooks.missions.getSnapshot()
   return {
     source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall, reviewCall, linesCall,
-    snapshot,
+    deleteCall, snapshot,
   }
 }
 
@@ -1054,6 +1060,165 @@ describe('mission pass review source', () => {
     await expect(reviewing).resolves.toBe(true)
     expect(snapshot().detail).toEqual({ status: 'ready', selected: second.id, value: secondCard })
     expect(snapshot()).toMatchObject({ reviewing: null, reviewFailure: null })
+    stop()
+  })
+})
+
+describe('mission deletion', () => {
+  it('drops the row and the card of the deleted Mission', async () => {
+    const row = mission('m-delete')
+    const card = detail('m-delete', { executors: [executor('core')] })
+    const { source, snapshot, deleteCall } = bench({
+      list: async () => ok([row]),
+      read: async () => ok(card),
+      lines: async () => ok([executorLine('core-session' as SessionId, 'still working')]),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(row.id)
+    await vi.waitFor(() => { expect(snapshot().executors.status).toBe('ready') })
+
+    await expect(source.deleteMission(row.id)).resolves.toBe(true)
+
+    expect(deleteCall).toHaveBeenCalledWith(row.id)
+    expect(snapshot().missions).toEqual([])
+    expect(snapshot().detail).toEqual({ status: 'idle' })
+    expect(snapshot().executors).toEqual({ status: 'idle' })
+    expect(snapshot()).toMatchObject({ deleting: null, deleteFailure: null })
+    stop()
+  })
+
+  it('keeps the card of another Mission when a delete settles', async () => {
+    const first = mission('m-first')
+    const second = mission('m-second')
+    const card = detail('m-first')
+    const { source, snapshot } = bench({ list: async () => ok([first, second]), read: async () => ok(card) })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(first.id)
+
+    await expect(source.deleteMission(second.id)).resolves.toBe(true)
+
+    expect(snapshot().missions).toEqual([first])
+    expect(snapshot().detail).toEqual({ status: 'ready', selected: first.id, value: card })
+    stop()
+  })
+
+  it('names a missing Mission and a generic Host failure', async () => {
+    const row = mission('m-delete')
+    const missing = bench({
+      list: async () => ok([row]),
+      delete: async () => ({
+        ok: false,
+        error: new RemoteError('mission/not-found', 'gone', { missionId: row.id }),
+      }),
+    })
+    const stopMissing = missing.source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(missing.snapshot().status).toBe('ready') })
+    await expect(missing.source.deleteMission(row.id)).resolves.toBe(false)
+    expect(missing.snapshot()).toMatchObject({ deleting: null, deleteFailure: 'not-found' })
+    expect(missing.snapshot().missions).toEqual([row])
+    stopMissing()
+
+    const unreachable = bench({ list: async () => ok([row]), delete: async () => { throw new Error('transport gone') } })
+    const stopUnreachable = unreachable.source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(unreachable.snapshot().status).toBe('ready') })
+    await expect(unreachable.source.deleteMission(row.id)).resolves.toBe(false)
+    expect(unreachable.snapshot()).toMatchObject({ deleting: null, deleteFailure: 'host' })
+    stopUnreachable()
+
+    const refused = bench({ list: async () => ok([row]), delete: async () => failed() })
+    const stopRefused = refused.source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(refused.snapshot().status).toBe('ready') })
+    await expect(refused.source.deleteMission(row.id)).resolves.toBe(false)
+    expect(refused.snapshot()).toMatchObject({ deleting: null, deleteFailure: 'host' })
+    stopRefused()
+  })
+
+  it('publishes the in-flight deletion and supersedes a card read', async () => {
+    const row = mission('m-delete')
+    const pending = deferred<RemoteResult<void>>()
+    const { source, snapshot } = bench({
+      list: async () => ok([row]),
+      read: async id => ok(detail(id)),
+      delete: () => pending.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+
+    const deleting = source.deleteMission(row.id)
+    expect(snapshot()).toMatchObject({ deleting: row.id, deleteFailure: null })
+    pending.resolve(ok(undefined))
+    await expect(deleting).resolves.toBe(true)
+    stop()
+  })
+})
+
+describe('mission source superseded reads', () => {
+  it('drops an executor line read the operator superseded', async () => {
+    const first = mission('m-first', { phase: 'execution' })
+    const second = mission('m-second', { phase: 'execution' })
+    const pending = deferred<RemoteResult<MissionExecutorLine[]>>()
+    const { source, snapshot } = bench({
+      list: async () => ok([first, second]),
+      read: async id => ok(detail(id, { phase: 'execution', executors: [executor('core')] })),
+      lines: () => pending.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+
+    const reading = source.select(first.id)
+    await vi.waitFor(() => { expect(snapshot().executors.status).toBe('loading') })
+    const next = source.select(second.id)
+    pending.resolve(ok([executorLine('core-session' as SessionId, 'line')]))
+    await Promise.all([reading, next])
+
+    expect(snapshot().detail).toMatchObject({ status: 'ready', selected: second.id })
+    expect(snapshot().executors).toMatchObject({ status: 'ready', mission: second.id })
+    stop()
+  })
+
+  it('reports no failure for a review superseded by another selection', async () => {
+    const first = mission('m-first', { phase: 'execution' })
+    const second = mission('m-second', { phase: 'execution' })
+    const pending = deferred<RemoteResult<MissionDetail>>()
+    const { source, snapshot } = bench({
+      list: async () => ok([first, second]),
+      read: async id => ok(detail(id, { phase: 'execution', passes: [pass('core')], mergeSteps: [mergeStep(1)] })),
+      review: () => pending.promise,
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(first.id)
+
+    const reviewing = source.reviewPass({ id: first.id, application: 'core', decision: 'accepted' })
+    await source.select(second.id)
+    pending.resolve(failed())
+    await expect(reviewing).resolves.toBe(false)
+
+    expect(snapshot()).toMatchObject({ reviewing: null, reviewFailure: null })
+    expect(snapshot().detail).toMatchObject({ status: 'ready', selected: second.id })
+    stop()
+  })
+
+  it('keeps the executors of another Mission when a delete settles', async () => {
+    const first = mission('m-first', { phase: 'execution' })
+    const second = mission('m-second')
+    const { source, snapshot } = bench({
+      list: async () => ok([first, second]),
+      read: async id => ok(id === first.id
+        ? detail(id, { phase: 'execution', executors: [executor('core')] })
+        : detail(id)),
+      lines: async () => ok([executorLine('core-session' as SessionId, 'line')]),
+    })
+    const stop = source.hooks.missions.subscribe(() => {})
+    await vi.waitFor(() => { expect(snapshot().status).toBe('ready') })
+    await source.select(first.id)
+    await vi.waitFor(() => { expect(snapshot().executors.status).toBe('ready') })
+
+    await expect(source.deleteMission(second.id)).resolves.toBe(true)
+
+    expect(snapshot().executors).toMatchObject({ status: 'ready', mission: first.id })
     stop()
   })
 })

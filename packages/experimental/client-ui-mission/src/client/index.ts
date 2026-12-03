@@ -69,6 +69,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
         acceptTicket: request => scope.remote.mission.acceptTicket(request),
         reviewPass: request => scope.remote.mission.reviewPass(request),
         executorLines: id => scope.remote.mission.executorLines(id),
+        deleteMission: id => scope.remote.mission.delete(id),
       })
       scope.slots.inject('main', () => scope.slots.register({
         name: 'main',
@@ -87,6 +88,7 @@ export async function apply(ctx: ClientContext): Promise<void> {
           onAcceptTicket: source.acceptTicket,
           onReviewPass: source.reviewPass,
           onOpenSession: (session) => { scope.uiWorkspace.openSession(session) },
+          onDelete: source.deleteMission,
         }),
       }, MissionPage))
       scope.slots.inject('sidebar.panellist', () => scope.slots.register({

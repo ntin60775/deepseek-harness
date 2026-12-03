@@ -21,6 +21,7 @@ import type {} from '@deepseek-ai/dsh-experimental-worktree'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { Domain } from '@deepseek-ai/dsh-storage-domain'
 import { Remote, RemoteError, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
+import type {} from '@deepseek-ai/dsh-workspace'
 import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import type {} from '@deepseek-ai/dsh-session-stats'
@@ -251,7 +252,7 @@ function assistantLineOf(record: SessionHistoryRecord): string | undefined {
 export class MissionService extends TypertRemoteService {
   static inject = [
     'storageDomain', 'sessionController', 'sessions', 'agentDefaultModel', 'sessionProjections',
-    'worktrees', 'sandboxPolicy',
+    'worktrees', 'sandboxPolicy', 'workspaceRegistry',
   ]
 
   static Config: typeof Config = Config
@@ -1023,6 +1024,39 @@ export class MissionService extends TypertRemoteService {
       }
     }))
     return lines
+  }
+
+  /**
+   * Delete one Mission: archive its executor Sessions, release their checkouts,
+   * and drop the record. The application branches and their history stay.
+   * @param id - stored Mission identity.
+   * @returns resolution after the record is gone.
+   * @throws RemoteError `mission/not-found` when no record carries the identity.
+   */
+  @Remote('delete')
+  async remoteDelete(id: MissionId): Promise<void> {
+    const record = await this.requireRecord(id)
+    for (const executor of record.executors ?? []) {
+      const sessionId = brandString<SessionId>(executor.session)
+      // Limits and grants are runtime state of a live Session; the archive stops it.
+      this.releaseExecutorLifetime(sessionId)
+      await this.ctx.workspaceRegistry.archiveSession(sessionId, { stopActivity: true })
+    }
+    // The record is dropped last: a checkout that still holds uncommitted work
+    // is retained by the release, and its warning names what stayed.
+    for (const executor of record.executors ?? []) {
+      const { removed } = await this.ctx.worktrees.releaseSessionCheckout({
+        path: executor.worktree,
+        branch: executor.branch,
+        baseCommit: executor.baseCommit,
+        repositoryRoot: this.resolved.repository,
+        policy: this.executorPolicy(),
+      })
+      if (!removed) {
+        this.ctx.logger.warn(`mission: executor checkout ${executor.worktree} of ${id} holds changes and was retained`)
+      }
+    }
+    await (await this.ready).table('missions').delete(id)
   }
 
   /**

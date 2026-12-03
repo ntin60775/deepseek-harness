@@ -1,0 +1,52 @@
+# К8.1 — рестарт хоста: автопродолжения нет, метка «завис» переживает рестарт (probe tickets/mission-mode/08-evidence/restart.txt)
+
+Прогон 2026-12-03, ветка `mission-08-lifecycle-tabs`, пакет `packages/experimental/mission`.
+Демо-путь: после рестарта хоста миссия стоит и ждёт оператора со страницы; метка «завис»
+не сбрасывается.
+
+## Проба: остановка сервиса и повторный подъём на том же durable-бэкенде
+
+$ pnpm exec tsx .scratch/mission08-probe.mts
+
+restart.before.statuses ["stalled","running"]
+restart.after.statuses ["stalled","running"]
+restart.record.equal true
+restart.after.liveSessions 0
+restart.after.archivedSessions 0
+
+Проба проходит реальный путь: создание миссии, вердикт «применимо», план-гейт, передача
+лиду, нарезка, приёмка двух тикетов, `execute` — два исполнителя в настоящих worktree
+настоящего Git-репозитория, лимит `maxSteps: 1`; после `step/end` первого исполнителя
+домен отменяет сессию и пишет `stalled`. Затем `ctx.fiber.dispose()` и новый
+`missionHarness` на том же backend и том же репозитории.
+
+Факты пробы:
+
+- `before` и `after` несут одинаковые статусы `["stalled","running"]`: метка «завис»
+  не сбрасывается рестартом;
+- запись домена после подъёма сервиса побайтно равна записи до остановки
+  (`restart.record.equal true`);
+- сервис не создал ни одной сессии (`liveSessions 0`) и ничего не архивировал
+  (`archivedSessions 0`): автопродолжения нет, старт миссии ничего не запускает.
+
+## Unit-спека
+
+$ pnpm exec vitest run packages/experimental/mission/tests/lifecycle.spec.ts --testTimeout=200000
+
+ ✓ |thread-safe| packages/experimental/mission/tests/lifecycle.spec.ts (5 tests) 42985ms
+     ✓ starts no executor and keeps the stall after the Host restarts  10577ms
+     ✓ archives the executors, releases their checkouts, keeps the branches, and drops the record  16761ms
+     ✓ keeps a checkout that holds uncommitted work and still drops the record  15585ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+
+Спека `lifecycle.spec.ts` проверяет то же на уровне сервиса: после повторного подъёма
+`remoteDetail` показывает `stalled`, запись домена равна прежней, `liveSessions()` пуст,
+`archivedSessions()` пуст.
+
+## Где смотреть
+
+- `packages/experimental/mission/src/index.ts` — на старте сервис только открывает домен
+  (`openDomain` в конструкторе и `[Service.init]`); никакого кода продолжения нет.
+- `packages/experimental/mission/tests/lifecycle.spec.ts` — `К8.1 Host restart`.

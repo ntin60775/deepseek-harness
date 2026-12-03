@@ -67,6 +67,9 @@ export type MissionTicketFailure = 'ticket-not-found' | 'not-found' | 'host'
 /** Why the latest pass review failed. */
 export type MissionReviewFailure = 'pass-not-found' | 'invalid' | 'not-found' | 'host'
 
+/** Why the latest Mission deletion failed. */
+export type MissionDeleteFailure = 'not-found' | 'host'
+
 /** Save state of one role-route change. */
 export interface MissionRouteSave {
   /** Whether a route change for this role is in flight. */
@@ -159,6 +162,10 @@ export interface MissionSnapshot {
   readonly reviewFailure: MissionReviewFailure | null
   /** Last-line state of the selected Mission's executors. */
   readonly executors: MissionExecutorState
+  /** Mission whose deletion is in flight, or `null` when none is. */
+  readonly deleting: MissionId | null
+  /** Why the latest Mission deletion failed, or `null` after a later success or selection. */
+  readonly deleteFailure: MissionDeleteFailure | null
 }
 
 /** How one create call settled for the page. */
@@ -186,6 +193,8 @@ export interface MissionSourceDependencies {
   readonly reviewPass: (request: MissionPassReviewRequest) => Promise<RemoteResult<MissionDetail>>
   /** Read the bounded last assistant line of every executor Session. */
   readonly executorLines: (id: MissionId) => Promise<RemoteResult<MissionExecutorLine[]>>
+  /** Delete one Mission with its executor Sessions and checkouts. */
+  readonly deleteMission: (id: MissionId) => Promise<RemoteResult<void>>
 }
 
 /** Observable source plus the callbacks the page invokes. */
@@ -246,6 +255,12 @@ export interface MissionSource {
    */
   readonly reviewPass: (request: MissionPassReviewRequest) => Promise<boolean>
   /**
+   * Delete one Mission and drop its row from the list.
+   * @param id - stored identity of the Mission to delete.
+   * @returns Whether the Host deleted the Mission; failures remain in the snapshot.
+   */
+  readonly deleteMission: (id: MissionId) => Promise<boolean>
+  /**
    * Drop the last failure so a reopened form starts without stale error copy.
    * @returns Nothing; later failures publish again.
    */
@@ -295,6 +310,15 @@ function reviewFailureOf(code: RemoteErrorCode): MissionReviewFailure {
 }
 
 /**
+ * Map one delete failure code to the failure the page localizes.
+ * @param code - stable code of the failed Remote call.
+ * @returns the failure the delete action reports.
+ */
+function deleteFailureOf(code: RemoteErrorCode): MissionDeleteFailure {
+  return code === 'mission/not-found' ? 'not-found' : 'host'
+}
+
+/**
  * Create the Missions source. The first subscriber starts the initial read;
  * reads and gates settle in the order the operator starts them.
  * @param deps - Remote operations the source addresses.
@@ -315,6 +339,8 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     reviewing: null,
     reviewFailure: null,
     executors: { status: 'idle' },
+    deleting: null,
+    deleteFailure: null,
   }
   const listeners = new Set<() => void>()
   let epoch = 0
@@ -338,6 +364,8 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     reviewing: snapshot.reviewing,
     reviewFailure: snapshot.reviewFailure,
     executors: snapshot.executors,
+    deleting: snapshot.deleting,
+    deleteFailure: snapshot.deleteFailure,
   })
   /** Publish one list change; every other channel keeps its current value. */
   const publishList = (
@@ -439,6 +467,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
       },
       acceptFailure: null,
       reviewFailure: null,
+      deleteFailure: null,
     })
     return readDetail(id, current)
   }
@@ -592,6 +621,40 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     publishDetail(result.value, current, { reviewing: null, reviewFailure: null })
     return true
   }
+  const deleteMission = async (id: MissionId): Promise<boolean> => {
+    // A detail read already in flight for this Mission must not publish its card
+    // after the delete; the delete outcome itself is list-wide and always lands.
+    ++detailEpoch
+    publish({ ...snapshot, deleting: id, deleteFailure: null })
+    let result: RemoteResult<void> | undefined
+    try {
+      result = await deps.deleteMission(id)
+    } catch (_error: unknown) {
+      // A rejected call does not establish whether the Host deleted the Mission.
+      result = undefined
+    }
+    if (result === undefined || !result.ok) {
+      publish({
+        ...snapshot,
+        deleting: null,
+        deleteFailure: result === undefined ? 'host' : deleteFailureOf(result.error.code),
+      })
+      return false
+    }
+    const selected = snapshot.detail.status !== 'idle' && snapshot.detail.selected === id
+    publish({
+      ...snapshot,
+      missions: snapshot.missions.filter(row => row.id !== id),
+      deleting: null,
+      deleteFailure: null,
+      // A deleted Mission has no card and no executors to read.
+      detail: selected ? { status: 'idle' } : snapshot.detail,
+      executors: snapshot.executors.status === 'loading' || snapshot.executors.status === 'ready'
+        ? snapshot.executors.mission === id ? { status: 'idle' } : snapshot.executors
+        : snapshot.executors,
+    })
+    return true
+  }
   const clearFailure = (): void => {
     if (snapshot.failure === undefined) return
     publishList(snapshot.status, snapshot.missions, snapshot.submitting)
@@ -616,6 +679,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     setLeadRoute,
     acceptTicket,
     reviewPass,
+    deleteMission,
     clearFailure,
   }
 }

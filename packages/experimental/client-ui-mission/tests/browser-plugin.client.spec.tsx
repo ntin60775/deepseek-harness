@@ -56,7 +56,21 @@ async function bench(declareSlots = true) {
     list: vi.fn(async (): Promise<RemoteResult<MissionSummary[]>> => ({ ok: true, value: [] })),
     executorLines: vi.fn(async (): Promise<RemoteResult<MissionExecutorLine[]>> => ({ ok: true, value: [] })),
     create: vi.fn(async (): Promise<RemoteResult<MissionSummary>> => ({ ok: true, value: stored })),
-    detail: vi.fn(async (id: MissionId): Promise<RemoteResult<MissionDetail>> => ({ ok: true, value: storedDetail(id) })),
+    detail: vi.fn(async (id: MissionId): Promise<RemoteResult<MissionDetail>> => ({
+      ok: true,
+      value: storedDetail(id, {
+        phase: 'execution',
+        executors: [{
+          application: 'core',
+          session: 'core-session' as SessionId,
+          branch: 'mission/mission-1-core',
+          worktree: '/checkouts/mission/mission-1-core',
+          baseCommit: 'a'.repeat(40),
+          startedAt: 0,
+          status: 'running',
+        }],
+      }),
+    })),
     confirmDesign: vi.fn(async (id: MissionId): Promise<RemoteResult<MissionDetail>> => ({
       ok: true, value: storedDetail(id, { phase: 'gates' }),
     })),
@@ -100,6 +114,7 @@ async function bench(declareSlots = true) {
         reviews: [{ application: request.application, decision: request.decision, at: 2_000 }],
       }),
     })),
+    delete: vi.fn(async (): Promise<RemoteResult<void>> => ({ ok: true, value: undefined })),
   }
   const sessionApi = {
     modelCatalog: vi.fn(async (): Promise<RemoteResult<ModelCatalog>> => ({ ok: true, value: modelCatalog })),
@@ -153,6 +168,8 @@ describe('Missions browser plugin', () => {
       reviewing: null,
       reviewFailure: null,
       executors: { status: 'idle' },
+      deleting: null,
+      deleteFailure: null,
     })
     const stop = injected.hooks.missions.subscribe(() => {})
     await vi.waitFor(() => { expect(browser.missionApi.list).toHaveBeenCalledTimes(1) })
@@ -160,6 +177,7 @@ describe('Missions browser plugin', () => {
     expect(browser.missionApi.create).toHaveBeenCalledWith({ title: 'Ship release', task: 'Ship it' })
     await injected.onSelect(stored.id)
     expect(browser.missionApi.detail).toHaveBeenCalledWith(stored.id)
+    await vi.waitFor(() => { expect(browser.missionApi.executorLines).toHaveBeenCalledWith(stored.id) })
     await injected.onConfirmDesign(stored.id)
     expect(browser.missionApi.confirmDesign).toHaveBeenCalledWith(stored.id)
     await injected.onLoadCatalog()
@@ -172,6 +190,8 @@ describe('Missions browser plugin', () => {
     expect(browser.missionApi.setLeadRoute).toHaveBeenCalledWith({
       id: stored.id, provider: 'deepseek', model: 'deepseek-chat',
     })
+    await injected.onDelete(stored.id)
+    expect(browser.missionApi.delete).toHaveBeenCalledWith(stored.id)
     await injected.onAcceptTicket({ id: stored.id, ticket: 't-1' })
     expect(browser.missionApi.acceptTicket).toHaveBeenCalledWith({ id: stored.id, ticket: 't-1' })
     await injected.onReviewPass({ id: stored.id, application: 'core', decision: 'returned', remark: 'Fix the diff' })

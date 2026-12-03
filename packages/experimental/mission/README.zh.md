@@ -1,5 +1,5 @@
 ---
-description: "任务模式 Host 端：持久化任务领域、创建任务时启动的架构师会话、预检结论工具、执行者通过及其操作员评审、按边顺序的合并，以及 Missions 页面背后的 Typert Remote 命名空间。"
+description: "任务模式 Host 端：持久化任务领域、创建任务时启动的架构师会话、预检结论工具、执行者通过及其操作员评审、按边顺序的合并、任务删除，以及 Missions 页面背后的 Typert Remote 命名空间。"
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-任务模式的 Host 端为每个任务保存一条持久记录：标题、任务正文、阶段、应用注册表、架构师的预检结论、票据索引、角色会话 id、执行者行、带操作员评审的执行者通过、合并步骤，以及返回标记。创建任务会启动架构师会话并交给它 `mission_preflight`；结论让任务保留在 `design`，直到计划闸门批准或以原因关闭。切片之后，lead 按应用各启动一个执行者会话，每个都在自己的检出中工作并受配置策略约束。执行者登记通过，操作员接受，lead 按边顺序把分支合并进任务分支。
+任务模式的 Host 端为每个任务保存一条持久记录：标题、任务正文、阶段、应用注册表、架构师的预检结论、票据索引、角色会话 id、执行者行、带操作员评审的执行者通过、合并步骤，以及返回标记。创建任务会启动架构师会话并交给它 `mission_preflight`；结论让任务保留在 `design`，直到计划闸门批准或以原因关闭。切片之后，lead 按应用各启动一个执行者会话，每个都在自己的检出中工作并受配置策略约束。执行者登记通过，操作员接受，lead 按边顺序把分支合并进任务分支。删除任务会归档其执行者会话、释放它们的检出，并保留分支。
 
 ## 目录
 
@@ -70,6 +70,7 @@ kind: "package-reference"
 | `acceptTicket` | `{ id, ticket }` | 操作员接受一张票据切片之后的详情卡片 |
 | `reviewPass` | `{ id, application, decision, remark? }` | 操作员接受或退回一条执行者通过之后的详情卡片 |
 | `executorLines` | `{ id }` | 各执行者会话最后一条有界助手输出行，按执行顺序 |
+| `delete` | `{ id }` | 无返回；记录已删除，其执行者会话已归档 |
 
 `create` 对空白标题或空白任务返回 Remote 错误 `mission/input-invalid`，其 `details.field` 指出 `title` 或 `task`，并且不会写入记录。`list` 每次调用只遍历一遍 `missions` 表，把每条记录投影为页面行：id、标题、阶段、按注册表顺序排列的应用名，以及 `updatedAt`。`confirmDesign` 是操作员唯一的计划闸门：可适用的设计进入 `gates`，不适用结论则以已存原因关闭任务。它以 `mission/gate-invalid` 拒绝，并给出具名原因：`no-verdict` 或 `wrong-phase`。
 
@@ -103,6 +104,12 @@ critic 闸门之后，lead 调用一次 `mission_slice` 工具。服务校验切
 
 步骤限制与时长限制都是可选的，由本领域统计。`maxSteps` 在每个执行者会话提交 `step/end` 时读取 `sessionStats` 投影；`maxMinutes` 从执行者的 `startedAt` 起算，该时刻早于其检出分配与引导。任一限制耗尽时，领域通过 `sessionController.cancel` 取消会话并写入 `status: 'stalled'`，页面按其所在语言显示为停滞；Agent 已消失的会话同样标记为停滞，取消失败只记日志，不被吞掉。两种限制都是运行中 Host 的运行时状态：重启后的 Host 不恢复执行者也不统计，已记录的空转标记保留。
 
+### 删除与重启
+
+`delete` 是操作员对任务的删除。服务通过 Workspace 注册表以 `stopActivity` 归档每个执行者会话，停止其正在运行的工作并把它从会话列表隐藏；架构师与 lead 会话保持普通会话。随后通过 `worktrees.releaseSessionCheckout` 释放每条已记录的检出：检出及其注册被移除，而应用分支及其历史保留；仍含未提交工作的检出不会被销毁，而是保留并记录一条警告。任务记录最后删除，因此在此之前失败会留下可读的任务，删除可以重试。应用分支与任务分支始终不受影响。
+
+Host 重启路径不创建任何东西。领域与执行者会话都是持久的，但启动时没有任何任务代码运行：重启的 Host 不会恢复执行者、不会向其投递提示，也不会清除已记录的 `stalled` 标记。操作员打开页面，从记录的状态继续。
+
 ### 架构师会话与预检
 
 创建任务会启动一个持久架构师会话：先 `ctx.sessionController.create({ cwd: repository })`，再用配置中的 `roles.architect` 路由调用 `selectModel`，最后把架构师提示作为第一条用户消息投递。路由由持久事件 `model/selection` 固定；会话头部不携带模型字段。提示把预检结论作为第一步，并点名架构师必须恰好调用一次的 `mission_preflight` 工具：
@@ -120,11 +127,11 @@ critic 闸门之后，lead 调用一次 `mission_slice` 工具。服务校验切
 <details>
 <summary>实现内部细节 — 点击展开</summary>
 
-`MissionService` 继承 `TypertRemoteService`，声明 `static inject = ['storageDomain', 'sessionController', 'sessions', 'agentDefaultModel', 'sessionProjections', 'worktrees', 'sandboxPolicy']`。构造函数校验配置并启动一次领域打开；`[Service.init]` 等待该打开完成，同一路径注册的 effect 在插件 fiber 被释放时关闭领域。facility 的单次打开规则意味着本服务挂载期间不能再打开第二个 `mission` 领域。
+`MissionService` 继承 `TypertRemoteService`，声明 `static inject = ['storageDomain', 'sessionController', 'sessions', 'agentDefaultModel', 'sessionProjections', 'worktrees', 'sandboxPolicy', 'workspaceRegistry']`。构造函数校验配置并启动一次领域打开；`[Service.init]` 等待该打开完成，同一路径注册的 effect 在插件 fiber 被释放时关闭领域。facility 的单次打开规则意味着本服务挂载期间不能再打开第二个 `mission` 领域。
 
 | 源文件 | 内容 |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`/`acceptTicket`/`reviewPass`/`executorLines`、角色与执行者启动、结论持久化、移交、评审通过、合并、限制、领域生命周期 |
+| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`/`acceptTicket`/`reviewPass`/`executorLines`/`delete`、角色与执行者启动、结论持久化、移交、评审通过、合并、限制、删除、领域生命周期 |
 | [`src/execute.ts`](src/execute.ts) | `mission_execute` 拒绝码与 `MissionExecuteError` |
 | [`src/handover.ts`](src/handover.ts) | 移交拒绝码、`MissionHandoverError`、操作员决定的规范化 |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`、`resolveMissionConfig`、`MissionConfigError` 及其错误码 |
@@ -184,7 +191,7 @@ critic 闸门之后，lead 调用一次 `mission_slice` 工具。服务校验切
 - **分支拼写** — 应用分支是 `mission/<id>-<app>`：当 `mission/<id>` 已作为分支存在时 Git 禁止 `mission/<id>/<app>`，因此票据与设计文本使用连字符形式。
 - **最后一行预算** — `executorLines` 通过会话状态控制器读取一条助手记录，读取预算为一秒；无法在该窗口内采样的会话只显示卡片、不带行内容，单个会话读取失败会记入日志，其余卡片保持不变。
 - **闸门产物是提示，不是服务写入** — `logika` 规格、consilium 记录、投影报告、`00-obligations.md` 与 `00-logic-report.md` 由角色会话按提示写出；本服务校验并保存票据索引，而不是这些文件。
-- **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`、`setLeadRoute`、`acceptTicket`、`reviewPass` 与 `executorLines`，尚无重命名、阶段回退、删除、释放或手动合并调用。
+- **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`、`setLeadRoute`、`acceptTicket`、`reviewPass`、`executorLines` 与 `delete`，尚无重命名、阶段回退、手动释放检出或手动合并调用。
 - **列表无界** — `list` 在一次表遍历中读取全部任务并返回完整集合；页面列出所有任务，因此没有分页或过滤。
 - **配置仅在加载时确定** — 仓库、应用注册表、角色路由、执行者策略和校验池在插件生命周期内固定不变。修改它们需要重新加载插件。
 - **拒绝条件** — 工具拒绝并非该任务架构师会话的调用者，也拒绝第二次结论；任务离开 `design` 后提交的结论以 `MISSION_PREFLIGHT_CLOSED` 拒绝。

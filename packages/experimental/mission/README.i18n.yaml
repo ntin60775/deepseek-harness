@@ -3,14 +3,14 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/mission/README.md
 /:
-  en: 4ded6de303687d90
-  zh: f0e5cccc9fc19925
+  en: 8b2980bcf8dd8be4
+  zh: 6058411df6bd73b5
 /deepseek-ai-dsh-mission:
   en: 99cffc838e5dc9da
   zh: 2af4cf9d3e407c6b
 /deepseek-ai-dsh-mission/summary:
-  en: 6bcb6863aa5fc6df
-  zh: 1bb22a02fde7773d
+  en: 56be60ac1c4bbe0e
+  zh: 1727ce54218b5cca
 /deepseek-ai-dsh-mission/table-of-contents:
   en: d152484eb41ac6b4
   zh: b00dddf4c88f0a45
@@ -18,8 +18,8 @@
   en: 0c418b072dff0429
   zh: f95e27a5b9e7f387
 /deepseek-ai-dsh-mission/use-this-package/remote-calls:
-  en: a73c81a36d04af06
-  zh: 8e7d9a7fea94c07a
+  en: 7eaaa1e77edb65c0
+  zh: 790bf47a0962ae2d
 /deepseek-ai-dsh-mission/use-this-package/design-gates-and-handover:
   en: 00a5cc2ffb210f08
   zh: 6646885d2f84bb83
@@ -38,12 +38,15 @@
 /deepseek-ai-dsh-mission/use-this-package/executor-limits:
   en: 0713fe1244fb8fd9
   zh: 50e159ed72107cf4
+/deepseek-ai-dsh-mission/use-this-package/deletion-and-restart:
+  en: dd41f6263e259e13
+  zh: d03358e17e7e8e80
 /deepseek-ai-dsh-mission/use-this-package/architect-session-and-preflight:
   en: e0d3557e717f2bba
   zh: 0002306c57dca399
 /deepseek-ai-dsh-mission/understand-the-implementation:
-  en: ca209224dd32109e
-  zh: ee01784b5dcf6c5d
+  en: bf15a21673afbadc
+  zh: 975ba355938dea07
 /deepseek-ai-dsh-mission/further-exploration:
   en: 8613b5f07cc33893
   zh: ff30384347e10d70
@@ -63,8 +66,8 @@
   en: e581c0d26d046147
   zh: dffb033d4413d3e0
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work:
-  en: 8c77dd34975a62e2
-  zh: 04ec6f59fdbc3f6f
+  en: 9914a171cacec69b
+  zh: 645b34ffbc66e766
 /deepseek-ai-dsh-mission/known-limitations-and-deferred-work/dev-note:
   en: ea02f8e9f6950efb
   zh: 0c23730d3a46a370

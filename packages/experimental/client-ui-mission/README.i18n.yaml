@@ -4,22 +4,22 @@
 #   pnpm run verify-translation-pairing --write packages/experimental/client-ui-mission/README.md
 /:
   en: 0084d1fadf2cf277
-  zh: 35bf68db32fb884e
+  zh: a9cf1db43118e779
 /deepseek-ai-dsh-client-ui-mission:
   en: 68600eba91aba379
   zh: e1cbfcf41bd9ea07
 /deepseek-ai-dsh-client-ui-mission/summary:
-  en: c6c0c299021aaa37
-  zh: 8ad8121c8b32766a
+  en: bcb7f3e48ee41b3e
+  zh: 3f6de31a1465154f
 /deepseek-ai-dsh-client-ui-mission/table-of-contents:
   en: d152484eb41ac6b4
   zh: 2f8a621b991260a1
 /deepseek-ai-dsh-client-ui-mission/use-this-package:
-  en: ef46769d20108054
-  zh: 40e748316ed42e81
+  en: 3fb9dfa956a7e57f
+  zh: c784e4747e86baa6
 /deepseek-ai-dsh-client-ui-mission/understand-the-implementation:
-  en: c87131db3ee91de6
-  zh: 02cecbe6049aa789
+  en: bf0bf316e8379564
+  zh: e55cd42f1303a548
 /deepseek-ai-dsh-client-ui-mission/further-exploration:
   en: 8fee27a4e58e2efe
   zh: ed7e0372d9bae534
@@ -30,8 +30,8 @@
   en: 9050903f8acc593b
   zh: 66ff4bf5a9440aff
 /deepseek-ai-dsh-client-ui-mission/known-limitations-and-deferred-work:
-  en: 1105a20545957e11
-  zh: 18412f5df139981f
+  en: 090576c5b6f3d77b
+  zh: 676d80fd4fe105f3
 /deepseek-ai-dsh-client-ui-mission/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: e88aeb617ffb74ea

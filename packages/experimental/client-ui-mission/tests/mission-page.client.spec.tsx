@@ -12,8 +12,8 @@ import { en, zh } from '../src/client/locales.ts'
 import {
   applicable, deferred, detail, detailWithoutArchitectSession, emptyCatalog, executor, executorLine, failed,
   gateRefused, leadSession, mergeStep, mission, modelCatalog, notApplicable, ok, pass, review, route, ticket,
-  type AcceptCall, type CatalogCall, type CreateCall, type DetailCall, type ExecutorLinesCall, type GateCall,
-  type ListCall, type ReviewCall, type RouteCall,
+  type AcceptCall, type CatalogCall, type CreateCall, type DeleteCall, type DetailCall, type ExecutorLinesCall,
+  type GateCall, type ListCall, type ReviewCall, type RouteCall,
 } from './remote-fixtures.client.ts'
 
 type Dictionary = typeof en | typeof zh
@@ -30,6 +30,7 @@ interface PageBench {
   readonly accept?: AcceptCall
   readonly review?: ReviewCall
   readonly lines?: ExecutorLinesCall
+  readonly delete?: DeleteCall
   readonly dictionary?: Dictionary
   /** Live Session status the executor cards read; no entry leaves a Session idle. */
   readonly statuses?: ReadonlyMap<SessionId, SessionStatus>
@@ -68,6 +69,7 @@ function mountPage(calls: PageBench = {}) {
     reviews: [review(request.application, { decision: request.decision })],
   }))))
   const linesCall = vi.fn<ExecutorLinesCall>(calls.lines ?? (async () => ok([])))
+  const deleteCall = vi.fn<DeleteCall>(calls.delete ?? (async () => ok(undefined)))
   const statuses: SessionStatusSnapshot = calls.statuses ?? new Map()
   const onOpenSession = vi.fn<(session: SessionId) => void>()
   /**
@@ -89,6 +91,7 @@ function mountPage(calls: PageBench = {}) {
     acceptTicket: acceptCall,
     reviewPass: reviewCall,
     executorLines: linesCall,
+    deleteMission: deleteCall,
   })
   const props: MissionPageProps = {
     useMissions: bindSnapshotSelector(source.hooks.missions),
@@ -104,12 +107,13 @@ function mountPage(calls: PageBench = {}) {
     onSetLeadRoute: source.setLeadRoute,
     onAcceptTicket: source.acceptTicket,
     onReviewPass: source.reviewPass,
+    onDelete: source.deleteMission,
     t: makeTranslate(calls.dictionary ?? en),
   }
   const view = render(<MissionPage {...props} />)
   return {
     view, props, source, listCall, createCall, readCall, gateCall, catalogCall, routeCall, leadCall, acceptCall,
-    linesCall, reviewCall, onOpenSession,
+    linesCall, reviewCall, deleteCall, onOpenSession,
   }
 }
 
@@ -232,7 +236,10 @@ async function findDetail(id: string): Promise<HTMLElement> {
   })
 }
 
-afterEach(() => { cleanup() })
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+})
 
 describe('Missions page', () => {
   it('shows the loading state, then the localized empty state', async () => {
@@ -426,16 +433,18 @@ describe('Missions page', () => {
     expect(await findRow(row.id)).not.toBeNull()
   })
 
-  it('marks the selected row as current and reads its design card', async () => {
+  it('opens the selected Mission in its own tab and reads its design card', async () => {
     const first = mission('m-first', { title: 'First release', phase: 'design' })
     const second = mission('m-second', { title: 'Second release', phase: 'design' })
     const card = detail('m-first', { title: 'First release', task: 'Ship the first release', preflight: applicable })
     mountPage({ list: async () => ok([first, second]), read: async () => ok(card) })
 
     await selectRow(first.id)
-    const firstButton = within(await findRow(first.id)).getByRole('button')
-    expect(firstButton.getAttribute('aria-current')).toBe('true')
-    expect(within(await findRow(second.id)).getByRole('button').getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('button', { name: 'First release' }).getAttribute('aria-current')).toBe('page')
+    // Only the opened Mission has a tab; the other row stays in the list behind it.
+    expect(screen.queryByRole('button', { name: 'Second release' })).toBeNull()
+    // The list stays behind the open tab.
+    expect(screen.queryByRole('list', { name: en['list.label'] })).toBeNull()
 
     const region = await findDetail(first.id)
     expect(within(region).getByText('Ship the first release')).not.toBeNull()
@@ -450,10 +459,11 @@ describe('Missions page', () => {
     mountPage({ list: async () => ok([row]), read: () => pending.promise })
 
     await selectRow(row.id)
-    expect(within(detailRegion()).getByText(en['detail.loading'])).not.toBeNull()
+    expect(screen.getByText(en['detail.loading'])).not.toBeNull()
 
     pending.resolve(ok(detail('m-slow')))
-    expect(await within(detailRegion()).findByText(en['detail.waiting'])).not.toBeNull()
+    const region = await findDetail(row.id)
+    expect(within(region).getByText(en['detail.waiting'])).not.toBeNull()
   })
 
   it('renders a not-applicable verdict with its reason and the closed note', async () => {
@@ -497,6 +507,8 @@ describe('Missions page', () => {
 
     expect(await within(region).findByText(en['phase.gates'])).not.toBeNull()
     expect(gateCall).toHaveBeenCalledWith(row.id)
+    // The row behind the tab carries the new phase without a list read.
+    fireEvent.click(screen.getByRole('button', { name: en['tabs.home'] }))
     expect(within(await findRow(row.id)).getByText(en['phase.gates'])).not.toBeNull()
     expect(within(region).queryByRole('button', { name: en['gate.confirm'] })).toBeNull()
     expect(listCall).toHaveBeenCalledTimes(1)
@@ -536,6 +548,7 @@ describe('Missions page', () => {
 
     pending.resolve(ok(closed))
     expect(await within(region).findByText(en['phase.closed'])).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en['tabs.home'] }))
     expect(within(await findRow(row.id)).getByText(en['phase.closed'])).not.toBeNull()
     expect(within(region).queryByRole('button', { name: en['gate.close'] })).toBeNull()
     expect(listCall).toHaveBeenCalledTimes(1)
@@ -561,9 +574,9 @@ describe('Missions page', () => {
     mountPage({ list: async () => ok([row]), read: async () => failed() })
 
     await selectRow(row.id)
-    const alert = await within(detailRegion()).findByRole('alert')
+    const alert = await screen.findByRole('alert')
     expect(alert.textContent).toBe(en['detail.failed'])
-    expect(within(detailRegion()).queryByRole('button', { name: en['gate.confirm'] })).toBeNull()
+    expect(screen.queryByRole('region', { name: en['detail.label'] })).toBeNull()
   })
 
   it('shows the architect route of the selected Mission', async () => {
@@ -1417,9 +1430,302 @@ describe('Missions merge card', () => {
 
     await selectRow(row.id)
     await findDetail(row.id)
+    fireEvent.click(screen.getByRole('button', { name: en['phase.merge'] }))
     expect(mergeRegion().querySelector('[data-mission-merge-return]')?.textContent)
       .toContain('CONFLICT (content): web.txt')
     expect(stepRow('conflict').querySelector('[data-mission-merge-state]')?.textContent)
       .toBe(en['merge.state.conflict'])
+  })
+})
+
+/** Key under which the page remembers one Mission's view. */
+function viewKey(id: string): string {
+  return `dsh.missions.${id}`
+}
+
+/** Store one Mission view the way a previous page lifetime did. */
+function storeView(id: string, phase: string, context: string): void {
+  localStorage.setItem(viewKey(id), JSON.stringify({ phase, context }))
+}
+
+describe('Missions page tab stop', () => {
+  it('restores the open tabs, the active Mission, and its phase and context tab', async () => {
+    const first = mission('m-first', { title: 'First mission' })
+    const second = mission('m-second', { title: 'Second mission' })
+    localStorage.setItem('dsh.missions.tabs', JSON.stringify([first.id, second.id]))
+    localStorage.setItem('dsh.missions.active', JSON.stringify(second.id))
+    storeView(second.id, 'execution', 'executors')
+
+    const { readCall } = mountPage({
+      list: async () => ok([first, second]),
+      read: async id => ok(detail(id, {
+        phase: 'execution',
+        executors: [executor('core')],
+        tickets: [ticket('t-1', { accepted: true, status: 'running' })],
+      })),
+    })
+
+    await waitFor(() => { expect(readCall).toHaveBeenCalledWith(second.id) })
+    await screen.findByRole('region', { name: en['execution.title'] })
+    // The two tabs render beside the list tab, and the restored Mission is current.
+    expect(screen.getByRole('button', { name: 'First mission' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Second mission' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('button', { name: en['phase.execution'] }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: en['execution.title'] }).getAttribute('aria-pressed')).toBe('true')
+    // The list stays behind the restored tab.
+    expect(screen.queryByRole('list', { name: en['list.label'] })).toBeNull()
+  })
+
+  it('opens a Mission in its own tab and returns to the list from the list tab', async () => {
+    const row = mission('m-first', { title: 'First mission' })
+    const { readCall } = mountPage({ list: async () => ok([row]) })
+    await findRow(row.id)
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    expect(readCall).toHaveBeenCalledWith(row.id)
+    expect(screen.queryByRole('list', { name: en['list.label'] })).toBeNull()
+    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([row.id]))
+    expect(localStorage.getItem('dsh.missions.active')).toBe(JSON.stringify(row.id))
+    // The default view is the Mission's own phase; a stored view appears when the operator moves it.
+    expect(localStorage.getItem(viewKey(row.id))).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: en['tabs.home'] }))
+    expect(screen.queryByRole('region', { name: en['detail.label'] })).toBeNull()
+    expect(screen.getByRole('list', { name: en['list.label'] })).toBeTruthy()
+    expect(localStorage.getItem('dsh.missions.active')).toBeNull()
+  })
+
+  it('closes a tab, falls back to the previous tab, then to the list', async () => {
+    const first = mission('m-first', { title: 'First mission' })
+    const second = mission('m-second', { title: 'Second mission' })
+    mountPage({ list: async () => ok([first, second]) })
+    await findRow(first.id)
+    await selectRow(first.id)
+    await findDetail(first.id)
+
+    fireEvent.click(screen.getByRole('button', { name: en['tabs.home'] }))
+    await selectRow(second.id)
+    await findDetail(second.id)
+    expect(screen.getByRole('button', { name: 'Second mission' }).getAttribute('aria-current')).toBe('page')
+
+    const [secondClose] = [...document.querySelectorAll<HTMLElement>(`[data-mission-tab="${second.id}"] [data-mission-tab-close]`)]
+    if (secondClose === undefined) throw new Error('no close button on the second tab')
+    fireEvent.click(secondClose)
+    await findDetail(first.id)
+    expect(screen.getByRole('button', { name: 'First mission' }).getAttribute('aria-current')).toBe('page')
+
+    const [firstClose] = [...document.querySelectorAll<HTMLElement>(`[data-mission-tab="${first.id}"] [data-mission-tab-close]`)]
+    if (firstClose === undefined) throw new Error('no close button on the first tab')
+    fireEvent.click(firstClose)
+    expect(screen.getByRole('list', { name: en['list.label'] })).toBeTruthy()
+    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([]))
+  })
+
+  it('shows the cards of the selected phase tab only', async () => {
+    const row = mission('m-first', { title: 'First mission' })
+    mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(detail(row.id, {
+        phase: 'execution',
+        tickets: [ticket('t-1')],
+        executors: [executor('core')],
+        passes: [pass('core')],
+        mergeSteps: [mergeStep(1)],
+      })),
+    })
+    await findRow(row.id)
+    await selectRow(row.id)
+    await findDetail(row.id)
+    expect(screen.getByRole('region', { name: en['slicing.title'] })).toBeTruthy()
+    expect(screen.getByRole('region', { name: en['execution.title'] })).toBeTruthy()
+    // Passes are reviewed while the Mission executes, so the merge card starts with that view.
+    expect(screen.getByRole('region', { name: en['merge.title'] })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: en['phase.design'] }))
+    expect(screen.queryByRole('region', { name: en['slicing.title'] })).toBeNull()
+    expect(screen.queryByRole('region', { name: en['execution.title'] })).toBeNull()
+    expect(screen.queryByRole('region', { name: en['merge.title'] })).toBeNull()
+    expect(localStorage.getItem(viewKey(row.id))).toBe(JSON.stringify({ phase: 'design', context: 'lead' }))
+
+    fireEvent.click(screen.getByRole('button', { name: en['phase.merge'] }))
+    expect(screen.getByRole('region', { name: en['merge.title'] })).toBeTruthy()
+    expect(screen.getByRole('region', { name: en['slicing.title'] })).toBeTruthy()
+    expect(localStorage.getItem(viewKey(row.id))).toBe(JSON.stringify({ phase: 'merge', context: 'lead' }))
+  })
+
+  it('switches the right context between the lead, the executors, and the architect', async () => {
+    const row = mission('m-first', { title: 'First mission' })
+    const { onOpenSession } = mountPage({
+      list: async () => ok([row]),
+      read: async () => ok(detailWithoutArchitectSession(row.id, {
+        phase: 'execution',
+        leadSession,
+        executors: [executor('core')],
+      })),
+    })
+    await findRow(row.id)
+    await selectRow(row.id)
+    await findDetail(row.id)
+    // The lead tab opens the recorded lead Session.
+    const contextBefore = document.querySelector<HTMLElement>('[data-mission-context-panel]')
+    if (contextBefore === null) throw new Error('no context panel')
+    fireEvent.click(within(contextBefore).getByRole('button', { name: en['execution.open'] }))
+    expect(onOpenSession).toHaveBeenCalledWith(leadSession)
+
+    fireEvent.click(screen.getByRole('button', { name: en['execution.title'], pressed: false }))
+    const contextPanel = document.querySelector<HTMLElement>('[data-mission-context-panel]')
+    if (contextPanel === null) throw new Error('no context panel')
+    const executorOpen = within(contextPanel).getAllByRole('button', { name: en['execution.open'] })[0]
+    if (executorOpen === undefined) throw new Error('no executor open action')
+    fireEvent.click(executorOpen)
+    expect(onOpenSession).toHaveBeenCalledWith('core-session')
+    expect(localStorage.getItem(viewKey(row.id))).toBe(JSON.stringify({ phase: 'execution', context: 'executors' }))
+
+    fireEvent.click(screen.getByRole('button', { name: en['route.label'] }))
+    expect(screen.getByText(en['context.architectEmpty'])).toBeTruthy()
+    expect(localStorage.getItem(viewKey(row.id))).toBe(JSON.stringify({ phase: 'execution', context: 'architect' }))
+  })
+
+  it('deletes the Mission, drops its row and tab, and clears its stored key', async () => {
+    const row = mission('m-first', { title: 'First mission' })
+    const { deleteCall } = mountPage({ list: async () => ok([row]) })
+    await findRow(row.id)
+    await selectRow(row.id)
+    await findDetail(row.id)
+    // Moving the phase tab is what stores the operator's place.
+    fireEvent.click(screen.getByRole('button', { name: en['phase.merge'] }))
+    expect(localStorage.getItem(viewKey(row.id))).not.toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: en['delete.action'] }))
+    expect(screen.getByText(en['delete.ask'])).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en['delete.confirm'] }))
+
+    await waitFor(() => { expect(deleteCall).toHaveBeenCalledWith(row.id) })
+    await waitFor(() => { expect(localStorage.getItem(viewKey(row.id))).toBeNull() })
+    // The deleted row is gone, so the page returns to the empty list.
+    expect(screen.getByText(en.empty)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'First mission' })).toBeNull()
+    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([]))
+  })
+
+  it('keeps the tab and names the failure when the deletion fails', async () => {
+    const row = mission('m-first', { title: 'First mission' })
+    mountPage({
+      list: async () => ok([row]),
+      delete: async () => failed(),
+    })
+    await findRow(row.id)
+    await selectRow(row.id)
+    await findDetail(row.id)
+    fireEvent.click(screen.getByRole('button', { name: en['phase.merge'] }))
+
+    fireEvent.click(screen.getByRole('button', { name: en['delete.action'] }))
+    fireEvent.click(screen.getByRole('button', { name: en['delete.confirm'] }))
+
+    await screen.findByText(en['delete.failed'])
+    expect(screen.getByRole('button', { name: 'First mission' })).toBeTruthy()
+    expect(localStorage.getItem(viewKey(row.id))).not.toBeNull()
+  })
+
+  it('prunes a stored tab whose Mission the list no longer returns', async () => {
+    localStorage.setItem('dsh.missions.tabs', JSON.stringify(['m-gone']))
+    localStorage.setItem('dsh.missions.active', JSON.stringify('m-gone'))
+    localStorage.setItem(viewKey('m-gone'), JSON.stringify({ phase: 'design', context: 'lead' }))
+    const { readCall } = mountPage({ list: async () => ok([]) })
+
+    await screen.findByText(en.empty)
+    expect(readCall).not.toHaveBeenCalled()
+    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([]))
+    expect(localStorage.getItem('dsh.missions.active')).toBeNull()
+    expect(localStorage.getItem(viewKey('m-gone'))).toBeNull()
+  })
+})
+
+describe('Missions page tabs and context details', () => {
+  it('switches between open tabs, reopens a Mission from the list, and closes an inactive tab', async () => {
+    const first = mission('m-first', { title: 'First mission' })
+    const second = mission('m-second', { title: 'Second mission' })
+    mountPage({ list: async () => ok([first, second]), read: async id => ok(detail(id)) })
+    await findRow(first.id)
+    await selectRow(first.id)
+    await findDetail(first.id)
+
+    fireEvent.click(screen.getByRole('button', { name: en['tabs.home'] }))
+    await selectRow(second.id)
+    await findDetail(second.id)
+
+    // The open tab of the first Mission switches back to its card.
+    fireEvent.click(screen.getByRole('button', { name: 'First mission' }))
+    await findDetail(first.id)
+    expect(screen.getByRole('button', { name: 'First mission' }).getAttribute('aria-current')).toBe('page')
+
+    // Closing the inactive second tab leaves the active one alone.
+    const [secondClose] = [...document.querySelectorAll<HTMLElement>(`[data-mission-tab="${second.id}"] [data-mission-tab-close]`)]
+    if (secondClose === undefined) throw new Error('no close button on the second tab')
+    fireEvent.click(secondClose)
+    expect(document.querySelector(`[data-mission-tab="${second.id}"]`)).toBeNull()
+    expect(screen.getByRole('button', { name: 'First mission' }).getAttribute('aria-current')).toBe('page')
+
+    // Going home and opening the Mission again reuses its stored tab.
+    fireEvent.click(screen.getByRole('button', { name: en['tabs.home'] }))
+    await selectRow(first.id)
+    await findDetail(first.id)
+    expect(document.querySelectorAll(`[data-mission-tab="${first.id}"]`)).toHaveLength(1)
+  })
+
+  it('states an empty executor list and opens the architect Session from the context', async () => {
+    const row = mission('m-context', { title: 'Context mission' })
+    const { onOpenSession } = mountPage({ list: async () => ok([row]), read: async () => ok(detail(row.id)) })
+    await findRow(row.id)
+    await selectRow(row.id)
+    await findDetail(row.id)
+
+    fireEvent.click(screen.getByRole('button', { name: en['execution.title'], pressed: false }))
+    expect(screen.getByText(en['context.executorsEmpty'])).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: en['route.label'], pressed: false }))
+    const panel = document.querySelector<HTMLElement>('[data-mission-context-panel]')
+    if (panel === null) throw new Error('no context panel')
+    fireEvent.click(within(panel).getByRole('button', { name: en['execution.open'] }))
+    expect(onOpenSession).toHaveBeenCalledWith('architect-session')
+  })
+
+  it('keeps the active Mission when only another stored tab is pruned', async () => {
+    const kept = mission('m-kept', { title: 'Kept mission' })
+    localStorage.setItem('dsh.missions.tabs', JSON.stringify(['m-gone', kept.id]))
+    localStorage.setItem('dsh.missions.active', JSON.stringify(kept.id))
+    localStorage.setItem(viewKey('m-gone'), JSON.stringify({ phase: 'design', context: 'lead' }))
+    storeView(kept.id, 'design', 'lead')
+    const { readCall } = mountPage({ list: async () => ok([kept]), read: async id => ok(detail(id)) })
+
+    await findDetail(kept.id)
+    expect(readCall).toHaveBeenCalledWith(kept.id)
+    expect(localStorage.getItem('dsh.missions.tabs')).toBe(JSON.stringify([kept.id]))
+    expect(localStorage.getItem('dsh.missions.active')).toBe(JSON.stringify(kept.id))
+    expect(localStorage.getItem(viewKey('m-gone'))).toBeNull()
+  })
+
+  it('cancels the deletion confirmation and names a Mission deleted elsewhere', async () => {
+    const row = mission('m-first', { title: 'First mission' })
+    mountPage({
+      list: async () => ok([row]),
+      delete: async () => ({
+        ok: false,
+        error: new RemoteError('mission/not-found', 'gone', { missionId: row.id }),
+      }),
+    })
+    await findRow(row.id)
+    await selectRow(row.id)
+    await findDetail(row.id)
+
+    fireEvent.click(screen.getByRole('button', { name: en['delete.action'] }))
+    fireEvent.click(screen.getByRole('button', { name: en.cancel }))
+    expect(screen.queryByText(en['delete.ask'])).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: en['delete.action'] }))
+    fireEvent.click(screen.getByRole('button', { name: en['delete.confirm'] }))
+    await screen.findByText(en['delete.failedMissing'])
+    expect(screen.getByRole('button', { name: 'First mission' })).toBeTruthy()
   })
 })

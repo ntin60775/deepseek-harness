@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, shows each mission's phase and applications, opens the selected mission's design card, runs its single plan gate, changes the architect and lead routes, accepts sliced tickets, shows the executor cards with their branch, state, last assistant line, and open-session action, and reviews each executor pass against the edge-ordered merge card. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
+The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, opens each Mission in its own tab with the phase and right-context tabs the operator last used, shows the mission's phase and applications, opens the selected mission's design card, runs its single plan gate, changes the architect and lead routes, accepts sliced tickets, shows the executor cards with their branch, state, last assistant line, and open-session action, reviews each executor pass against the edge-ordered merge card, and deletes a Mission with its executor Sessions and checkouts. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
 
 ## Table of Contents
 
@@ -31,7 +31,9 @@ The page reads the stored Missions once when it first renders and lists the newe
 
 New mission reveals a form with a title field and a task text area. Submit stays disabled while either field is blank and while a create call runs, when it reads Creating…. Cancel closes the form and clears both fields. A successful creation closes the form and adds the returned mission to the list immediately without reading the list again; a failed creation keeps the form and its values, states the failure, and allows another attempt.
 
-Selecting a mission's row reads its design card below the list and marks the row as current. The card shows the task text, the workflow phase, and the architect's verdict. An applicable verdict lists every application the change touches with its entry points and the verifiable result it must produce. A not-applicable verdict shows the reason and states that no later stages follow. A mission without a verdict states that the architect has not answered yet.
+A tab strip above the page keeps the list behind the Missions tab and every opened Mission in its own tab. Opening a row moves to that Mission's tab, and closing a tab falls back to the previous open tab or to the list. The open tabs, the active tab, and the phase and context tab of each Mission are kept in browser storage under `dsh.missions.*`, so a reload restores the place the operator left; a stored tab whose Mission the list no longer returns is pruned together with its stored view. The phase tab itself is view state only: the Mission's phase stays domain data.
+
+The design card shows the task text, the workflow phase, and the architect's verdict. An applicable verdict lists every application the change touches with its entry points and the verifiable result it must produce. A not-applicable verdict shows the reason and states that no later stages follow. A mission without a verdict states that the architect has not answered yet.
 
 The single plan gate appears for every mission in the design phase that carries a verdict. It reads Approve design for an applicable verdict and Close mission for a not-applicable one, and stays disabled while the call runs, reading Approving… or Closing…. A successful approval moves the row and the card to Gates; a successful close moves both to Closed and preserves the recorded reason. Neither action reads the list again. A refused gate states that the mission is unchanged and keeps the card and its phase.
 
@@ -43,7 +45,11 @@ The executor card appears below the design card while the Mission carries execut
 
 The slicing card appears below the design card once the Mission carries tickets or enters the slicing phase. It groups tickets by application in registry order and shows each ticket's title, id, demo path, blockers, and status. Accept ticket records the operator's acceptance through `acceptTicket`, and the card marks the row Accepted in place without reading the list again. A refused acceptance keeps the row and names the failure; an accepted ticket shows no action.
 
-The merge card appears below the executor cards once the Mission carries merge steps, which the Host records when the executors start. It lists every step with its number, application branch, and state: Planned, Awaiting acceptance, Accepted, Merged, or Conflict. A conflict also shows the recorded return mark, so the operator sees why the Mission went back to design. Below the steps, every recorded pass shows its application, ticket ids, the test lines the executor reported, and the diff the Host read from the application branch. Accept pass records an acceptance through `reviewPass`, and the card shows the step as accepted without reading the list again; once every step is accepted the row and the card read Merge. Return pass needs a remark: the button stays disabled until one is typed, and the review delivers it to the executor while the pass shows as returned with that remark. A refused review names a missing pass, a missing remark, or a Host failure and keeps the card.
+The merge card appears with the execution view once the Mission carries merge steps, which the Host records when the executors start. It lists every step with its number, application branch, and state: Planned, Awaiting acceptance, Accepted, Merged, or Conflict. A conflict also shows the recorded return mark, so the operator sees why the Mission went back to design. Below the steps, every recorded pass shows its application, ticket ids, the test lines the executor reported, and the diff the Host read from the application branch. Accept pass records an acceptance through `reviewPass`, and the card shows the step as accepted without reading the list again; once every step is accepted the row and the card read Merge. Return pass needs a remark: the button stays disabled until one is typed, and the review delivers it to the executor while the pass shows as returned with that remark. A refused review names a missing pass, a missing remark, or a Host failure and keeps the card.
+
+The phase tabs place the view inside one Mission: choosing a phase shows that phase's cards and the cards before it, and the Mission's own phase is the default. The right context has three tabs — the lead, the executors, and the architect — and each shows the recorded role Sessions with the action that opens one in the conversation view.
+
+Delete mission asks for confirmation and then calls the Host's `delete`: the Mission record, its executor Sessions, and their checkouts go, while the application branches and their history stay. A successful deletion removes the row, closes the Mission's tab, and drops its stored view; a failure keeps the tab and names the failure, including a Mission deleted in another browser.
 
 Every visible string, including the sidebar label, form labels, phase names, verdict names, and failure messages, follows the application language: Chinese, English, Japanese, Spanish, French, German, Russian, or Portuguese.
 
@@ -63,13 +69,16 @@ Detail reads and the design gate share a second ordinal. Selecting a row publish
 
 Executor lines ride their own channel: selecting a Mission whose detail carries executors publishes a loading state, then the returned lines or a read failure; a Mission without executors leaves the channel idle, and a selection resets it. The page reads them only through that channel, so a failed read never clears the recorded status.
 
+`src/client/mission-view.ts` owns the browser-stored tab stop: the open tabs and active tab under `dsh.missions.tabs` and `dsh.missions.active`, and one `dsh.missions.<id>` key per Mission holding its phase and context tab. Its window copy is authoritative, so a browser that refuses storage keeps the tabs usable, and a missing or malformed value reads as no saved view. Deleting a Mission removes exactly its own key.
+
 `src/client/MissionPage.tsx` renders the semantic page body through the injected `useMissions` hook, the global `useSessionStatus` hook the executor cards read live state with, and the `t` seat. Rows are buttons marked with `aria-current`, the design card is a region named by the locale, the gate button renders only while the verdict allows it, each role row opens an inline picker bound to the shared catalog, and the slicing card groups tickets by application. The form keeps its draft in local state, and its submit handler ignores a submit event while validation fails. `src/client/MissionIcon.tsx` supplies the sidebar glyph, and `src/client/locales.ts` owns the eight dictionaries.
 
 | Source | Responsibility |
 |---|---|
 | [`src/client/index.ts`](src/client/index.ts) | Locale namespace, Remote mount, page and sidebar contributions |
-| [`src/client/mission-source.ts`](src/client/mission-source.ts) | Observable list, detail card, design gate, role routes, slicing, executor lines, pass review, failure, and submission state |
-| [`src/client/MissionPage.tsx`](src/client/MissionPage.tsx) | Page body, selectable rows, design card, role-route pickers, slicing card, executor cards, merge card, empty and failure states, and create form |
+| [`src/client/mission-source.ts`](src/client/mission-source.ts) | Observable list, detail card, design gate, role routes, slicing, executor lines, pass review, deletion, failure, and submission state |
+| [`src/client/mission-view.ts`](src/client/mission-view.ts) | Browser-stored open tabs, active tab, and per-Mission phase and context tab |
+| [`src/client/MissionPage.tsx`](src/client/MissionPage.tsx) | Page body, tab strip, phase and context tabs, mission rows, design card, role-route pickers, slicing card, executor cards, merge card, deletion confirmation, empty and failure states, and create form |
 | [`src/client/MissionIcon.tsx`](src/client/MissionIcon.tsx) | Decorative sidebar glyph |
 | [`src/client/locales.ts`](src/client/locales.ts) | Eight `mission.page` dictionaries |
 
@@ -96,11 +105,12 @@ None; the package contributes no request tokens and therefore cannot invalidate 
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **The merge card shows and reviews, it does not merge** — the merge itself runs from the lead Session through `mission_merge`; the page reads the steps the Host recorded and records each pass review. A merge that another browser started appears only after a later read or a remount. The page offers no delete action.
+- **The merge card shows and reviews, it does not merge** — the merge itself runs from the lead Session through `mission_merge`; the page reads the steps the Host recorded and records each pass review. A merge that another browser started appears only after a later read or a remount.
 - **Lines are read once per selection** — the executor cards read their last lines when the operator selects the Mission; a line written later appears only after another selection or a reload, while the live running state keeps updating.
 - **The model catalog is read on demand** — the picker loads the catalog when it first opens and keeps it for the page lifetime. A catalog changed in another browser appears only after a remount.
 - **Reads happen on demand** — the page reads the list once per subscriber and on Retry, and reads one detail card per selection. A Mission changed in another browser appears only after a later read or a remount; the page does not poll.
 - **No pagination or search** — the page renders every row the Host returns and offers no filter. A large catalog stays one list.
+- **The tab stop is browser-local** — the open tabs and the place inside each Mission live in the window that wrote them; another browser starts on the list. Browser storage is best effort: a refused write keeps the current window's tabs but does not survive a reload.
 
 <a id="dev-note"></a>
 ### Dev Note

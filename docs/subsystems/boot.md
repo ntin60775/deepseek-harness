@@ -404,6 +404,15 @@ async merge(sessionId: SessionId): Promise<MissionDetail>
 @Remote('executorLines') async remoteExecutorLines(id: MissionId, signal: AbortSignal): Promise<MissionExecutorLine[]>
 
 /**
+ * Delete one Mission: archive its executor Sessions, release their checkouts,
+ * and drop the record. The application branches and their history stay.
+ * @param id - stored Mission identity.
+ * @returns resolution after the record is gone.
+ * @throws RemoteError `mission/not-found` when no record carries the identity.
+ */
+@Remote('delete') async remoteDelete(id: MissionId): Promise<void>
+
+/**
  * Mark one sliced ticket accepted by the operator.
  * @param request - Mission identity and the accepted ticket id.
  * @returns the detail card after the acceptance.
