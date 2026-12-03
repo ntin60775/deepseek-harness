@@ -3,6 +3,7 @@
 Блокеры: 04, 05
 Спека: [docs/plans/mission-mode.md](../../docs/plans/mission-mode.md), пункты Г7, Г9, Г14, Г12.
 Гейт проекций: [00-projection-report.md](00-projection-report.md).
+Статус: влит 2026-12-03
 
 ## Демо-путь
 
