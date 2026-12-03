@@ -31,8 +31,8 @@ Git-репозитории; модель не вызывается.
 План мержа записывается при старте исполнителей, до всякой приёмки:
 
 ```json
-[{"step": 1, "application": "alpha", "branch": "mission/mission-d1b75bd3-…-alpha", "state": "pending"},
- {"step": 2, "application": "beta",  "branch": "mission/mission-d1b75bd3-…-beta",  "state": "pending"}]
+[{"step": 1, "application": "alpha", "branch": "mission/mission-94e2f984-…-alpha", "state": "pending"},
+ {"step": 2, "application": "beta",  "branch": "mission/mission-94e2f984-…-beta",  "state": "pending"}]
 ```
 
 `recordReady(alpha, tests)` пишет проход и сводку; запись после сигнала:
@@ -47,7 +47,7 @@ Git-репозитории; модель не вызывается.
     "tickets": ["01-alpha"],
     "tests": ["pnpm exec vitest run packages/alpha — 12 passed", "pnpm run lint — clean"],
     "diff": "alpha.txt | 1 +\n 1 file changed, 1 insertion(+)",
-    "readyAt": 1796299843352
+    "readyAt": 1796302496774
   }],
   "mergeSteps": [[1, "alpha", "ready"], [2, "beta", "pending"]]
 }
@@ -62,7 +62,7 @@ Git-репозитории; модель не вызывается.
 {
   "name": "MissionMergeError",
   "code": "MISSION_MERGE_WRONG_PHASE",
-  "message": "mission mission-d1b75bd3-… is in phase \"execution\", not \"merge\"; the operator accepts every pass before the merge"
+  "message": "mission mission-94e2f984-… is in phase \"execution\", not \"merge\"; the operator accepts every pass before the merge"
 }
 ```
 
@@ -72,7 +72,7 @@ Git-репозитории; модель не вызывается.
 ```json
 // remoteReviewPass(alpha, accepted)
 {"phase": "execution",
- "reviews": [{"application": "alpha", "decision": "accepted", "at": 1796299843358}],
+ "reviews": [{"application": "alpha", "decision": "accepted", "at": 1796302496779}],
  "steps": [["alpha", "accepted"], ["beta", "ready"]]}
 
 // remoteReviewPass(beta, returned, remark: "Cover the retry path")
@@ -98,13 +98,13 @@ Git-репозитории; модель не вызывается.
 
 // после merge(lead)
 {"phase": "closed",
- "steps": [[1, "alpha", "merged", "7d48dcf0…"], [2, "beta", "merged", "57a07b31…"]],
+ "steps": [[1, "alpha", "merged", "8cd429ac…"], [2, "beta", "merged", "020fb63e…"]],
  "tickets": [["01-alpha", "merged"], ["02-beta", "merged"]]}
 
 // git log --first-parent mission/<id>
-["57a07b3 Merge mission/…-beta into mission/…",
- "7d48dcf Merge mission/…-alpha into mission/…",
- "0ae63c6 initial"]
+["020fb63 Merge mission/…-beta into mission/…",
+ "8cd429a Merge mission/…-alpha into mission/…",
+ "30b7740 initial"]
 ```
 
 ## Что доказывает
@@ -117,17 +117,36 @@ Git-репозитории; модель не вызывается.
   с замечанием, возвращает исполнителя и его тикеты в `running` и доставляет замечание в
   сессию исполнителя до записи решения.
 
-## Красное на базовом коммите (d1e4a87be0 до среза)
+## Красное на базовом коммите (tip `master` до среза, ticket 06)
 
-$ git show d1e4a87be0:packages/experimental/mission/src/index.ts | grep -c "recordReady\|mergeSteps\|reviewPass"
+(на момент прогона `master` указывал на коммит до среза; после слияния ссылка уходит вперёд)
+
+$ git show master:packages/experimental/mission/src/index.ts | grep -c "recordReady\|mergeSteps\|reviewPass"
 0
 
-$ git show d1e4a87be0:packages/experimental/mission/src/merge.ts
-fatal: path 'packages/experimental/mission/src/merge.ts' exists on disk, but not in 'd1e4a87be0'
+$ git show master:packages/experimental/mission/src/merge.ts
+fatal: path 'packages/experimental/mission/src/merge.ts' exists on disk, but not in 'master'
 
-$ git show d1e4a87be0:packages/experimental/mission/src/ready.ts
-fatal: path 'packages/experimental/mission/src/ready.ts' exists on disk, but not in 'd1e4a87be0'
+$ git show master:packages/experimental/mission/src/ready.ts
+fatal: path 'packages/experimental/mission/src/ready.ts' exists on disk, but not in 'master'
 
 Прогон спеки на чекауте базового коммита (`/tmp/mission07-base`, deps поставлены, спека
-современная): 11 из 11 тестов падают — сервис не несёт `recordReady`, `remoteReviewPass`
-и `merge`.
+современная):
+
+$ pnpm exec vitest run packages/experimental/mission/tests/merge.spec.ts
+
+  × records the pass with tickets, tests, and diff, and refuses the merge before acceptance
+  × returns the remark to the executor, then merges after every pass is accepted
+  × refuses a return without a remark and a review of an unknown pass
+  × refuses a foreign Session, an empty test list, and a branch without change
+  × refuses a pass once the merge closed the Mission
+  × refuses the pass of a stalled executor while the Mission still executes
+  × merges in edge order, not registry order
+  × stops at a conflict, records the return mark, and moves the Mission back to design
+  × refuses a merge from a Session that owns no Mission, and to an application cycle
+  × places blockers before the applications that wait for them
+  × refuses a cycle between applications
+ Test Files  1 failed (1)
+      Tests  11 failed (11)
+
+Сервис не несёт `recordReady`, `remoteReviewPass` и `merge`, поэтому падают все 11.

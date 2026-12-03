@@ -33,8 +33,8 @@ import {
   validateOperatorDecision,
 } from './handover.ts'
 import {
-  assertMergeAccepted, MERGE_CLOSED, MERGE_FOREIGN_SESSION, MERGE_NOT_READY, MERGE_WRONG_PHASE, MissionMergeError,
-  mergeOrder,
+  assertMergeAccepted, MERGE_BUSY, MERGE_CLOSED, MERGE_FOREIGN_SESSION, MERGE_NOT_READY, MERGE_WRONG_PHASE,
+  MissionMergeError, mergeOrder,
 } from './merge.ts'
 import { MissionPreflightError, PREFLIGHT_CLOSED, validatePreflight } from './preflight.ts'
 import {
@@ -82,7 +82,7 @@ export {
 export { EXECUTE_CLOSED, EXECUTE_FOREIGN_SESSION, EXECUTE_WRONG_PHASE, MissionExecuteError } from './execute.ts'
 export type { MissionExecuteErrorCode } from './execute.ts'
 export {
-  assertMergeAccepted, MERGE_CLOSED, MERGE_COMMAND_FAILED, MERGE_FOREIGN_SESSION, MERGE_NOT_READY,
+  assertMergeAccepted, MERGE_BUSY, MERGE_CLOSED, MERGE_COMMAND_FAILED, MERGE_FOREIGN_SESSION, MERGE_NOT_READY,
   MERGE_ORDER_CYCLE, MERGE_UNAPPROVED, MERGE_WRONG_PHASE, MissionMergeError, mergeOrder,
 } from './merge.ts'
 export type { MissionMergeErrorCode } from './merge.ts'
@@ -155,6 +155,25 @@ function toSummary(id: MissionId, record: MissionRecord): MissionSummary {
     applications: record.applications.map(application => application.name),
     updatedAt: record.updatedAt,
   }
+}
+
+/**
+ * The merge plan of one record: the steps it recorded, or the plan its edges
+ * give when a record written before the plan existed carries none.
+ * @param record - stored Mission with its ticket index and Mission branch.
+ * @returns the steps in edge order, `pending` when the plan was just derived.
+ */
+function mergePlanOf(record: MissionRecord): MissionMergeStep[] {
+  const recorded = record.mergeSteps ?? []
+  if (recorded.length > 0) return recorded.map(step => ({ ...step }))
+  const branch = record.branch
+  if (branch === undefined) return []
+  return mergeOrder(record).map((application, index) => ({
+    step: index + 1,
+    application,
+    branch: `${branch}-${application}`,
+    state: 'pending',
+  }))
 }
 
 /** One stored record projected to the detail card. */
@@ -784,7 +803,7 @@ export class MissionService extends TypertRemoteService {
         // an earlier signal received.
         passes: [...(current.passes ?? []).filter(row => row.application !== executor.application), pass],
         reviews: (current.reviews ?? []).filter(review => review.application !== executor.application),
-        mergeSteps: (current.mergeSteps ?? []).map(step => step.application === executor.application
+        mergeSteps: mergePlanOf(current).map(step => step.application === executor.application
           ? { ...step, state: 'ready' as const }
           : step),
         updatedAt: Date.now(),
@@ -905,16 +924,26 @@ export class MissionService extends TypertRemoteService {
         )
       }
       if (this.merging.has(id)) {
-        throw new MissionMergeError(`mission ${id} is already merging`, MERGE_WRONG_PHASE)
+        throw new MissionMergeError(`mission ${id} is already merging`, MERGE_BUSY)
       }
       assertMergeAccepted(record)
-      const branch = record.branch
-      if (branch === undefined) {
-        throw new MissionMergeError(`mission ${id} has no recorded Mission branch`, MERGE_NOT_READY)
-      }
       this.merging.add(id)
       try {
-        let steps = (record.mergeSteps ?? []).map(step => ({ ...step }))
+        // The operator may have returned a pass between the guard above and
+        // this point; the merge plans from the record it reads after claiming.
+        const fresh = table.get(id)
+        if (fresh === undefined || fresh.phase !== 'merge') {
+          throw new MissionMergeError(
+            `mission ${id} left the merge phase before the merge started`,
+            MERGE_WRONG_PHASE,
+          )
+        }
+        assertMergeAccepted(fresh)
+        const branch = fresh.branch
+        if (branch === undefined) {
+          throw new MissionMergeError(`mission ${id} has no recorded Mission branch`, MERGE_NOT_READY)
+        }
+        let steps = mergePlanOf(fresh)
         for (const step of steps) {
           if (step.state === 'merged') continue
           const outcome = await mergeBranch(

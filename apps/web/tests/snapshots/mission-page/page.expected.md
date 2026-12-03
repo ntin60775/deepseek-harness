@@ -34,7 +34,7 @@
         - text: Branch
         - paragraph: mission/mission-id-workspace
         - text: Status
-        - paragraph: Idle
+        - paragraph: Ready
         - text: Last line
         - paragraph: Workspace slice shipped; the demo path walks.
         - button "Open session"
@@ -43,7 +43,7 @@
         - text: Branch
         - paragraph: mission/mission-id-mode
         - text: Status
-        - paragraph: Idle
+        - paragraph: Ready
         - text: Last line
         - paragraph: No assistant output yet.
         - button "Open session"

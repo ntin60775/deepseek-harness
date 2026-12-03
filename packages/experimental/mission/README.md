@@ -124,7 +124,7 @@ The tool refuses a caller that does not own the Mission's architect Session (`MI
 
 | Source | Contents |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`/`executorLines`, role and executor spawn, verdict persistence, handover, limits, domain lifecycle |
+| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`/`acceptTicket`/`reviewPass`/`executorLines`, role and executor spawn, verdict persistence, handover, pass review, merge, limits, domain lifecycle |
 | [`src/execute.ts`](src/execute.ts) | `mission_execute` refusal codes and `MissionExecuteError` |
 | [`src/handover.ts`](src/handover.ts) | handover refusal codes, `MissionHandoverError`, operator-decision normalization |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`, `resolveMissionConfig`, `MissionConfigError` and its codes |

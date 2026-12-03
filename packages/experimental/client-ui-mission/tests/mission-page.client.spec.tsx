@@ -1168,6 +1168,23 @@ describe('Missions page', () => {
     expect(bench.onOpenSession).toHaveBeenCalledWith(alpha.session)
   })
 
+  it('shows a recorded executor pass as ready over the live reading', async () => {
+    const ready = executor('alpha', { status: 'ready' })
+    const row = mission('m-exec-ready', { title: 'Execute release', phase: 'merge' })
+    const card = detail('m-exec-ready', { phase: 'merge', executors: [ready] })
+    const statuses = new Map<SessionId, SessionStatus>([
+      [ready.session, {
+        running: true, pendingInteraction: undefined, completionUnread: false, completionFailed: false,
+      }],
+    ])
+    mountPage({ list: async () => ok([row]), read: async () => ok(card), statuses })
+
+    await selectRow(row.id)
+    await findDetail(row.id)
+    const region = await screen.findByRole('region', { name: en['execution.title'] })
+    expect(region.querySelector('[data-mission-executor-status]')?.textContent).toBe(en['execution.status.ready'])
+  })
+
   it('reports a failed executor-line read and keeps the cards', async () => {
     const alpha = executor('alpha')
     const row = mission('m-exec-failed', { title: 'Execute release', phase: 'execution' })

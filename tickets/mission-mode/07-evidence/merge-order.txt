@@ -34,9 +34,9 @@ $ pnpm exec vitest run packages/experimental/mission/tests/merge.spec.ts --testT
 История ветки миссии подтверждает порядок (новые коммиты сверху):
 
 ```json
-["Merge mission/mission-e84a4061-…-admin into mission/mission-e84a4061-…",
- "Merge mission/mission-e84a4061-…-api into mission/mission-e84a4061-…",
- "Merge mission/mission-e84a4061-…-web into mission/mission-e84a4061-…"]
+["Merge mission/mission-76dd7432-…-admin into mission/mission-76dd7432-…",
+ "Merge mission/mission-76dd7432-…-api into mission/mission-76dd7432-…",
+ "Merge mission/mission-76dd7432-…-web into mission/mission-76dd7432-…"]
 ```
 
 Мерж — это плумбинг Git без checkout: `merge-tree --write-tree` считает дерево,
@@ -55,9 +55,9 @@ $ pnpm exec vitest run packages/experimental/mission/tests/merge.spec.ts --testT
   "marks": {
     "application": "beta",
     "ticket": "02-beta",
-    "reason": "9cc377fc…\n100644 e79c5e8f… 1\ttracked.txt\n100644 d9ec602f… 2\ttracked.txt\n100644 c033abc3… 3\ttracked.txt\n\nAuto-merging tracked.txt\nCONFLICT (content): Merge conflict in tracked.txt"
+    "reason": "2ba5fb88…\n100644 e79c5e8f… 1\ttracked.txt\n100644 d9ec602f… 2\ttracked.txt\n100644 c033abc3… 3\ttracked.txt\n\nАвтослияние tracked.txt\nКОНФЛИКТ (содержимое): Конфликт слияния в tracked.txt"
   },
-  "steps": [["alpha", "merged", null], ["beta", "conflict", "9cc377fc… CONFLICT (content): Merge conflict in tracked.txt"]],
+  "steps": [["alpha", "merged", null], ["beta", "conflict", "2ba5fb88… КОНФЛИКТ (содержимое): Конфликт слияния в tracked.txt"]],
   "tickets": [["01-alpha", "ready"], ["02-beta", "returned"]],
   "branchTracked": "alpha wins"
 }
@@ -88,16 +88,37 @@ $ pnpm exec vitest run packages/experimental/mission/tests/merge.spec.ts --testT
   конфликтующий — нет.
 - Неупорядочиваемый слайс отказывается названной ошибкой, а не мержится наугад.
 
-## Красное на базовом коммите (d1e4a87be0 до среза)
+## Красное на базовом коммите (tip `master` до среза, ticket 06)
 
-$ git show d1e4a87be0:packages/experimental/mission/src/index.ts | grep -c "recordReady\|mergeSteps\|reviewPass"
+(на момент прогона `master` указывал на коммит до среза; после слияния ссылка уходит вперёд)
+
+$ git show master:packages/experimental/mission/src/index.ts | grep -c "recordReady\|mergeSteps\|reviewPass"
 0
 
-$ git show d1e4a87be0:packages/experimental/mission/src/merge.ts
-fatal: path 'packages/experimental/mission/src/merge.ts' exists on disk, but not in 'd1e4a87be0'
+$ git show master:packages/experimental/mission/src/merge.ts
+fatal: path 'packages/experimental/mission/src/merge.ts' exists on disk, but not in 'master'
 
-$ git show d1e4a87be0:packages/experimental/mission/src/git.ts
-fatal: path 'packages/experimental/mission/src/git.ts' exists on disk, but not in 'd1e4a87be0'
+$ git show master:packages/experimental/mission/src/git.ts
+fatal: path 'packages/experimental/mission/src/git.ts' exists on disk, but not in 'master'
 
-Прогон спеки на чекауте базового коммита (спека современная): 11 из 11 падают, включая
-`mergeOrder`-случаи — экспортов `mergeOrder` и `MissionMergeError` в базовом сервисе нет.
+Прогон спеки на чекауте базового коммита (`/tmp/mission07-base`, deps поставлены, спека
+современная):
+
+$ pnpm exec vitest run packages/experimental/mission/tests/merge.spec.ts
+
+  × records the pass with tickets, tests, and diff, and refuses the merge before acceptance
+  × returns the remark to the executor, then merges after every pass is accepted
+  × refuses a return without a remark and a review of an unknown pass
+  × refuses a foreign Session, an empty test list, and a branch without change
+  × refuses a pass once the merge closed the Mission
+  × refuses the pass of a stalled executor while the Mission still executes
+  × merges in edge order, not registry order
+  × stops at a conflict, records the return mark, and moves the Mission back to design
+  × refuses a merge from a Session that owns no Mission, and to an application cycle
+  × places blockers before the applications that wait for them
+  × refuses a cycle between applications
+ Test Files  1 failed (1)
+      Tests  11 failed (11)
+
+Экспортов `mergeOrder` и `MissionMergeError` в базовом сервисе нет, поэтому падают все 11,
+включая оба `mergeOrder`-случая.

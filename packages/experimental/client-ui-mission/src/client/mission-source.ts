@@ -529,16 +529,43 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     saveRoute('architect', request, deps.setArchitectRoute)
   const setLeadRoute = (request: MissionRouteChangeRequest): Promise<boolean> =>
     saveRoute('lead', request, deps.setLeadRoute)
+  /**
+   * Run one Remote detail call whose failure the caller maps to its channel.
+   * @param call - Remote call to run.
+   * @returns the call result, or `undefined` when the call rejected.
+   */
+  const requestDetail = async (call: () => Promise<DetailResult>): Promise<DetailResult> => {
+    try {
+      return await call()
+    } catch (_error: unknown) {
+      // A rejected call does not establish whether the Host stored the change.
+      return undefined
+    }
+  }
+  /**
+   * Publish a returned detail card and the row phase it carries.
+   * @param detail - detail the Host returned.
+   * @param current - detail ordinal the call started under.
+   * @param resting - the operation's fields at their resting values.
+   */
+  const publishDetail = (
+    detail: MissionDetail,
+    current: number,
+    resting: Partial<MissionSnapshot>,
+  ): void => {
+    publish({
+      ...snapshot,
+      ...resting,
+      missions: snapshot.missions.map(row => (row.id === detail.id ? { ...row, phase: detail.phase } : row)),
+      detail: current === detailEpoch
+        ? { status: 'ready', selected: detail.id, value: detail }
+        : snapshot.detail,
+    })
+  }
   const acceptTicket = async (request: MissionTicketAcceptRequest): Promise<boolean> => {
     const current = ++detailEpoch
     publish({ ...snapshot, acceptingTicket: request.ticket, acceptFailure: null })
-    let result: DetailResult
-    try {
-      result = await deps.acceptTicket(request)
-    } catch (_error: unknown) {
-      // A rejected call does not establish whether the Host recorded the acceptance.
-      result = undefined
-    }
+    const result = await requestDetail(() => deps.acceptTicket(request))
     if (result === undefined || !result.ok) {
       // An acceptance the operator superseded by another selection reports nothing on the new card.
       const failure = current === detailEpoch
@@ -547,28 +574,13 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
       publish({ ...snapshot, acceptingTicket: null, acceptFailure: failure })
       return false
     }
-    const detail = result.value
-    publish({
-      ...snapshot,
-      acceptingTicket: null,
-      acceptFailure: null,
-      missions: snapshot.missions.map(row => (row.id === detail.id ? { ...row, phase: detail.phase } : row)),
-      detail: current === detailEpoch
-        ? { status: 'ready', selected: detail.id, value: detail }
-        : snapshot.detail,
-    })
+    publishDetail(result.value, current, { acceptingTicket: null, acceptFailure: null })
     return true
   }
   const reviewPass = async (request: MissionPassReviewRequest): Promise<boolean> => {
     const current = ++detailEpoch
     publish({ ...snapshot, reviewing: request.application, reviewFailure: null })
-    let result: DetailResult
-    try {
-      result = await deps.reviewPass(request)
-    } catch (_error: unknown) {
-      // A rejected call does not establish whether the Host recorded the review.
-      result = undefined
-    }
+    const result = await requestDetail(() => deps.reviewPass(request))
     if (result === undefined || !result.ok) {
       // A review the operator superseded by another selection reports nothing on the new card.
       const failure = current === detailEpoch
@@ -577,16 +589,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
       publish({ ...snapshot, reviewing: null, reviewFailure: failure })
       return false
     }
-    const detail = result.value
-    publish({
-      ...snapshot,
-      reviewing: null,
-      reviewFailure: null,
-      missions: snapshot.missions.map(row => (row.id === detail.id ? { ...row, phase: detail.phase } : row)),
-      detail: current === detailEpoch
-        ? { status: 'ready', selected: detail.id, value: detail }
-        : snapshot.detail,
-    })
+    publishDetail(result.value, current, { reviewing: null, reviewFailure: null })
     return true
   }
   const clearFailure = (): void => {

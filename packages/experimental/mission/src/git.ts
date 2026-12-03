@@ -61,6 +61,9 @@ async function runGit(repository: string, args: readonly string[]): Promise<GitR
       {
         cwd: repository,
         env: {
+          ...process.env,
+          // Tombstones remove inherited repository selectors; the rest of the
+          // parent environment (PATH, HOME) stays reachable for Git.
           ...GIT_ENV,
           GIT_TERMINAL_PROMPT: '0',
           GIT_LFS_SKIP_SMUDGE: '1',
@@ -141,7 +144,11 @@ export async function mergeBranch(
   applicationBranch: string,
   message: string,
 ): Promise<MergeOutcome> {
-  const merged = await runGit(repository, ['merge-tree', '--write-tree', branch, applicationBranch])
+  // Both tips are read before the tree is computed: the merge commit's first
+  // parent and the compare-and-swap below must name the tree's own base.
+  const currentTip = await gitOrFail(repository, ['rev-parse', `refs/heads/${branch}`])
+  const incomingTip = await gitOrFail(repository, ['rev-parse', `refs/heads/${applicationBranch}`])
+  const merged = await runGit(repository, ['merge-tree', '--write-tree', currentTip, incomingTip])
   // Status 1 is the merge answer: the trees conflict and nothing was moved.
   if (merged.code === 1) return { conflict: boundConflict(`${merged.stdout}\n${merged.stderr}`) }
   if (merged.code !== 0) {
@@ -154,8 +161,6 @@ export async function mergeBranch(
   if (tree === undefined || tree === '') {
     throw new MissionMergeError('git merge-tree reported no merged tree', MERGE_COMMAND_FAILED)
   }
-  const currentTip = await gitOrFail(repository, ['rev-parse', `refs/heads/${branch}`])
-  const incomingTip = await gitOrFail(repository, ['rev-parse', `refs/heads/${applicationBranch}`])
   const commit = await gitOrFail(repository, [
     '-c', `user.name=${MISSION_COMMIT_NAME}`, '-c', `user.email=${MISSION_COMMIT_EMAIL}`,
     'commit-tree', tree, '-p', currentTip, '-p', incomingTip, '-m', message,

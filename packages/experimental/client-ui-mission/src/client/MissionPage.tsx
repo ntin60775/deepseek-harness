@@ -87,14 +87,15 @@ export type MissionPageProps = PropsLocale<'mission.page'> & InjectFace<MissionP
   readonly useSessionStatus: UseSessionStatus
 }
 
-/** Executor state one card shows: the recorded stall wins, live running comes next. */
-type MissionExecutorView = 'running' | 'idle' | 'stalled'
+/** Executor state one card shows: the recorded stall or pass wins, live running comes next. */
+type MissionExecutorView = 'running' | 'idle' | 'stalled' | 'ready'
 
 /** Locale key of each executor state the card shows. */
 const EXECUTOR_STATUS_KEYS: Record<MissionExecutorView, MissionPageKey> = {
   running: 'execution.status.running',
   idle: 'execution.status.idle',
   stalled: 'execution.status.stalled',
+  ready: 'execution.status.ready',
 }
 
 /** Locale key of each ticket execution state. */
@@ -576,14 +577,15 @@ interface ExecutionCardProps {
 }
 
 /**
- * Resolve the state one executor card shows: the recorded stall outlives a
- * Host restart, so it wins over the live reading.
+ * Resolve the state one executor card shows: the recorded stall and recorded
+ * pass outlive a Host restart, so they win over the live reading.
  * @param executor - recorded executor row.
  * @param running - live running state, absent until a status fact arrived.
  * @returns the state the card renders.
  */
 function executorView(executor: MissionExecutor, running: boolean | undefined): MissionExecutorView {
   if (executor.status === 'stalled') return 'stalled'
+  if (executor.status === 'ready') return 'ready'
   return running === true ? 'running' : 'idle'
 }
 
@@ -633,7 +635,6 @@ function ExecutionCard({ detail, lines, statuses, onOpen, t }: ExecutionCardProp
     </section>
   )
 }
-
 
 /** Props of the merge card. */
 interface MergeCardProps {

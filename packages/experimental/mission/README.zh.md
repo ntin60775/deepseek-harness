@@ -124,7 +124,7 @@ critic 闸门之后，lead 调用一次 `mission_slice` 工具。服务校验切
 
 | 源文件 | 内容 |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`/`executorLines`、角色与执行者启动、结论持久化、移交、限制、领域生命周期 |
+| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`/`acceptTicket`/`reviewPass`/`executorLines`、角色与执行者启动、结论持久化、移交、评审通过、合并、限制、领域生命周期 |
 | [`src/execute.ts`](src/execute.ts) | `mission_execute` 拒绝码与 `MissionExecuteError` |
 | [`src/handover.ts`](src/handover.ts) | 移交拒绝码、`MissionHandoverError`、操作员决定的规范化 |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`、`resolveMissionConfig`、`MissionConfigError` 及其错误码 |
@@ -139,7 +139,7 @@ critic 闸门之后，lead 调用一次 `mission_slice` 工具。服务校验切
 | [`src/git.ts`](src/git.ts) | 合并所用的无检出 Git 底层命令：差异统计、合并树、合并提交、引用更新 |
 | [`src/types.ts`](src/types.ts) | wire 与记录共用的数据类型 |
 
-领域名为 `mission`，版本 2，只含一张以 `MissionId` 为键的 `missions` 表；因为 `preflight` 可选且 `compatibleVersions` 列出 1，版本 1 的记录仍可读取。记录包含阶段、已解析的应用快照、可选的预检结论、票据索引（`id`、`title`、`application`、`demoPath`、`accepted`、`status`、`blockers`）、架构师与 lead 的角色会话 id、执行者行（`application`、`session`、`branch`、`worktree`、`baseCommit`、`startedAt`、`status`）、可选的规格路径与任务分支、各应用分支、返回标记，以及创建和更新时间戳。在执行者行存在之前写入的记录仍可读取：`executors` 可选，缺省视为没有。票据文件内容留在单元目录中，记录只保存索引与边。领域 schema 在每次持久化写入和打开时校验记录，因此直接通过领域句柄写入的记录也必须满足同一形状。
+领域名为 `mission`，版本 3，只含一张以 `MissionId` 为键的 `missions` 表；后续世代新增的字段都是可选的且 `compatibleVersions` 同时列出 1 与 2，因此版本 1 与版本 2 的记录仍可读取。记录包含阶段、已解析的应用快照、可选的预检结论、票据索引（`id`、`title`、`application`、`demoPath`、`accepted`、`status`、`blockers`）、架构师与 lead 的角色会话 id、执行者行（`application`、`session`、`branch`、`worktree`、`baseCommit`、`startedAt`、`status`）、可选的通过（`application`、`tickets`、`tests`、`diff`、`readyAt`）、可选的评审（`application`、`decision`、`remark`、`at`）、可选的合并步骤（`step`、`application`、`branch`、`state`、`commit`、`reason`）、可选的规格路径与任务分支、各应用分支、返回标记，以及创建和更新时间戳。在执行者行存在之前写入的记录仍可读取：`executors` 可选，缺省视为没有。票据文件内容留在单元目录中，记录只保存索引与边。领域 schema 在每次持久化写入和打开时校验记录，因此直接通过领域句柄写入的记录也必须满足同一形状。
 
 `resolveMissionConfig` 按顺序检查：仓库为绝对且已存在；每个应用名唯一、目录存在且位于仓库内；校验池大小与路由唯一性。任何失败都抛出带以下错误码之一 `MissionConfigError`：`mission/config/repository-not-absolute`、`mission/config/repository-missing`、`mission/config/application-duplicate`、`mission/config/application-path-missing`、`mission/config/application-outside-repository`、`mission/config/validation-pool-size`、`mission/config/validation-pool-duplicate` 或 `mission/config/writable-root-invalid`。
 

@@ -26,6 +26,9 @@ export const MERGE_NOT_READY = 'MISSION_MERGE_NOT_READY'
 /** The cross-application edges do not order the applications. */
 export const MERGE_ORDER_CYCLE = 'MISSION_MERGE_ORDER_CYCLE'
 
+/** Another merge of the same Mission is still running. */
+export const MERGE_BUSY = 'MISSION_MERGE_BUSY'
+
 /** Git refused a plumbing command the merge runs. */
 export const MERGE_COMMAND_FAILED = 'MISSION_MERGE_COMMAND_FAILED'
 
@@ -36,6 +39,7 @@ export type MissionMergeErrorCode =
   | typeof MERGE_WRONG_PHASE
   | typeof MERGE_CLOSED
   | typeof MERGE_NOT_READY
+  | typeof MERGE_BUSY
   | typeof MERGE_ORDER_CYCLE
   | typeof MERGE_COMMAND_FAILED
 

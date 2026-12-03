@@ -128,26 +128,34 @@ $ pnpm exec vitest run packages/experimental/client-ui-mission/tests
   перечитывания списка; отказ называет причину и сохраняет карточку.
 - Отметка возврата после конфликта видна на карточке (`data-mission-merge-return`).
 
-## Красное на базовом коммите (d1e4a87be0 до среза)
+## Красное на базовом коммите (tip `master` до среза, ticket 06)
 
-$ git show d1e4a87be0:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "MergeCard\|data-mission-merge"
+(на момент прогона `master` указывал на коммит до среза; после слияния ссылка уходит вперёд)
+
+$ git show master:packages/experimental/client-ui-mission/src/client/MissionPage.tsx | grep -c "MergeCard\|data-mission-merge"
 0
 
-$ git show d1e4a87be0:packages/experimental/client-ui-mission/src/client/locales.ts | grep -c "merge.title"
+$ git show master:packages/experimental/client-ui-mission/src/client/locales.ts | grep -c "merge.title"
 0
 
-$ git show d1e4a87be0:apps/web/tests/snapshots/mission-page/page.expected.md | grep -c "region \"Merge\""
+$ git show master:apps/web/tests/snapshots/mission-page/page.expected.md | grep -c "region \"Merge\""
 0
 
 Прогон современной компонентной спеки на чекауте базового коммита (`/tmp/mission07-base`,
 deps поставлены):
 
-```
- ✓ 53 passed
- × 7 failed
- Test Files  1 failed (1)
-      Tests  7 failed | 53 passed (60)
-```
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-page.client.spec.tsx
 
-Семь новых кейсов падают: на базовой странице нет региона `Merge`, поэтому поиск карточки
-находит другие регионы страницы.
+  × shows a recorded executor pass as ready over the live reading
+  × shows every merge step with its branch and state
+  × shows the tickets, tests, and diff of every pass and marks an accepted one
+  × accepts a pass and turns the card into the merge phase without a list read
+  × returns a pass with the remark the operator typed
+  × keeps the return action disabled until a remark is typed
+  × reports a refused review and keeps the card
+  × names the return mark of a conflict
+ Test Files  1 failed (1)
+      Tests  8 failed | 53 passed (61)
+
+Восемь новых кейсов падают: на базовой странице нет региона `Merge` и нет состояния
+`ready` у исполнителя, поэтому поиск карточки находит другие регионы страницы.

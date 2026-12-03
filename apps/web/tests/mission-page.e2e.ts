@@ -340,7 +340,8 @@ describe('web e2e: Missions page', () => {
     expect(await cards.count()).toBe(2)
     expect(await execution.locator('[data-mission-executor-branch]').first().innerText())
       .toBe(`mission/${row.id}-workspace`)
-    expect(await execution.locator('[data-mission-executor-status]').first().innerText()).toBe('Idle')
+    // The recorded pass outlives the live idle reading of the keyless lane.
+    expect(await execution.locator('[data-mission-executor-status]').first().innerText()).toBe('Ready')
     expect(await execution.locator('[data-mission-executor-line]').first().innerText())
       .toBe('Workspace slice shipped; the demo path walks.')
     expect(await execution.locator('[data-mission-executor-line]').nth(1).innerText())
