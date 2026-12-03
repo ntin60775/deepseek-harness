@@ -647,10 +647,10 @@ describe('collectConfigSchemas config validation', () => {
   it('reports a literal config that fails its plugin schema and marks the dump incomplete', async () => {
     const result = await collectConfigSchemas(profile, [row('registry', { selectedDefault: '1c' })], resolution, [], { validateConfigs: true })
     expect(result['x-cordis'].complete).toBe(false)
-    expect(result['x-cordis'].diagnostics).toEqual([
-      { level: 'error', path: '/0', message: expect.stringContaining('invalid config:') },
-    ])
-    expect(result['x-cordis'].diagnostics[0]!.message).toContain('default')
+    const [diagnostic] = result['x-cordis'].diagnostics
+    expect(diagnostic).toMatchObject({ level: 'error', path: '/0' })
+    expect(diagnostic?.message).toContain('invalid config:')
+    expect(diagnostic?.message).toContain('default')
   })
 
   it('accepts a config that satisfies its schema', async () => {

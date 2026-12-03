@@ -41,7 +41,7 @@ export function apply(ctx: Context): void {
   const { rank: _rank, locator: _locator, ...summary } = candidate
   ctx.skills.registerProvider(() => ({
     name: PROVIDER,
-    list: async () => [candidate],
-    get: async () => ({ ...summary, content: skill.content }),
+    list: () => Promise.resolve([candidate]),
+    get: () => Promise.resolve({ ...summary, content: skill.content }),
   }))
 }

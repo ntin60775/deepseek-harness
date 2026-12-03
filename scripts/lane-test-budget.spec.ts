@@ -136,7 +136,7 @@ describe('local worker budget applied by the root config', () => {
       "const config = (await import('./vitest.config.ts')).default; console.log(JSON.stringify(config.test?.maxWorkers ?? null))",
     ], { cwd: root, encoding: 'utf8', timeout: 30_000 })
     expect(probe.status).toBe(0)
-    const applied: number | null = JSON.parse(probe.stdout.trim().split('\n').at(-1) ?? 'null')
+    const applied = JSON.parse(probe.stdout.trim().split('\n').at(-1) ?? 'null') as number | null
     if (process.env.CI === 'true') {
       expect(applied).toBeNull()
       return

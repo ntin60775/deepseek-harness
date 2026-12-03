@@ -74,7 +74,7 @@ describe('local run priority', () => {
         expect(mockedSetPriority).toHaveBeenCalledWith(0, 19)
         continue
       }
-      expect(() => lowerLocalPriority({ DSH_LOCAL_PRIORITY: raw })).toThrow('DSH_LOCAL_PRIORITY must be an integer 0-19')
+      expect(() => { lowerLocalPriority({ DSH_LOCAL_PRIORITY: raw }) }).toThrow('DSH_LOCAL_PRIORITY must be an integer 0-19')
       expect(mockedSetPriority).not.toHaveBeenCalled()
     }
   })
@@ -93,7 +93,7 @@ describe('local run priority', () => {
       cwd: root, env: { ...process.env, CI: '', DSH_LOCAL_PRIORITY: '' }, encoding: 'utf8', timeout: 30_000,
     })
     expect(probe.status, probe.stderr).toBe(0)
-    const readback: { before: number; after: number; low: number } = JSON.parse(probe.stdout.trim().split('\n').at(-1) ?? '{}')
+    const readback = JSON.parse(probe.stdout.trim().split('\n').at(-1) ?? '{}') as { before: number; after: number; low: number }
     expect(readback.after).toBe(readback.low)
     if (readback.before !== readback.low) {
       // Normal-priority parent (CI): the delta itself shows the lowering.
@@ -110,7 +110,7 @@ describe('local run priority', () => {
       if (control.status !== 0) {
         expect(control.stderr).toMatch(/EPERM|EACCES|operation not permitted|permission denied/i)
       } else {
-        const controlReadback: { after: number } = JSON.parse(control.stdout.trim().split('\n').at(-1) ?? '{}')
+        const controlReadback = JSON.parse(control.stdout.trim().split('\n').at(-1) ?? '{}') as { after: number }
         expect(controlReadback.after).toBe(0)
       }
     }

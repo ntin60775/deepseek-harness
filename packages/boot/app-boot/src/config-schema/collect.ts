@@ -104,7 +104,7 @@ function validateConfig(
 ): void {
   if (row.config === undefined || hasExpression(row.config)) return
   if (row.disabled !== undefined && row.disabled !== false) return
-  if (typeof schema !== 'function' || Reflect.get(schema, 'builder') !== undefined) return
+  if (typeof schema !== 'function' || Object.hasOwn(schema, 'builder')) return
   try {
     (schema as CallableConfigSchema)(structuredClone(row.config))
   } catch (error) {
