@@ -170,6 +170,8 @@ describe('web e2e: Missions page', () => {
     await leadRowButton.waitFor({ timeout: 15_000 })
     await leadRowButton.click()
     const leadCard = leadRegion.getByRole('region', { name: 'Design card', exact: true })
+    // The lead route change is proven in place by its own page-lifetime marker.
+    await page.evaluate(() => { Reflect.set(window, '__missionLeadSentinel', 'before-lead') })
     const leadRoute = leadCard.locator('[data-mission-lead-route]')
     await leadRoute.waitFor({ timeout: 15_000 })
     expect(await leadRoute.getAttribute('data-mission-lead-route')).toBe('selected')
@@ -181,6 +183,7 @@ describe('web e2e: Missions page', () => {
     await leadForm.locator('[data-mission-lead-route-save]').click()
     await expect.poll(async () => await leadRoute.innerText(), { timeout: 15_000 })
       .toBe('deepseek-official / deepseek-v4-flash-vision-exp')
+    expect(await page.evaluate(() => String(Reflect.get(window, '__missionLeadSentinel')))).toBe('before-lead')
     const leadPersisted = await mission.remoteDetail(row.id)
     expect(leadPersisted.leadRoute).toEqual({
       provider: 'deepseek-official',

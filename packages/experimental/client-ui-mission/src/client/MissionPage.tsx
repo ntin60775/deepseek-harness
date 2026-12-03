@@ -338,7 +338,13 @@ function RoleRoute({
             )}
           </span>
           {sessionAvailable && !open && (
-            <button type="button" className={css.routeChange} {...{ [hooks.change]: '' }} onClick={openForm}>
+            <button
+              type="button"
+              className={css.routeChange}
+              {...{ [hooks.change]: '' }}
+              aria-label={role === 'lead' ? t(copy.form) : undefined}
+              onClick={openForm}
+            >
               {t(copy.change)}
             </button>
           )}

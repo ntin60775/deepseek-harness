@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, shows each mission's workflow phase and applications, opens the selected mission's design card, runs its single plan gate, and changes the architect Session's route without leaving the page. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
+The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, shows each mission's workflow phase and applications, opens the selected mission's design card, runs its single plan gate, and changes the architect and lead Sessions' routes without leaving the page. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
 
 ## Table of Contents
 

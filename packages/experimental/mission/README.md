@@ -60,7 +60,7 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
 | --- | --- | --- |
 | `list` | none | every stored Mission, sorted by `updatedAt` newest first |
 | `create` | `{ title, task }` | the stored row in phase `design`, with the configured application registry snapshot |
-| `detail` | `{ id }` | task, registry, verdict, architect Session, and the recorded architect route |
+| `detail` | `{ id }` | task, registry, verdict, architect and lead Sessions, and the recorded architect and lead routes |
 | `confirmDesign` | `{ id }` | the same detail after the operator's plan gate moved the phase to `gates` |
 | `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | the detail card after the architect Session's route changed |
 | `setLeadRoute` | `{ id, provider, model, reasoningEffort? }` | the detail card after the lead Session's route changed |
@@ -96,7 +96,7 @@ The tool refuses a caller that does not own the Mission's architect Session (`MI
 
 | Source | Contents |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`, architect and lead spawn, verdict persistence, handover, domain lifecycle |
+| [`src/index.ts`](src/index.ts) | `MissionService`, Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`, architect and lead spawn, verdict persistence, handover, domain lifecycle |
 | [`src/handover.ts`](src/handover.ts) | handover refusal codes, `MissionHandoverError`, operator-decision normalization |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`, `resolveMissionConfig`, `MissionConfigError` and its codes |
 | [`src/spec.ts`](src/spec.ts) | `mission` domain declaration, `missions` table, record schema with the verdict |

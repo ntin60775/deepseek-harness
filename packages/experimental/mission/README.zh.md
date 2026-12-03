@@ -60,7 +60,7 @@ kind: "package-reference"
 | --- | --- | --- |
 | `list` | 无 | 所有已存任务，按 `updatedAt` 从新到旧排序 |
 | `create` | `{ title, task }` | 处于 `design` 阶段的已存行，附带配置中的应用注册表快照 |
-| `detail` | `{ id }` | 单个任务的任务文本、注册表、结论、架构师会话及其已记录路由 |
+| `detail` | `{ id }` | 单个任务的任务文本、注册表、结论、架构师与 lead（负责人）会话及其已记录路由 |
 | `confirmDesign` | `{ id }` | 操作员计划闸门把阶段推进到 `gates` 之后的同一详情 |
 | `setArchitectRoute` | `{ id, provider, model, reasoningEffort? }` | 架构师会话路由变更之后的详情卡片 |
 | `setLeadRoute` | `{ id, provider, model, reasoningEffort? }` | lead 会话路由变更之后的详情卡片 |
@@ -96,7 +96,7 @@ kind: "package-reference"
 
 | 源文件 | 内容 |
 | --- | --- |
-| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`、架构师与 lead 启动、结论持久化、移交、领域生命周期 |
+| [`src/index.ts`](src/index.ts) | `MissionService`、Remote `list`/`create`/`detail`/`confirmDesign`/`setArchitectRoute`/`setLeadRoute`、架构师与 lead（负责人）启动、结论持久化、移交、领域生命周期 |
 | [`src/handover.ts`](src/handover.ts) | 移交拒绝码、`MissionHandoverError`、操作员决定的规范化 |
 | [`src/config.ts`](src/config.ts) | schemastery `Config`、`resolveMissionConfig`、`MissionConfigError` 及其错误码 |
 | [`src/spec.ts`](src/spec.ts) | `mission` 领域声明、`missions` 表、带结论的记录 schema |

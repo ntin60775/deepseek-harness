@@ -24,4 +24,4 @@
     - text: Architect deepseek-official / deepseek-v4-flash-vision-exp
     - button "Change route"
     - text: Lead deepseek-official / deepseek-v4-flash-vision-exp
-    - button "Change route"
+    - button "Lead route": Change route

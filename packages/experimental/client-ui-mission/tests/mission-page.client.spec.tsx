@@ -155,7 +155,10 @@ function routeValue(role: RouteRole = 'architect'): HTMLElement {
  * @returns the picker form.
  */
 async function openRouteForm(role: RouteRole = 'architect'): Promise<HTMLElement> {
-  fireEvent.click(within(routeRow(role)).getByRole('button', { name: en[ROUTE_HOOKS[role].change] }))
+  // The lead button carries its form caption as the accessible name, so the two
+  // role buttons never read the same.
+  const buttonName = role === 'lead' ? en[ROUTE_HOOKS[role].form] : en[ROUTE_HOOKS[role].change]
+  fireEvent.click(within(routeRow(role)).getByRole('button', { name: buttonName }))
   return within(detailRegion()).findByRole('form', { name: en[ROUTE_HOOKS[role].form] })
 }
 
@@ -816,7 +819,7 @@ describe('Missions page', () => {
     await findDetail(row.id)
     expect(routeValue('lead').getAttribute('data-mission-lead-route')).toBe('selected')
     expect(routeValue('lead').textContent).toBe('deepseek / deepseek-chat · high')
-    expect(within(routeRow('lead')).getByRole('button', { name: en['leadRoute.change'] })).not.toBeNull()
+    expect(within(routeRow('lead')).getByRole('button', { name: en['leadRoute.form'] })).not.toBeNull()
   })
 
   it('states that no lead route is selected and offers no change without a lead session', async () => {
@@ -828,7 +831,7 @@ describe('Missions page', () => {
     await findDetail(row.id)
     expect(routeValue('lead').getAttribute('data-mission-lead-route')).toBe('none')
     expect(routeValue('lead').textContent).toBe(en['leadRoute.none'])
-    expect(within(routeRow('lead')).queryByRole('button', { name: en['leadRoute.change'] })).toBeNull()
+    expect(within(routeRow('lead')).queryByRole('button', { name: en['leadRoute.form'] })).toBeNull()
   })
 
   it('states that no lead route is selected and offers a change with a lead session', async () => {
@@ -839,7 +842,7 @@ describe('Missions page', () => {
     await selectRow(row.id)
     await findDetail(row.id)
     expect(routeValue('lead').getAttribute('data-mission-lead-route')).toBe('none')
-    expect(within(routeRow('lead')).getByRole('button', { name: en['leadRoute.change'] })).not.toBeNull()
+    expect(within(routeRow('lead')).getByRole('button', { name: en['leadRoute.form'] })).not.toBeNull()
   })
 
   it('pins the first catalog route for the lead when the Mission records none', async () => {
@@ -906,7 +909,7 @@ describe('Missions page', () => {
     expect(catalogCall).toHaveBeenCalledTimes(1)
     fireEvent.change(within(architectForm).getByLabelText(en['route.model']), { target: { value: 'deepseek-reasoner' } })
 
-    fireEvent.click(within(routeRow('lead')).getByRole('button', { name: en['leadRoute.change'] }))
+    fireEvent.click(within(routeRow('lead')).getByRole('button', { name: en['leadRoute.form'] }))
     const leadForm = await within(detailRegion()).findByRole('form', { name: en['leadRoute.form'] })
     expect(catalogCall).toHaveBeenCalledTimes(1)
     expect(within(architectForm).getByLabelText<HTMLSelectElement>(en['route.model']).value).toBe('deepseek-reasoner')

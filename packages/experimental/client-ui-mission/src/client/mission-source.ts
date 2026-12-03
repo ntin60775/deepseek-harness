@@ -223,6 +223,9 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
   const listeners = new Set<() => void>()
   let epoch = 0
   let detailEpoch = 0
+  // Each role keeps its own epoch: an overlapping save on the other role must
+  // not publish a card whose two routes disagree with the Host.
+  const routeEpoch: Record<MissionRouteRole, number> = { architect: 0, lead: 0 }
   const publish = (next: MissionSnapshot): void => {
     snapshot = next
     for (const listener of listeners) listener()
@@ -362,7 +365,7 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     request: MissionRouteChangeRequest,
     call: (request: MissionRouteChangeRequest) => Promise<RemoteResult<MissionDetail>>,
   ): Promise<boolean> => {
-    const current = ++detailEpoch
+    const current = ++routeEpoch[role]
     publish({ ...snapshot, routes: { ...snapshot.routes, [role]: { saving: true, failure: null } } })
     let result: RemoteResult<MissionDetail> | undefined
     try {
@@ -373,21 +376,29 @@ export function createMissionSource(deps: MissionSourceDependencies): MissionSou
     }
     if (result === undefined || !result.ok) {
       // A route change the operator superseded by another selection reports nothing on the new card.
-      const failure = current === detailEpoch
+      const stillSelected = snapshot.detail.status === 'ready' && snapshot.detail.selected === request.id
+      const failure = current === routeEpoch[role] && stillSelected
         ? (result === undefined ? 'host' : routeFailureOf(result.error.code))
         : null
       publish({ ...snapshot, routes: { ...snapshot.routes, [role]: { saving: false, failure } } })
       return false
     }
+    if (current !== routeEpoch[role]) return true
     const detail = result.value
+    // Only the saved role's route comes from the answer: the other route in it
+    // may already be older than the card the page shows.
+    const currentCard = snapshot.detail
+    const merged: MissionDetail = role === 'architect'
+      ? { ...detail, leadRoute: currentCard.status === 'ready' ? currentCard.value.leadRoute : detail.leadRoute }
+      : { ...detail, architectRoute: currentCard.status === 'ready' ? currentCard.value.architectRoute : detail.architectRoute }
     publish({
       ...snapshot,
       routes: { ...snapshot.routes, [role]: { saving: false, failure: null } },
       // The phase a gate changed is a fact about the Mission, so its row updates even when the card moved on.
       missions: snapshot.missions.map(row => (row.id === detail.id ? { ...row, phase: detail.phase } : row)),
-      detail: current === detailEpoch
-        ? { status: 'ready', selected: detail.id, value: detail }
-        : snapshot.detail,
+      detail: currentCard.status === 'ready' && currentCard.selected === detail.id
+        ? { status: 'ready', selected: detail.id, value: merged }
+        : currentCard,
     })
     return true
   }
