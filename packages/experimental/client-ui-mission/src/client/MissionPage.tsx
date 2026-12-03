@@ -500,6 +500,7 @@ function SlicingCard({ detail, accepting, failure, onAccept, t }: SlicingCardPro
                       type="button"
                       className={css.textAction}
                       data-mission-ticket-accept=""
+                      aria-label={`${t('slicing.accept')}: ${ticket.title}`}
                       disabled={accepting !== null}
                       onClick={() => { onAccept({ id: detail.id, ticket: ticket.id }) }}
                     >

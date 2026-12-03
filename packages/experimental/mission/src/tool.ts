@@ -204,7 +204,7 @@ export function missionHandoverTool(recorder: HandoverRecorder): ToolDefinition 
 /** Model-facing description of the slice tool. */
 const SLICE_DESCRIPTION = [
   'Record the ticket slice of this mission after the critic gate is green.',
-  'One vertical slice per application, each with a demo path and the tickets it waits for.',
+  'Each ticket names its application, a demo path, and the tickets in other applications it waits for.',
   'Call it exactly once; the operator accepts every ticket in the app afterwards.',
 ].join(' ')
 

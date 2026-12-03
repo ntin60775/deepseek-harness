@@ -10,6 +10,8 @@
         applications:
           - name: workspace
             path: .
+          - name: mode
+            path: .
         roles:
           architect: { provider: deepseek-official, model: deepseek-v4-flash }
           lead: { provider: deepseek-official, model: deepseek-v4-flash }

@@ -107,11 +107,12 @@ The tool refuses a caller that does not own the Mission's architect Session (`MI
 | [`src/spec.ts`](src/spec.ts) | `mission` domain declaration, `missions` table, record schema with the verdict |
 | [`src/preflight.ts`](src/preflight.ts) | `validatePreflight`, `MissionPreflightError`, refusal codes |
 | [`src/prompt.ts`](src/prompt.ts) | the architect and lead first messages, including tool names, the verdict rule, the design gates and the critic routes |
-| [`src/tool.ts`](src/tool.ts) | model-facing `mission_preflight` and `mission_handover` tools, argument mapping, caller checks |
+| [`src/tool.ts`](src/tool.ts) | model-facing `mission_preflight`, `mission_handover`, and `mission_slice` tools, argument mapping, caller checks |
+| [`src/slice.ts`](src/slice.ts) | slice validation: ticket ids, applications, demo paths, blocker edges and cycles |
 | [`src/types.ts`](src/types.ts) | wire and record vocabulary |
 | [`src/phases.ts`](src/phases.ts) | `MISSION_PHASES` and `MISSION_TICKET_STATUSES` runtime vocabulary |
 
-The domain is `mission` version 2 with one `missions` table keyed by `MissionId`; version 1 records stay readable because `preflight` is optional and `compatibleVersions` lists 1. A record carries the phase, the resolved application snapshot, the optional preflight verdict, ticket indexes (`id`, `application`, `status`, `blockers`), role Session ids, optional spec path and mission branch, per-application branches, return marks, and creation/update timestamps. Ticket file contents stay in the unit; the record stores only indexes and edges. Records are validated by the domain schema on every durable write and on open, so a record written directly through the domain handle must satisfy the same shape.
+The domain is `mission` version 2 with one `missions` table keyed by `MissionId`; version 1 records stay readable because `preflight` is optional and `compatibleVersions` lists 1. A record carries the phase, the resolved application snapshot, the optional preflight verdict, ticket indexes (`id`, `title`, `application`, `demoPath`, `accepted`, `status`, `blockers`), role Session ids, optional spec path and mission branch, per-application branches, return marks, and creation/update timestamps. Ticket file contents stay in the unit; the record stores only indexes and edges. Records are validated by the domain schema on every durable write and on open, so a record written directly through the domain handle must satisfy the same shape.
 
 `resolveMissionConfig` runs in order: repository absolute and existing, then each application's unique name, existing directory, and containment in the repository, then the validation pool size and route distinctness. Each failure throws `MissionConfigError` with one of `mission/config/repository-not-absolute`, `mission/config/repository-missing`, `mission/config/application-duplicate`, `mission/config/application-path-missing`, `mission/config/application-outside-repository`, `mission/config/validation-pool-size`, or `mission/config/validation-pool-duplicate`.
 
@@ -136,11 +137,11 @@ The domain is `mission` version 2 with one `missions` table keyed by `MissionId`
 
 #### What the model sees
 
-Two role Sessions are created by this package, each receiving one prompt as its first user message. The architect gets the operator's task text, the application registry, the verdict rule naming the `mission_preflight` tool, and the design-gate steps naming the `logika` artefact and the handover tool. The lead gets the task text, the registry, the three `validationPool` routes as a list, and the artefact paths it owns. Two tools are registered for the whole composition, described once in the tool list each request carries: `mission_preflight` (`verdict`, `applications`, `reason` → mission id, verdict, phase) and `mission_handover` (`operatorDecision` → mission id, lead Session, phase). No mission record is pasted into a request outside those prompts.
+Two role Sessions are created by this package, each receiving one prompt as its first user message. The architect gets the operator's task text, the application registry, the verdict rule naming the `mission_preflight` tool, and the design-gate steps naming the `logika` artefact and the handover tool. The lead gets the task text, the registry, the three `validationPool` routes as a list, and the artefact paths it owns. Three tools are registered for the whole composition, described once in the tool list each request carries: `mission_preflight` (`verdict`, `applications`, `reason` → mission id, verdict, phase), `mission_handover` (`operatorDecision` → mission id, lead Session, phase), and `mission_slice` (`tickets` → mission id, phase, ticket count). No mission record is pasted into a request outside those prompts.
 
 #### Token effect
 
-The architect prompt is one user message per Mission creation and the lead prompt one per handover: the task text plus fixed instructions, registry lines, and the critic routes. Each tool definition is one entry of the request's tool list for every Session in the composition, whether or not it calls the tool.
+The architect prompt is one user message per Mission creation and the lead prompt one per handover: the task text plus fixed instructions, registry lines, the critic routes, and the slicing rules. Each tool definition is one entry of the request's tool list for every Session in the composition, whether or not it calls the tool.
 
 #### KV Cache effect
 
@@ -151,7 +152,7 @@ The prompt and the tool definition are stable for a Mission: the same text and s
 <a id="known-limitations-and-deferred-work"></a>
 
 - **Architect and lead only** — executor Sessions, worktree creation, branch setup, merges, and return handling are later slices; the record already carries the fields they will fill.
-- **Gate artefacts are prompts, not service writes** — the `logika` spec, the consilium records, and the projection report are written by the role Sessions following the prompts; this service does not parse or validate those files. Slicing and the operator's per-ticket acceptance stay in later slices.
+- **Gate artefacts are prompts, not service writes** — the `logika` spec, the consilium records, the projection report, `00-obligations.md`, and `00-logic-report.md` are written by the role Sessions following the prompts; this service validates and stores the ticket index, not those files. Executor spawn, worktrees, merges, and the per-pass acceptance stay in later slices.
 - **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, `setArchitectRoute`, `setLeadRoute`, and `acceptTicket` only. There is no rename, phase rollback, delete, or return call yet.
 - **Unbounded list** — `list` reads every Mission in one table pass and returns the complete set; there is no pagination or filter because the page lists all Missions.
 - **Load-time configuration only** — the repository, application registry, role routes, executor policy, and validation pool are fixed for the life of the plugin. Changing them requires reloading the plugin.

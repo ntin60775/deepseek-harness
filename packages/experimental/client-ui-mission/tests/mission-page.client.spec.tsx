@@ -1007,8 +1007,8 @@ describe('Missions page', () => {
     const accepted = ticketRow('t-1')
     expect(accepted.querySelector('[data-mission-ticket-accepted]')).not.toBeNull()
     expect(within(accepted).getByText(en['slicing.accepted'])).not.toBeNull()
-    expect(within(accepted).queryByRole('button', { name: en['slicing.accept'] })).toBeNull()
-    expect(within(ticketRow('t-2')).getByRole('button', { name: en['slicing.accept'] })).not.toBeNull()
+    expect(within(accepted).queryByRole('button', { name: new RegExp(`^${en['slicing.accept']}`) })).toBeNull()
+    expect(within(ticketRow('t-2')).getByRole('button', { name: new RegExp(`^${en['slicing.accept']}`) })).not.toBeNull()
   })
 
   it('accepts a ticket and updates the card without a list read', async () => {
@@ -1033,13 +1033,13 @@ describe('Missions page', () => {
     await selectRow(row.id)
     await findDetail(row.id)
     const target = ticketRow('t-1')
-    fireEvent.click(within(target).getByRole('button', { name: en['slicing.accept'] }))
+    fireEvent.click(within(target).getByRole('button', { name: new RegExp(`^${en['slicing.accept']}`) }))
     expect(acceptCall).toHaveBeenCalledWith({ id: row.id, ticket: 't-1' })
-    expect(within(target).getByRole<HTMLButtonElement>('button', { name: en['slicing.accept'] }).disabled).toBe(true)
+    expect(within(target).getByRole<HTMLButtonElement>('button', { name: new RegExp(`^${en['slicing.accept']}`) }).disabled).toBe(true)
 
     pending.resolve(ok(accepted))
     await waitFor(() => { expect(within(target).getByText(en['slicing.accepted'])).not.toBeNull() })
-    expect(within(target).queryByRole('button', { name: en['slicing.accept'] })).toBeNull()
+    expect(within(target).queryByRole('button', { name: new RegExp(`^${en['slicing.accept']}`) })).toBeNull()
     expect(listCall).toHaveBeenCalledTimes(1)
   })
 
@@ -1063,9 +1063,9 @@ describe('Missions page', () => {
 
     await selectRow(row.id)
     await findDetail(row.id)
-    fireEvent.click(within(ticketRow('t-1')).getByRole('button', { name: en['slicing.accept'] }))
+    fireEvent.click(within(ticketRow('t-1')).getByRole('button', { name: new RegExp(`^${en['slicing.accept']}`) }))
     await waitFor(() => { expect(within(ticketRow('t-1')).getByText(en['slicing.accepted'])).not.toBeNull() })
-    fireEvent.click(within(ticketRow('t-2')).getByRole('button', { name: en['slicing.accept'] }))
+    fireEvent.click(within(ticketRow('t-2')).getByRole('button', { name: new RegExp(`^${en['slicing.accept']}`) }))
     await waitFor(() => { expect(within(ticketRow('t-2')).getByText(en['slicing.accepted'])).not.toBeNull() })
 
     expect(acceptCall.mock.calls.map(([request]) => request)).toEqual([
@@ -1092,11 +1092,11 @@ describe('Missions page', () => {
 
     await selectRow(row.id)
     await findDetail(row.id)
-    fireEvent.click(within(ticketRow('t-1')).getByRole('button', { name: en['slicing.accept'] }))
+    fireEvent.click(within(ticketRow('t-1')).getByRole('button', { name: new RegExp(`^${en['slicing.accept']}`) }))
 
     const alert = await within(slicingRegion()).findByRole('alert')
     expect(alert.textContent).toBe(en['slicing.failedTicket'])
-    expect(within(ticketRow('t-1')).getByRole('button', { name: en['slicing.accept'] })).not.toBeNull()
+    expect(within(ticketRow('t-1')).getByRole('button', { name: new RegExp(`^${en['slicing.accept']}`) })).not.toBeNull()
   })
 
   it('renders the design card copy in the active dictionary', async () => {

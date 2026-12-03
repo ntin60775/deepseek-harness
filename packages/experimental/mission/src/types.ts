@@ -152,16 +152,6 @@ export interface MissionTicketAcceptRequest {
   readonly ticket: string
 }
 
-/** Result of recording a slice. */
-export interface MissionSliceResult {
-  /** Mission the slice belongs to. */
-  readonly id: MissionId
-  /** Phase after the slice. */
-  readonly phase: MissionPhase
-  /** Number of recorded tickets. */
-  readonly tickets: number
-}
-
 /** Result of starting the lead Session for a Mission. */
 export interface MissionHandoverResult {
   /** Mission the lead belongs to. */

@@ -91,12 +91,22 @@ export function validateSlice(
   const byId = new Map(tickets.map(ticket => [ticket.id.trim(), ticket]))
   for (const ticket of tickets) {
     const id = ticket.id.trim()
+    const application = ticket.application.trim()
     for (const blocker of ticket.blockers ?? []) {
-      if (!byId.has(blocker)) {
+      const blocking = byId.get(blocker.trim())
+      if (blocking === undefined) {
         throw new MissionSliceError(`ticket "${id}" waits for unknown ticket "${blocker}"`, SLICE_INVALID)
       }
-      if (blocker === id) {
+      if (blocker.trim() === id) {
         throw new MissionSliceError(`ticket "${id}" waits for itself`, SLICE_INVALID)
+      }
+      // Tickets inside one application run sequentially in slice order; an edge
+      // there would contradict that order, so edges only cross applications.
+      if (blocking.application.trim() === application) {
+        throw new MissionSliceError(
+          `ticket "${id}" waits for ticket "${blocker.trim()}" in the same application; tickets inside one application run sequentially`,
+          SLICE_INVALID,
+        )
       }
     }
   }
@@ -108,7 +118,7 @@ export function validateSlice(
     demoPath: ticket.demoPath.trim(),
     accepted: false,
     status: 'pending' as const,
-    blockers: [...(ticket.blockers ?? [])],
+    blockers: [...new Set((ticket.blockers ?? []).map(blocker => blocker.trim()))],
   }))
 }
 
@@ -120,7 +130,7 @@ export function validateSlice(
 function assertAcyclic(tickets: readonly SliceTicketInput[]): void {
   const entries = tickets.map(ticket => ({
     id: ticket.id.trim(),
-    blockers: (ticket.blockers ?? []).map(blocker => blocker.trim()),
+    blockers: [...new Set((ticket.blockers ?? []).map(blocker => blocker.trim()))],
   }))
   const visited = new Map<string, 'visiting' | 'done'>()
   const visit = (entry: { readonly id: string; readonly blockers: readonly string[] }): void => {

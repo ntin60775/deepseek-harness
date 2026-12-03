@@ -87,7 +87,7 @@ export function leadPrompt(
     '- Slice the design into tickets only when the gate is green.',
     '',
     '# Slicing',
-    `- Call \`${SLICE_TOOL_NAME}\` exactly once with one vertical slice per application: \`id\` (the ticket file stem), \`title\`, \`application\` from the registry, \`demoPath\`, and \`blockers\` (ticket ids it waits for, across applications).`,
+    '- Call `mission_slice` exactly once with vertical slices: `id` (the ticket file stem), `title`, `application` from the registry, `demoPath`, and `blockers` naming tickets in other applications this one waits for. Tickets inside one application run sequentially in slice order and take no edges.',
     '- The operator accepts every ticket in the app; the slice is recorded once.',
     '- Run the unit checks before the executors start: `validate_criteria.py --check` writes `tickets/<slug>/00-obligations.md`, `logika` over the spec and tickets writes `tickets/<slug>/00-logic-report.md`, and the spec, tickets, and gate records are committed to the mission branch.',
     ...operatorDecision === undefined

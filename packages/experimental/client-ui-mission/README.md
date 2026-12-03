@@ -80,7 +80,7 @@ Detail reads and the design gate share a second ordinal. Selecting a row publish
 <a id="model-experience"></a>
 ## Model Experience
 
-None, as this package only renders Host Mission records and sends create and design-gate calls the user initiates, and registers no model-facing surface.
+None, as this package only renders Host Mission records and sends the create, design-gate, route, and ticket-acceptance calls the user initiates; it registers no model-facing surface.
 
 #### KV Cache effect
 

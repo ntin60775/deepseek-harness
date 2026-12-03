@@ -183,7 +183,8 @@ describe('К4.2–К4.4 lead prompt names the unit checks and commit rule', () =
     const prompt = leadPrompt('Slice the design.', [], [])
 
     expect(prompt).toContain('mission_slice')
-    expect(prompt).toContain('one vertical slice per application')
+    expect(prompt).toContain('Tickets inside one application run sequentially')
+    expect(prompt).toContain('blockers` naming tickets in other applications')
     expect(prompt).toContain('tickets/<slug>/00-obligations.md')
     expect(prompt).toContain('tickets/<slug>/00-logic-report.md')
     expect(prompt).toContain('validate_criteria.py --check')
@@ -294,6 +295,14 @@ describe('Mission slice refusals', () => {
       name: 'a self blocker',
       tickets: [{ id: '01', title: 'A', application: 'alpha', demoPath: 'a', blockers: ['01'] }],
       message: 'waits for itself',
+    },
+    {
+      name: 'a blocker inside the same application',
+      tickets: [
+        { id: '01', title: 'A', application: 'alpha', demoPath: 'a' },
+        { id: '02', title: 'B', application: 'alpha', demoPath: 'b', blockers: ['01'] },
+      ],
+      message: 'same application',
     },
     {
       name: 'a two-ticket blocker cycle',

@@ -7,6 +7,7 @@
       - button "Billing v2 Slicing"
       - list "Applications":
         - listitem: workspace
+        - listitem: mode
   - region "Design card":
     - heading "Billing v2" [level=2]
     - text: Slicing Task
@@ -40,6 +41,8 @@
         - text: Status
         - paragraph: Pending
         - text: Accepted
+    - heading "mode" [level=3]
+    - list "mode":
       - listitem:
         - heading "Mission gate" [level=4]
         - text: Ticket
@@ -51,4 +54,4 @@
           - listitem: 01-page
         - text: Status
         - paragraph: Pending
-        - button "Accept ticket"
+        - 'button "Accept ticket: Mission gate"': Accept ticket

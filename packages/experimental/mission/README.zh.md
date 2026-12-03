@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-任务模式的 Host 端为每个任务保存一条持久记录：标题、任务正文、阶段、应用注册表、架构师的预检结论与设计闸门记录、带阻塞边的票据索引、角色会话 id、分支与返回标记。创建任务会按配置路由启动持久架构师会话并交给它 `mission_preflight` 工具；结论让任务保留在 `design`，直到操作员计划闸门批准设计或以原因关闭任务。闸门之后架构师通过 `mission_handover` 把任务移交 lead：服务按 `roles.lead` 路由启动持久 lead 会话，投递 `critic` 闸门提示。执行者与票据仍属于后续切片。页面通过一次领域读取取得数据。
+任务模式的 Host 端为每个任务保存一条持久记录：标题、任务正文、阶段、应用注册表、架构师的预检结论与设计闸门记录、带阻塞边的票据索引、角色会话 id、分支与返回标记。创建任务会按配置路由启动持久架构师会话并交给它 `mission_preflight` 工具；结论让任务保留在 `design`，直到操作员计划闸门批准设计或以原因关闭任务。闸门之后架构师通过 `mission_handover` 把任务移交 lead：服务按 `roles.lead` 路由启动持久 lead 会话，投递 `critic` 闸门提示。执行者启动与合并仍属于后续切片。页面通过一次领域读取取得数据。
 
 ## 目录
 
@@ -107,11 +107,12 @@ critic 闸门之后，lead 调用一次 `mission_slice` 工具。服务校验切
 | [`src/spec.ts`](src/spec.ts) | `mission` 领域声明、`missions` 表、带结论的记录 schema |
 | [`src/preflight.ts`](src/preflight.ts) | `validatePreflight`、`MissionPreflightError` 与拒绝码 |
 | [`src/prompt.ts`](src/prompt.ts) | 架构师的第一条消息：工具名与结论规则 |
-| [`src/tool.ts`](src/tool.ts) | 面向模型的 `mission_preflight` 工具、参数映射、调用者校验 |
+| [`src/tool.ts`](src/tool.ts) | 面向模型的 `mission_preflight`、`mission_handover`、`mission_slice` 工具、参数映射、调用者校验 |
+| [`src/slice.ts`](src/slice.ts) | 切分校验：票据 id、应用、演示路径、阻塞边与环 |
 | [`src/types.ts`](src/types.ts) | wire 与记录共用的数据类型 |
 | [`src/phases.ts`](src/phases.ts) | `MISSION_PHASES` 与 `MISSION_TICKET_STATUSES` 运行时词表 |
 
-领域名为 `mission`，版本 2，只含一张以 `MissionId` 为键的 `missions` 表；因为 `preflight` 可选且 `compatibleVersions` 列出 1，版本 1 的记录仍可读取。记录包含阶段、已解析的应用快照、可选的预检结论、票据索引（`id`、`application`、`status`、`blockers`）、角色会话 id、可选的规格路径与任务分支、各应用分支、返回标记，以及创建和更新时间戳。票据文件内容留在单元目录中，记录只保存索引与边。领域 schema 在每次持久化写入和打开时校验记录，因此直接通过领域句柄写入的记录也必须满足同一形状。
+领域名为 `mission`，版本 2，只含一张以 `MissionId` 为键的 `missions` 表；因为 `preflight` 可选且 `compatibleVersions` 列出 1，版本 1 的记录仍可读取。记录包含阶段、已解析的应用快照、可选的预检结论、票据索引（`id`、`title`、`application`、`demoPath`、`accepted`、`status`、`blockers`）、角色会话 id、可选的规格路径与任务分支、各应用分支、返回标记，以及创建和更新时间戳。票据文件内容留在单元目录中，记录只保存索引与边。领域 schema 在每次持久化写入和打开时校验记录，因此直接通过领域句柄写入的记录也必须满足同一形状。
 
 `resolveMissionConfig` 按顺序检查：仓库为绝对且已存在；每个应用名唯一、目录存在且位于仓库内；校验池大小与路由唯一性。任何失败都抛出带以下错误码之一 `MissionConfigError`：`mission/config/repository-not-absolute`、`mission/config/repository-missing`、`mission/config/application-duplicate`、`mission/config/application-path-missing`、`mission/config/application-outside-repository`、`mission/config/validation-pool-size` 或 `mission/config/validation-pool-duplicate`。
 
@@ -136,11 +137,11 @@ critic 闸门之后，lead 调用一次 `mission_slice` 工具。服务校验切
 
 #### 模型看到的内容
 
-本包创建两个角色会话，各自收到一条提示作为第一条用户消息。架构师收到操作员的任务正文、应用注册表、点名 `mission_preflight` 工具的结论规则，以及点名 `logika` 产物与移交工具的设计闸门步骤。lead 收到任务正文、注册表、作为列表的三条 `validationPool` 路由，以及它负责的产物路径。两个工具为整个组合注册，在请求携带的工具列表中各描述一次：`mission_preflight`（`verdict`、`applications`、`reason` → 任务 id、结论、阶段）与 `mission_handover`（`operatorDecision` → 任务 id、lead 会话、阶段）。除这些提示外，任务记录不会被拼进请求。
+本包创建两个角色会话，各自收到一条提示作为第一条用户消息。架构师收到操作员的任务正文、应用注册表、点名 `mission_preflight` 工具的结论规则，以及点名 `logika` 产物与移交工具的设计闸门步骤。lead 收到任务正文、注册表、作为列表的三条 `validationPool` 路由，以及它负责的产物路径。三个工具为整个组合注册，在请求携带的工具列表中各描述一次：`mission_preflight`（`verdict`、`applications`、`reason` → 任务 id、结论、阶段）、`mission_handover`（`operatorDecision` → 任务 id、lead 会话、阶段）与 `mission_slice`（`tickets` → 任务 id、阶段、票据数）。除这些提示外，任务记录不会被拼进请求。
 
 #### Token 影响
 
-架构师提示是每次创建任务的一条用户消息，lead 提示是每次移交的一条用户消息：任务正文加上固定指令、注册表行与 critic 路由。两个工具定义在组合中每个会话的请求工具列表里各占一项，无论是否调用。
+架构师提示是每次创建任务的一条用户消息，lead 提示是每次移交的一条用户消息：任务正文加上固定指令、注册表行、critic 路由与切分规则。三个工具定义在组合中每个会话的请求工具列表里各占一项，无论是否调用。
 
 #### KV 缓存影响
 
@@ -151,7 +152,7 @@ critic 闸门之后，lead 调用一次 `mission_slice` 工具。服务校验切
 <a id="known-limitations-and-deferred-work"></a>
 
 - **只有架构师与 lead** — 执行者会话、worktree 创建、分支准备、合并与返回处理属于后续切片；记录中已经预留了它们要填写的字段。
-- **闸门产物是提示，不是服务写入** — `logika` 规格、consilium 记录与投影报告由角色会话按提示写出；本服务不解析也不校验这些文件。切分与操作员逐票验收留在后续切片。
+- **闸门产物是提示，不是服务写入** — `logika` 规格、consilium 记录、投影报告、`00-obligations.md` 与 `00-logic-report.md` 由角色会话按提示写出；本服务校验并保存票据索引，而不是这些文件。执行者启动、worktree、合并与逐次验收留在后续切片。
 - **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`、`setLeadRoute`、`acceptTicket`，尚无重命名、阶段回退、删除或返回调用。
 - **列表无界** — `list` 在一次表遍历中读取全部任务并返回完整集合；页面列出所有任务，因此没有分页或过滤。
 - **配置仅在加载时确定** — 仓库、应用注册表、角色路由、执行者策略和校验池在插件生命周期内固定不变。修改它们需要重新加载插件。

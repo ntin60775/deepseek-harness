@@ -10,6 +10,13 @@
    Test Files  1 passed (1)
         Tests  18 passed (18)
 
+Покрытие (per-file, gate 100 %):
+  slice.ts   | 100 | 100 | 100 | 100
+  index.ts   | 100 | 100 | 100 | 100
+  tool.ts    | 100 | 100 | 100 | 100
+  prompt.ts  | 100 | 100 | 100 | 100
+  All files  | 100 | 100 | 100 | 100
+
 Захваченная строка промпта лида про проверку юнита:
   - Run the unit checks before the executors start: `validate_criteria.py --check` writes `tickets/<slug>/00-obligations.md`, `logika` over the spec and tickets writes `tickets/<slug>/00-logic-report.md`, and the spec, tickets, and gate records are committed to the mission branch.
 

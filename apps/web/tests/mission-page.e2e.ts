@@ -197,7 +197,7 @@ describe('web e2e: Missions page', () => {
     await mission.slice(withLead.leadSession, [
       { id: '01-page', title: 'Missions page', application: 'workspace', demoPath: 'probe the Missions page' },
       {
-        id: '02-gate', title: 'Mission gate', application: 'workspace',
+        id: '02-gate', title: 'Mission gate', application: 'mode',
         demoPath: 'probe the operator gate', blockers: ['01-page'],
       },
     ])

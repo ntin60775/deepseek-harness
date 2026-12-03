@@ -515,6 +515,9 @@ export class MissionService extends TypertRemoteService {
         { missionId: request.id, ticket: request.ticket },
       )
     }
+    if (record.tickets.every(ticket => ticket.id !== request.ticket || ticket.accepted)) {
+      return toDetail(request.id, record)
+    }
     const next = await (await this.ready).table('missions').update(request.id, current => ({
       ...current,
       tickets: current.tickets.map(ticket =>
