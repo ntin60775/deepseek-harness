@@ -177,6 +177,21 @@ describe('experimental workspace constraints', () => {
     }
   })
 
+  it('admits a bundle dependency its own disabled row declares, and nothing wider', () => {
+    const name = '@deepseek-ai/dsh-experimental-prototype'
+    const bundle = { dir: 'packages/bundle/web-app', manifest: { name: '@deepseek-ai/dsh-web-app', dependencies: { [name]: 'workspace:*' } } }
+    const other = { dir: 'packages/core/runtime', manifest: { name: '@deepseek-ai/dsh-runtime', dependencies: { [name]: 'workspace:*' } } }
+    expect(checkExperimentalDependencyIsolation([experimental, bundle, other], [], new Map([[name, bundle.manifest.name]])))
+      .toEqual([`${other.manifest.name}: dependencies.${name} must not reference an experimental package`])
+    // The same dependency without the bundle's own dormant row stays forbidden.
+    expect(checkExperimentalDependencyIsolation([experimental, bundle, other], [], new Map()))
+      .toHaveLength(2)
+    // Only `dependencies` is admitted: a peer entry still reaches the installer.
+    const peer = { dir: 'packages/bundle/web-app', manifest: { name: '@deepseek-ai/dsh-web-app', peerDependencies: { [name]: 'workspace:*' } } }
+    expect(checkExperimentalDependencyIsolation([experimental, peer], [], new Map([[name, peer.manifest.name]])))
+      .toEqual([`${peer.manifest.name}: peerDependencies.${name} must not reference an experimental package`])
+  })
+
   it('requires public metadata for unlisted experimental packages', () => {
     expect(checkExperimentalManifest(experimental)).toEqual([])
     expect(checkExperimentalManifest({

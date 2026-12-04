@@ -5,14 +5,13 @@
  * no branch, or already merged a step. The clocks are fake so the wall-clock
  * limit fires deterministically; everything else is the production stack.
  */
-import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { MissionDetail, MissionId, MissionRecord } from '../src/index.ts'
+import type { MissionId, MissionRecord } from '../src/index.ts'
 import { READY_FOREIGN_SESSION, missionRecordSchema } from '../src/index.ts'
-import { missionHarness, git, type MissionHarness } from './harness.ts'
+import { missionHarness, type MissionHarness } from './harness.ts'
+import { acceptBothPasses, commitOn, executingMission } from './lifecycle-fixture.ts'
 
 const active: MissionHarness[] = []
 
@@ -26,56 +25,6 @@ async function open(options: Parameters<typeof missionHarness>[0] = {}): Promise
   const harness = await missionHarness(options)
   active.push(harness)
   return harness
-}
-
-/** One running Mission with its lead and executors. */
-interface Executing {
-  readonly id: MissionId
-  readonly lead: SessionId
-  readonly detail: MissionDetail
-}
-
-/**
- * Write a Mission through design, the gate, handover, slicing, acceptance, and
- * the executor start.
- * @param harness - booted harness.
- * @returns the Mission identity, its lead Session, and the execution detail.
- */
-async function executing(harness: MissionHarness): Promise<Executing> {
-  const tickets = [
-    { id: '01-alpha', application: 'alpha' },
-    { id: '02-beta', application: 'beta', blockers: ['01-alpha'] },
-  ]
-  const summary = await harness.service.remoteCreate({ title: 'Limit mission', task: 'Spend the configured limit.' })
-  const architect = harness.readRecord(summary.id).sessions.architect
-  if (architect === undefined) throw new Error('expected the architect Session to be recorded')
-  await harness.service.recordPreflight(brandString<SessionId>(architect), {
-    verdict: 'applicable',
-    applications: ['alpha', 'beta'].map(application => ({
-      application,
-      entryPoints: [`src/${application}.ts`],
-      result: `${application} serves its slice`,
-    })),
-  })
-  await harness.service.remoteConfirmDesign(summary.id)
-  const { leadSession } = await harness.service.handover(brandString<SessionId>(architect))
-  await harness.service.slice(leadSession, tickets.map(ticket => ({
-    id: ticket.id,
-    title: `${ticket.application} slice`,
-    application: ticket.application,
-    demoPath: `probe ${ticket.id}`,
-    ...ticket.blockers === undefined ? {} : { blockers: [...ticket.blockers] },
-  })))
-  for (const ticket of tickets) await harness.service.remoteAcceptTicket({ id: summary.id, ticket: ticket.id })
-  const detail = await harness.service.execute(leadSession)
-  return { id: summary.id, lead: leadSession, detail }
-}
-
-/** Executor row of one application. */
-function executorOf(detail: MissionDetail, application: string) {
-  const executor = detail.executors.find(row => row.application === application)
-  if (executor === undefined) throw new Error(`expected an executor for ${application}`)
-  return executor
 }
 
 /**
@@ -96,29 +45,6 @@ async function rewrite(
   return missionRecordSchema.parse(updated)
 }
 
-/**
- * Commit one file on an executor's application branch through its checkout.
- * @param detail - execution detail naming the executor rows.
- * @param application - application whose branch takes the commit.
- * @param file - repository-relative file the commit adds.
- * @param content - file content.
- */
-async function commitOn(detail: MissionDetail, application: string, file: string, content: string): Promise<void> {
-  const executor = executorOf(detail, application)
-  await writeFile(join(executor.worktree, file), content)
-  await git(executor.worktree, 'add', file)
-  await git(executor.worktree, 'commit', '-m', `${application}: ${file}`)
-}
-
-/** Accept both executor passes so the Mission reaches its merge phase. */
-async function acceptBoth(harness: MissionHarness, mission: Executing): Promise<void> {
-  for (const application of ['alpha', 'beta']) {
-    const executor = executorOf(mission.detail, application)
-    await harness.service.recordReady(executor.session, [`${application} suite — ok`])
-    await harness.service.remoteReviewPass({ id: mission.id, application, decision: 'accepted' })
-  }
-}
-
 describe('executor duration limit', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
@@ -132,7 +58,7 @@ describe('executor duration limit', () => {
       executor: { sandboxMode: 'danger-full-access', maxMinutes: 1 },
       validationPool: base.validationPool,
     }) })
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
 
     await vi.advanceTimersByTimeAsync(61_000)
 
@@ -151,7 +77,7 @@ describe('executor lifetime', () => {
       executor: { sandboxMode: 'danger-full-access', maxMinutes: 30 },
       validationPool: base.validationPool,
     }) })
-    await executing(harness)
+    await executingMission(harness)
 
     await harness.dispose()
   }, 120_000)
@@ -160,7 +86,7 @@ describe('executor lifetime', () => {
 describe('pass ownership', () => {
   it('refuses a pass from a Session that owns no executor', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     const architect = harness.readRecord(mission.id).sessions.architect
     if (architect === undefined) throw new Error('expected the architect Session to be recorded')
 
@@ -172,10 +98,10 @@ describe('pass ownership', () => {
 describe('review during the merge phase', () => {
   it('returns a pass back to execution when the operator rejects it during the merge', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     await commitOn(mission.detail, 'alpha', 'alpha.txt', 'alpha ships\n')
     await commitOn(mission.detail, 'beta', 'beta.txt', 'beta ships\n')
-    await acceptBoth(harness, mission)
+    await acceptBothPasses(harness, mission)
     expect(harness.readRecord(mission.id).phase).toBe('merge')
 
     const returned = await harness.service.remoteReviewPass({
@@ -189,10 +115,10 @@ describe('review during the merge phase', () => {
 describe('merge guards', () => {
   it('refuses a Mission that records no Mission branch', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     await commitOn(mission.detail, 'alpha', 'alpha.txt', 'alpha ships\n')
     await commitOn(mission.detail, 'beta', 'beta.txt', 'beta ships\n')
-    await acceptBoth(harness, mission)
+    await acceptBothPasses(harness, mission)
     await rewrite(harness, mission.id, current => ({ ...current, branch: undefined }))
 
     await expect(harness.service.merge(mission.lead)).rejects.toMatchObject({
@@ -203,10 +129,10 @@ describe('merge guards', () => {
 
   it('skips a step the record already merged', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     await commitOn(mission.detail, 'alpha', 'alpha.txt', 'alpha ships\n')
     await commitOn(mission.detail, 'beta', 'beta.txt', 'beta ships\n')
-    await acceptBoth(harness, mission)
+    await acceptBothPasses(harness, mission)
     await rewrite(harness, mission.id, current => ({
       ...current,
       mergeSteps: (current.mergeSteps ?? []).map((step, index) => index === 0 ? { ...step, state: 'merged' } : step),
@@ -219,18 +145,21 @@ describe('merge guards', () => {
 
   it('refuses a second merge while the first one still runs', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     await commitOn(mission.detail, 'alpha', 'alpha.txt', 'alpha ships\n')
     await commitOn(mission.detail, 'beta', 'beta.txt', 'beta ships\n')
-    await acceptBoth(harness, mission)
-    const [first, second] = await Promise.allSettled([
-      harness.service.merge(mission.lead),
-      harness.service.merge(mission.lead),
-    ])
+    await acceptBothPasses(harness, mission)
 
-    const busy = [first, second].filter(outcome => outcome.status === 'rejected'
-      && String(outcome.reason).includes('MISSION_MERGE_BUSY'))
-    expect(busy.length).toBeLessThanOrEqual(1)
-    expect([first, second].some(outcome => outcome.status === 'fulfilled')).toBe(true)
+    // The first call claims the merge before its first Git command, so a second
+    // call issued while it runs is refused rather than merging the same steps.
+    const merging = harness.service.merge(mission.lead)
+    // One microtask turn lets the first call claim the merge before its first
+    // Git command; the second call then runs against the claimed record.
+    await Promise.resolve()
+    await Promise.resolve()
+    const refusal = await harness.service.merge(mission.lead).then(() => undefined, (error: unknown) => error)
+
+    expect(refusal).toMatchObject({ name: 'MissionMergeError', code: 'MISSION_MERGE_BUSY' })
+    expect((await merging).phase).toBe('closed')
   }, 120_000)
 })

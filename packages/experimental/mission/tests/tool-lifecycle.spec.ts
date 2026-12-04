@@ -14,8 +14,10 @@ import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
-import type { MissionDetail, MissionId } from '../src/index.ts'
-import { missionHarness, git, type MissionHarness } from './harness.ts'
+import { git, missionHarness, type MissionHarness } from './harness.ts'
+import {
+  acceptBothPasses, commitOn, executingMission, executorOf, stagedMission,
+} from './lifecycle-fixture.ts'
 
 const active: MissionHarness[] = []
 
@@ -28,96 +30,6 @@ async function open(): Promise<MissionHarness> {
   const harness = await missionHarness()
   active.push(harness)
   return harness
-}
-
-/** A Mission at the point where the lead may start its executors. */
-interface Staged {
-  readonly id: MissionId
-  readonly lead: SessionId
-}
-
-/** One running Mission with both role Sessions, an accepted slice, and executors. */
-interface Executing extends Staged {
-  readonly detail: MissionDetail
-}
-
-/**
- * Write a Mission through design, the plan gate, handover, slicing, and ticket
- * acceptance.
- * @param harness - booted harness.
- * @returns the Mission identity and its lead Session.
- */
-async function staged(harness: MissionHarness): Promise<Staged> {
-  const tickets = [
-    { id: '01-alpha', application: 'alpha' },
-    { id: '02-beta', application: 'beta', blockers: ['01-alpha'] },
-  ]
-  const summary = await harness.service.remoteCreate({
-    title: 'Tool mission',
-    task: 'Ship both applications through the model-facing tools.',
-  })
-  const architect = harness.readRecord(summary.id).sessions.architect
-  if (architect === undefined) throw new Error('expected the architect Session to be recorded')
-  await harness.service.recordPreflight(brandString<SessionId>(architect), {
-    verdict: 'applicable',
-    applications: ['alpha', 'beta'].map(application => ({
-      application,
-      entryPoints: [`src/${application}.ts`],
-      result: `${application} serves its slice`,
-    })),
-  })
-  await harness.service.remoteConfirmDesign(summary.id)
-  const { leadSession } = await harness.service.handover(brandString<SessionId>(architect))
-  await harness.service.slice(leadSession, tickets.map(ticket => ({
-    id: ticket.id,
-    title: `${ticket.application} slice`,
-    application: ticket.application,
-    demoPath: `probe ${ticket.id}`,
-    ...ticket.blockers === undefined ? {} : { blockers: [...ticket.blockers] },
-  })))
-  for (const ticket of tickets) await harness.service.remoteAcceptTicket({ id: summary.id, ticket: ticket.id })
-  return { id: summary.id, lead: brandString<SessionId>(leadSession) }
-}
-
-/**
- * Stage a Mission and start its executors through the service.
- * @param harness - booted harness.
- * @returns the Mission identity, its lead Session, and the execution detail.
- */
-async function executing(harness: MissionHarness): Promise<Executing> {
-  const mission = await staged(harness)
-  const detail = await harness.service.execute(mission.lead)
-  return { ...mission, detail }
-}
-
-/** Executor row of one application. */
-function executorOf(detail: MissionDetail, application: string) {
-  const executor = detail.executors.find(row => row.application === application)
-  if (executor === undefined) throw new Error(`expected an executor for ${application}`)
-  return executor
-}
-
-/**
- * Commit one file on an executor's application branch through its checkout.
- * @param detail - execution detail naming the executor rows.
- * @param application - application whose branch takes the commit.
- * @param file - repository-relative file the commit adds.
- * @param content - file content.
- */
-async function commitOn(detail: MissionDetail, application: string, file: string, content: string): Promise<void> {
-  const executor = executorOf(detail, application)
-  await writeFile(join(executor.worktree, file), content)
-  await git(executor.worktree, 'add', file)
-  await git(executor.worktree, 'commit', '-m', `${application}: ${file}`)
-}
-
-/** Accept both executor passes so the Mission reaches its merge phase. */
-async function acceptBoth(harness: MissionHarness, mission: Executing): Promise<void> {
-  for (const application of ['alpha', 'beta']) {
-    const executor = executorOf(mission.detail, application)
-    await harness.service.recordReady(executor.session, [`${application} suite — ok`])
-    await harness.service.remoteReviewPass({ id: mission.id, application, decision: 'accepted' })
-  }
 }
 
 /** Live Agent of one Session. */
@@ -158,7 +70,7 @@ function textOf(result: ToolExecutionResult): string {
 describe('mission_execute execution', () => {
   it('starts one executor per application from the lead Session', async () => {
     const harness = await open()
-    const mission = await staged(harness)
+    const mission = await stagedMission(harness)
 
     const result = await call(harness, 'mission_execute', agentOf(harness, mission.lead))
 
@@ -171,7 +83,7 @@ describe('mission_execute execution', () => {
 
   it('refuses a second start once the executors already ran', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
 
     const result = await call(harness, 'mission_execute', agentOf(harness, mission.lead))
 
@@ -181,7 +93,7 @@ describe('mission_execute execution', () => {
 
   it('refuses a call without an owning Agent', async () => {
     const harness = await open()
-    await staged(harness)
+    await stagedMission(harness)
 
     const result = await call(harness, 'mission_execute')
 
@@ -193,7 +105,7 @@ describe('mission_execute execution', () => {
 describe('mission_ready execution', () => {
   it('records the pass of the calling executor and reports the ready tickets', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     await commitOn(mission.detail, 'alpha', 'alpha.txt', 'alpha ships\n')
     const alpha = executorOf(mission.detail, 'alpha')
 
@@ -211,7 +123,7 @@ describe('mission_ready execution', () => {
 
   it('refuses a call without an owning Agent', async () => {
     const harness = await open()
-    await executing(harness)
+    await executingMission(harness)
 
     const result = await call(harness, 'mission_ready', undefined, { tests: ['alpha suite — 12 passed'] })
 
@@ -223,10 +135,10 @@ describe('mission_ready execution', () => {
 describe('mission_merge execution', () => {
   it('merges the accepted branches in edge order and reports the closed Mission', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     await commitOn(mission.detail, 'alpha', 'alpha.txt', 'alpha ships\n')
     await commitOn(mission.detail, 'beta', 'beta.txt', 'beta ships\n')
-    await acceptBoth(harness, mission)
+    await acceptBothPasses(harness, mission)
 
     const result = await call(harness, 'mission_merge', agentOf(harness, mission.lead))
 
@@ -239,14 +151,14 @@ describe('mission_merge execution', () => {
 
   it('reports the application a conflict stopped the merge at', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     const alpha = executorOf(mission.detail, 'alpha')
     await writeFile(join(alpha.worktree, 'tracked.txt'), 'alpha wins\n')
     await git(alpha.worktree, 'commit', '-am', 'alpha edits the shared file')
     const beta = executorOf(mission.detail, 'beta')
     await writeFile(join(beta.worktree, 'tracked.txt'), 'beta wins\n')
     await git(beta.worktree, 'commit', '-am', 'beta edits the shared file')
-    await acceptBoth(harness, mission)
+    await acceptBothPasses(harness, mission)
 
     const result = await call(harness, 'mission_merge', agentOf(harness, mission.lead))
 
@@ -259,7 +171,7 @@ describe('mission_merge execution', () => {
 
   it('refuses a call without an owning Agent', async () => {
     const harness = await open()
-    await executing(harness)
+    await executingMission(harness)
 
     const result = await call(harness, 'mission_merge')
 

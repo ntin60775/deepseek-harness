@@ -22,6 +22,7 @@ import { hasTypertRemoteNavigation } from './publication-payload.ts'
 import type { DshBundleManifest } from '../packages/util/package-manifest/src/types.ts'
 import { detailPath } from '../packages/util/plugin-detail/src/document.ts'
 import { bundlePatchFiles } from '../packages/boot/app-boot/src/profile.ts'
+import { dormantExperimentalRows } from './dormant-experimental-rows.ts'
 import { OPTIONAL_BUNDLES } from '../packages/util/official-bundles/src/bundles.ts'
 import {
   PACKAGE_ASSET_EXPORT,
@@ -664,13 +665,19 @@ const runtimeDependencySections = ['dependencies', 'optionalDependencies', 'peer
 /**
  * Prevent an official runtime from requiring an experimental package. The dsh installation's `dependencies`
  * may hold the bundles the launcher's `OPTIONAL_BUNDLES` names: shipped switched off, they are not a requirement
- * ([rationale](../.agents/notes/implemented/process/2026-09-15-shipped-optional-bundles.md)).
+ * ([rationale](../.agents/notes/implemented/process/2026-09-15-shipped-optional-bundles.md)). A bundle's
+ * `dependencies` may also hold a package that bundle declares in a `disabled: true` row: the row ships the code
+ * switched off and a profile enables it with its own configuration
+ * ([rationale](../.agents/notes/implemented/architecture/2026-09-21-experimental-capabilities-as-optional-bundles.md)).
  * @param manifests - release, private experimental, and deployment-root manifests.
  * @param optionalBundles - the bundles the installation ships switched off; the launcher's list by default.
+ * @param dormantRows - experimental package to the bundle whose disabled row declares it; empty by default.
  * @returns One error for each forbidden runtime dependency.
  */
 export function checkExperimentalDependencyIsolation(
-  manifests: readonly WorkspaceManifest[], optionalBundles: readonly string[] = OPTIONAL_BUNDLES,
+  manifests: readonly WorkspaceManifest[],
+  optionalBundles: readonly string[] = OPTIONAL_BUNDLES,
+  dormantRows: ReadonlyMap<string, string> = new Map(),
 ): string[] {
   const experimentalNames = new Set(manifests
     .filter(entry => experimentalPackageDirectory.test(entry.dir))
@@ -686,6 +693,7 @@ export function checkExperimentalDependencyIsolation(
           || /^(?:npm:|workspace:)/.test(range) && hasExperimentalPackageReference(range)
         if (!experimental) continue
         if (section === 'dependencies' && offered.has(name)) continue
+        if (section === 'dependencies' && dormantRows.get(name) === manifest.name) continue
         errors.push(`${manifest.name ?? dir}: ${section}.${name} must not reference an experimental package`)
       }
     }
@@ -732,7 +740,7 @@ export function main(): void {
     ...workspaceManifests().flatMap(checkWorkspaceManifest),
     ...checkWorkspaceProtocol(manifests),
     ...checkExperimentalNameExceptions(manifests),
-    ...checkExperimentalDependencyIsolation(manifests),
+    ...checkExperimentalDependencyIsolation(manifests, OPTIONAL_BUNDLES, dormantExperimentalRows(root)),
     ...checkHierarchyShape(),
     ...collectProjectReferenceFaceViolations(root),
   ]

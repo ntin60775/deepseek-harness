@@ -5,15 +5,14 @@
  * the configured step limit that stalls an executor. The fixtures are the real
  * Session controller, worktree runtime, and Git repository.
  */
-import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { createMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { MissionDetail, MissionId } from '../src/index.ts'
+import { createMessage } from '@deepseek-ai/dsh-llm'
+import type { MissionId } from '../src/index.ts'
 import { EXECUTE_WRONG_PHASE } from '../src/index.ts'
-import { missionHarness, git, type MissionHarness, type MissionHarnessOptions } from './harness.ts'
+import { git, missionHarness, type MissionHarness, type MissionHarnessOptions } from './harness.ts'
+import { commitOn, executingMission, executorOf, stagedMission } from './lifecycle-fixture.ts'
 
 const active: MissionHarness[] = []
 
@@ -26,73 +25,6 @@ async function open(options?: MissionHarnessOptions): Promise<MissionHarness> {
   const harness = await missionHarness(options)
   active.push(harness)
   return harness
-}
-
-/** A Mission at the point where the lead may start its executors. */
-interface Staged {
-  readonly id: MissionId
-  readonly lead: SessionId
-}
-
-/** One running Mission with both role Sessions and its executors. */
-interface Executing extends Staged {
-  readonly detail: MissionDetail
-}
-
-/**
- * Write a Mission through design, the plan gate, handover, slicing, and ticket
- * acceptance.
- * @param harness - booted harness.
- * @param accept - whether the operator accepts both tickets; defaults to true.
- * @returns the Mission identity and its lead Session.
- */
-async function staged(harness: MissionHarness, accept = true): Promise<Staged> {
-  const tickets = [
-    { id: '01-alpha', application: 'alpha' },
-    { id: '02-beta', application: 'beta', blockers: ['01-alpha'] },
-  ]
-  const summary = await harness.service.remoteCreate({ title: 'Edge mission', task: 'Exercise the refusal paths.' })
-  const architect = harness.readRecord(summary.id).sessions.architect
-  if (architect === undefined) throw new Error('expected the architect Session to be recorded')
-  await harness.service.recordPreflight(brandString<SessionId>(architect), {
-    verdict: 'applicable',
-    applications: ['alpha', 'beta'].map(application => ({
-      application,
-      entryPoints: [`src/${application}.ts`],
-      result: `${application} serves its slice`,
-    })),
-  })
-  await harness.service.remoteConfirmDesign(summary.id)
-  const { leadSession } = await harness.service.handover(brandString<SessionId>(architect))
-  await harness.service.slice(leadSession, tickets.map(ticket => ({
-    id: ticket.id,
-    title: `${ticket.application} slice`,
-    application: ticket.application,
-    demoPath: `probe ${ticket.id}`,
-    ...ticket.blockers === undefined ? {} : { blockers: [...ticket.blockers] },
-  })))
-  if (accept) {
-    for (const ticket of tickets) await harness.service.remoteAcceptTicket({ id: summary.id, ticket: ticket.id })
-  }
-  return { id: summary.id, lead: brandString<SessionId>(leadSession) }
-}
-
-/**
- * Stage a Mission and start its executors.
- * @param harness - booted harness.
- * @returns the Mission identity, its lead Session, and the execution detail.
- */
-async function executing(harness: MissionHarness): Promise<Executing> {
-  const mission = await staged(harness)
-  const detail = await harness.service.execute(mission.lead)
-  return { ...mission, detail }
-}
-
-/** Executor row of one application. */
-function executorOf(detail: MissionDetail, application: string) {
-  const executor = detail.executors.find(row => row.application === application)
-  if (executor === undefined) throw new Error(`expected an executor for ${application}`)
-  return executor
 }
 
 /**
@@ -116,24 +48,10 @@ function appendAssistant(harness: MissionHarness, sessionId: SessionId, content:
   }, { surfaceOp: 'append' })
 }
 
-/**
- * Commit one file on an executor's application branch through its checkout.
- * @param detail - execution detail naming the executor rows.
- * @param application - application whose branch takes the commit.
- * @param file - repository-relative file the commit adds.
- * @param content - file content.
- */
-async function commitOn(detail: MissionDetail, application: string, file: string, content: string): Promise<void> {
-  const executor = executorOf(detail, application)
-  await writeFile(join(executor.worktree, file), content)
-  await git(executor.worktree, 'add', file)
-  await git(executor.worktree, 'commit', '-m', `${application}: ${file}`)
-}
-
 describe('executor start refusals', () => {
   it('refuses a slice whose tickets the operator has not accepted', async () => {
     const harness = await open()
-    const mission = await staged(harness, false)
+    const mission = await stagedMission(harness, false)
 
     await expect(harness.service.execute(mission.lead)).rejects.toMatchObject({
       name: 'MissionExecuteError',
@@ -150,7 +68,7 @@ describe('executor start refusals', () => {
         { name: 'beta', path: 'beta' },
       ],
     })
-    const mission = await staged(harness)
+    const mission = await stagedMission(harness)
 
     await expect(harness.service.execute(mission.lead)).rejects.toMatchObject({ name: 'RemoteError' })
 
@@ -176,7 +94,7 @@ describe('executor route refusals', () => {
       executor: base.executor,
       validationPool: base.validationPool,
     }) })
-    const mission = await staged(harness)
+    const mission = await stagedMission(harness)
 
     await expect(harness.service.execute(mission.lead)).rejects.toMatchObject({ name: 'RemoteError' })
     expect(harness.readRecord(mission.id).phase).toBe('slicing')
@@ -187,7 +105,7 @@ describe('executor route refusals', () => {
 describe('pass refusals', () => {
   it('refuses a pass once the Mission left execution', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     await commitOn(mission.detail, 'alpha', 'alpha.txt', 'alpha ships\n')
     await commitOn(mission.detail, 'beta', 'beta.txt', 'beta ships\n')
     for (const application of ['alpha', 'beta']) {
@@ -208,7 +126,7 @@ describe('pass refusals', () => {
 
   it('refuses a review of an unknown application and of a Mission before execution', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     await commitOn(mission.detail, 'alpha', 'alpha.txt', 'alpha ships\n')
     const alpha = executorOf(mission.detail, 'alpha')
     await harness.service.recordReady(alpha.session, ['alpha suite — ok'])
@@ -217,7 +135,7 @@ describe('pass refusals', () => {
       id: mission.id, application: 'gamma', decision: 'accepted',
     })).rejects.toMatchObject({ name: 'RemoteError', code: 'mission/pass-not-found' })
 
-    const fresh = await staged(harness)
+    const fresh = await stagedMission(harness)
     await expect(harness.service.remoteReviewPass({
       id: fresh.id, application: 'alpha', decision: 'accepted',
     })).rejects.toMatchObject({ name: 'RemoteError', code: 'mission/pass-not-found' })
@@ -225,7 +143,7 @@ describe('pass refusals', () => {
 
   it('refuses a returned pass without a remark', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     await commitOn(mission.detail, 'alpha', 'alpha.txt', 'alpha ships\n')
     const alpha = executorOf(mission.detail, 'alpha')
     await harness.service.recordReady(alpha.session, ['alpha suite — ok'])
@@ -239,7 +157,7 @@ describe('pass refusals', () => {
 describe('executor lines', () => {
   it('reads the bounded last assistant line of every executor', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     const alpha = executorOf(mission.detail, 'alpha')
     const beta = executorOf(mission.detail, 'beta')
     appendAssistant(harness, alpha.session, [
@@ -259,7 +177,7 @@ describe('executor lines', () => {
 
   it('truncates a long line to the card bound', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     const alpha = executorOf(mission.detail, 'alpha')
     appendAssistant(harness, alpha.session, [{ type: 'text', text: 'я'.repeat(300) }])
 
@@ -271,7 +189,7 @@ describe('executor lines', () => {
 
   it('keeps the card of a Session whose state cannot be read', async () => {
     const harness = await open()
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     const beta = executorOf(mission.detail, 'beta')
     await harness.sessionController.delete({ sessionId: beta.session })
 
@@ -299,16 +217,15 @@ describe('executor step limit', () => {
       executor: { sandboxMode: 'danger-full-access', maxSteps: 1 },
       validationPool: base.validationPool,
     }) })
-    const mission = await executing(harness)
+    const mission = await executingMission(harness)
     const alpha = executorOf(mission.detail, 'alpha')
     const session = harness.ctx.sessions.get(alpha.session)
     if (session === undefined) throw new Error('expected the executor Session to be live')
 
     session.append('step/end', { turn: 1, step: 1 })
 
-    await expect.poll(() => mission.detail.executors[0] === undefined
-      ? undefined
-      : harness.readRecord(mission.id).executors?.[0]?.status, { timeout: 10_000 }).toBe('stalled')
+    await expect.poll(() => harness.readRecord(mission.id).executors?.[0]?.status, { timeout: 10_000 })
+      .toBe('stalled')
     // The stall cancels the Session and marks it; the pass then has no owner.
     await expect(harness.service.recordReady(alpha.session, ['alpha suite — ok'])).rejects.toMatchObject({
       name: 'MissionReadyError',

@@ -7,7 +7,7 @@
 
 ## Строки ростера и зависимости
 
-$ grep -n -A2 "id: mission\\|id: ui-missions" packages/bundle/web-app/cordis.patch.yml
+$ grep -n -A2 "id: mission$\\|id: ui-missions$" packages/bundle/web-app/cordis.patch.yml
 638:    - id: mission
 639-      name: '@deepseek-ai/dsh-mission'
 640-      disabled: true
@@ -20,28 +20,50 @@ $ grep -n "dsh-mission\\|client-ui-mission" packages/bundle/web-app/package.json
 61:    "@deepseek-ai/dsh-mission": "workspace:*",
 107:    "@deepseek-ai/dsh-client-ui-mission": "workspace:*",
 
-## Допуск disabled-строк в гейте изоляции
+## Допуск disabled-строк в двух гейтах изоляции
+
+Допуск объявлен один раз — `scripts/dormant-experimental-rows.ts`: только пакет,
+названный в `disabled: true` строке поставляемого бандла, и только из манифеста
+этого бандла. Runtime-импорт из любого другого пакета и preset-строка остаются красными.
 
 $ pnpm run verify-default-product-isolation
 verify-default-product-isolation: 315 packages, 2483 runtime sources, 10 configurations, 319 composed Web plugins exclude experimental packages.
 
-$ pnpm exec vitest run scripts/verify-default-product-isolation.spec.ts
- ✓ |thread-safe| scripts/verify-default-product-isolation.spec.ts (305 tests) 3428ms
-      Tests  305 passed (305)
+$ pnpm run constraints
+$ tsx scripts/check-workspace-constraints.ts
+packages/client/ui-mermaid/package.json: @deepseek-ai/dsh-client-ui-mermaid: package.json files must be ["locale/*.json","lib/index.js","lib/client.js","lib/client.*.js","lib/types/**/*.d.ts","lib/types/**/*.d.ts.map","lib/**/*.js.map","src"]
+[ELIFECYCLE] Command failed with exit code 1.
+
+Единственная краснота constraints — `packages/client/ui-mermaid` (files-список); она
+воспроизводится на базовом коммите 2ecbdf9f6d, к изменению не относится:
+
+$ git -C /tmp/mission-base checkout 2ecbdf9f6d && pnpm run constraints
+packages/client/ui-mermaid/package.json: @deepseek-ai/dsh-client-ui-mermaid: package.json files must be [...]
+
+$ pnpm exec vitest run scripts/verify-default-product-isolation.spec.ts scripts/check-workspace-constraints.spec.ts
+ Test Files  2 passed (2)
+      Tests  493 passed (493)
 
 ## Глиф «Раскладка» и иконка боковой панели
 
 $ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx
- ✓ |thread-safe| packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx (3 tests) 36ms
+ ✓ |thread-safe| packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx (3 tests) 27ms
+ Test Files  1 passed (1)
       Tests  3 passed (3)
 
 Глиф объявлен в общем спрайте продукт-иконов:
-99:  'split-outline': { size: 16, svg: strokeWidth => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke-width="${strokeWidth}" stroke-linejoin="round"><rect vector-effect="non-scaling-stroke" x="2.2" y="2.8" width="11.6" height="10.4" rx="2" stroke="currentColor"></rect><path vector-effect="non-scaling-stroke" d="M6.4 2.8v10.4M6.4 8h7.4" stroke="currentColor"></path></svg>` },
+99:  'split-outline': { size: 16, svg: strokeWidth => `<svg xmlns="http://www.w3.org/2000/
 472:export const IconSplitOutlineRegular = productIcon('split-outline', 'regular')
 
+Краснота новой спеки на базовом коммите (там иконка рисовала goal-глиф):
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx   # на базе
+ × draws the split-surface product glyph, not another sidebar row icon
+ AssertionError: expected 'dsw-icon-goal-outline-regular' to be 'dsw-icon-split-outline-regular'
+
 Превью для дизайнера: `.scratch/icon-preview.png` (гитигнор), сравнение с соседними
-пунктами панели и увеличения 16/24/32/48. Одобрение дизайнера — вопрос оператору
-в отчёте прохода (точка остановки спеки).
+пунктами панели и увеличения 16/24/32/48. Одобрение дизайнера — точка остановки
+спеки; вопрос оператору задан в отчёте прохода до merge.
 
 ## README-контракты и метаданные пакетов
 
@@ -59,3 +81,6 @@ verify-package-readme-summaries: 453 English package README Summaries are within
 
 $ pnpm run verify-package-readme-model-experience
 verify-package-readme-model-experience: 396 README(s) checked (12 audited omissions, 157 structured, 281 model-context entries, 508 KV-cache fields, 21 fenced system-prompt entries, 31 catalog-linked tool-schema entries, 144 explained none, 83 indirect, 75 verbatim markdown blocks), all conform.
+
+$ pnpm run verify-translation-pairing
+verify-translation-pairing: 1360 pair(s) checked across all in-scope documentation, all consistent.

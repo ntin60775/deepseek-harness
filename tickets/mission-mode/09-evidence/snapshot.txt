@@ -5,14 +5,15 @@
 Session controller, worktree-рантайм и фикстура сервиса загрузок, которого в headless
 профиле нет. Запись сделана живой моделью (`deepseek-flash`), реплей — keyless.
 
-## Состав поверхности
+## Состав поверхности (воспроизводимо)
 
-$ python3 -c "json.load(open(...)) ..."  # инструменты первого запроса
-инструментов в запросе: 30
-mission-инструменты: ['mission_execute', 'mission_handover', 'mission_merge', 'mission_preflight', 'mission_ready', 'mission_slice']
+$ pnpm exec tsx -e "import('./snapshots/session/mission-tools/tool-schemas.expected.json').then(...)"
+инструментов в первом запросе: 30
+mission-инструменты: mission_execute, mission_handover, mission_merge, mission_preflight, mission_ready, mission_slice
 
 ## Записанный вызов инструмента моделью
 
+$ grep -o '\"name\":\"mission_[a-z_]*\"' snapshots/session/mission-tools/session.v5.jsonl | sort | uniq -c
       4 "name":"mission_preflight"
 
 Результат вызова (записан в фикстуру): ошибка роли — в headless-сценарии миссия не
@@ -22,14 +23,10 @@ model-visible. Живой успешный вызов доказывается w
 ## Keyless-реплей записанной сессии
 
 $ pnpm run test:snapshot -t mission-tools   # без DEEPSEEK_API_KEY
- ✓ snapshots/session/headless.snapshot.ts (217 tests | 216 skipped) 2687ms
-     ✓ replays mission-tools through dsh --profile headless  2684ms
-
+ ✓ snapshots/session/headless.snapshot.ts (217 tests | 216 skipped) 3358ms
+     ✓ replays mission-tools through dsh --profile headless  3356ms
  Test Files  1 passed | 3 skipped (4)
       Tests  1 passed | 278 skipped (279)
-   Start at  04:01:34
-   Duration  4.72s (transform 4.36s, setup 121ms, import 7.04s, tests 2.69s, environment 1ms)
-
 
 ## Артефакты сценария
 

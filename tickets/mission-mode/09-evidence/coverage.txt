@@ -1,16 +1,14 @@
 # К9.3 — focused-наборы и per-file покрытие 100 % на новом src (probe tickets/mission-mode/09-evidence/coverage.txt)
 
 Прогон 2026-12-04, ветка `mission-09-delivery`. Покрытие считается по новому src
-двух пакетов режима: `packages/experimental/mission/src` и
-`packages/experimental/client-ui-mission/src`. Гейт репозитория — per-file 100 % по
+двух пакетов режима. Гейт репозитория — per-file 100 % по
 statements/branches/functions/lines; полный `test:coverage` остаётся за CI, здесь —
 focused-прогон по политике юнита (Г17).
 
 ## mission/src
 
 $ pnpm exec vitest run --coverage --coverage.include='packages/experimental/mission/src/**' packages/experimental/mission/tests
- Test Files  19 passed (19)
-      Tests  205 passed (205)
+File          | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 --------------|---------|----------|---------|---------|-------------------
 All files     |     100 |      100 |     100 |     100 |                   
  config.ts    |     100 |      100 |     100 |     100 |                   
@@ -31,14 +29,15 @@ All files     |     100 |      100 |     100 |     100 |
 ## client-ui-mission/src
 
 $ pnpm exec vitest run --coverage --coverage.include='packages/experimental/client-ui-mission/src/**' packages/experimental/client-ui-mission/tests
- Test Files  6 passed (6)
-      Tests  139 passed (139)
 File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
 -------------------|---------|----------|---------|---------|-------------------
 All files          |     100 |      100 |     100 |     100 |                   
+ src               |       0 |        0 |       0 |       0 |                   
   css-modules.d.ts |       0 |        0 |       0 |       0 |                   
   index.ts         |       0 |        0 |       0 |       0 |                   
+ src/client        |     100 |      100 |     100 |     100 |                   
   MissionIcon.tsx  |     100 |      100 |     100 |     100 |                   
+  ...ge.module.css |       0 |        0 |       0 |       0 |                   
   MissionPage.tsx  |     100 |      100 |     100 |     100 |                   
   index.ts         |     100 |      100 |     100 |     100 |                   
   locales.ts       |     100 |      100 |     100 |     100 |                   
@@ -46,22 +45,35 @@ All files          |     100 |      100 |     100 |     100 |
   mission-view.ts  |     100 |      100 |     100 |     100 |                   
 -------------------|---------|----------|---------|---------|-------------------
 
+Почему в таблице client-ui-mission две строки `index.ts`: первая — host-половина
+пакета, пустой `apply` без исполняемых единиц (v8 показывает 0 %, гейт порогов не
+нарушает), вторая — браузерный вход `src/client/index.ts`, 100 %.
+
+## Краснота на базовом коммите 2ecbdf9f6d
+
+Те же новые спеки прогнаны на чекауте базы (`/tmp/mission-base`, `git worktree add`):
+покрытие пакета ниже 100 %, значит набор закрывает разрыв, а не пересказывает код.
+
+$ pnpm exec vitest run --coverage --coverage.include='packages/experimental/mission/src/**' packages/experimental/mission/tests   # на базе
+      Tests  205 passed (205)
+All files     |   95.51 |    92.47 |   96.33 |   96.29 |                        
+ERROR: Coverage for lines (94.67%) does not meet global threshold (100%) for packages/experimental/mission/src/index.ts
+ERROR: Coverage for functions (93.84%) does not meet global threshold (100%) for packages/experimental/mission/src/index.ts
+ERROR: Coverage for statements (93.46%) does not meet global threshold (100%) for packages/experimental/mission/src/index.ts
+ERROR: Coverage for branches (91.02%) does not meet global threshold (100%) for packages/experimental/mission/src/index.ts
+
 ## Focused-наборы затронутых полос
 
 $ pnpm exec vitest run packages/experimental/mission/tests packages/experimental/client-ui-mission/tests
- Test Files  25 passed (25)
-      Tests  344 passed (344)
-   Start at  03:56:43
-   Duration  161.94s (transform 15.10s, setup 771ms, import 31.45s, tests 833.85s, environment 3.33s)
-
+ Test Files  24 passed (24)
+      Tests  343 passed (343)
 
 ## With-key демо-миссии (живой провайдер)
 
 Ключ взят из конфигурации dsh (credential ref `DEEPSEEK_API_KEY`), модель — deployed
-маршрут `deepseek-official/deepseek-flash`. Тест `mission-live.e2e.ts` поднимает
-настоящий Agent loop и настоящий провайдер: архитектор реально вызывает
-`mission_preflight`, вердикт ложится в durable-запись миссии. Без ключа тест
-честно скипается (второй прогон ниже).
+маршрут `deepseek-official/deepseek-flash`. Тест поднимает настоящий Agent loop и
+настоящий провайдер: архитектор реально вызывает `mission_preflight`, вердикт ложится
+в durable-запись миссии. Без ключа тест честно скипается.
 
 $ DEEPSEEK_API_KEY=<из store dsh> pnpm exec vitest run --config vitest.e2e.config.ts packages/experimental/mission/tests/mission-live.e2e.ts
  ✓ packages/experimental/mission/tests/mission-live.e2e.ts (1 test) 2608ms
@@ -73,7 +85,7 @@ $ pnpm exec vitest run --config vitest.e2e.config.ts packages/experimental/missi
 ## Keyless web-сценарий страницы
 
 $ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-page.e2e.ts
- ✓ apps/web/tests/mission-page.e2e.ts (3 tests) 15802ms
-     ✓ lists missions, creates one, and reads it back after a reload  9710ms
+ ✓ apps/web/tests/mission-page.e2e.ts (3 tests) 19496ms
+     ✓ lists missions, creates one, and reads it back after a reload  13892ms
  Test Files  1 passed (1)
       Tests  3 passed (3)

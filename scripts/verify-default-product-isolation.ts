@@ -23,6 +23,7 @@ import {
 } from './verify-client-packages.ts'
 
 import { isExperimentalPackageName } from './experimental-package-policy.ts'
+import { dormantExperimentalRows } from './dormant-experimental-rows.ts'
 // The independently published entry package owns platform-engine dependencies.
 const EXTERNAL_KIT_PACKAGES = new Set(['@deepseek-ai/libreoffice-kit'])
 const PROFILE_SOURCE = 'packages/util/official-bundles/src/bundles.ts'
@@ -106,18 +107,18 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
 
   const queue: Package[] = []
   const visited = new Set<string>()
-  // Opt-in capabilities the shipped Web composition names in a `disabled: true` row: the row exists so a profile
-  // enables it with its own configuration and nothing loads until then, so the package itself is admitted without
-  // traversing its dependencies. Only rows the composed default Web profile declares this way are admitted.
-  const disabledExperimentalRows = new Set<string>()
+  // Opt-in capabilities a shipped bundle declares in a `disabled: true` row: the row exists so a profile enables it
+  // with its own configuration and nothing loads until then. The package is admitted from that row and from the
+  // declaring bundle's own dependency entry, never from a runtime import elsewhere.
+  const dormant = dormantExperimentalRows(root)
   const sources = new Set<string>()
   const configs = new Set<string>()
   let webPluginCount = 0
   const isExperimental = (pkg: Package): boolean => isExperimentalPackageName(pkg.manifest.name)
     || display(pkg.directory).startsWith('packages/experimental/')
-  const add = (pkg: Package, origin: string): void => {
+  const add = (pkg: Package, origin: string, admit = false): void => {
     if (isExperimental(pkg)) {
-      if (disabledExperimentalRows.has(pkg.manifest.name)) return
+      if (admit) return
       failures.push(`${origin} -> ${pkg.manifest.name}: default product must not include experimental packages`)
     } else if (!visited.has(pkg.directory)) {
       visited.add(pkg.directory)
@@ -134,31 +135,32 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
       directory = parent
     }
   }
-  const reference = (name: string, origin: string, owner?: Package): void => {
+  const reference = (name: string, origin: string, owner?: Package, admit = false): void => {
     if (name.startsWith('.') || name.startsWith('/') || /^(?:file|link):/.test(name)) {
       const target = name.startsWith('file://') ? fileURLToPath(name)
         : resolve(owner?.directory ?? root, name.replace(/^(?:file|link):/, ''))
       const pkg = directories.get(target) ?? ownerOf(target)
-      if (pkg !== undefined) add(pkg, origin)
+      if (pkg !== undefined) add(pkg, origin, admit)
       return
     }
     const packageName = barePackageName(name)
     if (isExperimentalPackageName(packageName)) {
-      if (disabledExperimentalRows.has(packageName)) return
+      if (admit) return
       failures.push(`${origin} -> ${name}: default product must not include experimental packages`)
       return
     }
     const pkg = packages.get(packageName)
-    if (pkg !== undefined) add(pkg, origin)
+    if (pkg !== undefined) add(pkg, origin, admit)
     else if (EXTERNAL_KIT_PACKAGES.has(packageName)) return
     else if (packageName.startsWith('@deepseek-ai/')) failures.push(`${origin}: unknown workspace package ${name}`)
   }
   const dependency = (name: string, range: string, owner: Package, origin: string): void => {
-    reference(name, origin, owner)
+    const admitted = dormant.get(barePackageName(name)) === owner.manifest.name
+    reference(name, origin, owner, admitted)
     if (/^(?:file:|link:|workspace:\.)/.test(range)) {
-      reference(range.replace(/^workspace:/, ''), origin, owner)
+      reference(range.replace(/^workspace:/, ''), origin, owner, admitted)
     } else if (/^(?:npm:|workspace:)(?:@|[a-zA-Z])/.test(range)) {
-      reference(range.replace(/^(?:npm:|workspace:)/, ''), origin, owner)
+      reference(range.replace(/^(?:npm:|workspace:)/, ''), origin, owner, admitted)
     }
   }
   const sourceReference = (specifier: string, path: string): void => {
@@ -190,19 +192,19 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
   const scanEntries = (
     document: unknown[], path: string, composedWeb = false, includeStack: ReadonlySet<string> = new Set(),
   ): void => {
+    // A bundle's own patch files (never a preset) state the dormant rows.
+    const admitsDormant = !/[\\/]presets[\\/]/.test(path)
     const visit = (entry: unknown): void => {
       if (!isRecord(entry)) return
       if (typeof entry.name === 'string') {
         if (composedWeb) webPluginCount += 1
-        if (composedWeb && entry.disabled === true && isExperimentalPackageName(barePackageName(entry.name))) {
-          disabledExperimentalRows.add(barePackageName(entry.name))
-        }
+        const admit = admitsDormant && entry.disabled === true && dormant.has(barePackageName(entry.name))
         const owner = ownerOf(path)
         if (entry.name.startsWith('.')) {
           const target = resolve(dirname(path), entry.name)
           const targetOwner = ownerOf(target)
           if (targetOwner !== undefined) add(targetOwner, display(path))
-        } else reference(entry.name, display(path), owner)
+        } else reference(entry.name, display(path), owner, admit)
       }
       if (isCordisGroupEntry(entry) || entry.name === 'cordis:group' && Array.isArray(entry.config)) {
         (entry.config as unknown[]).forEach(visit)

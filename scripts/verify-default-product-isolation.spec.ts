@@ -123,6 +123,18 @@ describe('default product isolation', () => {
     ]))
   })
 
+  it('does not admit a dormant package a release package imports at runtime', async () => {
+    const root = fixture()
+    write(root, 'packages/experimental/prototype/package.json', { name: experimental })
+    manifest(root, 'packages/bundle/base/package.json', { dependencies: { [experimental]: 'workspace:*' } })
+    write(root, patch, [{ insert: [{ name: experimental, disabled: true }] }])
+    write(root, 'packages/core/core/src/index.ts', `import '${experimental}'\n`)
+
+    expect(verifyDefaultProductIsolation(root).failures).toEqual(expect.arrayContaining([
+      expect.stringMatching(new RegExp(`${experimental}: default product must not include experimental packages`)),
+    ]))
+  })
+
   it('admits a disabled experimental row only in the composed Web profile, not in a shipped preset', () => {
     const root = fixture()
     write(root, 'packages/experimental/prototype/package.json', { name: experimental })
@@ -336,7 +348,6 @@ describe('default product isolation', () => {
   })
 
   it.each([
-    [{ name: experimental, disabled: true }],
     [{ group: true, config: [{ name: experimental }] }],
     [{ insert: [{ name: experimental }] }],
     [{ name: '@deepseek-ai/cordis-plugin-group', config: [{ name: experimental }] }],

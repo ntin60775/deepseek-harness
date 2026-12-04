@@ -22,7 +22,7 @@ import {
   MERGE_COMMAND_FAILED, MissionConfigError, MissionMergeError, diffStat, mergeBranch, missionMergeTool,
 } from '../src/index.ts'
 import type { MissionDetail } from '../src/index.ts'
-import { missionHarness, type MissionHarness } from './harness.ts'
+import { git, missionHarness, type MissionHarness } from './harness.ts'
 
 const active: MissionHarness[] = []
 const contexts: Context[] = []
@@ -87,6 +87,29 @@ describe('Git failure paths', () => {
     )
     expect(failure).toBeInstanceOf(MissionMergeError)
     expect((failure as MissionMergeError).code).toBe(MERGE_COMMAND_FAILED)
+  }, 120_000)
+})
+
+describe('conflict report bound', () => {
+  it('truncates a conflict report longer than the stored bound', async () => {
+    const harness = await open()
+    const repository = harness.repository
+    const files = Array.from({ length: 40 }, (_, index) => `conflict-${String(index)}.txt`)
+    await git(repository, 'checkout', '-b', 'left')
+    for (const file of files) await writeFile(join(repository, file), 'left\n')
+    await git(repository, 'add', '.')
+    await git(repository, 'commit', '-m', 'left')
+    await git(repository, 'checkout', 'main')
+    await git(repository, 'checkout', '-b', 'right')
+    for (const file of files) await writeFile(join(repository, file), 'right\n')
+    await git(repository, 'add', '.')
+    await git(repository, 'commit', '-m', 'right')
+
+    const outcome = await mergeBranch(repository, 'left', 'right', 'merge both')
+
+    if (!('conflict' in outcome)) throw new Error('expected the two branches to conflict')
+    expect(Array.from(outcome.conflict)).toHaveLength(2_001)
+    expect(outcome.conflict.endsWith('…')).toBe(true)
   }, 120_000)
 })
 

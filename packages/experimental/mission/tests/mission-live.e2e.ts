@@ -20,9 +20,12 @@ const key = process.env.DEEPSEEK_API_KEY
  * @returns whether some preflight call has a successful result.
  */
 function settledPreflight(events: readonly SessionEvent[]): boolean {
-  const callIds = new Set(events
-    .filter(event => event.type === 'tool/call' && event.data.name === 'mission_preflight')
-    .map(event => event.type === 'tool/call' && 'callId' in event.data ? String(event.data.callId) : ''))
+  const callIds = new Set<string>()
+  for (const event of events) {
+    if (event.type === 'tool/call' && event.data.name === 'mission_preflight' && 'callId' in event.data) {
+      callIds.add(String(event.data.callId))
+    }
+  }
   return events.some(event => event.type === 'tool/result'
     && callIds.has(String(event.data.message.toolCallId))
     && !event.data.message.isError)

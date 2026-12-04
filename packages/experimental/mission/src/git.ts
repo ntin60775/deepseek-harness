@@ -114,7 +114,6 @@ async function gitOrFail(repository: string, args: readonly string[]): Promise<s
 function boundConflict(text: string): string {
   const trimmed = text.trim()
   const codePoints = Array.from(trimmed)
-  /* v8 ignore next -- a two-hunk conflict report is far below the stored bound; the truncation keeps a many-file conflict readable. */
   return codePoints.length <= CONFLICT_REASON_MAX_CODE_POINTS
     ? trimmed
     : `${codePoints.slice(0, CONFLICT_REASON_MAX_CODE_POINTS).join('')}…`
