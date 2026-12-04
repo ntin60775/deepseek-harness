@@ -16,8 +16,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { MissionDetail, MissionId } from '../src/index.ts'
-import { EXECUTE_CLOSED, EXECUTE_FOREIGN_SESSION, EXECUTE_WRONG_PHASE } from '../src/index.ts'
+import type { MissionDetail, MissionId } from '../src/types.ts'
+import { EXECUTE_CLOSED, EXECUTE_FOREIGN_SESSION, EXECUTE_WRONG_PHASE } from '../src/execute.ts'
 import { missionHarness, type MissionHarness, type MissionHarnessOptions } from './harness.ts'
 
 const active: MissionHarness[] = []

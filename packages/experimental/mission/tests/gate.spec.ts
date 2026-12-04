@@ -8,7 +8,7 @@ import { resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { MissionId, MissionPreflight } from '../src/index.ts'
+import type { MissionId, MissionPreflight } from '../src/types.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
 const active: MissionHarness[] = []

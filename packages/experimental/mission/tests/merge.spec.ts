@@ -13,11 +13,14 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { MissionDetail, MissionId, MissionRecord } from '../src/index.ts'
+import type { MissionDetail, MissionId } from '../src/types.ts'
+import type { MissionRecord } from '../src/spec.ts'
 import {
-  MERGE_CLOSED, MERGE_FOREIGN_SESSION, MERGE_ORDER_CYCLE, MERGE_WRONG_PHASE, MissionMergeError, READY_EMPTY,
-  READY_FOREIGN_SESSION, READY_INVALID, READY_STALLED, READY_WRONG_PHASE, mergeOrder,
-} from '../src/index.ts'
+  MERGE_CLOSED, MERGE_FOREIGN_SESSION, MERGE_ORDER_CYCLE, MERGE_WRONG_PHASE, MissionMergeError, mergeOrder,
+} from '../src/merge.ts'
+import {
+  READY_EMPTY, READY_FOREIGN_SESSION, READY_INVALID, READY_STALLED, READY_WRONG_PHASE,
+} from '../src/ready.ts'
 import { missionHarness, git, type MissionHarness, type MissionHarnessOptions } from './harness.ts'
 
 const active: MissionHarness[] = []

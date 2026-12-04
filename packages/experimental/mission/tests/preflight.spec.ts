@@ -7,10 +7,9 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import {
-  MissionPreflightError, type MissionId, type MissionPreflight,
-} from '../src/index.ts'
-import type { MissionRecord } from '../src/index.ts'
+import { MissionPreflightError } from '../src/preflight.ts'
+import type { MissionId, MissionPreflight } from '../src/types.ts'
+import type { MissionRecord } from '../src/spec.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 import { MemoryMediaPool, type MemoryMedium } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 

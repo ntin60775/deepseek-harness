@@ -12,9 +12,11 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import {
-  SLICE_CLOSED, SLICE_FOREIGN_SESSION, SLICE_INVALID, SLICE_WRONG_PHASE,
-  leadPrompt, type MissionId, type MissionPreflight, type MissionRecord, type SliceTicketInput,
-} from '../src/index.ts'
+  SLICE_CLOSED, SLICE_FOREIGN_SESSION, SLICE_INVALID, SLICE_WRONG_PHASE, type SliceTicketInput,
+} from '../src/slice.ts'
+import { leadPrompt } from '../src/prompt.ts'
+import type { MissionId, MissionPreflight } from '../src/types.ts'
+import type { MissionRecord } from '../src/spec.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
 /** One applicable verdict naming both registered applications. */

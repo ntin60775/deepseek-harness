@@ -1,7 +1,8 @@
 # Base-proof новых спек тикета 08 (probe tickets/mission-mode/08-evidence/base-proof.txt)
 
-Красный прогон новых спек на базовом коммите c234e1ae27. База выгружена
-`git archive c234e1ae27` в /tmp/mission08-base, зависимости поставлены
+Красный прогон новых спек на базовом коммите — записи мержа тикета 07,
+`BASE=$(git log -1 --format=%H --fixed-strings --grep='record the ticket 07 merge')`.
+База выгружена `git archive "$BASE"` в /tmp/mission08-base, зависимости поставлены
 `pnpm install --frozen-lockfile --prefer-offline`; в дерево базы скопированы только две
 новые спеки тикета (никакого кода тикета).
 

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   MissionConfigError, resolveMissionConfig, type MissionApplicationConfig, type MissionConfigErrorCode,
   type MissionExecutorConfig, type MissionRoles, type MissionRoute,
-} from '../src/index.ts'
+} from '../src/config.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
 /** Structural stand-in for the package `Config` type: spreading the exported type name resolves the

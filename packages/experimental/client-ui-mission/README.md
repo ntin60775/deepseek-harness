@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns, opens each Mission in its own tab with the phase and right-context tabs the operator last used, shows the mission's phase and applications, opens the selected mission's design card, runs its single plan gate, changes the architect and lead routes, accepts sliced tickets, shows the executor cards with their branch, state, last assistant line, and open-session action, reviews each executor pass against the edge-ordered merge card, and deletes a Mission with its executor Sessions and checkouts. The page mounts the generated `mission` Remote itself, so the feature works as an opt-in plugin outside the default Remote assembly.
+The optional Missions page adds a sidebar entry and a main-panel page for Mission mode. It lists the durable Missions the Host returns; a row opens in its own tab at the last-used phase and context tab. It shows the design card, runs its plan gate, changes the architect and lead routes, accepts sliced tickets, shows executor cards with branch, state, last assistant line, and open-session action, reviews each executor pass against the edge-ordered merge card, and deletes a Mission with its Sessions and checkouts. It mounts its own `mission` Remote and works outside the default Remote assembly.
 
 ## Table of Contents
 

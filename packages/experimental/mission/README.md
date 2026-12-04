@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The Mission mode host half stores one durable record per Mission: title, task, phase, applications, the architect's preflight verdict, ticket indexes, role Session ids, executor rows, executor passes with the operator's review, merge steps, and return marks. Creating a Mission starts an architect Session with `mission_preflight`; the verdict holds it in `design` until the plan gate approves or closes it. After the slice the lead starts one executor Session per application, each in its own checkout under the configured policy. Executors signal passes, the operator accepts them, and the lead merges the branches into the Mission branch by edge order. Deleting a Mission archives its executor Sessions, releases their checkouts, and keeps the branches.
+Each Mission has one durable record: title, task, phase, applications, preflight verdict, tickets, role Sessions, executors, passes, merge steps, and return marks. Creating a Mission starts an architect Session with `mission_preflight`; the verdict holds it in `design` until the plan gate approves or closes it. After the slice the lead starts one executor Session per application, each in a checkout under the configured policy. Executors signal passes, the operator accepts them, and the lead merges their branches into the Mission branch in edge order. Deleting a Mission archives its executor Sessions, releases their checkouts, and keeps the branches.
 
 ## Table of Contents
 

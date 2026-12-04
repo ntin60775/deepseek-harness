@@ -3,9 +3,8 @@ import { isAbsolute } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import {
-  missionDomain, missionRecordSchema, type MissionId, type MissionRecord,
-} from '../src/index.ts'
+import { missionDomain, missionRecordSchema, type MissionRecord } from '../src/spec.ts'
+import type { MissionId } from '../src/types.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
 /** Domain handle opened by a harness, narrowed away from `undefined`. */

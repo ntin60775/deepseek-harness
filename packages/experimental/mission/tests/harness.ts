@@ -50,10 +50,13 @@ import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import TypertRegistry from '@deepseek-ai/dsh-typert-registry'
-import MissionService, { missionRecordSchema, resolveMissionConfig } from '../src/index.ts'
+import MissionService from '../src/index.ts'
+import { missionRecordSchema, type MissionRecord } from '../src/spec.ts'
+import { resolveMissionConfig } from '../src/config.ts'
 import type {
-  Config, MissionApplicationConfig, MissionId, MissionRecord, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
-} from '../src/index.ts'
+  Config, MissionApplicationConfig, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
+} from '../src/config.ts'
+import type { MissionId } from '../src/types.ts'
 import {
   MemoryMediaPool, MemoryStorageBackend,
 } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'

@@ -11,8 +11,8 @@ import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
-import { preflightFromArgs } from '../src/index.ts'
-import type { MissionId } from '../src/index.ts'
+import { preflightFromArgs } from '../src/tool.ts'
+import type { MissionId } from '../src/types.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
 const active: MissionHarness[] = []

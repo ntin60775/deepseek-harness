@@ -58,50 +58,17 @@ import type {
   MissionTicketAcceptRequest, MissionTicketIndex,
 } from './types.ts'
 
-export { Config, MissionConfigError, resolveMissionConfig } from './config.ts'
 export type {
   Config as MissionConfig, MissionApplicationConfig, MissionConfigErrorCode, MissionExecutorConfig,
   MissionRoles, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
 } from './config.ts'
-export { missionDomain, missionRecordSchema } from './spec.ts'
 export type { MissionRecord } from './spec.ts'
-export {
-  MISSION_EXECUTOR_STATUSES, MISSION_MERGE_STEP_STATES, MISSION_PHASES, MISSION_TICKET_STATUSES,
-} from './phases.ts'
-export {
-  MissionPreflightError, PREFLIGHT_CLOSED, PREFLIGHT_FOREIGN_SESSION, PREFLIGHT_INVALID, validatePreflight,
-} from './preflight.ts'
 export type { MissionPreflightErrorCode } from './preflight.ts'
-export {
-  EXECUTE_TOOL_NAME, HANDOVER_TOOL_NAME, MERGE_TOOL_NAME, PREFLIGHT_TOOL_NAME, READY_TOOL_NAME, SLICE_TOOL_NAME,
-  architectPrompt, executorPrompt, leadPrompt, returnedPassPrompt,
-} from './prompt.ts'
-export {
-  missionExecuteTool, missionHandoverTool, missionMergeTool, missionPreflightTool, missionReadyTool, missionSliceTool,
-  preflightFromArgs,
-} from './tool.ts'
-export { EXECUTE_CLOSED, EXECUTE_FOREIGN_SESSION, EXECUTE_WRONG_PHASE, MissionExecuteError } from './execute.ts'
 export type { MissionExecuteErrorCode } from './execute.ts'
-export {
-  assertMergeAccepted, MERGE_BUSY, MERGE_CLOSED, MERGE_COMMAND_FAILED, MERGE_FOREIGN_SESSION, MERGE_NOT_READY,
-  MERGE_ORDER_CYCLE, MERGE_UNAPPROVED, MERGE_WRONG_PHASE, MissionMergeError, mergeOrder,
-} from './merge.ts'
 export type { MissionMergeErrorCode } from './merge.ts'
-export { diffStat, mergeBranch } from './git.ts'
 export type { MergeOutcome } from './git.ts'
-export {
-  MissionReadyError, normalizeTests, READY_EMPTY, READY_FOREIGN_SESSION, READY_INVALID, READY_STALLED,
-  READY_WRONG_PHASE,
-} from './ready.ts'
 export type { MissionReadyErrorCode } from './ready.ts'
-export {
-  HANDOVER_CLOSED, HANDOVER_FOREIGN_SESSION, HANDOVER_INVALID, HANDOVER_WRONG_PHASE, MissionHandoverError,
-  validateOperatorDecision,
-} from './handover.ts'
 export type { MissionHandoverErrorCode } from './handover.ts'
-export {
-  MissionSliceError, SLICE_CLOSED, SLICE_FOREIGN_SESSION, SLICE_INVALID, SLICE_WRONG_PHASE, validateSlice,
-} from './slice.ts'
 export type { MissionSliceErrorCode, SliceTicketInput } from './slice.ts'
 export type { ExecuteRecorder, MergeRecorder, PreflightRecorder, ReadyRecorder } from './tool.ts'
 export type {
@@ -111,6 +78,14 @@ export type {
   MissionReadyResult, MissionReturnMark, MissionRoleRoute, MissionRouteChangeRequest, MissionSessionIds,
   MissionSummary, MissionTicketIndex, MissionTicketStatus,
 } from './types.ts'
+
+export { MissionConfigError } from './config.ts'
+export { MissionExecuteError } from './execute.ts'
+export { MissionHandoverError } from './handover.ts'
+export { MissionMergeError } from './merge.ts'
+export { MissionPreflightError } from './preflight.ts'
+export { MissionReadyError } from './ready.ts'
+export { MissionSliceError } from './slice.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface RemoteErrorDetailsMap {

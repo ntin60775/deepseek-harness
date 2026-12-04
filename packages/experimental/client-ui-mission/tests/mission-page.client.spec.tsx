@@ -1450,7 +1450,9 @@ function viewKey(id: string): string {
  */
 function stored(key: string): unknown {
   const raw = localStorage.getItem(key)
-  return raw === null ? undefined : JSON.parse(raw) as unknown
+  if (raw === null) return undefined
+  const value: unknown = JSON.parse(raw)
+  return value
 }
 
 /** Store one Mission view the way a previous page lifetime did. */

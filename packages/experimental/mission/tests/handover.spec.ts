@@ -13,8 +13,10 @@ import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import {
   HANDOVER_CLOSED, HANDOVER_FOREIGN_SESSION, HANDOVER_INVALID, HANDOVER_WRONG_PHASE,
-  architectPrompt, type Config, type MissionApplication, type MissionId, type MissionPreflight,
-} from '../src/index.ts'
+} from '../src/handover.ts'
+import { architectPrompt } from '../src/prompt.ts'
+import type { Config } from '../src/config.ts'
+import type { MissionApplication, MissionId, MissionPreflight } from '../src/types.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
 /** Registry the direct prompt test renders. */

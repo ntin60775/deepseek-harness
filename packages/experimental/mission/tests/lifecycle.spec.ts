@@ -12,7 +12,8 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { MissionDetail, MissionId, MissionRecord } from '../src/index.ts'
+import type { MissionDetail, MissionId } from '../src/types.ts'
+import type { MissionRecord } from '../src/spec.ts'
 import { missionHarness, git, type MissionHarness, type MissionHarnessOptions } from './harness.ts'
 
 const active: MissionHarness[] = []
