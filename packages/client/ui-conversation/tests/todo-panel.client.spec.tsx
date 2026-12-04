@@ -135,7 +135,7 @@ function dockProps(store: TodoStore, running: boolean): TodoDockProps {
     session: { ...sessionFixture(SID), running },
     input: INPUT,
     t,
-  } as unknown as TodoDockProps
+  } as TodoDockProps
 }
 
 function mountDock(initial: readonly TodoItem[] | null | undefined, running: boolean) {

@@ -21,7 +21,6 @@ import type { MessageId, MessageSource } from '@deepseek-ai/dsh-llm'
 import { buildForkSeed } from '@deepseek-ai/dsh-session/fork'
 import { SessionLogOffset, SessionSeq } from '@deepseek-ai/dsh-session'
 import type { Session, SessionEvent, SessionHeader, SessionId, UserMessage } from '@deepseek-ai/dsh-session'
-import { SessionAlreadyOwnedError } from '@deepseek-ai/dsh-session-persistence'
 import { SessionQueryError, type SessionObservation } from '@deepseek-ai/dsh-session-query'
 import { SessionTitleInvalidError } from '@deepseek-ai/dsh-session-title'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
@@ -271,7 +270,8 @@ export class SessionCommandController {
     try {
       deleted = await this.ctx.sessionPersistence.delete(sessionId)
     } catch (error) {
-      if (error instanceof SessionAlreadyOwnedError) {
+      // Persistence is an optional peer, so its error class cannot enter this module's scope at load time.
+      if (error instanceof Error && error.name === 'SessionAlreadyOwnedError') {
         throw liveSessionRefusal(sessionId, await this.sessionActivity(sessionId), false)
       }
       throw new RemoteError(
