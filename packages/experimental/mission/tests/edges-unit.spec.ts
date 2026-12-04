@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { MissionId } from '../src/index.ts'
+import type { MissionId, MissionDetail } from '../src/types.ts'
 import type { ToolCallId } from '@deepseek-ai/dsh-llm/types'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -18,10 +18,10 @@ import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
 import type { ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import {
-  MERGE_COMMAND_FAILED, MissionConfigError, MissionMergeError, diffStat, mergeBranch, missionMergeTool,
-} from '../src/index.ts'
-import type { MissionDetail } from '../src/index.ts'
+import { MissionConfigError } from '../src/config.ts'
+import { MERGE_COMMAND_FAILED, MissionMergeError } from '../src/merge.ts'
+import { diffStat, mergeBranch } from '../src/git.ts'
+import { missionMergeTool } from '../src/tool.ts'
 import { git, missionHarness, type MissionHarness } from './harness.ts'
 
 const active: MissionHarness[] = []

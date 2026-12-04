@@ -8,8 +8,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { MissionId, MissionRecord } from '../src/index.ts'
-import { READY_FOREIGN_SESSION, missionRecordSchema } from '../src/index.ts'
+import type { MissionId } from '../src/types.ts'
+import type { MissionRecord } from '../src/spec.ts'
+import { READY_FOREIGN_SESSION } from '../src/ready.ts'
+import { missionRecordSchema } from '../src/spec.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 import { acceptBothPasses, commitOn, executingMission } from './lifecycle-fixture.ts'
 

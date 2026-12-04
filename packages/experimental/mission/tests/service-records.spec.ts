@@ -10,10 +10,10 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { SessionId } from '@deepseek-ai/dsh-session'
-import type { MissionId, MissionRecord } from '../src/index.ts'
-import {
-  MERGE_CLOSED, MERGE_NOT_READY, MERGE_UNAPPROVED, assertMergeAccepted, mergeOrder, missionRecordSchema,
-} from '../src/index.ts'
+import type { MissionId } from '../src/types.ts'
+import type { MissionRecord } from '../src/spec.ts'
+import { MERGE_CLOSED, MERGE_NOT_READY, MERGE_UNAPPROVED, assertMergeAccepted, mergeOrder } from '../src/merge.ts'
+import { missionRecordSchema } from '../src/spec.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 import {
   acceptBothPasses, commitOn, executingMission, executorOf, stagedMission,

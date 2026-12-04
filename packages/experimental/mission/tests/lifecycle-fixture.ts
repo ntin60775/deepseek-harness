@@ -6,7 +6,7 @@
  */
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { MissionDetail, MissionId } from '../src/index.ts'
+import type { MissionDetail, MissionId } from '../src/types.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { git, type MissionHarness } from './harness.ts'

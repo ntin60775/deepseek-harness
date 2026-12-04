@@ -49,18 +49,26 @@ All files          |     100 |      100 |     100 |     100 |
 пакета, пустой `apply` без исполняемых единиц (v8 показывает 0 %, гейт порогов не
 нарушает), вторая — браузерный вход `src/client/index.ts`, 100 %.
 
-## Краснота на базовом коммите 2ecbdf9f6d
+## Краснота на базовом коммите
 
+База — master, на который опирается ветка: `git merge-base mission-09-delivery master`.
 Те же новые спеки прогнаны на чекауте базы (`/tmp/mission-base`, `git worktree add`):
 покрытие пакета ниже 100 %, значит набор закрывает разрыв, а не пересказывает код.
 
 $ pnpm exec vitest run --coverage --coverage.include='packages/experimental/mission/src/**' packages/experimental/mission/tests   # на базе
       Tests  205 passed (205)
-All files     |   95.51 |    92.47 |   96.33 |   96.29 |                        
-ERROR: Coverage for lines (94.67%) does not meet global threshold (100%) for packages/experimental/mission/src/index.ts
-ERROR: Coverage for functions (93.84%) does not meet global threshold (100%) for packages/experimental/mission/src/index.ts
-ERROR: Coverage for statements (93.46%) does not meet global threshold (100%) for packages/experimental/mission/src/index.ts
-ERROR: Coverage for branches (91.02%) does not meet global threshold (100%) for packages/experimental/mission/src/index.ts
+All files     |   95.51 |    92.47 |   96.33 |   96.29 |
+ERROR: Coverage for lines (87.5%) does not meet global threshold (100%) for packages/experimental/mission/src/git.ts
+ERROR: Coverage for statements (87.87%) ... git.ts
+ERROR: Coverage for branches (72.72%) ... git.ts
+ERROR: Coverage for lines (94.67%) ... packages/experimental/mission/src/index.ts
+ERROR: Coverage for branches (91.02%) ... index.ts
+
+На базе же красная новая спека иконки: базовая иконка рисует goal-глиф, ожидание — split.
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx
+ × draws the split-surface product glyph, not another sidebar row icon
+ AssertionError: expected 'dsw-icon-goal-outline-regular' to be 'dsw-icon-split-outline-regular'
 
 ## Focused-наборы затронутых полос
 

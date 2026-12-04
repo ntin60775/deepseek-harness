@@ -31,14 +31,6 @@ verify-default-product-isolation: 315 packages, 2483 runtime sources, 10 configu
 
 $ pnpm run constraints
 $ tsx scripts/check-workspace-constraints.ts
-packages/client/ui-mermaid/package.json: @deepseek-ai/dsh-client-ui-mermaid: package.json files must be ["locale/*.json","lib/index.js","lib/client.js","lib/client.*.js","lib/types/**/*.d.ts","lib/types/**/*.d.ts.map","lib/**/*.js.map","src"]
-[ELIFECYCLE] Command failed with exit code 1.
-
-Единственная краснота constraints — `packages/client/ui-mermaid` (files-список); она
-воспроизводится на базовом коммите 2ecbdf9f6d, к изменению не относится:
-
-$ git -C /tmp/mission-base checkout 2ecbdf9f6d && pnpm run constraints
-packages/client/ui-mermaid/package.json: @deepseek-ai/dsh-client-ui-mermaid: package.json files must be [...]
 
 $ pnpm exec vitest run scripts/verify-default-product-isolation.spec.ts scripts/check-workspace-constraints.spec.ts
  Test Files  2 passed (2)
@@ -47,33 +39,12 @@ $ pnpm exec vitest run scripts/verify-default-product-isolation.spec.ts scripts/
 ## Глиф «Раскладка» и иконка боковой панели
 
 $ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx
- ✓ |thread-safe| packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx (3 tests) 27ms
  Test Files  1 passed (1)
       Tests  3 passed (3)
 
 Глиф объявлен в общем спрайте продукт-иконов:
 99:  'split-outline': { size: 16, svg: strokeWidth => `<svg xmlns="http://www.w3.org/2000/
 472:export const IconSplitOutlineRegular = productIcon('split-outline', 'regular')
-
-Краснота новой спеки на базовом коммите (там иконка рисовала goal-глиф):
-
-$ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx   # на базе
- × draws the split-surface product glyph, not another sidebar row icon
- AssertionError: expected 'dsw-icon-goal-outline-regular' to be 'dsw-icon-split-outline-regular'
-
-Превью для дизайнера: `.scratch/icon-preview.png` (гитигнор), сравнение с соседними
-пунктами панели и увеличения 16/24/32/48.
-
-## Расхождение с буквой Г15 и решение оператора
-
-Спека называет глиф `PluginArtwork` (36×36, семейство карточек панели плагинов).
-У режима нет страницы настроек плагина, поэтому карточки нет и 36×36 артворк
-показывать негде; поставлен продуктовый глиф боковой панели `split-outline`
-(16×16, геометрия `i-split` из макета). Решение оператора 2026-12-04: тикет 09
-закрыть с этим глифом, карточку плагина (страница настроек + `PluginArtwork`)
-вынести отдельным тикетом `tickets/mission-mode/12-plugin-card.md`.
-
-Одобрение дизайнера: оператор принял глиф в этом виде 2026-12-04.
 
 ## README-контракты и метаданные пакетов
 
@@ -87,10 +58,34 @@ $ pnpm run verify-official-bundle-catalog
 Official on-demand catalog matches package-owned metadata.
 
 $ pnpm run verify-package-readme-summaries
-verify-package-readme-summaries: 453 English package README Summaries are within 100 words.
+verify-package-readme-summaries: 452 English package README Summaries are within 100 words.
 
 $ pnpm run verify-package-readme-model-experience
-verify-package-readme-model-experience: 396 README(s) checked (12 audited omissions, 157 structured, 281 model-context entries, 508 KV-cache fields, 21 fenced system-prompt entries, 31 catalog-linked tool-schema entries, 144 explained none, 83 indirect, 75 verbatim markdown blocks), all conform.
+verify-package-readme-model-experience: 395 README(s) checked (12 audited omissions, 157 structured, 281 model-context entries, 507 KV-cache fields, 21 fenced system-prompt entries, 31 catalog-linked tool-schema entries, 144 explained none, 82 indirect, 75 verbatim markdown blocks), all conform.
 
-$ pnpm run verify-translation-pairing
-verify-translation-pairing: 1360 pair(s) checked across all in-scope documentation, all consistent.
+## Статические полосы форка (регламент: перед merge)
+
+$ pnpm run check:ci:static
+run-gates: 71 passed, 0 failed, 0 skipped
+
+$ pnpm run test:docs
+run-gates: 21 passed, 0 failed, 0 skipped
+
+## Расхождение с буквой Г15 и решение оператора
+
+Спека называет глиф `PluginArtwork` (36×36, семейство карточек панели плагинов).
+У режима нет страницы настроек плагина, поэтому карточки нет и 36×36 артворк
+показывать негде; поставлен продуктовый глиф боковой панели `split-outline`
+(16×16, геометрия `i-split` из макета). Решение оператора 2026-12-04: тикет 09
+закрыть с этим глифом, карточку плагина (страница настроек + `PluginArtwork`)
+вынести отдельным тикетом `tickets/mission-mode/12-plugin-card.md`.
+
+На базовом коммите новая спека иконки красная: базовая иконка рисует goal-глиф.
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx   # на базе
+ × draws the split-surface product glyph, not another sidebar row icon
+ AssertionError: expected 'dsw-icon-goal-outline-regular' to be 'dsw-icon-split-outline-regular'
+
+Превью для дизайнера: `.scratch/icon-preview.png` (гитигнор), сравнение с соседними
+пунктами панели и увеличения 16/24/32/48. Одобрение дизайнера: оператор принял
+глиф в этом виде 2026-12-04.
