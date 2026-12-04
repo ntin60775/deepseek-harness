@@ -1,0 +1,12 @@
+$ pnpm exec vitest run packages/bundle/web-app/tests/mermaid-fence.spec.ts   # roster row temporarily disabled
+       |                        ^
+     19|
+     20|   const manifestPath = join(repositoryRoot, 'packages/client/ui-mermai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  16:19:18
+   Duration  703ms (transform 418ms, setup 62ms, import 478ms, tests 36ms, environment 0ms)

@@ -1,0 +1,4 @@
+$ pnpm run verify-product-use   # policy entry removed, roster row temporarily disabled
+$ tsx scripts/verify-product-use.ts
+packages/client/ui-mermaid (@deepseek-ai/dsh-client-ui-mermaid): no product runtime use; mount it, declare its maintained role, or move it to experimental
+[ELIFECYCLE] Command failed with exit code 1.
