@@ -4,7 +4,7 @@ title: Mermaid-диаграммы включены по умолчанию в we
 service: _platform
 status: active
 unit: done
-updated: 2026-11-17
+updated: 2026-12-04
 tags: [ui, chat, mermaid, bundle, ontoship]
 links:
   part_of: [README.md]
@@ -28,7 +28,7 @@ links:
 2. **Composition-спека.** [mermaid-fence.spec.ts](../../packages/bundle/web-app/tests/mermaid-fence.spec.ts) пинит включённое состояние строки (имя теста и ассерт обновлены). Носители: вывод vitest; base-proof — на базовом коммите спека красная (строка ещё выключена).
 3. **Классификация.** Запись `packages/client/ui-mermaid` снята из `PRODUCT_PACKAGE_POLICY` ([product-package-policy.ts:23](../../scripts/product-package-policy.ts)): enabled-строка делает пакет default-reachable ([verify-product-use.ts:168](../../scripts/verify-product-use.ts) пропускает только disabled), запись стала бы stale. Носители: `verify-product-use` зелёный; base-proof — снятая запись при выключенной строке на базе краснит гейт.
 4. **Политика opt-in.** Правило «Keep opt-ins out of shipped defaults» ([testing.md](../testing.md), «Test the real entry path») дополнено клаузулой промоушена: плагин становится shipped-default решением оператора при наличии upgrade guide и REAL-composition доказательства (решение оператора 2026-11-17). Носители: `doc-sync` (md-wrap/links/budgets), вычитка прозы.
-5. **Upgrade guide.** `docs/upgrade-guide/v0.2.2-rc.3/mermaid-default-on/guide.md`: диаграммы по умолчанию в web/desktop; как выключить (`- id: ui-mermaid` / `disabled: true` в profile patch); стартовая цена +12 KB gzip (client.js строки), ленивый mermaid-чанк грузится по первому settled fence. Носители: `verify-upgrade-guides`, `doc-sync`.
+5. **Upgrade guide.** `docs/upgrade-guide/v0.2.2-rc.5/mermaid-default-on/guide.md`: диаграммы по умолчанию в web/desktop; как выключить (`- id: ui-mermaid` / `disabled: true` в profile patch); стартовая цена +12 KB gzip (client.js строки), ленивый mermaid-чанк грузится по первому settled fence. Носители: `verify-upgrade-guides`, `doc-sync`.
 6. **Проза facts-in-place.** README пакета (Summary «ships disabled» → включено по умолчанию + механизм выключения), feature-нота [2026-11-16-mermaid-fence-diagram-cards](../../.agents/notes/implemented/feature/2026-11-16-mermaid-fence-diagram-cards.md) (Decision/Consequences), спека [mermaid-fence-render](mermaid-fence-render.md) п.9 и «Ограничения» (строка включена решением оператора; условие upgrade guide закрыто ссылкой на новый guide). Носители: гейты нот, `doc-sync`.
 7. **Web replay и голдены.** Полный пул в CI-порядке (serial-владельцы отдельно, maxWorkers=3, exclude трёх serial). Механический критерий диффа: в diff expected допустимы только строки, связанные с включением ui-mermaid (plugin-inventory/каталог/манифест); любой иной дифф блокирует refresh и является находкой. Refresh голденов — только по критерию. Носители: proofs-лог пула, дифф refresh.
 8. **Контур.** `test:gui`, `hygiene`, `doc-sync`, `build:artifacts` + `build:check`, per-file coverage тронутого src, focused ui-mermaid + composition. Базовые красные вне объёма называются пробелами, не чинятся молча. Носители: proofs-логи.

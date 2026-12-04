@@ -8,14 +8,14 @@ import { expect, it } from 'vitest'
 const bundleDir = fileURLToPath(new URL('..', import.meta.url))
 const repositoryRoot = join(bundleDir, '../../..')
 
-it('ships the disabled ui-mermaid row backed by an installed web Client package', () => {
+it('ships the ui-mermaid row enabled and backed by an installed web Client package', () => {
   const rows = loadOverlayPatches('mermaid composition', join(bundleDir, 'cordis.patch.yml'))
     .flatMap(patch => patch.insert ?? [])
     .filter(row => row.id === 'ui-mermaid')
   expect(rows).toHaveLength(1)
   const row = rows[0]!
   expect(row.name).toBe('@deepseek-ai/dsh-client-ui-mermaid')
-  expect(row.disabled).toBe(true)
+  expect(row.disabled).toBeUndefined()
 
   const manifestPath = join(repositoryRoot, 'packages/client/ui-mermaid/package.json')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
