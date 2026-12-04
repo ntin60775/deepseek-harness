@@ -1,0 +1,37 @@
+# This scenario mounts the opt-in Mission mode over the headless composition so
+# the model-visible mission tools appear in a recorded request. The Mission
+# service injects the Workspace registry and the Session controller, which the
+# shipped headless profile leaves to the Web layers, so the composition adds
+# them beside the attachment services the controller injects. The repository is
+# the scenario's own temporary workspace: no Mission is created, so the tools
+# are described and offered without allocating a checkout.
+- insert:
+    - id: worktrees
+      name: '@deepseek-ai/dsh-experimental-worktree'
+
+    - id: workspaces
+      name: '@deepseek-ai/dsh-workspace'
+
+    - id: file-uploads-fixture
+      name: ./fixtures/file-uploads.ts
+
+    - id: session-controller
+      name: '@deepseek-ai/dsh-api-session-controller'
+
+    - id: mission
+      name: '@deepseek-ai/dsh-mission'
+      config:
+        repository: !!js process.cwd()
+        applications:
+          - name: workspace
+            path: .
+        roles:
+          architect: { provider: deepseek-official, model: deepseek-v4-flash }
+          lead: { provider: deepseek-official, model: deepseek-v4-flash }
+          executor: { provider: deepseek-official, model: deepseek-v4-flash }
+        executor:
+          sandboxMode: danger-full-access
+        validationPool:
+          - { provider: deepseek-official, model: deepseek-v4-flash }
+          - { provider: deepseek-official, model: deepseek-v4-pro }
+          - { provider: deepseek-official, model: deepseek-v4-flash, reasoningEffort: high }

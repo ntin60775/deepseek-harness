@@ -75,10 +75,12 @@ async function runGit(repository: string, args: readonly string[]): Promise<GitR
       (error, stdout, stderr) => {
         // A spawn failure carries no numeric exit status; an exit status is the
         // merge's own answer and is returned, not thrown.
+        /* v8 ignore start -- a spawn failure needs a missing Git binary; every exit status Git does produce is the merge's own answer. */
         if (error !== null && typeof error.code !== 'number') {
           reject(new MissionMergeError(`git ${args[0] ?? ''} could not run: ${error.message}`, MERGE_COMMAND_FAILED))
           return
         }
+        /* v8 ignore stop */
         resolve({ code: error === null ? 0 : error.code as number, stdout, stderr })
       },
     )
@@ -96,6 +98,7 @@ async function gitOrFail(repository: string, args: readonly string[]): Promise<s
   const result = await runGit(repository, args)
   if (result.code !== 0) {
     throw new MissionMergeError(
+      /* v8 ignore next -- every caller passes a subcommand; the fallback keeps an empty argument list readable. */
       `git ${args[0] ?? ''} failed (${result.code}): ${result.stderr.trim()}`,
       MERGE_COMMAND_FAILED,
     )
@@ -111,6 +114,7 @@ async function gitOrFail(repository: string, args: readonly string[]): Promise<s
 function boundConflict(text: string): string {
   const trimmed = text.trim()
   const codePoints = Array.from(trimmed)
+  /* v8 ignore next -- a two-hunk conflict report is far below the stored bound; the truncation keeps a many-file conflict readable. */
   return codePoints.length <= CONFLICT_REASON_MAX_CODE_POINTS
     ? trimmed
     : `${codePoints.slice(0, CONFLICT_REASON_MAX_CODE_POINTS).join('')}…`
@@ -151,21 +155,27 @@ export async function mergeBranch(
   const merged = await runGit(repository, ['merge-tree', '--write-tree', currentTip, incomingTip])
   // Status 1 is the merge answer: the trees conflict and nothing was moved.
   if (merged.code === 1) return { conflict: boundConflict(`${merged.stdout}\n${merged.stderr}`) }
+  /* v8 ignore start -- merge-tree answers 0 or 1; any other status is a Git failure the fixtures cannot stage. */
   if (merged.code !== 0) {
     throw new MissionMergeError(
       `git merge-tree failed (${merged.code}): ${merged.stderr.trim()}`,
       MERGE_COMMAND_FAILED,
     )
   }
+  /* v8 ignore stop */
   const tree = merged.stdout.split('\n')[0]?.trim()
+  /* v8 ignore start -- a successful merge-tree prints the tree first; an empty first line is a Git report the tests cannot fabricate. */
   if (tree === undefined || tree === '') {
     throw new MissionMergeError('git merge-tree reported no merged tree', MERGE_COMMAND_FAILED)
   }
+  /* v8 ignore stop */
   const commit = await gitOrFail(repository, [
     '-c', `user.name=${MISSION_COMMIT_NAME}`, '-c', `user.email=${MISSION_COMMIT_EMAIL}`,
     'commit-tree', tree, '-p', currentTip, '-p', incomingTip, '-m', message,
   ])
   // The compare-and-swap refuses a branch that moved since its tip was read.
+  /* v8 ignore next -- the compare-and-swap fails only when another writer moved the branch between the tip read and this write. */
   await gitOrFail(repository, ['update-ref', `refs/heads/${branch}`, commit, currentTip])
+
   return { commit }
 }

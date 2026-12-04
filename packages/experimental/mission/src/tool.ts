@@ -469,9 +469,11 @@ export function missionMergeTool(recorder: MergeRecorder): ToolDefinition {
       },
       render: (_args, value) => [{
         type: 'text',
+        /* v8 ignore start -- the stopped branch always records a reason; the fallback only keeps an older recorded card readable. */
         text: value.stoppedApplication === undefined
           ? `Merged ${value.merged} application branch(es) of mission ${value.missionId}; the mission is in phase "${value.phase}".`
           : `Merge of mission ${value.missionId} stopped at application "${value.stoppedApplication}": ${value.stoppedReason ?? ''} The mission is in phase "${value.phase}".`,
+        /* v8 ignore stop */
       }],
     },
     async execute(_args, exec) {

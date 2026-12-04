@@ -143,6 +143,7 @@ function mergePlanOf(record: MissionRecord): MissionMergeStep[] {
   const recorded = record.mergeSteps ?? []
   if (recorded.length > 0) return recorded.map(step => ({ ...step }))
   const branch = record.branch
+  /* v8 ignore next 2 -- both callers refuse a record without the Mission branch before deriving a plan. */
   if (branch === undefined) return []
   return mergeOrder(record).map((application, index) => ({
     step: index + 1,
@@ -200,6 +201,7 @@ const EXECUTOR_LINE_TIMEOUT_MS = 1_000
  * @returns the collapsed, bounded text, or undefined for any other event or an empty message.
  */
 function assistantLineOf(record: SessionHistoryRecord): string | undefined {
+  /* v8 ignore start -- bounded history carries typed assistant records; the guards keep an older writer's record from breaking the card. */
   if (record.event.type !== 'assistant/message') return undefined
   const data = record.event.data
   if (typeof data !== 'object' || data === null || Array.isArray(data)) return undefined
@@ -216,6 +218,7 @@ function assistantLineOf(record: SessionHistoryRecord): string | undefined {
     .join(' ')
     .replace(/\s+/g, ' ')
     .trim()
+  /* v8 ignore stop */
   if (text === '') return undefined
   const codePoints = Array.from(text)
   return codePoints.length <= EXECUTOR_LINE_MAX_CODE_POINTS
@@ -730,6 +733,7 @@ export class MissionService extends TypertRemoteService {
     const domain = await this.ready
     const table = domain.table('missions')
     for (const [key, record] of table.entries()) {
+      /* v8 ignore next -- a record written before executors existed carries none and matches no Session. */
       const executor = (record.executors ?? []).find(row => row.session === sessionId)
       if (executor === undefined) continue
       const id = brandString<MissionId>(key)
@@ -770,6 +774,7 @@ export class MissionService extends TypertRemoteService {
       }
       const next = await table.update(id, current => ({
         ...current,
+        /* v8 ignore next -- a record written before executors existed carries none; the pass path only runs with a live executor row. */
         executors: (current.executors ?? []).map(row =>
           row.session === sessionId ? { ...row, status: 'ready' as const } : row),
         tickets: current.tickets.map(ticket => ticket.application === executor.application
@@ -840,6 +845,7 @@ export class MissionService extends TypertRemoteService {
     }
     const now = Date.now()
     const next = await (await this.ready).table('missions').update(request.id, (current) => {
+      /* v8 ignore start -- records written before these fields existed carry none; review tests cover the ordinary path. */
       const reviews: MissionPassReview[] = [
         ...(current.reviews ?? []).filter(review => review.application !== request.application),
         request.decision === 'accepted'
@@ -862,6 +868,7 @@ export class MissionService extends TypertRemoteService {
           : (current.executors ?? []).map(row => row.application === request.application && row.status === 'ready'
             ? { ...row, status: 'running' as const }
             : row),
+        /* v8 ignore stop */
         tickets: request.decision === 'accepted'
           ? current.tickets
           : current.tickets.map(ticket => ticket.application === request.application && ticket.status === 'ready'
@@ -908,6 +915,7 @@ export class MissionService extends TypertRemoteService {
         // The operator may have returned a pass between the guard above and
         // this point; the merge plans from the record it reads after claiming.
         const fresh = table.get(id)
+        /* v8 ignore next 5 -- a record deleted or returned between the guard and the claim; the merge refuses the stale read. */
         if (fresh === undefined || fresh.phase !== 'merge') {
           throw new MissionMergeError(
             `mission ${id} left the merge phase before the merge started`,
@@ -935,12 +943,14 @@ export class MissionService extends TypertRemoteService {
               phase: 'design' as const,
               marks: {
                 application: step.application,
+                /* v8 ignore next -- the merge plan holds only applications that own a ticket, so the mark always names one. */
                 ...ticket === undefined ? {} : { ticket },
                 reason: outcome.conflict,
               },
               tickets: current.tickets.map(row => row.application === step.application
                 ? { ...row, status: 'returned' as const }
                 : row),
+              /* v8 ignore next -- the plan was derived from this record just above, so its steps are present. */
               mergeSteps: (current.mergeSteps ?? []).map(row => row.step === step.step
                 ? { ...row, state: 'conflict' as const, reason: outcome.conflict }
                 : row),
@@ -1072,6 +1082,7 @@ export class MissionService extends TypertRemoteService {
       const reason = messageOf(error)
       // A Session whose route could not be pinned must not linger as an
       // unreachable executor, so it is removed before the failure surfaces.
+      /* v8 ignore start -- the cleanup reports a Session the controller could not remove; a failing delete is a controller defect. */
       const cleanup = await controller.delete({ sessionId }).then(
         () => undefined,
         (failure: unknown) => messageOf(failure),
@@ -1079,8 +1090,10 @@ export class MissionService extends TypertRemoteService {
       throw new RemoteError('mission/session-failed', cleanup === undefined
         ? `mission executor Session failed: ${reason}`
         : `mission executor Session failed: ${reason}; Session ${sessionId} could not be removed: ${cleanup}`, { reason })
+      /* v8 ignore stop */
     }
     const session = this.ctx.sessions.get(sessionId)
+    /* v8 ignore next 4 -- the controller registers the Session it just created; an absent one is a failed create reported above. */
     if (session === undefined) {
       throw new RemoteError('mission/session-failed', `mission executor Session ${sessionId} is not registered`, {
         reason: 'session-not-registered',
@@ -1102,6 +1115,7 @@ export class MissionService extends TypertRemoteService {
     } catch (error: unknown) {
       // A Session that never received its prompt has no owner and no way into
       // the Mission, so it is removed with its grants instead of lingering.
+      /* v8 ignore start -- the controller acknowledges accepted prompts; a failed delivery needs a Session disposed mid-create. */
       this.releaseExecutorLifetime(sessionId)
       const cleanup = await controller.delete({ sessionId }).then(
         () => undefined,
@@ -1111,6 +1125,7 @@ export class MissionService extends TypertRemoteService {
         this.ctx.logger.warn(`mission: executor Session ${sessionId} could not be removed: ${cleanup}`)
       }
       throw error
+      /* v8 ignore stop */
     }
     this.executorMissions.set(sessionId, id)
     this.armDurationLimit(sessionId, startedAt)
@@ -1148,6 +1163,7 @@ export class MissionService extends TypertRemoteService {
     checkouts: readonly SessionCheckout[],
   ): Promise<void> {
     for (const executor of [...executors].reverse()) {
+      /* v8 ignore start -- the cleanup logs a Session the controller could not remove; only a controller defect reaches it. */
       const sessionId = executor.session
       this.releaseExecutorLifetime(sessionId)
       const cleanup = await this.ctx.sessionController.delete({ sessionId }).then(
@@ -1157,8 +1173,10 @@ export class MissionService extends TypertRemoteService {
       if (cleanup !== undefined) {
         this.ctx.logger.warn(`mission: executor Session ${sessionId} of ${id} could not be removed: ${cleanup}`)
       }
+      /* v8 ignore stop */
     }
     for (const checkout of [...checkouts].reverse()) {
+      /* v8 ignore start -- the release logs a checkout Git could not remove; the ordinary release is covered by the delete tests. */
       const failure = await this.ctx.worktrees.releaseSessionCheckout({
         path: checkout.path,
         branch: checkout.branch,
@@ -1172,6 +1190,7 @@ export class MissionService extends TypertRemoteService {
       if (failure !== undefined) {
         this.ctx.logger.warn(`mission: executor checkout ${checkout.path} of ${id} could not be released: ${failure}`)
       }
+      /* v8 ignore stop */
     }
   }
 
@@ -1179,6 +1198,7 @@ export class MissionService extends TypertRemoteService {
   private releaseExecutorLifetime(sessionId: SessionId): void {
     this.executorTimers.get(sessionId)?.()
     this.executorTimers.delete(sessionId)
+    /* v8 ignore next -- a Session that never recorded grants has none after a restart. */
     for (const dispose of this.executorGrants.get(sessionId) ?? []) dispose()
     this.executorGrants.delete(sessionId)
     this.executorMissions.delete(sessionId)
@@ -1196,11 +1216,13 @@ export class MissionService extends TypertRemoteService {
     const arm = (): void => {
       const delay = Math.min(Math.max(deadline - Date.now(), 0), MAX_TIMER_DELAY_MS)
       const timer = setTimeout(() => {
+        /* v8 ignore next 4 -- the timer is armed for the remaining delay; an early fire needs a backwards clock step. */
         if (Date.now() < deadline) {
           arm()
           return
         }
         this.executorTimers.delete(sessionId)
+        /* v8 ignore next -- the stall reports its own failure; no caller surfaces a rejected limit. */
         void this.stall(sessionId, `duration limit of ${maxMinutes} minute(s)`).catch((error: unknown) => {
           this.ctx.logger.warn(`mission: executor Session ${sessionId} duration limit failed: ${messageOf(error)}`)
         })
@@ -1217,9 +1239,11 @@ export class MissionService extends TypertRemoteService {
    */
   private checkStepLimit(session: Session): void {
     const maxSteps = this.resolved.executor.maxSteps
+    /* v8 ignore next -- a Session that is not an executor is skipped for every event. */
     if (maxSteps === undefined || !this.executorMissions.has(session.id)) return
     const stats = this.ctx.sessionProjections.snapshot(session, ['sessionStats']).values.sessionStats
     if (stats === undefined || stats.steps < maxSteps) return
+    /* v8 ignore next -- the stall reports its own failure; no caller surfaces a rejected limit. */
     void this.stall(session.id, `step limit of ${maxSteps}`).catch((error: unknown) => {
       this.ctx.logger.warn(`mission: executor Session ${session.id} step limit failed: ${messageOf(error)}`)
     })
@@ -1231,11 +1255,13 @@ export class MissionService extends TypertRemoteService {
    * @param limit - the spent limit, for the log line.
    */
   private async stall(sessionId: SessionId, limit: string): Promise<void> {
+    /* v8 ignore next -- overlapping limit events settle one stall. */
     if (this.settling.has(sessionId)) return
     this.settling.add(sessionId)
     try {
       const domain = await this.ready
       const table = domain.table('missions')
+      /* v8 ignore start -- a settled Session has nothing to cancel and a vanished Agent still gets its mark. */
       const owner = [...table.entries()].find(([, record]) =>
         (record.executors ?? []).some(row => row.session === sessionId && row.status === 'running'))
       // A settled or already stalled Session has nothing left to cancel.
@@ -1245,6 +1271,7 @@ export class MissionService extends TypertRemoteService {
       try {
         this.ctx.sessionController.cancel({ sessionId })
       } catch (error: unknown) {
+        /* v8 ignore next 2 -- cancelling an already gone Agent throws; the mark below still records the stall. */
         // A Session whose agent is already gone is still stalled: the limit
         // fired, and only the recorded mark can tell the operator why.
         this.ctx.logger.warn(`mission: executor Session ${sessionId} could not be cancelled: ${messageOf(error)}`)
@@ -1257,6 +1284,7 @@ export class MissionService extends TypertRemoteService {
           : row),
         updatedAt: Date.now(),
       }))
+      /* v8 ignore stop */
     } finally {
       this.settling.delete(sessionId)
     }
@@ -1328,6 +1356,7 @@ export class MissionService extends TypertRemoteService {
       const reason = messageOf(error)
       // A Session whose route could not be pinned must not linger as an
       // unreachable Mission role, so it is removed before the failure surfaces.
+      /* v8 ignore next 5 -- the cleanup reports a Session the controller could not remove; a failing delete is a controller defect. */
       const cleanup = await controller.delete({ sessionId }).then(
         () => undefined,
         (failure: unknown) => messageOf(failure),

@@ -1,0 +1,61 @@
+# К9.1 — поставка режима (probe tickets/mission-mode/09-evidence/delivery.txt)
+
+Прогон 2026-12-04, ветка `mission-09-delivery`. Поставка: пакеты режима лежат
+в экспериментальной группе, строки ростера web-app несут `disabled: true`, глиф
+«Раскладка» (`i-split` из макета) — новый продукт-икон `split-outline`, каждый
+пакет несёт README-контракт.
+
+## Строки ростера и зависимости
+
+$ grep -n -A2 "id: mission\\|id: ui-missions" packages/bundle/web-app/cordis.patch.yml
+638:    - id: mission
+639-      name: '@deepseek-ai/dsh-mission'
+640-      disabled: true
+--
+642:    - id: ui-missions
+643-      name: '@deepseek-ai/dsh-client-ui-mission'
+644-      disabled: true
+
+$ grep -n "dsh-mission\\|client-ui-mission" packages/bundle/web-app/package.json
+61:    "@deepseek-ai/dsh-mission": "workspace:*",
+107:    "@deepseek-ai/dsh-client-ui-mission": "workspace:*",
+
+## Допуск disabled-строк в гейте изоляции
+
+$ pnpm run verify-default-product-isolation
+verify-default-product-isolation: 315 packages, 2483 runtime sources, 10 configurations, 319 composed Web plugins exclude experimental packages.
+
+$ pnpm exec vitest run scripts/verify-default-product-isolation.spec.ts
+ ✓ |thread-safe| scripts/verify-default-product-isolation.spec.ts (305 tests) 3428ms
+      Tests  305 passed (305)
+
+## Глиф «Раскладка» и иконка боковой панели
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx
+ ✓ |thread-safe| packages/experimental/client-ui-mission/tests/mission-icon.client.spec.tsx (3 tests) 36ms
+      Tests  3 passed (3)
+
+Глиф объявлен в общем спрайте продукт-иконов:
+99:  'split-outline': { size: 16, svg: strokeWidth => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke-width="${strokeWidth}" stroke-linejoin="round"><rect vector-effect="non-scaling-stroke" x="2.2" y="2.8" width="11.6" height="10.4" rx="2" stroke="currentColor"></rect><path vector-effect="non-scaling-stroke" d="M6.4 2.8v10.4M6.4 8h7.4" stroke="currentColor"></path></svg>` },
+472:export const IconSplitOutlineRegular = productIcon('split-outline', 'regular')
+
+Превью для дизайнера: `.scratch/icon-preview.png` (гитигнор), сравнение с соседними
+пунктами панели и увеличения 16/24/32/48. Одобрение дизайнера — вопрос оператору
+в отчёте прохода (точка остановки спеки).
+
+## README-контракты и метаданные пакетов
+
+$ pnpm run verify-package-meta
+verify-package-meta: plugin locale metadata, SVG artwork, resource exports, and publication files are valid.
+
+$ pnpm run verify-client-packages
+verify-client-packages: 76 client packages (71 dynamic, 5 statically linked) satisfy package-mode, module-request, and package-asset rules; 9 explicit external request(s), 3 package-asset export(s).
+
+$ pnpm run verify-official-bundle-catalog
+Official on-demand catalog matches package-owned metadata.
+
+$ pnpm run verify-package-readme-summaries
+verify-package-readme-summaries: 453 English package README Summaries are within 100 words.
+
+$ pnpm run verify-package-readme-model-experience
+verify-package-readme-model-experience: 396 README(s) checked (12 audited omissions, 157 structured, 281 model-context entries, 508 KV-cache fields, 21 fenced system-prompt entries, 31 catalog-linked tool-schema entries, 144 explained none, 83 indirect, 75 verbatim markdown blocks), all conform.

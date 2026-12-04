@@ -105,6 +105,33 @@ describe('default product isolation', () => {
     expect(verifyDefaultProductIsolation(root)).toMatchObject({ failures: [], packageCount: 6, configCount: 2 })
   })
 
+  it('admits an experimental row the shipped composition disables and does not follow its dependencies', () => {
+    const root = fixture()
+    const nested = '@deepseek-ai/dsh-experimental-nested'
+    write(root, 'packages/experimental/prototype/package.json', {
+      name: experimental, dependencies: { [nested]: 'workspace:*' },
+    })
+    write(root, 'packages/experimental/nested/package.json', { name: nested })
+    manifest(root, 'packages/bundle/base/package.json', { dependencies: { [experimental]: 'workspace:*' } })
+    write(root, patch, [{ insert: [{ name: experimental, disabled: true }] }])
+    expect(verifyDefaultProductIsolation(root).failures).toEqual([])
+
+    // The same row enabled is the default product using an experimental package.
+    write(root, patch, [{ insert: [{ name: experimental }] }])
+    expect(verifyDefaultProductIsolation(root).failures).toEqual(expect.arrayContaining([
+      expect.stringMatching(new RegExp(`${experimental}.*default product must not include experimental packages`)),
+    ]))
+  })
+
+  it('admits a disabled experimental row only in the composed Web profile, not in a shipped preset', () => {
+    const root = fixture()
+    write(root, 'packages/experimental/prototype/package.json', { name: experimental })
+    write(root, preset, [{ insert: [{ name: '@deepseek-ai/dsh-agent-preset', config: { id: 'standard', plugins: [{ name: experimental, disabled: true }] } }] }])
+    expect(verifyDefaultProductIsolation(root).failures).toEqual(expect.arrayContaining([
+      expect.stringMatching(new RegExp(`${experimental}.*default product must not include experimental packages`)),
+    ]))
+  })
+
   it('ignores dependency trees and directories whose names end in a source extension', () => {
     const root = fixture()
     mkdirSync(join(root, 'python/sdk-runtime/src/vendor.js'), { recursive: true })

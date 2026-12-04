@@ -41,6 +41,11 @@ describe('Mission icon', () => {
     expect(view.container.textContent).toBe('')
   })
 
+  it('draws the split-surface product glyph, not another sidebar row icon', () => {
+    const view = render(<MissionIcon {...iconProps(16)} />)
+    expect(view.container.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-split-outline-regular')
+  })
+
   it('renders no interactive or labelled content of its own', () => {
     const view = render(<MissionIcon {...iconProps(16)} />)
     expect(view.container.querySelector('button')).toBeNull()

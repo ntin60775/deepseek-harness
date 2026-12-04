@@ -1,0 +1,42 @@
+# К9.4 — snapshot model-visible поверхности mission-tools (probe tickets/mission-mode/09-evidence/snapshot.txt)
+
+Прогон 2026-12-04, ветка `mission-09-delivery`. Сценарий `snapshots/session/mission-tools`
+монтирует opt-in режим над headless-композицией: реальный сервис миссий, Workspace,
+Session controller, worktree-рантайм и фикстура сервиса загрузок, которого в headless
+профиле нет. Запись сделана живой моделью (`deepseek-flash`), реплей — keyless.
+
+## Состав поверхности
+
+$ python3 -c "json.load(open(...)) ..."  # инструменты первого запроса
+инструментов в запросе: 30
+mission-инструменты: ['mission_execute', 'mission_handover', 'mission_merge', 'mission_preflight', 'mission_ready', 'mission_slice']
+
+## Записанный вызов инструмента моделью
+
+      4 "name":"mission_preflight"
+
+Результат вызова (записан в фикстуру): ошибка роли — в headless-сценарии миссия не
+создаётся, поэтому инструмент отвечает отказом, а его схема и вызов остаются
+model-visible. Живой успешный вызов доказывается with-key e2e (`К9.3`).
+
+## Keyless-реплей записанной сессии
+
+$ pnpm run test:snapshot -t mission-tools   # без DEEPSEEK_API_KEY
+ ✓ snapshots/session/headless.snapshot.ts (217 tests | 216 skipped) 2687ms
+     ✓ replays mission-tools through dsh --profile headless  2684ms
+
+ Test Files  1 passed | 3 skipped (4)
+      Tests  1 passed | 278 skipped (279)
+   Start at  04:01:34
+   Duration  4.72s (transform 4.36s, setup 121ms, import 7.04s, tests 2.69s, environment 1ms)
+
+
+## Артефакты сценария
+
+cordis.snapshot.yml
+cordis.yml
+fixtures
+session.v5.jsonl
+snapshot.yml
+system-prompt.expected.md
+tool-schemas.expected.json

@@ -1,0 +1,12 @@
+version: 1
+scenario: mission-tools
+profile: headless
+composition: mission-tools
+recording: live
+header:
+  class: mission-tools
+  pin: true
+input:
+  task: >-
+    Call the mission_preflight tool exactly once with the not_applicable verdict and the
+    reason "no registered application is affected", then report the tool's answer in one line.

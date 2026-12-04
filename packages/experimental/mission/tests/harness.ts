@@ -19,6 +19,11 @@ import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { Context, Service } from '@deepseek-ai/cordis'
 import AgentRegistry, { AgentModel, modelSelectionProjectionDefinition } from '@deepseek-ai/dsh-agent'
+import AgentLoop from '@deepseek-ai/dsh-agent-loop'
+import { JsonlSessionPersistence } from '@deepseek-ai/dsh-session-persistence-jsonl'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
+import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek-api-key'
 import type {
   Agent, AgentFactory, AgentHandle, AgentOptions, Inbox, InboxTarget,
 } from '@deepseek-ai/dsh-agent'
@@ -243,6 +248,13 @@ export interface MissionHarnessOptions {
   readonly configure?: (base: Config) => Config
   /** Agent presets the fake roster resolves by name; the roster accepts any name it lists. */
   readonly presets?: readonly string[]
+  /**
+   * Run the production Agent loop behind the real `deepseek-official` provider
+   * instead of the fixture factory, so a delivered role prompt reaches a model.
+   * The caller supplies an API key through the environment; every other suite
+   * keeps the keyless fixture.
+   */
+  readonly liveModel?: boolean
 }
 
 /** Booted Mission service and the fixture around it. */
@@ -348,9 +360,16 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     // A durability participant makes the Session store acknowledge a flush; the
     // Mission service treats an unacknowledged flush as a failed delivery.
     ctx.on('session/flush', () => undefined)
-    ctx.provide('sessionPersistence', {
-      delete: async () => true,
-    } as never)
+    if (options.liveModel === true) {
+      // The production Agent loop takes a write handle per Session, so the live
+      // mount persists through the shipped JSONL backend inside the fixture's
+      // own repository.
+      await ctx.plugin(JsonlSessionPersistence, { root: join(repository, '.sessions'), compression: 'none' })
+    } else {
+      ctx.provide('sessionPersistence', {
+        delete: async () => true,
+      } as never)
+    }
     const archived: SessionId[] = []
     ctx.provide('workspaceRegistry', {
       get archivedSessionIds(): readonly SessionId[] {
@@ -418,7 +437,14 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     await ctx.plugin(SandboxPolicyService, { mode: executorMode, workspaceRoot: repository })
     await ctx.plugin(WorkingDirectoryService)
     await ctx.plugin(WorktreeService, {})
-    ctx.agents.setFactory(missionAgentFactory(ctx))
+    if (options.liveModel === true) {
+      await ctx.plugin(NativeToolExecutor)
+      await ctx.plugin(DeepSeekAuth)
+      await ctx.plugin(LlmDeepSeek, { retryPolicy: { mode: 'normal', maxRetries: 0 } })
+      await ctx.plugin(AgentLoop, { agents: [] })
+    } else {
+      ctx.agents.setFactory(missionAgentFactory(ctx))
+    }
     const sessionController = new TestSessionController(ctx, {})
     await sessionController.initialize()
     const service = new MissionService(ctx, requested)

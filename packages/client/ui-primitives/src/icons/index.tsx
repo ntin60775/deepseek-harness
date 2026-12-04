@@ -468,6 +468,9 @@ export const IconFilesDiffOutlineRegular = productIcon('files-diff-outline', 're
 /** Medium IconFilesDiffOutline artwork with a 1.3px stroke. */
 export const IconFilesDiffOutlineMedium = productIcon('files-diff-outline', 'medium')
 
+/** Regular one-pixel IconSplitOutline artwork: one surface divided into panels. */
+export const IconSplitOutlineRegular = productIcon('split-outline', 'regular')
+
 /** Regular one-pixel IconGoalOutline artwork. */
 export const IconGoalOutlineRegular = productIcon('goal-outline', 'regular')
 

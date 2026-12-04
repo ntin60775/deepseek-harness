@@ -1,7 +1,9 @@
 /**
  * Keep experimental packages outside default installations, runtime imports, and shipped compositions.
- * The one declared exception is a bundle the launcher names in `OPTIONAL_BUNDLES`: shipped for the person to
- * switch on, selected by no shipped template, its own dependency graph outside the default product's.
+ * Two declared exceptions exist: a bundle the launcher names in `OPTIONAL_BUNDLES`, shipped for the person to
+ * switch on with its own dependency graph outside the default product's; and a package a shipped composition names
+ * in a `disabled: true` row, which states the deployment point without loading anything. The disabled row admits the
+ * package and the bundle's dependency on it, never its dependencies: enabling it stays a profile decision.
  */
 
 import { existsSync, globSync, readFileSync, statSync } from 'node:fs'
@@ -104,6 +106,10 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
 
   const queue: Package[] = []
   const visited = new Set<string>()
+  // Opt-in capabilities the shipped Web composition names in a `disabled: true` row: the row exists so a profile
+  // enables it with its own configuration and nothing loads until then, so the package itself is admitted without
+  // traversing its dependencies. Only rows the composed default Web profile declares this way are admitted.
+  const disabledExperimentalRows = new Set<string>()
   const sources = new Set<string>()
   const configs = new Set<string>()
   let webPluginCount = 0
@@ -111,6 +117,7 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
     || display(pkg.directory).startsWith('packages/experimental/')
   const add = (pkg: Package, origin: string): void => {
     if (isExperimental(pkg)) {
+      if (disabledExperimentalRows.has(pkg.manifest.name)) return
       failures.push(`${origin} -> ${pkg.manifest.name}: default product must not include experimental packages`)
     } else if (!visited.has(pkg.directory)) {
       visited.add(pkg.directory)
@@ -137,6 +144,7 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
     }
     const packageName = barePackageName(name)
     if (isExperimentalPackageName(packageName)) {
+      if (disabledExperimentalRows.has(packageName)) return
       failures.push(`${origin} -> ${name}: default product must not include experimental packages`)
       return
     }
@@ -186,6 +194,9 @@ export function verifyDefaultProductIsolation(root: string): ProductIsolationRes
       if (!isRecord(entry)) return
       if (typeof entry.name === 'string') {
         if (composedWeb) webPluginCount += 1
+        if (composedWeb && entry.disabled === true && isExperimentalPackageName(barePackageName(entry.name))) {
+          disabledExperimentalRows.add(barePackageName(entry.name))
+        }
         const owner = ownerOf(path)
         if (entry.name.startsWith('.')) {
           const target = resolve(dirname(path), entry.name)
