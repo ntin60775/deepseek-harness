@@ -189,7 +189,7 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 
 ## Fork maintenance
 
-Upstream merges: [ritual](scripts/fork-merge-ritual.sh), [fork notes](packages/fork/README.md).
+Fork-local changes clear `pnpm run check:ci:static` and `pnpm run test:docs` before merge; this fork keeps GitHub Actions disabled, so those two lanes are the mechanical gate. Upstream merges: [ritual](scripts/fork-merge-ritual.sh), [fork notes](packages/fork/README.md).
 
 <!-- BEGIN ontoship -->
 ## База знаний (OntoShip)

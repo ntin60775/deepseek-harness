@@ -251,9 +251,15 @@ pnpm run verify-translation-pairing --write docs/config-catalog.md docs/event-pr
 pnpm run verify-translation-pairing docs/config-catalog.md docs/event-producer-consumer.md
 
 # ------------------------------------------------------------------- verify
-log "verify: typecheck, constraints, doc gates, GUI units, snapshots"
+log "verify: typecheck, constraints, static lane, doc gates, GUI units, snapshots"
 pnpm run typecheck
 pnpm run constraints
+# CI is disabled on this fork, and test:docs carries only the quick doc gates,
+# so the shared static lane is the mechanical check that keeps cordis-config,
+# locale metadata, package dependencies, optional-dependency imports, unknown
+# casts, and plugin entry exports from rotting between merges. It repeats
+# constraints; the fast standalone pass keeps that diagnostic readable.
+pnpm run check:ci:static
 
 # verify-repository-references can flag a uv.lock size numeral whose 7-hex prefix
 # matches a fork-only commit in the local object database; when the file is still
