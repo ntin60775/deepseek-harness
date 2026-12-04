@@ -3,20 +3,19 @@ node_type: reference
 title: Fork merge ritual and fork-local policy
 service: _platform
 status: active
-updated: 2026-11-19
+updated: 2026-12-04
 tags: [fork, merge, upstream, policy]
 links:
   documents:
     - ../../scripts/fork-merge-ritual.sh
-    - ../../scripts/product-package-policy.ts
     - ../../scripts/check-workspace-constraints.ts
+    - ../../scripts/verify-locale-metadata.ts
   part_of: [README.md]
   relates_to:
     - ../AGENTS.md
     - ../i18n/README.md
     - ../../packages/fork/README.md
     - ../../.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md
-    - fork-web-search-zai.md
     - fork-build-and-gate-adaptations.md
 ---
 
@@ -51,9 +50,9 @@ Because the merge phase skips itself when upstream is already an ancestor, runni
 
 Each of these is an edit this fork makes to an upstream file. A merge keeps them because upstream's side is taken only for files listed in `GENERATED_CONFLICTS`, and the checks below re-prove them after every merge.
 
-- [scripts/product-package-policy.ts](../../scripts/product-package-policy.ts) adds the row `'packages/fork/web-search-zai'` with `category: 'optional'` and the reason that the fork-local z.ai MCP search and reader provider needs the `ZAI_API_KEY` credential. `scripts/verify-product-use.ts` reads `PRODUCT_PACKAGE_POLICY` to check each maintained package's declared role, and `scripts/verify-locale-metadata.ts` reads the same map to skip locale-metadata collection for a row whose category is `test`. `pnpm run verify-product-use` runs in the CI shared-static list (`ciSharedStaticGates`) and in `hygieneLeafGates` in `scripts/run-gates.ts`, not in the ritual's verify phase.
+- [scripts/verify-locale-metadata.ts](../../scripts/verify-locale-metadata.ts) skips every directory under `packages/fork/`. The gate's shipped-language set is a product obligation, while a fork-local package maintains its metadata in English and Russian only; the exemption keeps a new fork package out of the `ja`/`es`/`fr`/`de`/`ru`/`pt` parity requirement. `pnpm run verify-locale-metadata` runs in the i18n list of `hygieneLeafGates` and `ciSharedStaticGates` in `scripts/run-gates.ts`, not in the ritual's verify phase.
 - [scripts/check-workspace-constraints.ts](../../scripts/check-workspace-constraints.ts) makes `isReleaseMemberDirectory` return `false` for every directory whose path starts with `packages/fork/`. A fork-local package can then keep `"private": true` and omit `publishConfig.access` and `repository`, which `checkWorkspaceManifest` requires of every release member. `pnpm run constraints` runs this file in the verify phase, so a lost exemption fails the merge run rather than shipping.
-- Bilingual pairing is excluded rather than maintained. The `excluded` array of `scripts/translation-pairing.manifest.json` names the fork's own documents, among them the `docs/README.md` index and the folder indexes, `docs/ontology.md`, the `docs/ops/` and `docs/user/` pages, `packages/fork/README.md`, `packages/fork/web-search-zai/README.md`, `scripts/web-launcher/README.md`, and the two fork Agent Notes. [docs/AGENTS.md](../AGENTS.md) states the rule, "Chinese documentation is not maintained in this fork", [docs/i18n/README.md](../i18n/README.md) owns the scope-and-exclusions contract and records that the gate rejects a `.zh.md` or `.i18n.yaml` for an excluded path, and the root [AGENTS.md](../../AGENTS.md) section `Fork maintenance` names this script as the way upstream merges land here.
+- Bilingual pairing is excluded rather than maintained. The `excluded` array of `scripts/translation-pairing.manifest.json` names the fork's own documents, among them the `docs/README.md` index and the folder indexes, `docs/ontology.md`, the `docs/ops/` and `docs/user/` pages, `packages/fork/README.md`, `scripts/web-launcher/README.md`, and the two fork Agent Notes. [docs/AGENTS.md](../AGENTS.md) states the rule, "Chinese documentation is not maintained in this fork", [docs/i18n/README.md](../i18n/README.md) owns the scope-and-exclusions contract and records that the gate rejects a `.zh.md` or `.i18n.yaml` for an excluded path, and the root [AGENTS.md](../../AGENTS.md) section `Fork maintenance` names this script as the way upstream merges land here.
 - [scripts/AGENTS.md](../../scripts/AGENTS.md) records `scripts/web-launcher/` as local tooling with its own README and skill, and `.gitignore` adds `scripts/**/__pycache__/` so the launcher's Python bytecode stays out of `git status`; the KB engine's derived files `.gitmark/`, `*-map.html`, and `.scratch/` are ignored by the lines the OntoShip entry in root `AGENTS.md` requires, so a merge never sees them as fork edits to re-apply.
 
 Adding or retiring a fork-local document, package, or check exception changes `GENERATED_CONFLICTS`, this page, and [the Agent Note](../../.agents/notes/implemented/process/2026-09-08-fork-merge-ritual.md) in the same commit: a file the ritual does not name is the file the next merge drops.

@@ -279,12 +279,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-command-feedback` | no | Log-only session feedback: the record event, the sessionFeedback Host Remote, and the human-facing slash command |
 | `@deepseek-ai/dsh-message-feedback` | yes | Canonical Session-log ratings and notes for finalized assistant messages |
 
-## fork
-
-| Package | Config | Description |
-|---|---|---|
-| `@local/dsh-web-search-zai` | yes | Fork-local z.ai web search and reader backends over MCP for the ctx.web seam (GLM Coding Plan credits) |
-
 ## fs
 
 | Package | Config | Description |

@@ -6,6 +6,12 @@ import { PRODUCT_PACKAGE_POLICY } from './product-package-policy.ts'
 import { SHIPPED_LOCALE_IDS, localeTokens, hasInvisibleLocaleCharacters } from './shipped-locales.ts'
 import { collectConfigCatalog } from './gen-config-catalog.ts'
 
+/**
+ * Fork-local packages never publish, so the shipped-language set does not apply to them; their metadata is
+ * maintained in English and Russian only (packages/fork/README.md).
+ */
+const FORK_LOCAL_DIRECTORY = 'packages/fork/'
+
 /** Flatten metadata strings and reject values that cannot be translated. */
 function strings(value: unknown, key = ''): Record<string, string> {
   if (typeof value === 'string' && value.trim() !== '') return { [key]: value }
@@ -21,10 +27,10 @@ function strings(value: unknown, key = ''): Record<string, string> {
 export function localeMetadataProblems(root: string): string[] {
   const directories = new Set(globSync('packages/**/locale/**/*.json', {
     cwd: root, exclude: ['packages/**/node_modules/**', 'packages/**/lib/**', 'packages/**/tests/**'],
-  }).map(file => file.replaceAll('\\', '/')).filter(file => SHIPPED_LOCALE_IDS.some(language => basename(file) === `${language}.json`)).map(file => posix.dirname(file)))
+  }).map(file => file.replaceAll('\\', '/')).filter(file => !file.startsWith(FORK_LOCAL_DIRECTORY)).filter(file => SHIPPED_LOCALE_IDS.some(language => basename(file) === `${language}.json`)).map(file => posix.dirname(file)))
   for (const entry of collectConfigCatalog(root)) {
     const dir = entry.dir.replaceAll('\\', '/')
-    if (PRODUCT_PACKAGE_POLICY[dir]?.category === 'test') continue
+    if (dir.startsWith(FORK_LOCAL_DIRECTORY) || PRODUCT_PACKAGE_POLICY[dir]?.category === 'test') continue
     if (entry.kind !== 'config' && entry.kind !== 'no-config') continue
     const directory = `${dir}/locale`
     directories.add(directory)

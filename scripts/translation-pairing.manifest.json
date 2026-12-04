@@ -46,7 +46,6 @@
     "docs/reference/fork-profile-config-validation.md",
     "docs/reference/fork-session-permanent-deletion.md",
     "docs/reference/fork-web-launcher.md",
-    "docs/reference/fork-web-search-zai.md",
     "docs/upgrade-guide/v0.2.2-rc.2/sidebar-session-scroller/guide.md",
     "docs/user/README.md",
     "docs/user/develop/README.md",
@@ -56,7 +55,6 @@
     "docs/user/guide/README.md",
     "packages/client/ui-mermaid/README.md",
     "packages/fork/README.md",
-    "packages/fork/web-search-zai/README.md",
     "scripts/web-launcher/README.md",
     "tickets/README.md"
   ]
