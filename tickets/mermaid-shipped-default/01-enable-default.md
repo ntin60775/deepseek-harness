@@ -29,7 +29,7 @@
 - Отчёт доказательств — в этот файл по форме отчётов юнита mermaid-fence-render; proofs — `tickets/mermaid-shipped-default/proofs/`.
 ## Отчёт исполнения
 
-Дата: 2026-12-04. Ветка `mermaid-shipped-default`, срез — `feat(web-app): ship the mermaid diagram cards by default` плюс коммит отчёта; база — tip `master` на 2026-12-04.
+Дата: 2026-12-04–05. Ветка `mermaid-shipped-default`, срез — `feat(web-app): ship the mermaid diagram cards by default` плюс коммит отчёта; база — tip `master` на 2026-12-04.
 
 ### Критерии приёмки
 
@@ -64,3 +64,5 @@
 ### Дубль в индексе
 
 Дублирующая строка `mission-mode` в [docs/plans/README.md](../../docs/plans/README.md) снята (осталась английская, в общем стиле списка); строка про `mermaid-shipped-default` оставлена как описание предмета юнита.
+
+Статус: влит 2026-12-05

@@ -4,7 +4,7 @@ title: Mermaid-диаграммы включены по умолчанию в we
 service: _platform
 status: active
 unit: done
-updated: 2026-12-04
+updated: 2026-12-05
 tags: [ui, chat, mermaid, bundle, ontoship]
 links:
   part_of: [README.md]
