@@ -1,0 +1,68 @@
+# Контур: команды и хвосты вывода (дерево — срез тикета, база — tip master на 2026-12-04)
+
+## build:artifacts
+$ pnpm run build:artifacts
+run-gates: 8 passed, 0 failed, 0 skipped in 172.84s.
+build: recorded 387 client artifact(s) with 3 public value(s)
+exit=0
+
+## build:check
+$ pnpm run build:check
+run-gates: start client aggregate check
+run-gates: PASS client aggregate check (7.35s)
+run-gates: PASS host aggregate check (16.06s)
+
+run-gates: 2 passed, 0 failed, 0 skipped in 16.06s.
+
+## product-use
+$ pnpm run verify-product-use
+$ tsx scripts/verify-product-use.ts
+Product use: 298 default, 53 optional packages; 2784 source modules.
+
+## cordis-config
+$ pnpm run verify-cordis-config
+verify-cordis-config: 374 config files passed.
+(node:1235691) Warning: Keys with collection values will be stringified due to JS Object restrictions: "{ credentials }". Set mapAsMap: true to use object keys.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+## ui-mermaid specs
+$ pnpm exec vitest run packages/client/ui-mermaid
+      Tests  97 passed (97)
+   Start at  16:21:16
+   Duration  7.80s (transform 11.35s, setup 664ms, import 21.57s, tests 8.26s, environment 9.65s)
+
+
+## bundle specs
+$ pnpm exec vitest run packages/bundle/web-app/tests
+      Tests  86 passed (86)
+   Start at  16:21:26
+   Duration  3.61s (transform 6.40s, setup 499ms, import 9.90s, tests 4.03s, environment 1ms)
+
+
+## web replay
+$ DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mermaid-fence.e2e.ts apps/web/tests/mermaid-viewer.e2e.ts
+   Start at  16:08:42
+   Duration  19.47s (transform 1.21s, setup 0ms, import 2.70s, tests 16.53s, environment 0ms)
+
+exit=0
+
+## doc-sync
+$ pnpm run doc-sync
+
+run-gates: 43 passed, 0 failed, 0 skipped in 117.25s.
+exit=0
+
+## lint
+$ pnpm run lint
+
+## lint (повтор после рестарта хоста)
+$ pnpm run lint
+Found 0 warnings and 0 errors.
+Finished in 123.7s on 7637 files with 90 rules using 6 threads.
+
+## hygiene
+$ pnpm run hygiene
+run-gates: 27 passed, 0 failed, 0 skipped in 284.55s.
+
+## полный test:gui и полный replay-пул
+Не прогонялись: точечное изменение; owning-спеки и два mermaid-сценария выше, полный гейт владеет CI (Ограничения спеки).

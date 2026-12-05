@@ -1,0 +1,3 @@
+# Disable the shipped mermaid row the way a deployment's profile patch does.
+- id: ui-mermaid
+  disabled: true

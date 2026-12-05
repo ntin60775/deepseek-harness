@@ -1,0 +1,24 @@
+# Полный GUI-лейн
+
+Команда: `pnpm exec vitest run packages/client packages/host --maxWorkers=4`
+(4 воркера — по указанию оператора следить за расходом ресурсов; nice 19 задаёт корневой конфиг).
+
+    Test Files  5 failed | 14298 passed | 2 skipped (14305)
+         Duration  322.16s
+
+## Пять красных — базовые, файлы этого тикета не тронуты
+
+| спек | зацепка |
+|---|---|
+| `packages/client/ui-theme/tests/hover-styles.client.spec.ts` | `ui-model-selection/.../ModelSelect.module.css: .row:hover`, `ui-primitives/src/markdown/MarkdownText.module.css: .tableExpand:hover` — hover без `@media (hover: hover)` |
+| `packages/client/ui-theme/tests/menu-surfaces.client.spec.ts` | общий материал меню вне schedule/clock picker — 3 файла против 2 ожидаемых |
+| `packages/client/ui-theme/tests/elevation-styles.client.spec.ts` | `lv`-тень в паре с нейтральной border-токен |
+| `packages/client/ui-theme/tests/scrollbar-styles.client.spec.ts` | elevated sheet без ре-привязки скроллбара |
+| `packages/client/ui-primitives/tests/icons.client.spec.tsx` | неполный набор regular/medium глифов |
+
+Все пять падают на исходниках, которых дифф тикета не касается (`git diff --stat master..HEAD -- packages/client`
+— только README `ui-mermaid`), и падают в статическом скане, без запуска продукта. Дифф тикета их не
+исправляет и не ломает — названный базовый красный контура, не регрессия этого юнита.
+
+Чек-пойнт форка от 2026-11-19 фиксировал `14,327 passed / 2 skipped` без падений; расхождение —
+признак дрейфа дерева после мержей rc.5, вне объёма тикета.

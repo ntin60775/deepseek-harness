@@ -1,0 +1,25 @@
+$ pnpm exec vitest run packages/bundle/web-app/tests/mermaid-fence.spec.ts   # строка ui-mermaid временно выключена
+ FAIL  |thread-safe| packages/bundle/web-app/tests/mermaid-fence.spec.ts > ships the ui-mermaid row enabled and backed by an installed web Client package
+AssertionError: expected true to be undefined
+
+- Expected:
+undefined
+
++ Received:
+true
+
+ ❯ packages/bundle/web-app/tests/mermaid-fence.spec.ts:18:24
+     16|   const row = rows[0]!
+     17|   expect(row.name).toBe('@deepseek-ai/dsh-client-ui-mermaid')
+     18|   expect(row.disabled).toBeUndefined()
+       |                        ^
+     19|
+     20|   const manifestPath = join(repositoryRoot, 'packages/client/ui-mermai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  03:01:11
+   Duration  672ms (transform 400ms, setup 61ms, import 457ms, tests 31ms, environment 0ms)

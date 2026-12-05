@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-A ` ```mermaid ` fence in the chat transcript renders as an SVG diagram card instead of a code block. One card type serves every size and theme: the diagram is the default body, the source is one toggle away, and a fullscreen viewer shows the diagram at the chat scale with catalog zoom and scrollbars when it overflows. Wide diagrams keep their natural size with horizontal scroll inside the card. The package ships disabled; a deployment opts in by overriding the `ui-mermaid` row in its profile patch.
+A ` ```mermaid ` fence in the chat transcript renders as an SVG diagram card instead of a code block. One card type serves every size and theme: the diagram is the default body, the source is one toggle away, and a fullscreen viewer shows the diagram at the chat scale with catalog zoom and scrollbars when it overflows. Wide diagrams keep their natural size with horizontal scroll inside the card. The web-app bundle ships the row enabled; a deployment disables it in its profile patch.
 
 ## Table of Contents
 
@@ -24,11 +24,11 @@ A ` ```mermaid ` fence in the chat transcript renders as an SVG diagram card ins
 <a id="use-this-package"></a>
 ## Use this package
 
-Enable the shipped row in a profile patch:
+The `web` profile and the desktop wrapper mount the row enabled. Disable it in a profile patch:
 
 ```yaml
 - id: ui-mermaid
-  disabled: false
+  disabled: true
 ```
 
 While a reply streams, the fence stays a code block. Once it settles, the card loads the mermaid chunk lazily and renders the diagram in the active theme's colors; a theme change re-renders without a reload. The header carries the `mermaid` language label, a **Source** toggle (`aria-pressed`) that swaps the body to the highlighted source and back, a **Copy** action available in both body states, and a viewer button. Enter or Space on the focused diagram opens the viewer as well.
@@ -44,7 +44,6 @@ Every SVG passes DOMPurify (default profile plus `FORBID_TAGS: ['foreignObject']
 
 ```yaml
 - id: ui-mermaid
-  disabled: false
   config:
     minFitScale: 0.85
 ```

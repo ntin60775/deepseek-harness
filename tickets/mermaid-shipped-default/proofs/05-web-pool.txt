@@ -1,0 +1,51 @@
+# Полный web replay-пул в CI-порядке
+
+Команда: `DSH_SNAPSHOT=replay DSH_WEB_SNAPSHOT_WORKERS=3 pnpm run test:web:ci`
+(serial-владельцы по одному, затем пул `--fileParallelism --maxWorkers=3`), дерево ветки
+`mermaid-shipped-default`, база — tip `master` на 2026-12-05.
+
+## Итог
+
+    Test Files  16 failed | 239 passed | 3 skipped (258)
+         Tests  70 failed | 1035 passed | 26 skipped (1131)
+
+Serial-стадия: 3/3 (`hmr-live`, `client-plugin-live`, `present-svg`).
+Mermaid-сценарии зелёные в пуле: `mermaid-fence.e2e.ts`, `mermaid-viewer.e2e.ts`,
+`mermaid-opt-out.e2e.ts` (новый, выключение строки профильным патчем).
+
+## Первый прогон: 47 файлов красные на каталоге скиллов
+
+Первый прогон дал 47 красных файлов / 91 тест. Причина одна и та же: включённая строка
+`ui-mermaid` добавляет скилл `mermaid` в каталог каждой сессии, а фикстуры записаны без него:
+`persisted replay` расходится ровно строкой `- \`mermaid\`: …` в блоке `available_skills`.
+
+Механический критерий refresh (п.7 спеки): в диффе ожидаемого допустимы только строки включения
+ui-mermaid. Refresh затронул 31 файл `snapshots/web/<scenario>/session.v5.jsonl`; каждый дифф
+проверен скриптом: после удаления одной строки `- \`mermaid\`: …` и одной записи каталога
+скиллов объекты совпадают, иных изменений нет. Две дочерние сессии
+(`subagent-fork-schedule/session.1`, `subagent-human-message/session.1`) дополнительно получили
+перестановку ключей заголовка от писателя; заголовок возвращён к исходному порядку — в диффе
+осталась только строка скилла. Три голдена, которые refresh переписал вне критерия
+(`cua-run-code/ui.expected.md`, `minimal-read-image/ui.expected.md`, `feedback-release/ack.expected.md`),
+откачены: к включению ui-mermaid они не относятся.
+
+## Остальные 16 красных файлов — базовые, не регрессии
+
+    agent-team-panel, cua-run-code, declared-reasoning, deepseek-messages-chat,
+    deepseek-messages-settings, default-model, feedback-release, file-upload-round,
+    minimal-preset, model-badge, model-menu-observer, onboarding-deepseek-config,
+    plan-control-row, plugin-manager, shortcuts, shortcuts-workspace
+
+Контрольный прогон с временно выключенной строкой `ui-mermaid` (состав = базовый) даёт те же
+падения, что и пул с включённой строкой:
+
+| файл | с выключенной строкой | в пуле |
+|---|---|---|
+| `default-model.e2e.ts` | 10 failed / 5 passed | 10 failed |
+| `shortcuts.e2e.ts` | 2 failed / 5 passed | 2 failed |
+| `plugin-manager.e2e.ts` | 1 failed / 26 passed | 1 failed |
+| `agent-team-panel.e2e.ts` | не завершается за 10 мин в одиночку | таймауты |
+
+Сценарии не касаются mermaid (выбор модели, шорткаты, панель команды, загрузка файла).
+Расхождение с чек-пойнтом форка от 2026-11-22 (`253 passed / 3 skipped`, 0 failed) —
+названный пробел окружения, не правка этого тикета.

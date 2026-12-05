@@ -11,7 +11,6 @@ import {
 import { newEnglishPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/mermaid-viewer', import.meta.url))
-const OVERLAY = fileURLToPath(new URL('./mermaid-fence.overlay.yml', import.meta.url))
 const SHOT_DIR = fileURLToPath(new URL('../../../.artifacts/screenshots/mermaid-viewer', import.meta.url))
 const MODE = webSnapshotMode()
 const DIAGRAM_NAME = 'Mermaid diagram'
@@ -106,7 +105,7 @@ describe('web e2e: mermaid diagram viewer', () => {
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
+    scaffold = await launchWebScaffold()
     await seedSession(scaffold, await readFile(join(SNAPSHOT_DIR, 'session.v4.jsonl'), 'utf8'), 'mermaid-viewer')
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
@@ -114,7 +113,7 @@ describe('web e2e: mermaid diagram viewer', () => {
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.locator('[role="treeitem"]').first().click()
     await page.locator('[role="treeitem"]').nth(1).click()
-    // The overlay guard: without the enabled row the fence stays a code block
+    // The shipped-row guard: with the row disabled the fence stays a code block
     // and this wait times out instead of snapshotting a stable code golden.
     await page.getByRole('img', { name: DIAGRAM_NAME }).first().waitFor({ timeout: 30_000 })
     // Attempts serialize across cards; the wide pipeline fence settles last.

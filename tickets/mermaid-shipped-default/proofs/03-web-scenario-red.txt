@@ -1,0 +1,14 @@
+$ DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mermaid-fence.e2e.ts   # roster row temporarily disabled
+     34|     // and this wait times out instead of snapshotting a stable code g…
+     35|     await page.getByRole('img', { name: DIAGRAM_NAME }).first().waitFo…
+       |                                                                 ^
+     36|     // Attempts serialize across cards; the wide pipeline fence settle…
+     37|     await page.getByRole('img', { name: DIAGRAM_NAME }).nth(1).waitFor…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 skipped (2)
+   Start at  16:19:44
+   Duration  37.21s (transform 1.03s, setup 0ms, import 1.78s, tests 35.30s, environment 0ms)
