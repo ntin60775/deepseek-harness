@@ -406,16 +406,16 @@ describe('gate graph validation', () => {
       .toEqual(['installer-locales', 'locale-metadata', 'locale-dictionaries'])
   })
 
-  it('caps the local hygiene aggregate at eight workers', () => {
+  it('caps the local hygiene aggregate at four workers', () => {
     const ids = withPnpmEntrypoint(() => gatesForMode('hygiene').map(subject => subject.id))
 
     expect(defaultConcurrency('hygiene', ids.length, 16, { CI: 'true' })).toEqual({
-      workers: 8,
-      source: '16 available CPU(s), hygiene cap 8',
+      workers: 4,
+      source: '16 available CPU(s), hygiene cap 4',
     })
     expect(defaultConcurrency('doc-sync', 43, 256, {})).toEqual({
-      workers: 8,
-      source: '12 local default worker(s) of 256 CPU(s), doc-sync cap 8',
+      workers: 4,
+      source: '12 local default worker(s) of 256 CPU(s), doc-sync cap 4',
     })
   })
 
