@@ -1,0 +1,79 @@
+# К12.4 — четыре отказа формы до записи в профиль (probe tickets/mission-mode/12-evidence/validation.txt)
+
+Прогон 2026-12-07, ветка `mission-12-plugin-card`. Валидация выполняется
+контроллером формы до `configForms.mutate`: при отказе `scope.mutate` не
+вызывается, профиль не меняется. Каждый отказ назван словарной строкой
+`settings.error.*` (восемь локалей).
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission/tests/mission-settings-form.client.spec.ts --reporter=verbose
+ ✓ … > refuses an empty repository before writing
+ ✓ … > refuses an empty application registry
+ ✓ … > refuses an application without a name or a path
+ ✓ … > refuses a duplicate application name and names it
+ ✓ … > refuses applications whose paths overlap and names both
+ ✓ … > compares absolute, Windows, dot-segment, and repository-root overlap forms
+ ✓ … > refuses an unknown preset and names the application and preset
+ ✓ … > refuses to write a preset while the roster is unread
+ ✓ … > refuses an incomplete role route and then an incomplete pool route
+ ✓ … > refuses a limit that is not a positive whole number
+ ✓ … > refuses an empty, short, and duplicated validation pool
+ Test Files  1 passed (1)
+      Tests  25 passed (25)
+
+## 1. Пустой repository
+
+Действие: `editRepository('   ')`, затем `save()`.
+Ожидание (и проверка спеки): `state().error` = `{ key: 'settings.error.repository' }`,
+`scope.mutate` не вызван. Строка словаря:
+`settings.error.repository` = «Repository must not be empty.» / «仓库不能为空。» /
+«Репозиторий не может быть пустым.» и т.д.
+
+## 2. Пересечение путей приложений
+
+Действие: `editApplication(1, 'path', 'apps/web/api')` при путях `apps/web` и
+`apps/api`; либо абсолютный/Windows/`..`-вариант.
+Ожидание: `{ key: 'settings.error.applicationOverlap', params: { first: 'web', second: 'api' } }`;
+`scope.mutate` не вызван. Проверяются формы: одинаковый путь, вложенный путь,
+`apps/web/../api` (не пересекается), абсолютный путь, Windows-разделитель,
+корень репозитория `.`.
+
+## 3. Неизвестный пресет
+
+Действие: `loadPresets()` (ростер `['ship','standard']`), затем
+`editApplication(0, 'preset', 'ghost')`, `save()`.
+Ожидание: `{ key: 'settings.error.preset', params: { name: 'web', preset: 'ghost' } }`.
+Пока ростер не прочитан, сохранение пресета отвергается
+`{ key: 'settings.error.presets' }` — значение нельзя проверить.
+
+## 4. Пустой validationPool
+
+Действие: удалить все три маршрута, `save()`.
+Ожидание: `{ key: 'settings.error.poolEmpty' }`; `scope.mutate` не вызван.
+Дополнительно отвергаются пул из двух маршрутов (`settings.error.poolSize`) и
+повторяющиеся маршруты (`settings.error.poolDuplicate`).
+
+## Профиль не изменён побайтно — для всех четырёх отказов
+
+Web-сценарий после успешной записи сохраняет документ профиля в `written`
+и после каждого отказа проверяет `expect(await settingsDocument()).toBe(written)`
+(побайтное равенство, не «нет новой строки»):
+
+1. **Пустой repository** — `仓库不能为空。`.
+2. **Пересечение путей** — добавляется приложение `other` с путём `.`; отказ
+   `应用“workspace”和“other”的路径重叠。`, документ равен `written`.
+3. **Пустой validationPool** — удаляются три маршрута; отказ
+   `验证池至少要有一条路由。`, документ равен `written`.
+4. **Неизвестный пресет** — отдельный scaffold с деплой-слоем, несущим
+   `preset: ghost`: форма отдаёт `ghost` в поле «预设», правка «步数上限» и
+   «保存» дают `应用“workspace”指向未知预设“ghost”。`, а `readProfile()`
+   остаётся побайтно равен документу до попытки.
+
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-config.e2e.ts
+ ✓ … > ships both rows off, then enables them, configures the row, and keeps the write across a reload
+ ✓ … > fails the mission row at load with a named field error
+ ✓ … > refuses the stored unknown preset and leaves the profile untouched
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+
+В controller-спеках дополнительно доказывается `expect(scope.mutate).not.toHaveBeenCalled()`
+после каждого отказа: до записи в профиль контроллер не доходит.

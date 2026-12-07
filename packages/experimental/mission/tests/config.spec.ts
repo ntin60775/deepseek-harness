@@ -4,20 +4,12 @@ import { tmpdir } from 'node:os'
 import { isAbsolute, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
-  MissionConfigError, resolveMissionConfig, type MissionApplicationConfig, type MissionConfigErrorCode,
-  type MissionExecutorConfig, type MissionRoles, type MissionRoute,
+  MissionConfigError, resolveMissionConfig, type MissionConfigValues, type MissionConfigErrorCode,
 } from '../src/config.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
-/** Structural stand-in for the package `Config` type: spreading the exported type name resolves the
- * schemastery schema value of the same name in type-aware lint, which reads as a class spread. */
-type TestConfig = {
-  repository: string
-  applications: MissionApplicationConfig[]
-  roles: MissionRoles
-  executor: MissionExecutorConfig
-  validationPool: MissionRoute[]
-}
+/** Alias that avoids naming the schemastery schema value `Config` as a type inside a spread. */
+type TestConfig = MissionConfigValues
 
 let harness: MissionHarness
 let base: TestConfig

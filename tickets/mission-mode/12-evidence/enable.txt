@@ -1,0 +1,76 @@
+# К12.2 — патч-строка конфига пяти групп, включение строк, включение без конфига (probe tickets/mission-mode/12-evidence/enable.txt)
+
+Прогон 2026-12-07, ветка `mission-12-plugin-card`. Начальный конфиг миссии —
+патч-строка развёртывающего профиля (канал тикета 09), не содержимое бандла:
+бандл не везёт `repository`/`applications`/`roles`, они деплой-специфичны.
+Включение без конфига падает названной ошибкой загрузки.
+
+## Конфиг-патч развёртывающего профиля (пять групп)
+
+$ cat apps/web/tests/fixtures/plugins/fixture-mission-defaults/cordis.patch.yml
+# Deployment defaults a Mission mode profile carries (the channel ticket 09
+# established): the five configuration groups of the `mission` row. The mode
+# bundle itself ships the rows disabled and without configuration.
+- id: mission
+  config:
+    # The scenario names its owned temporary workspace through this variable
+    # after launch: the expression resolves when the row is switched on, and an
+    # unset value fails validation instead of naming the developer's checkout.
+    repository: !!js process.env.DSH_MISSION_E2E_REPO
+    applications:
+      - name: workspace
+        path: .
+    roles:
+      architect: { provider: deepseek-official, model: deepseek-v4-flash }
+      lead: { provider: deepseek-official, model: deepseek-v4-flash }
+      executor: { provider: deepseek-official, model: deepseek-v4-flash }
+    executor:
+      sandboxMode: workspace-write
+    validationPool:
+      - { provider: fixture, model: fixture-a }
+      - { provider: fixture, model: fixture-b }
+      - { provider: fixture, model: fixture-c }
+
+Fixture-бандл деплоя — отдельный `@fixture/mission-defaults`; worktree-рантайм
+исполнителей — отдельный `@fixture/mission-worktree` (строка `worktrees`).
+Сам `packages/experimental/mission-bundle/cordis.patch.yml` строк конфига не
+несёт (см. bundle.txt).
+
+## Свитч включает обе строки, режим загружается с конфигом
+
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-config.e2e.ts
+ ✓ apps/web/tests/mission-config.e2e.ts (2 tests) 18.19s
+     ✓ ships both rows off, then enables them, configures the row, and keeps the write across a reload  7758ms
+     ✓ fails the mission row at load with a named field error  6615ms
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+
+Шаги сценария (`apps/web/tests/mission-config.e2e.ts`, тест «ships both rows off…»):
+1. Обе строки выключены (`data-state="off"`), Configure отсутствует.
+2. Свитч `启用组件 任务页面` включает `ui-missions`; строка читает `运行中`.
+3. Свитч `启用组件 任务模式` включает `mission`; строка читает `运行中`,
+   клиентский пакет регистрирует `plugins.row.config` с ключом
+   `@deepseek-ai/dsh-mission-bundle#mission`, появляется `配置 任务模式`.
+4. Configure отдаёт `repository` из профильного патча:
+   `expect(await repository.inputValue()).toBe(process.env.DSH_MISSION_E2E_REPO)`
+   (временный workspace сценария), `步数上限` пуст.
+5. Сохранение пишет все пять групп в `profiles/scaffold/cordis.patch.yml`;
+   `expect(await settingsDocument()).toContain('maxSteps: 12')` после правки.
+6. После `page.reload()` строка `mission` снова включена, Configure доступен,
+   `步数上限` = `12`, `repository` = временный workspace.
+
+## Включение без конфига — названная ошибка загрузки
+
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-config.e2e.ts -t "without configuration"
+ ✓ web e2e: Mission mode without configuration > fails the mission row at load with a named field error
+
+Сценарий монтирует worktree-рантайм, но не монтирует конфиг-патч и включает
+строку `mission`. Строка падает на загрузке; диагностика в панели:
+
+原因: invalid config:
+  - $.repository missing required value (at repository)
+
+Строка называет отсутствующее поле `repository` (schemas Mission `Config`,
+`z.object({ repository: z.string().min(1).required(), … })`), Configure у
+упавшей строки не появляется (`配置 任务模式` count = 0). Проверка в сценарии:
+`expect(await diagnostic.textContent()).toContain('repository')`.

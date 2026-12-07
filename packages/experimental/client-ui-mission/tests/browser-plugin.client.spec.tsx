@@ -2,18 +2,23 @@
 import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
+import { stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
+import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { describe, expect, it, vi } from 'vitest'
 import type { ModelCatalog, RemoteResult } from '@deepseek-ai/dsh-api-remotes/client'
+import type { MissionConfigInput } from '@deepseek-ai/dsh-mission'
 import type {
   MissionDetail, MissionExecutorLine, MissionId, MissionPassReviewRequest, MissionRouteChangeRequest, MissionSummary,
   MissionTicketAcceptRequest,
 } from '@deepseek-ai/dsh-mission/types'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { apply, inject } from '../src/client/index.ts'
+import { apply, inject, MISSION_ROW_KEY } from '../src/client/index.ts'
 import { apply as applyNodeHalf } from '../src/index.ts'
 import { NS } from '../src/client/locales.ts'
 import { MissionIcon } from '../src/client/MissionIcon.tsx'
 import { MissionPage, type MissionPageInjected } from '../src/client/MissionPage.tsx'
+import { MissionSettings } from '../src/client/MissionSettings.tsx'
+import type { MissionSettingsForm } from '../src/client/mission-settings-form.ts'
 import { detail as storedDetail, modelCatalog } from './remote-fixtures.client.ts'
 
 /** The generated contribution is a build artifact; the mount boundary is what this face test covers. */
@@ -35,6 +40,7 @@ function declare(slots: SlotRegistry): () => void {
     children: {
       'main': { kind: 'keyed', scope: 'root' },
       'sidebar.panellist': { kind: 'list', scope: 'root' },
+      'plugins.row.config': { kind: 'keyed', scope: 'root' },
     },
   } as never, () => null)
 }
@@ -119,9 +125,19 @@ async function bench(declareSlots = true) {
   const sessionApi = {
     modelCatalog: vi.fn(async (): Promise<RemoteResult<ModelCatalog>> => ({ ok: true, value: modelCatalog })),
   }
+  const presetApi = {
+    list: vi.fn(async (): Promise<RemoteResult<{ presets: { id: string; isDefault: boolean }[] }>> =>
+      ({ ok: true, value: { presets: [{ id: 'standard', isDefault: true }] } })),
+  }
+  const missionForm = stubConfigForm<MissionConfigInput>()
   const openSession = vi.fn<(session: SessionId) => void>()
   ctx.provide('uiWorkspace', { openSession } as never)
   ctx.provide('remote.session', sessionApi as never)
+  ctx.provide('remote.agentPresets', presetApi as never)
+  ctx.provide('configForms', {
+    get: () => missionForm.scope,
+    whileServed: (_namespaces: readonly string[], register: () => () => void) => register(),
+  } as never)
   ctx.provide('remote', {
     $mount: async (contribution: unknown) => {
       mounted.push(contribution)
@@ -130,11 +146,12 @@ async function bench(declareSlots = true) {
     },
     mission: missionApi,
     session: sessionApi,
+    agentPresets: presetApi,
   } as never)
 
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber.await()
-  return { ctx, slots, declaration, fiber, mounted, missionApi, sessionApi, openSession }
+  return { ctx, slots, declaration, fiber, mounted, missionApi, sessionApi, presetApi, missionForm, openSession }
 }
 
 describe('Missions browser plugin', () => {
@@ -145,7 +162,9 @@ describe('Missions browser plugin', () => {
 
   it('mounts the mission Remote, then registers the page and its sidebar entry', async () => {
     const browser = await bench()
-    expect(inject).toEqual(['slots', 'locale', 'remote', 'remote.session', 'uiWorkspace'])
+    expect(inject).toEqual([
+      'slots', 'locale', 'remote', 'remote.session', 'remote.agentPresets', 'uiWorkspace', 'configForms',
+    ])
     expect(browser.mounted).toEqual([{ package: '@deepseek-ai/dsh-mission', methods: {} }])
 
     const main = browser.slots.entries('main')[0]
@@ -202,6 +221,29 @@ describe('Missions browser plugin', () => {
     expect(browser.openSession).toHaveBeenCalledWith('executor-session')
     stop()
 
+    const row = browser.slots.entries('plugins.row.config')[0]
+    expect(row?.component).toBe(MissionSettings)
+    expect(row?.options).toMatchObject({ key: MISSION_ROW_KEY })
+    expect(row?.locale).toBe(NS)
+    const rowInjected = (row?.inject as (() => ReturnType<MissionSettingsForm['inject']>) | undefined)?.()
+    if (rowInjected === undefined) throw new Error('The row registration must carry its injected face')
+    expect(rowInjected.hooks.missionSettings.getSnapshot().available).toBe(false)
+    // The row page reads the preset roster through the Remote carrier: one
+    // refused read leaves the form naming the refusal, the retry reads again.
+    browser.presetApi.list.mockResolvedValueOnce({
+      ok: false,
+      error: new RemoteError('agent-preset/not-found', 'offline', { agentPreset: 'missing', available: [] }),
+    })
+    rowInjected.loadPresets()
+    await vi.waitFor(() => {
+      expect(rowInjected.hooks.missionSettings.getSnapshot().presets.status).toBe('failed')
+    })
+    rowInjected.loadPresets()
+    await vi.waitFor(() => {
+      expect(rowInjected.hooks.missionSettings.getSnapshot().presets.ids).toEqual(['standard'])
+    })
+    expect(browser.presetApi.list).toHaveBeenCalledTimes(2)
+
     const panel = browser.slots.entries('sidebar.panellist')[0]
     expect(panel?.component).toBe(MissionIcon)
     expect(panel?.options).toMatchObject({ id: 'missions', order: 20 })
@@ -212,6 +254,7 @@ describe('Missions browser plugin', () => {
     await browser.fiber.dispose()
     expect(browser.slots.entries('main')).toHaveLength(0)
     expect(browser.slots.entries('sidebar.panellist')).toHaveLength(0)
+    expect(browser.slots.entries('plugins.row.config')).toHaveLength(0)
     browser.declaration()
     await browser.ctx.fiber.dispose()
   })
@@ -220,17 +263,20 @@ describe('Missions browser plugin', () => {
     const browser = await bench(false)
     expect(browser.slots.entries('main')).toHaveLength(0)
     expect(browser.slots.entries('sidebar.panellist')).toHaveLength(0)
+    expect(browser.slots.entries('plugins.row.config')).toHaveLength(0)
 
     const declaration = declare(browser.slots)
     await vi.waitFor(() => {
       expect(browser.slots.entries('main')).toHaveLength(1)
       expect(browser.slots.entries('sidebar.panellist')).toHaveLength(1)
+      expect(browser.slots.entries('plugins.row.config')).toHaveLength(1)
     })
 
     declaration()
     await vi.waitFor(() => {
       expect(browser.slots.entries('main')).toHaveLength(0)
       expect(browser.slots.entries('sidebar.panellist')).toHaveLength(0)
+      expect(browser.slots.entries('plugins.row.config')).toHaveLength(0)
     })
     await browser.fiber.dispose()
     await browser.ctx.fiber.dispose()

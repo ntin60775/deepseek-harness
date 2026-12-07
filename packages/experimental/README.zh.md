@@ -102,6 +102,7 @@ kind: "package-group"
 | [`forge-session`](forge-session/README.zh.md) | 把变更请求绑定到创建、推送或跟踪它们的 Session | `ctx.forgeSession` |
 | [`client-ui-forge`](client-ui-forge/README.zh.md) | 展示 Session 的 Git 检出、worktree 与已绑定 pull request 的 GUI 面板 | `ctx.forgePanel` |
 | [`forge-bundle`](forge-bundle/README.zh.md) | 默认禁用的 pull request 与 worktree 面板组合 | — |
+| [`mission-bundle`](mission-bundle/README.zh.md) | 可见的可选任务模式组合包：架构师设计、执行者会话与按任务合并 | — |
 | [`mission`](mission/README.zh.md) | 可选任务模式的 Host 端：持久任务记录、模式 Config、执行者通过、按边顺序的合并与任务 Remote 命名空间 | `ctx.mission` |
 | [`client-ui-mission`](client-ui-mission/README.zh.md) | 可选任务模式的侧边栏入口与页面 | — |
 

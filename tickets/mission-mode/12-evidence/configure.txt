@@ -1,0 +1,108 @@
+# К12.3 — Configure у включённой строки, форма отдаёт конфиг, сохранение пишет профиль (probe tickets/mission-mode/12-evidence/configure.txt)
+
+Прогон 2026-12-07, ветка `mission-12-plugin-card`. Страница строки —
+`plugins.row.config` с ключом `@deepseek-ai/dsh-mission-bundle#mission`,
+регистрируется клиентским пакетом режима; форма — `configForms.get('mission')`
+и `whileServed(['mission'])`; хост-часть объявляет пять групп конфига volatile
+в своём settings-namespace.
+
+## Хост: пять групп volatile в settings-namespace
+
+$ grep -n "volatile()" packages/experimental/mission/src/config.ts
+135:  repository: z.string().min(1).required().volatile(),
+140:  })).min(1).required().volatile(),
+157:  }).required().volatile(),
+164:  }).required().volatile(),
+169:  })).min(1).required().volatile(),
+
+$ grep -n "settings.configure" packages/experimental/mission/src/index.ts
+272:      settings.effect(() => settings.settings.configure({ auto: false }, ctx.fiber))
+
+Namespace строки — id записи Loader `mission`; `auto: false` отключает
+сгенерированную страницу настроек в пользу собственной страницы строки.
+
+## Клиент: регистрация страницы строки
+
+$ grep -n "MISSION_ROW_KEY\|whileServed\|configForms.get" packages/experimental/client-ui-mission/src/client/index.ts
+56:export const MISSION_ROW_KEY = '@deepseek-ai/dsh-mission-bundle#mission'
+67:  const settings = new MissionSettingsForm(
+68:    ctx.configForms.get<MissionConfigInput>('mission'),
+78:  ctx.effect(() => ctx.configForms.whileServed(['mission'], () => ctx.slots.inject('plugins.row.config', () => ctx.slots.register({
+79:    name: 'plugins.row.config', key: MISSION_ROW_KEY, locale: NS, inject: () => settings.inject(),
+80:  }, MissionSettings))), 'client-ui-mission: row configuration')
+
+`MissionSettings` — component-спека `tests/mission-settings.client.spec.tsx`
+(10 тестов), контроллер формы — `tests/mission-settings-form.client.spec.ts`
+(25 тестов). Оба зелёные:
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission
+ ✓ mission-settings-form.client.spec.ts (25 tests)
+ ✓ mission-settings.client.spec.tsx (10 tests)
+ ✓ browser-plugin.client.spec.tsx (3 tests)
+ Test Files  7 passed (7)
+      Tests  173 passed (173)
+
+## Keyless web-сценарий: включил → открыл Configure → сохранил → перезагрузил
+
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-config.e2e.ts
+ ✓ apps/web/tests/mission-config.e2e.ts (3 tests) 24.27s
+     ✓ ships both rows off, then enables them, configures the row, and keeps the write across a reload
+     ✓ fails the mission row at load with a named field error
+     ✓ refuses the stored unknown preset and leaves the profile untouched
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+
+Проверки сценария (нулевые вызовы модели):
+
+- `配置 任务模式` появляется только после того, как Host начинает отдавать
+  namespace `mission`.
+- Форма отдаёт текущий конфиг пяти групп: `仓库` = repository из профильного
+  патча, `名称 1` = `workspace`, `路径 1` = `.`, три роли (`架构师`,
+  `负责人`, `执行者`) с provider/model, `沙箱模式` = `workspace-write`,
+  три маршрута валидации. Голден формы:
+  `apps/web/tests/expected/mission-config/configured.expected.md`.
+- Сохранение пишет профиль одним fenced-мутированием пяти групп; в
+  `profiles/scaffold/cordis.patch.yml` появляются `repository:`,
+  `applications:`, `roles:`, `executor:`, `validationPool:` и `maxSteps: 12`.
+- После `page.reload()` новое значение действует: `步数上限` = `12`,
+  `仓库` = прежний repository.
+- Fence фиксируется при загрузке формы (`sync()` запоминает revision
+  снапшота): если профиль изменили, пока форма открыта, сохранение получает
+  `false` от `mutate`, видит другую ревизию и показывает названный конфликт
+  `settings.error.conflict` вместо затирания чужой правки. Тесты:
+  «names a profile conflict when the revision moved after the form opened»,
+  «keeps an edited draft when the Host republishes while the form is dirty».
+- Причина отказа записи и чтения пресетов не глушится: `MissionSettingsForm`
+  принимает `warn` из `ctx.logger.warn` и логирует `Error` с сообщением
+  `client-ui-mission: the mission configuration write failed` /
+  `…the agent preset roster read failed`. Тесты подтверждают вызов.
+- `repository` проверяется и на абсолютность (`/`, `C:\`, UNC): относительный
+  путь отвергается до записи с `settings.error.repositoryRelative`, а не
+  роняет строку при reload.
+
+Фрагмент голдена (форма после включения строк):
+
+- status: 插件加载时读取；保存后请重新加载。
+- group "仓库":
+  - textbox "仓库": {{cwd}}
+- group "应用":
+  - textbox "名称 1": workspace
+  - textbox "路径 1": .
+  - combobox "预设 1": …
+- group "角色路由":
+  - textbox "架构师 服务商": deepseek-official
+  - …
+- group "执行者策略":
+  - combobox "沙箱模式": … option "工作区可写" [selected]
+  - textbox "步数上限"
+  - …
+- group "验证池":
+  …
+
+## Конфиг остаётся load-time
+
+Плагин разрешает пять групп один раз в конструкторе
+(`resolveMissionConfig({ repository: config.repository.get(), … })`), поэтому
+форма сохраняет значение в профиль, а действует оно после reload; подсказка
+формы называет это прямо: `插件加载时读取；保存后请重新加载。`
+Это же зафиксировано в README пакета (`Load-time configuration only`).

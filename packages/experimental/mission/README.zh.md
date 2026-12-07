@@ -55,6 +55,8 @@ kind: "package-reference"
       - { provider: anthropic, model: claude-sonnet-4-5, reasoningEffort: high }
 ```
 
+五个分组都声明为 volatile，因此插件页上任务行的「配置」页面可以编辑它们并写入配置档案；服务在加载时解析一次，改动在插件重新加载后生效。启用该行却没有配置时，加载会以模式指名字段的错误失败。
+
 `repository` 必须是已存在的绝对目录。应用的 `path` 可以相对 `repository`，也可以是绝对路径，但必须存在且位于 `repository` 之内；省略 `preset` 表示使用模式默认值。`validationPool` 必须恰好包含三条不同路由，路由由 provider、model 和 reasoning effort 共同确定；对于不声明 effort 档位的模型，路由可以省略 `reasoningEffort`，此时角色固定记录不带 effort 的路由。`resolveMissionConfig` 在构造服务时一次性检查这些规则，因此非法配置会让插件在加载时失败，而不是拖到第一次调用才失败。`executor.sandboxMode` 是三种沙箱模式之一，同时约束执行者会话与分配其检出的 Git 命令；每个 `executor.writableRoots` 条目必须是绝对且已存在的目录，因为执行主机在每次调用时拒绝其它情况。`executor.bootstrap` 是部署方指定其包管理器的 argv 命令列表；它们在每个新检出中、其会话启动之前运行，耗时计入 `maxMinutes`。
 
 ### Remote 调用
@@ -193,7 +195,7 @@ Host 重启路径不创建任何东西。领域与执行者会话都是持久的
 - **闸门产物是提示，不是服务写入** — `logika` 规格、consilium 记录、投影报告、`00-obligations.md` 与 `00-logic-report.md` 由角色会话按提示写出；本服务校验并保存票据索引，而不是这些文件。
 - **Remote 集合有限** — 只有 `list`、`create`、`detail`、`confirmDesign`、`setArchitectRoute`、`setLeadRoute`、`acceptTicket`、`reviewPass`、`executorLines` 与 `delete`，尚无重命名、阶段回退、手动释放检出或手动合并调用。
 - **列表无界** — `list` 在一次表遍历中读取全部任务并返回完整集合；页面列出所有任务，因此没有分页或过滤。
-- **配置仅在加载时确定** — 仓库、应用注册表、角色路由、执行者策略和校验池在插件生命周期内固定不变。修改它们需要重新加载插件。
+- **配置仅在加载时确定** — 仓库、应用注册表、角色路由、执行者策略和校验池在插件生命周期内固定不变。行的「配置」页面写入配置档案，改动需要重新加载插件。
 - **拒绝条件** — 工具拒绝并非该任务架构师会话的调用者，也拒绝第二次结论；任务离开 `design` 后提交的结论以 `MISSION_PREFLIGHT_CLOSED` 拒绝。
 - **引导命令由部署方负责** — 服务自身不安装任何依赖管理器；需要时由部署方在 `executor.bootstrap` 中指定，并把其存储目录写进 `executor.writableRoots`。
 

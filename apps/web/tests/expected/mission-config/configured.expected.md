@@ -1,0 +1,89 @@
+- button "返回 任务模式": 任务模式
+- heading "任务模式" [level=3]
+- paragraph:
+  - code: mission
+- paragraph:
+  - code: "@deepseek-ai/dsh-mission"
+- paragraph: 把一项任务变成一个单元：架构设计、按应用拆分票据、每个应用一个执行会话。默认关闭。
+- status: 插件加载时读取；保存后请重新加载。
+- group "仓库":
+  - text: 仓库 仓库
+  - textbox "仓库": {{cwd}}
+  - text: 所有应用路径所相对的仓库绝对路径。
+- group "应用":
+  - text: 应用
+  - paragraph: 任务可以改动的应用。路径相对于仓库，或为绝对路径。
+  - text: 名称 1
+  - textbox "名称 1": workspace
+  - text: 路径 1
+  - textbox "路径 1": .
+  - text: 预设 1
+  - combobox "预设 1":
+    - option "模式默认" [selected]
+    - option "standard"
+    - option "ptc"
+    - option "minimal"
+    - option "cordis"
+  - button "移除应用"
+  - button "添加应用"
+- group "角色路由":
+  - text: 角色路由 架构师 服务商
+  - textbox "架构师 服务商": deepseek-official
+  - text: 模型
+  - textbox "架构师 模型": deepseek-v4-flash
+  - text: 推理强度
+  - textbox "架构师 推理强度"
+  - text: 负责人 服务商
+  - textbox "负责人 服务商": deepseek-official
+  - text: 模型
+  - textbox "负责人 模型": deepseek-v4-flash
+  - text: 推理强度
+  - textbox "负责人 推理强度"
+  - text: 执行者 服务商
+  - textbox "执行者 服务商": deepseek-official
+  - text: 模型
+  - textbox "执行者 模型": deepseek-v4-flash
+  - text: 推理强度
+  - textbox "执行者 推理强度"
+- group "执行者策略":
+  - text: 执行者策略 沙箱模式
+  - combobox "沙箱模式":
+    - option "只读"
+    - option "工作区可写" [selected]
+    - option "完全访问"
+  - text: 步数上限
+  - textbox "步数上限"
+  - text: 分钟上限
+  - textbox "分钟上限"
+  - paragraph: 留空表示不设上限。
+  - text: 可写根目录
+  - textbox "可写根目录"
+  - text: 每行一个路径。 引导命令
+  - textbox "引导命令"
+  - text: 每行一条命令；参数以空格分隔。
+- group "验证池":
+  - text: 验证池
+  - paragraph: critic 技能的门禁所运行的恰好三条不同路由。
+  - text: 1 服务商 1
+  - textbox "服务商 1": fixture
+  - text: 模型 1
+  - textbox "模型 1": fixture-a
+  - text: 推理强度 1
+  - textbox "推理强度 1"
+  - button "移除路由"
+  - text: 2 服务商 2
+  - textbox "服务商 2": fixture
+  - text: 模型 2
+  - textbox "模型 2": fixture-b
+  - text: 推理强度 2
+  - textbox "推理强度 2"
+  - button "移除路由"
+  - text: 3 服务商 3
+  - textbox "服务商 3": fixture
+  - text: 模型 3
+  - textbox "模型 3": fixture-c
+  - text: 推理强度 3
+  - textbox "推理强度 3"
+  - button "移除路由"
+  - button "添加路由"
+- button "保存" [disabled]

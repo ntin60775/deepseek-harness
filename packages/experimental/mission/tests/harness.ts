@@ -59,7 +59,7 @@ import MissionService from '../src/index.ts'
 import { missionRecordSchema, type MissionRecord } from '../src/spec.ts'
 import { resolveMissionConfig } from '../src/config.ts'
 import type {
-  Config, MissionApplicationConfig, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
+  MissionConfigValues, MissionApplicationConfig, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
 } from '../src/config.ts'
 import type { MissionId } from '../src/types.ts'
 import {
@@ -245,7 +245,7 @@ export interface MissionHarnessOptions {
   /** Application registry entries created under the repository. */
   readonly applications?: readonly MissionApplicationConfig[]
   /** Adjust the valid base configuration before the service validates it. */
-  readonly configure?: (base: Config) => Config
+  readonly configure?: (base: MissionConfigValues) => MissionConfigValues
   /** Agent presets the fake roster resolves by name; the roster accepts any name it lists. */
   readonly presets?: readonly string[]
   /**
@@ -255,6 +255,22 @@ export interface MissionHarnessOptions {
    * keeps the keyless fixture.
    */
   readonly liveModel?: boolean
+}
+
+/** Settings service double recording the Mission entry's generated-page policy. */
+export class SettingsConfigureSpy {
+  /** Arguments of every `settings.configure` call, in order. */
+  readonly calls: unknown[][] = []
+
+  /**
+   * Record one generated-page policy request.
+   * @param args - the presentation and the owning fiber.
+   * @returns the disposer the settings effect receives.
+   */
+  readonly configure = (...args: unknown[]): (() => void) => {
+    this.calls.push(args)
+    return () => {}
+  }
 }
 
 /** Booted Mission service and the fixture around it. */
@@ -281,6 +297,8 @@ export interface MissionHarness {
   readonly worktrees: WorktreeService
   /** Sandbox provider of the fixture: unconfined or the local confinement backend. */
   readonly sandbox: SandboxProvider
+  /** Settings service double the Mission entry configures. */
+  readonly settings: SettingsConfigureSpy
   /** One stored record read back through the durable schema. */
   readRecord(id: MissionId): MissionRecord
   /** Live Sessions of every kind, in creation order. */
@@ -322,7 +340,7 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     await git(repository, 'add', 'tracked.txt')
     await git(repository, 'commit', '-m', 'initial')
   }
-  const base: Config = {
+  const base: MissionConfigValues = {
     repository,
     applications: applications.map(application => ({ ...application })),
     roles: {
@@ -448,7 +466,13 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     }
     const sessionController = new TestSessionController(ctx, {})
     await sessionController.initialize()
-    const service = new MissionService(ctx, requested)
+    // The Mission entry declares five volatile groups and replaces the
+    // generated settings page; the fixture records that declaration.
+    const settings = new SettingsConfigureSpy()
+    ctx.provide('settings', settings as never)
+    // The Loader hands the service the schema's output, where each group is a
+    // volatile settings reference; the fixture composes the same shape.
+    const service = new MissionService(ctx, MissionService.Config(requested))
     await service[Service.init]()
     const config = resolveMissionConfig(requested)
     return {
@@ -461,6 +485,7 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       config,
       worktrees: ctx.worktrees,
       sandbox: ctx.sandbox,
+      settings,
       pool: backend.pool,
       backend,
       readRecord: id => missionRecordSchema.parse(

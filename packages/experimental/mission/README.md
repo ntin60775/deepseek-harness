@@ -55,6 +55,8 @@ Mount the package in a Host profile that already loads `dsh-storage` and `dsh-st
       - { provider: anthropic, model: claude-sonnet-4-5, reasoningEffort: high }
 ```
 
+The five groups are declared volatile, so the Mission row's Configure page on the Plugins page edits them and writes the profile; the service resolves them once when it loads, so an edit takes effect after the plugin reloads. Enabling the row without a configuration fails at load with the schema's named field error.
+
 `repository` must be an absolute existing directory. Application `path` values are repository-relative or absolute, must exist, and must stay inside `repository`; a missing `preset` means the mode default. `validationPool` must hold exactly three distinct routes, identified by provider, model, and reasoning effort; a route may omit `reasoningEffort` for models that declare no effort tiers, and the role pin then records the route without one. `resolveMissionConfig` checks those rules once when the service is constructed, so an invalid configuration fails the plugin at load instead of failing the first call. `executor.sandboxMode` is one of the three sandbox modes and governs both the executor Sessions and the Git commands that allocate their checkouts; every `executor.writableRoots` entry must be an absolute existing directory, because the enforcing host rejects anything else on each call. `executor.bootstrap` is a list of argv commands the deployment names its package manager with; they run in each fresh checkout before its Session starts, and their wall time counts against `maxMinutes`.
 
 ### Remote calls
@@ -193,7 +195,7 @@ The prompt and the tool definition are stable for a Mission: the same text and s
 - **Gate artefacts are prompts, not service writes** — the `logika` spec, the consilium records, the projection report, `00-obligations.md`, and `00-logic-report.md` are written by the role Sessions following the prompts; this service validates and stores the ticket index, not those files.
 - **Bounded Remote set** — `list`, `create`, `detail`, `confirmDesign`, `setArchitectRoute`, `setLeadRoute`, `acceptTicket`, `reviewPass`, `executorLines`, and `delete` only. There is no rename, phase rollback, manual checkout release, or manual merge call.
 - **Unbounded list** — `list` reads every Mission in one table pass and returns the complete set; there is no pagination or filter because the page lists all Missions.
-- **Load-time configuration only** — the repository, application registry, role routes, executor policy, and validation pool are fixed for the life of the plugin. Changing them requires reloading the plugin.
+- **Load-time configuration only** — the repository, application registry, role routes, executor policy, and validation pool are fixed for the life of the plugin. The row's Configure page writes the profile, and the change requires reloading the plugin.
 - **Verdict refusal for close calls** — the tool refuses a caller that is not the Mission's architect Session and a second verdict; a verdict submitted after the Mission left `design` is refused with `MISSION_PREFLIGHT_CLOSED`.
 - **Bootstrap commands are deployment-owned** — the service installs no dependency manager of its own; a deployment that needs one names it in `executor.bootstrap`, and its writable store in `executor.writableRoots`.
 

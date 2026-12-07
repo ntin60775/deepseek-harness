@@ -1,0 +1,22 @@
+# Deployment defaults a Mission mode profile carries (the channel ticket 09
+# established): the five configuration groups of the `mission` row. The mode
+# bundle itself ships the rows disabled and without configuration.
+- id: mission
+  config:
+    # The scenario names its owned temporary workspace through this variable
+    # after launch: the expression resolves when the row is switched on, and an
+    # unset value fails validation instead of naming the developer's checkout.
+    repository: !!js process.env.DSH_MISSION_E2E_REPO
+    applications:
+      - name: workspace
+        path: .
+    roles:
+      architect: { provider: deepseek-official, model: deepseek-v4-flash }
+      lead: { provider: deepseek-official, model: deepseek-v4-flash }
+      executor: { provider: deepseek-official, model: deepseek-v4-flash }
+    executor:
+      sandboxMode: workspace-write
+    validationPool:
+      - { provider: fixture, model: fixture-a }
+      - { provider: fixture, model: fixture-b }
+      - { provider: fixture, model: fixture-c }

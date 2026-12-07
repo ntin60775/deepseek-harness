@@ -1,0 +1,12 @@
+{
+  "name": "@fixture/mission-defaults",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Deployment defaults the Mission mode row reads: the worktree runtime and the five configuration groups.",
+  "type": "module",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

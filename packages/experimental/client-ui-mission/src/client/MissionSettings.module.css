@@ -1,0 +1,159 @@
+/* Mission row configuration: five labelled groups under the Plugins form's
+   tokens. Controls keep the page's 13px row size and the hint ink below it. */
+
+.note,
+.hint,
+.error,
+.groupTitle {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.note {
+  padding: 8px 0;
+}
+
+.error {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-top: 0.5px solid var(--dsw-alias-border-l1);
+}
+
+.groupTitle {
+  padding: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.input,
+.textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.textarea {
+  resize: vertical;
+  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+}
+
+.input:disabled,
+.textarea:disabled {
+  color: var(--dsw-alias-label-secondary);
+}
+
+.routeRow,
+.applicationRow {
+  display: grid;
+  grid-template-columns: minmax(88px, 120px) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.applicationRow {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
+}
+
+.routeFields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.limits {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 360px;
+}
+
+.rowLabel {
+  padding-top: 22px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.textAction {
+  align-self: end;
+  box-sizing: border-box;
+  padding: 5px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.textAction:disabled {
+  cursor: default;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (hover: hover) {
+  .textAction:hover:enabled {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+}
+
+@media (width < 720px) {
+  .routeRow,
+  .applicationRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .routeFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rowLabel {
+    padding-top: 0;
+  }
+
+  .textAction {
+    align-self: start;
+  }
+}
