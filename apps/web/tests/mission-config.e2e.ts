@@ -25,6 +25,7 @@ const MISSION_BUNDLE_DIR = fileURLToPath(new URL('../../../packages/experimental
 const WORKTREE_DIR = fileURLToPath(new URL('../../../packages/experimental/worktree', import.meta.url))
 const DEFAULTS_DIR = fileURLToPath(new URL('./fixtures/plugins/fixture-mission-defaults', import.meta.url))
 const WORKTREE_DEFAULTS_DIR = fileURLToPath(new URL('./fixtures/plugins/fixture-mission-worktree', import.meta.url))
+const GHOST_DEFAULTS_DIR = fileURLToPath(new URL('./fixtures/plugins/fixture-mission-defaults-ghost', import.meta.url))
 
 describe('web e2e: Mission mode bundle', () => {
   let scaffold: WebScaffold
@@ -86,6 +87,14 @@ describe('web e2e: Mission mode bundle', () => {
     return readFile(join(scaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml'), 'utf8').catch(() => '')
   }
 
+  /**
+   * spec: tickets/mission-mode/12-plugin-card.md#К12.1 — the bundle and its rows
+   * spec: tickets/mission-mode/12-plugin-card.md#К12.2 — enabling with the profile patch
+   * spec: tickets/mission-mode/12-plugin-card.md#К12.3 — Configure and the profile write
+   * spec: tickets/mission-mode/12-plugin-card.md#К12.6 — the keyless web scenario with a golden
+   * spec: docs/plans/mission-mode.md#Г15 — sidebar glyph and visible delivery
+   * spec: docs/plans/mission-mode.md#Г18 — the plugin card and its settings page
+   */
   it('ships both rows off, then enables them, configures the row, and keeps the write across a reload', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-mission-config'))
     const panel = await openPlugins()
@@ -132,11 +141,29 @@ describe('web e2e: Mission mode bundle', () => {
     expect(written).toContain('executor:')
     expect(written).toContain('validationPool:')
 
-    // A refusal names its cause and leaves the document untouched.
+    // Every refusal names its cause and leaves the document byte-identical.
+    const refuse = async (alert: string): Promise<void> => {
+      await rowPage.getByRole('button', { name: '保存', exact: true }).click()
+      await expect.poll(async () => rowPage.getByRole('alert').textContent()).toBe(alert)
+      expect(await settingsDocument()).toBe(written)
+    }
+
     await rowPage.getByLabel('仓库', { exact: true }).fill(' ')
-    await rowPage.getByRole('button', { name: '保存', exact: true }).click()
-    expect(await rowPage.getByRole('alert').textContent()).toBe('仓库不能为空。')
-    expect(await settingsDocument()).toBe(written)
+    await refuse('仓库不能为空。')
+
+    // Overlapping application paths: the existing root covers any second tree.
+    await rowPage.getByLabel('仓库', { exact: true }).fill(String(process.env.DSH_MISSION_E2E_REPO))
+    await rowPage.getByRole('button', { name: '添加应用', exact: true }).click()
+    await rowPage.getByLabel('名称 2').fill('other')
+    await rowPage.getByLabel('路径 2').fill('.')
+    await refuse('应用“workspace”和“other”的路径重叠。')
+    await rowPage.getByRole('button', { name: '移除应用', exact: true }).last().click()
+
+    // An empty validation pool.
+    for (let index = 0; index < 3; index++) {
+      await rowPage.getByRole('button', { name: '移除路由', exact: true }).last().click()
+    }
+    await refuse('验证池至少要有一条路由。')
 
     await page.reload({ waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
@@ -154,6 +181,7 @@ describe('web e2e: Mission mode bundle', () => {
 })
 
 describe('web e2e: Mission mode without configuration', () => {
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.2; spec: docs/plans/mission-mode.md#Г18 */
   it('fails the mission row at load with a named field error', async () => {
     const scaffold = await launchWebScaffold({
       extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
@@ -185,6 +213,50 @@ describe('web e2e: Mission mode without configuration', () => {
     await diagnostic.waitFor({ timeout: 30_000 })
     expect(await diagnostic.textContent()).toContain('repository')
     expect(await panel.getByRole('button', { name: '配置 任务模式', exact: true }).count()).toBe(0)
+    expect(tripwire.pageErrors).toEqual([])
+  }, 120_000)
+})
+
+describe('web e2e: Mission mode with an unknown preset', () => {
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
+  it('refuses the stored unknown preset and leaves the profile untouched', async () => {
+    const scaffold = await launchWebScaffold({
+      extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
+      profile: {
+        packages: [
+          { dir: WORKTREE_DIR },
+          { dir: MISSION_BUNDLE_DIR, enabled: true },
+          { dir: GHOST_DEFAULTS_DIR, enabled: true },
+        ],
+      },
+    })
+    onTestFinished(() => scaffold.close())
+    const browser = await chromium.launch()
+    onTestFinished(() => browser.close())
+    const page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
+    const tripwire = watchConsole(page)
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    const readProfile = async (): Promise<string> =>
+      readFile(join(scaffold.harnessHome, 'profiles', 'scaffold', 'cordis.patch.yml'), 'utf8').catch(() => '')
+    await page.getByRole('navigation', { name: '全局面板' }).getByRole('button', { name: '插件', exact: true }).click()
+    const panel = page.locator('[data-plugin-panel]')
+    await panel.getByRole('heading', { name: '插件', exact: true }).waitFor({ timeout: 20_000 })
+    await panel.getByRole('button', { name: '查看 任务模式', exact: true }).click()
+    const bundle = panel.locator(`[data-plugin-detail="${MISSION_BUNDLE}"]`)
+    await bundle.waitFor({ timeout: 10_000 })
+    const configure = panel.getByRole('button', { name: '配置 任务模式', exact: true })
+    await configure.waitFor({ timeout: 30_000 })
+    await configure.click()
+    const row = panel.locator(`[data-plugin-row-detail="${MISSION_BUNDLE}#mission"]`)
+    await row.waitFor({ timeout: 10_000 })
+    expect(await row.getByLabel('预设 1').inputValue()).toBe('ghost')
+    const before = await readProfile()
+    await row.getByLabel('步数上限').fill('13')
+    await row.getByRole('button', { name: '保存', exact: true }).click()
+    await expect.poll(async () => row.getByRole('alert').textContent())
+      .toBe('应用“workspace”指向未知预设“ghost”。')
+    expect(await readProfile()).toBe(before)
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 })

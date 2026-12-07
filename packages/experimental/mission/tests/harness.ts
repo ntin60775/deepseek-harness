@@ -257,6 +257,22 @@ export interface MissionHarnessOptions {
   readonly liveModel?: boolean
 }
 
+/** Settings service double recording the Mission entry's generated-page policy. */
+export class SettingsConfigureSpy {
+  /** Arguments of every `settings.configure` call, in order. */
+  readonly calls: unknown[][] = []
+
+  /**
+   * Record one generated-page policy request.
+   * @param args - the presentation and the owning fiber.
+   * @returns the disposer the settings effect receives.
+   */
+  readonly configure = (...args: unknown[]): (() => void) => {
+    this.calls.push(args)
+    return () => {}
+  }
+}
+
 /** Booted Mission service and the fixture around it. */
 export interface MissionHarness {
   /** Context hosting storage, Session, tool, and controller services. */
@@ -281,6 +297,8 @@ export interface MissionHarness {
   readonly worktrees: WorktreeService
   /** Sandbox provider of the fixture: unconfined or the local confinement backend. */
   readonly sandbox: SandboxProvider
+  /** Settings service double the Mission entry configures. */
+  readonly settings: SettingsConfigureSpy
   /** One stored record read back through the durable schema. */
   readRecord(id: MissionId): MissionRecord
   /** Live Sessions of every kind, in creation order. */
@@ -448,6 +466,10 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     }
     const sessionController = new TestSessionController(ctx, {})
     await sessionController.initialize()
+    // The Mission entry declares five volatile groups and replaces the
+    // generated settings page; the fixture records that declaration.
+    const settings = new SettingsConfigureSpy()
+    ctx.provide('settings', settings as never)
     // The Loader hands the service the schema's output, where each group is a
     // volatile settings reference; the fixture composes the same shape.
     const service = new MissionService(ctx, MissionService.Config(requested))
@@ -463,6 +485,7 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       config,
       worktrees: ctx.worktrees,
       sandbox: ctx.sandbox,
+      settings,
       pool: backend.pool,
       backend,
       readRecord: id => missionRecordSchema.parse(

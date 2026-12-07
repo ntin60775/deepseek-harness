@@ -1,0 +1,12 @@
+{
+  "name": "@fixture/mission-defaults-ghost",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Deployment defaults whose Mission application names an unknown agent preset.",
+  "type": "module",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

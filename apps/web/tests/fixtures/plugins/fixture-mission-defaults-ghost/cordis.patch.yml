@@ -1,0 +1,29 @@
+# The deployment layer of the unknown-preset scenario: the mission row is on at
+# boot, its application names a preset the roster does not list, and the
+# worktree runtime it needs is mounted under it.
+- insert:
+    - id: worktrees
+      name: '@deepseek-ai/dsh-experimental-worktree'
+
+- id: mission
+  disabled: false
+  config:
+    # The scaffold runs inside an owned temporary workspace at boot.
+    repository: !!js process.cwd()
+    applications:
+      - name: workspace
+        path: .
+        preset: ghost
+    roles:
+      architect: { provider: deepseek-official, model: deepseek-v4-flash }
+      lead: { provider: deepseek-official, model: deepseek-v4-flash }
+      executor: { provider: deepseek-official, model: deepseek-v4-flash }
+    executor:
+      sandboxMode: workspace-write
+    validationPool:
+      - { provider: fixture, model: fixture-a }
+      - { provider: fixture, model: fixture-b }
+      - { provider: fixture, model: fixture-c }
+
+- id: ui-missions
+  disabled: false

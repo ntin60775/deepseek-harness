@@ -63,7 +63,7 @@
   - text: 每行一条命令；参数以空格分隔。
 - group "验证池":
   - text: 验证池
-  - paragraph: 评审使用的恰好三条不同路由。
+  - paragraph: critic 技能的门禁所运行的恰好三条不同路由。
   - text: 1 服务商 1
   - textbox "服务商 1": fixture
   - text: 模型 1
