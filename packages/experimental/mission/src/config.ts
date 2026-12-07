@@ -8,6 +8,7 @@
 
 import { existsSync, statSync } from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
+import type { Volatile } from '@deepseek-ai/cordis'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import z from '@deepseek-ai/schemastery'
 
@@ -40,12 +41,12 @@ export interface MissionExecutorConfig {
   /** Duration limit in minutes the Mission domain enforces; unlimited when absent. */
   maxMinutes?: number
   /** Extra writable roots recorded on the executor Session, such as a dependency store outside the checkout. */
-  writableRoots?: string[]
+  writableRoots?: readonly string[]
   /**
    * Argv commands that prepare each fresh checkout, run in order before its
    * Session starts; the deployment names its package manager here.
    */
-  bootstrap?: string[][]
+  bootstrap?: readonly (readonly string[])[]
 }
 
 /** Roles the mode spawns, each pinned to one route. */
@@ -58,18 +59,37 @@ export interface MissionRoles {
   executor: MissionRoute
 }
 
-/** Mission mode configuration as the Loader hands it to the service. */
+/** Mission mode configuration as a profile patch carries it. */
+export interface MissionConfigValues {
+  /** Absolute repository root every application path resolves against. */
+  readonly repository: string
+  /** Application registry the Mission slice is chosen from. */
+  readonly applications: readonly MissionApplicationConfig[]
+  /** Route per mode role. */
+  readonly roles: MissionRoles
+  /** Executor policy. */
+  readonly executor: MissionExecutorConfig
+  /** Projection-validation pool: exactly three distinct routes. */
+  readonly validationPool: readonly MissionRoute[]
+}
+
+/**
+ * Mission mode configuration as the running Loader hands it to the service.
+ *
+ * Every group is a settings field, so the row's Configure page can edit it
+ * without remounting the plugin; the service resolves the values once at load.
+ */
 export interface Config {
   /** Absolute repository root every application path resolves against. */
-  repository: string
+  readonly repository: Volatile<string>
   /** Application registry the Mission slice is chosen from. */
-  applications: MissionApplicationConfig[]
+  readonly applications: Volatile<readonly MissionApplicationConfig[]>
   /** Route per mode role. */
-  roles: MissionRoles
+  readonly roles: Volatile<MissionRoles>
   /** Executor policy. */
-  executor: MissionExecutorConfig
+  readonly executor: Volatile<MissionExecutorConfig>
   /** Projection-validation pool: exactly three distinct routes. */
-  validationPool: MissionRoute[]
+  readonly validationPool: Volatile<readonly MissionRoute[]>
 }
 
 /** Registry entry with its application root resolved to an absolute existing path. */
@@ -79,11 +99,11 @@ export interface ResolvedMissionApplication extends MissionApplicationConfig {
 }
 
 /** Configuration after every load-time check passed. */
-export interface ResolvedMissionConfig extends Config {
+export interface ResolvedMissionConfig extends MissionConfigValues {
   /** Absolute repository root. */
-  repository: string
+  readonly repository: string
   /** Registry entries with absolute, existing, contained application roots. */
-  applications: ResolvedMissionApplication[]
+  readonly applications: ResolvedMissionApplication[]
 }
 
 /** Named load-time configuration failure. */
@@ -110,14 +130,14 @@ export class MissionConfigError extends Error {
   }
 }
 
-/** Validated Mission mode configuration schema. */
-export const Config: z<Config> = z.object({
-  repository: z.string().min(1).required(),
+/** Validated Mission mode configuration schema; every group is a settings field. */
+export const Config: z<MissionConfigValues, Config> = z.object({
+  repository: z.string().min(1).required().volatile(),
   applications: z.array(z.object({
     name: z.string().min(1).required(),
     path: z.string().min(1).required(),
     preset: z.string().min(1),
-  })).min(1).required(),
+  })).min(1).required().volatile(),
   roles: z.object({
     architect: z.object({
       provider: z.string().min(1).required(),
@@ -134,20 +154,20 @@ export const Config: z<Config> = z.object({
       model: z.string().min(1).required(),
       reasoningEffort: z.string().min(1),
     }).required(),
-  }).required(),
+  }).required().volatile(),
   executor: z.object({
     sandboxMode: z.union(['read-only', 'workspace-write', 'danger-full-access'] as const).required(),
     maxSteps: z.natural().min(1),
     maxMinutes: z.natural().min(1),
     writableRoots: z.array(z.string().min(1)),
     bootstrap: z.array(z.array(z.string().min(1)).min(1)),
-  }).required(),
+  }).required().volatile(),
   validationPool: z.array(z.object({
     provider: z.string().min(1).required(),
     model: z.string().min(1).required(),
     reasoningEffort: z.string().min(1),
-  })).min(1).required(),
-})
+  })).min(1).required().volatile(),
+}) as z<MissionConfigValues, Config>
 
 /** Route identity used to detect duplicates in the validation pool. */
 function routeIdentity(route: MissionRoute): string {
@@ -172,7 +192,7 @@ function isInside(repository: string, applicationPath: string): boolean {
  * @returns the configuration with absolute, existing, contained application roots.
  * @throws MissionConfigError naming the rejected field and the rule it broke.
  */
-export function resolveMissionConfig(config: Config): ResolvedMissionConfig {
+export function resolveMissionConfig(config: MissionConfigValues): ResolvedMissionConfig {
   if (!isAbsolute(config.repository)) {
     throw new MissionConfigError(
       'mission/config/repository-not-absolute',

@@ -25,8 +25,9 @@ import type {} from '@deepseek-ai/dsh-workspace'
 import { setSandboxMode } from '@deepseek-ai/dsh-sandbox-policy'
 import type {} from '@deepseek-ai/dsh-sandbox-policy'
 import type {} from '@deepseek-ai/dsh-session-stats'
+import type {} from '@deepseek-ai/dsh-settings'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import { Config, resolveMissionConfig, type ResolvedMissionConfig } from './config.ts'
+import { Config, resolveMissionConfig, type MissionConfigValues, type ResolvedMissionConfig } from './config.ts'
 import { EXECUTE_CLOSED, EXECUTE_FOREIGN_SESSION, EXECUTE_WRONG_PHASE, MissionExecuteError } from './execute.ts'
 import { diffStat, mergeBranch } from './git.ts'
 import {
@@ -59,8 +60,8 @@ import type {
 } from './types.ts'
 
 export type {
-  Config as MissionConfig, MissionApplicationConfig, MissionConfigErrorCode, MissionExecutorConfig,
-  MissionRoles, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
+  Config as MissionConfig, MissionConfigValues as MissionConfigInput, MissionApplicationConfig, MissionConfigErrorCode,
+  MissionExecutorConfig, MissionRoles, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
 } from './config.ts'
 export type { MissionRecord } from './spec.ts'
 export type { MissionPreflightErrorCode } from './preflight.ts'
@@ -256,8 +257,20 @@ export class MissionService extends TypertRemoteService {
    */
   constructor(ctx: Context, config: Config) {
     super(ctx, 'mission')
-    this.resolved = resolveMissionConfig(config)
+    // The five groups are settings fields; the mode resolves them once at load,
+    // so a profile edit takes effect on the next plugin reload.
+    this.resolved = resolveMissionConfig({
+      repository: config.repository.get(),
+      applications: config.applications.get(),
+      roles: config.roles.get(),
+      executor: config.executor.get(),
+      validationPool: config.validationPool.get(),
+    } satisfies MissionConfigValues)
     this.ready = this.openDomain()
+    // The row's Configure page replaces the generated settings page.
+    ctx.inject(['settings'], (settings) => {
+      settings.effect(() => settings.settings.configure({ auto: false }, ctx.fiber))
+    })
     ctx.inject(['tools'], (toolsCtx) => {
       toolsCtx.effect(() => toolsCtx.tools.register(missionPreflightTool(this)), 'mission: preflight tool')
       toolsCtx.effect(() => toolsCtx.tools.register(missionHandoverTool(this)), 'mission: handover tool')

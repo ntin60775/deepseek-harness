@@ -2790,22 +2790,27 @@ export interface Config {
 ## `@deepseek-ai/dsh-mission`
 
 - `inject`: `storageDomain` · `sessionController` · `sessions` · `agentDefaultModel` · `sessionProjections` · `worktrees` · `sandboxPolicy` · `workspaceRegistry`
-- `refs`: [`SandboxMode`](subsystems/sandbox.zh.md)
-- `source`: [`packages/experimental/mission/src/config.ts:62`](../packages/experimental/mission/src/config.ts)
+- `refs`: [`SandboxMode`](subsystems/sandbox.zh.md) · `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/experimental/mission/src/config.ts:82`](../packages/experimental/mission/src/config.ts)
 
 ```ts config-catalog
-/** Mission mode configuration as the Loader hands it to the service. */
+/**
+ * Mission mode configuration as the running Loader hands it to the service.
+ *
+ * Every group is a settings field, so the row's Configure page can edit it
+ * without remounting the plugin; the service resolves the values once at load.
+ */
 export interface Config {
   /** Absolute repository root every application path resolves against. */
-  repository: string
+  readonly repository: Volatile<string>
   /** Application registry the Mission slice is chosen from. */
-  applications: MissionApplicationConfig[]
+  readonly applications: Volatile<readonly MissionApplicationConfig[]>
   /** Route per mode role. */
-  roles: MissionRoles
+  readonly roles: Volatile<MissionRoles>
   /** Executor policy. */
-  executor: MissionExecutorConfig
+  readonly executor: Volatile<MissionExecutorConfig>
   /** Projection-validation pool: exactly three distinct routes. */
-  validationPool: MissionRoute[]
+  readonly validationPool: Volatile<readonly MissionRoute[]>
 }
 
 /** Registry entry declaring one application the mode may change. */
@@ -2837,12 +2842,12 @@ export interface MissionExecutorConfig {
   /** Duration limit in minutes the Mission domain enforces; unlimited when absent. */
   maxMinutes?: number
   /** Extra writable roots recorded on the executor Session, such as a dependency store outside the checkout. */
-  writableRoots?: string[]
+  writableRoots?: readonly string[]
   /**
    * Argv commands that prepare each fresh checkout, run in order before its
    * Session starts; the deployment names its package manager here.
    */
-  bootstrap?: string[][]
+  bootstrap?: readonly (readonly string[])[]
 }
 
 /** One model route a mode role or the projection-validation pool runs on. */
@@ -5670,6 +5675,7 @@ export interface Config {
 | `@deepseek-ai/dsh-llm-deepseek` | — | [`packages/llm/llm-deepseek/src/index.ts`](../packages/llm/llm-deepseek/src/index.ts) |
 | `@deepseek-ai/dsh-llm-mock-server` | — | [`packages/test-support/llm-mock-server/src/index.ts`](../packages/test-support/llm-mock-server/src/index.ts) |
 | `@deepseek-ai/dsh-loader-smoke` | — | [`packages/test-support/loader-smoke/src/index.ts`](../packages/test-support/loader-smoke/src/index.ts) |
+| `@deepseek-ai/dsh-mission-bundle` | — | [`packages/experimental/mission-bundle/src/index.ts`](../packages/experimental/mission-bundle/src/index.ts) |
 | `@deepseek-ai/dsh-native-command` | — | [`packages/util/native-command/src/index.ts`](../packages/util/native-command/src/index.ts) |
 | `@deepseek-ai/dsh-official-bundles` | — | [`packages/util/official-bundles/src/index.ts`](../packages/util/official-bundles/src/index.ts) |
 | `@deepseek-ai/dsh-output-retention` | — | [`packages/util/output-retention/src/index.ts`](../packages/util/output-retention/src/index.ts) |

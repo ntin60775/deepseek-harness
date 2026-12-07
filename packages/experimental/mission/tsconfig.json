@@ -51,6 +51,9 @@
       "path": "../../session/session-stats"
     },
     {
+      "path": "../../settings/settings"
+    },
+    {
       "path": "../../session/session-projection"
     },
     {

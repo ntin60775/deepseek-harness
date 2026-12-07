@@ -59,7 +59,7 @@ import MissionService from '../src/index.ts'
 import { missionRecordSchema, type MissionRecord } from '../src/spec.ts'
 import { resolveMissionConfig } from '../src/config.ts'
 import type {
-  Config, MissionApplicationConfig, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
+  MissionConfigValues, MissionApplicationConfig, MissionRoute, ResolvedMissionApplication, ResolvedMissionConfig,
 } from '../src/config.ts'
 import type { MissionId } from '../src/types.ts'
 import {
@@ -245,7 +245,7 @@ export interface MissionHarnessOptions {
   /** Application registry entries created under the repository. */
   readonly applications?: readonly MissionApplicationConfig[]
   /** Adjust the valid base configuration before the service validates it. */
-  readonly configure?: (base: Config) => Config
+  readonly configure?: (base: MissionConfigValues) => MissionConfigValues
   /** Agent presets the fake roster resolves by name; the roster accepts any name it lists. */
   readonly presets?: readonly string[]
   /**
@@ -322,7 +322,7 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     await git(repository, 'add', 'tracked.txt')
     await git(repository, 'commit', '-m', 'initial')
   }
-  const base: Config = {
+  const base: MissionConfigValues = {
     repository,
     applications: applications.map(application => ({ ...application })),
     roles: {
@@ -448,7 +448,9 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     }
     const sessionController = new TestSessionController(ctx, {})
     await sessionController.initialize()
-    const service = new MissionService(ctx, requested)
+    // The Loader hands the service the schema's output, where each group is a
+    // volatile settings reference; the fixture composes the same shape.
+    const service = new MissionService(ctx, MissionService.Config(requested))
     await service[Service.init]()
     const config = resolveMissionConfig(requested)
     return {

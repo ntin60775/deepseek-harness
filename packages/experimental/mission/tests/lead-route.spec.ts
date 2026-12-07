@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { missionRecordSchema, type MissionRecord } from '../src/spec.ts'
-import type { Config } from '../src/config.ts'
+import type { MissionConfigValues } from '../src/config.ts'
 import type { MissionId, MissionPreflight } from '../src/types.ts'
 import { missionHarness, type MissionHarness } from './harness.ts'
 
@@ -44,7 +44,7 @@ afterEach(async () => {
 })
 
 /** Boot a harness whose cleanup survives a failing test. */
-async function open(configure?: (base: Config) => Config): Promise<MissionHarness> {
+async function open(configure?: (base: MissionConfigValues) => MissionConfigValues): Promise<MissionHarness> {
   const harness = await missionHarness(configure === undefined ? {} : { configure })
   active.push(harness)
   return harness
