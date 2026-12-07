@@ -1,0 +1,6 @@
+=== issue 18 post-merge state (gh, 2026-12-07) ===
+state: CLOSED
+reason: COMPLETED
+closedAt: 2026-12-07T00:31:31Z
+
+comment: https://github.com/ntin60775/deepseek-harness/issues/18#issuecomment-7468016141
