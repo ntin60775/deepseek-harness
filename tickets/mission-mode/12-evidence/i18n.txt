@@ -25,27 +25,45 @@ $ pnpm exec vitest run scripts/locale-dictionary-parity.spec.ts
 
 ## Ключи восьми словарей страницы (воспроизводимо)
 
-$ tsx /tmp/mission-dicts.ts   # Object.keys каждого словаря против китайского источника
-de 176 ключей; отсутствует 0; лишних 0
-en 176 ключей; отсутствует 0; лишних 0
-es 176 ключей; отсутствует 0; лишних 0
-fr 176 ключей; отсутствует 0; лишних 0
-ja 176 ключей; отсутствует 0; лишних 0
-pt 176 ключей; отсутствует 0; лишних 0
-ru 176 ключей; отсутствует 0; лишних 0
-zh 176 ключей; отсутствует 0; лишних 0
-settings.* keys: 50
+$ pnpm exec tsx -e "
+import { de, en, es, fr, ja, pt, ru, zh } from './packages/experimental/client-ui-mission/src/client/locales.ts'
+const source = Object.keys(zh)
+for (const [lang, dict] of Object.entries({ de, en, es, fr, ja, pt, ru, zh })) {
+  const keys = Object.keys(dict)
+  console.log(lang, keys.length, 'ключей; отсутствует', source.filter(k => !keys.includes(k)).length,
+    '; лишних', keys.filter(k => !source.includes(k)).length)
+}
+console.log('settings.* keys:', source.filter(key => key.startsWith('settings.')).length)
+"
+de 178 ключей; отсутствует 0; лишних 0
+en 178 ключей; отсутствует 0; лишних 0
+es 178 ключей; отсутствует 0; лишних 0
+fr 178 ключей; отсутствует 0; лишних 0
+ja 178 ключей; отсутствует 0; лишних 0
+pt 178 ключей; отсутствует 0; лишних 0
+ru 178 ключей; отсутствует 0; лишних 0
+zh 178 ключей; отсутствует 0; лишних 0
+settings.* keys: 52
 
-50 ключей `settings.*` — новая страница строки: заголовки пяти групп, поля
+52 ключа `settings.*` — новая страница строки: заголовки пяти групп, поля
 приложений/ролей/исполнителя/пула, кнопки добавить/удалить, подсказка о
-reload, пять chrome-строк общей формы и 13 именованных отказов.
+reload, пять chrome-строк общей формы и 15 именованных отказов (включая
+относительный `repository` и конфликт ревизии профиля). Подсказка пула в ja
+и zh называет `critic`-скилл явно: «critic 技能的门禁…» / «critic スキルの
+ゲート…», с сохранённым «exactly/ちょうど три».
 
 ## Видимый текст бандла и строк — из манифестов
 
-$ tsx /tmp/mission-meta-titles.ts
-packages/experimental/mission: en=Mission mode, zh=任务模式
-packages/experimental/client-ui-mission: en=Missions page, zh=任务页面
-packages/experimental/mission-bundle: en=Mission mode, zh=任务模式
+$ pnpm exec tsx -e "
+import { readFileSync } from 'node:fs'
+for (const dir of ['mission', 'client-ui-mission', 'mission-bundle']) {
+  const title = (lang) => JSON.parse(readFileSync('packages/experimental/' + dir + '/locale/' + lang + '.json', 'utf8')).meta.title
+  console.log(dir, 'en=' + title('en'), 'zh=' + title('zh'))
+}
+"
+mission en=Mission mode zh=任务模式
+client-ui-mission en=Missions page zh=任务页面
+mission-bundle en=Mission mode zh=任务模式
 
 $ pnpm run verify-package-meta
 verify-package-meta: plugin locale metadata, SVG artwork, resource exports, and publication files are valid.

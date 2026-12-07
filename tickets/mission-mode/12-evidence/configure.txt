@@ -33,23 +33,24 @@ $ grep -n "MISSION_ROW_KEY\|whileServed\|configForms.get" packages/experimental/
 
 `MissionSettings` — component-спека `tests/mission-settings.client.spec.tsx`
 (10 тестов), контроллер формы — `tests/mission-settings-form.client.spec.ts`
-(23 теста). Оба зелёные:
+(25 тестов). Оба зелёные:
 
 $ pnpm exec vitest run packages/experimental/client-ui-mission
- ✓ mission-settings-form.client.spec.ts (23 tests)
+ ✓ mission-settings-form.client.spec.ts (25 tests)
  ✓ mission-settings.client.spec.tsx (10 tests)
  ✓ browser-plugin.client.spec.tsx (3 tests)
  Test Files  7 passed (7)
-      Tests  171 passed (171)
+      Tests  173 passed (173)
 
 ## Keyless web-сценарий: включил → открыл Configure → сохранил → перезагрузил
 
 $ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-config.e2e.ts
- ✓ apps/web/tests/mission-config.e2e.ts (2 tests) 18.19s
+ ✓ apps/web/tests/mission-config.e2e.ts (3 tests) 24.27s
      ✓ ships both rows off, then enables them, configures the row, and keeps the write across a reload
      ✓ fails the mission row at load with a named field error
+     ✓ refuses the stored unknown preset and leaves the profile untouched
  Test Files  1 passed (1)
-      Tests  2 passed (2)
+      Tests  3 passed (3)
 
 Проверки сценария (нулевые вызовы модели):
 
@@ -65,6 +66,19 @@ $ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-conf
   `applications:`, `roles:`, `executor:`, `validationPool:` и `maxSteps: 12`.
 - После `page.reload()` новое значение действует: `步数上限` = `12`,
   `仓库` = прежний repository.
+- Fence фиксируется при загрузке формы (`sync()` запоминает revision
+  снапшота): если профиль изменили, пока форма открыта, сохранение получает
+  `false` от `mutate`, видит другую ревизию и показывает названный конфликт
+  `settings.error.conflict` вместо затирания чужой правки. Тесты:
+  «names a profile conflict when the revision moved after the form opened»,
+  «keeps an edited draft when the Host republishes while the form is dirty».
+- Причина отказа записи и чтения пресетов не глушится: `MissionSettingsForm`
+  принимает `warn` из `ctx.logger.warn` и логирует `Error` с сообщением
+  `client-ui-mission: the mission configuration write failed` /
+  `…the agent preset roster read failed`. Тесты подтверждают вызов.
+- `repository` проверяется и на абсолютность (`/`, `C:\`, UNC): относительный
+  путь отвергается до записи с `settings.error.repositoryRelative`, а не
+  роняет строку при reload.
 
 Фрагмент голдена (форма после включения строк):
 

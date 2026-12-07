@@ -56,8 +56,8 @@ Product use: 298 default, 54 optional packages; 2785 source modules.
 
 $ pnpm exec vitest run packages/experimental/mission-bundle \
     packages/experimental/client-ui-mission packages/experimental/mission
- Test Files  27 passed (27)
-      Tests  378 passed (378)
+ Test Files  28 passed (28)
+      Tests  382 passed (382)
 
 Команда покрывает все три пакета режима; у `mission-bundle` своих тестов нет
 (пакет — только `package.json`, патч и locale-метаданные), его метаданные
@@ -66,14 +66,21 @@ $ pnpm exec vitest run packages/experimental/mission-bundle \
 Component-спеки страницы и формы (внутри focused-набора):
 
 $ pnpm exec vitest run packages/experimental/client-ui-mission
- ✓ mission-settings-form.client.spec.ts (23 tests)
+ ✓ mission-settings-form.client.spec.ts (25 tests)
  ✓ mission-settings.client.spec.tsx (10 tests)
  ✓ browser-plugin.client.spec.tsx (3 tests)
  ✓ mission-page.client.spec.tsx (74 tests)
  Test Files  7 passed (7)
-      Tests  171 passed (171)
+      Tests  173 passed (173)
 
-## Per-file покрытие нового src
+Host-спека настроек (новый файл `packages/experimental/mission/tests/settings.spec.ts`)
+доказывает объявление пяти volatile групп через `Config.dict` (`meta.volatile`
+у `repository`, `applications`, `roles`, `executor`, `validationPool`) и
+замену сгенерированной страницы: `settings.configure({ auto: false })`
+вызван на записи `mission`. Харнесс несёт `SettingsConfigureSpy`, поэтому
+строки `index.ts:272` покрыты.
+
+## Per-file покрытие нового src — клиент и хост
 
 $ pnpm exec vitest run --coverage \
     --coverage.include='packages/experimental/client-ui-mission/src/**/*.{ts,tsx}' \
@@ -83,7 +90,26 @@ All files          |     100 |      100 |     100 |     100 |
  MissionSettings.tsx |    100 |      100 |     100 |     100 |
  mission-settings-form.ts | 100 |   100 |     100 |     100 |
  index.ts (client)  |     100 |      100 |     100 |     100 |
+ Test Files  7 passed (7); Tests  173 passed (173)
 exit=0
+
+$ pnpm exec vitest run --coverage \
+    --coverage.include='packages/experimental/mission/src/**/*.ts' \
+    packages/experimental/mission
+File          | % Stmts | % Branch | % Funcs | % Lines |
+All files          |     100 |      100 |     100 |     100 |
+ config.ts     |     100 |      100 |     100 |     100 |
+ index.ts      |     100 |      100 |     100 |     100 |
+ … (execute, git, handover, merge, phases, preflight, prompt, ready, slice, spec, tool)
+ Test Files  21 passed (21); Tests  209 passed (209)
+exit=0
+
+Включение `packages/experimental/mission/src` в прогон выявило мёртвые ветки:
+после `MissionService.Config(...)` schemastery материализует отсутствующие
+списки как `[]`, поэтому проверки `bootstrap === undefined` и
+`writableRoots === undefined` в сервисе были недостижимы. `resolveMissionConfig`
+теперь нормализует оба списка в `ResolvedMissionExecutorConfig`, сервис
+ветвится по длине; поведение прежнее, покрытие 100 %.
 
 Новые runtime-файлы `src/client/MissionSettings.tsx` и
 `src/client/mission-settings-form.ts` — 100 % по statements/branches/functions/
@@ -101,11 +127,12 @@ Official on-demand catalog matches package-owned metadata.
 ## Keyless web-сценарий с голденом
 
 $ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-config.e2e.ts
- ✓ apps/web/tests/mission-config.e2e.ts (2 tests) 18.19s
+ ✓ apps/web/tests/mission-config.e2e.ts (3 tests) 24.27s
      ✓ ships both rows off, then enables them, configures the row, and keeps the write across a reload
      ✓ fails the mission row at load with a named field error
+     ✓ refuses the stored unknown preset and leaves the profile untouched
  Test Files  1 passed (1)
-      Tests  2 passed (2)
+      Tests  3 passed (3)
 
 Голден: `apps/web/tests/expected/mission-config/configured.expected.md`
 (сгенерирован `DSH_SNAPSHOT=refresh`, затем воспроизведён без refresh —
@@ -115,24 +142,31 @@ $ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-conf
 ## Механические гейты форка
 
 $ pnpm run test:docs
-run-gates: 21 passed, 0 failed, 0 skipped in 32.16s.
+run-gates: 21 passed, 0 failed, 0 skipped in 41.74s.
 exit=0
 
 $ pnpm run check:ci:static
-run-gates: 71 passed, 0 failed, 0 skipped in 429.65s.
+run-gates: 71 passed, 0 failed, 0 skipped in 315.62s.
 exit=0
 
 $ pnpm run build:artifacts
-run-gates: 8 passed, 0 failed, 0 skipped in 36.83s.
+run-gates: 8 passed, 0 failed, 0 skipped in 46.21s.
 build: recorded 387 client artifact(s) with 3 public value(s)
 
 $ pnpm run build:check
-run-gates: 2 passed, 0 failed, 0 skipped in 15.21s.
+run-gates: 2 passed, 0 failed, 0 skipped in 17.28s.
 
 ## Общий код не менялся
 
-$ git diff --name-only HEAD~5..HEAD -- packages/client/ui-plugin-manager packages/client/ui-primitives
+$ git diff --name-only \
+    $(git log --format=%H --grep='name the unit base by commit subject' -1)..HEAD \
+    -- packages/client/ui-plugin-manager packages/client/ui-primitives
 (пусто)
+
+$ BASE=$(git log --format=%H --grep='name the unit base by commit subject' -1)
+$ git diff --name-only "$BASE"..HEAD | while read f; do
+    [ -f "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo "$f"; done
+(пусто: у изменённых файлов ровно один завершающий перевод строки)
 
 Строки режима удалены из патча `web-app`, его `dependencies` теряют оба пакета
 режима; `apps/cli` получает runtime-зависимость `@deepseek-ai/dsh-mission-bundle`,

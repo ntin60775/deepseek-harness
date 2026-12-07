@@ -5,6 +5,20 @@
 `packages/experimental/forge-bundle`; обе строки режима лежат в его патче с
 `disabled: true`, из патча `web-app` строки и зависимости удалены.
 
+## К12.1 краснеет на базовом коммите
+
+База юнита названа её коммитом `docs(mission): name the unit base by commit subject instead of a hash`.
+Команды ниже воспроизводимы из чекаута без литерала хеша:
+
+$ BASE=$(git log --format=%H --grep='name the unit base by commit subject' -1)
+$ git show "$BASE":packages/util/official-bundles/src/bundles.ts | grep -c "mission-bundle"
+0
+$ git ls-tree --name-only "$BASE" packages/experimental/ | grep mission-bundle \
+    || echo "no mission-bundle directory at base"
+no mission-bundle directory at base
+$ git cat-file -e "$BASE:packages/experimental/mission-bundle/package.json"; echo "exit=$?"
+exit=128
+
 ## Манифест бандла
 
 $ node -e '…require("./packages/experimental/mission-bundle/package.json")…'
@@ -64,7 +78,17 @@ devDependencies, как у forge.
 
 ## Имя и иконка — из манифестов бандла
 
-$ tsx /tmp/mission-meta.ts   # readPluginMeta('@deepseek-ai/dsh-mission-bundle', package.json)
+$ pnpm exec tsx -e "
+import { pathToFileURL } from 'node:url'
+import { readPluginMeta } from './packages/boot/app-boot/src/package-meta.ts'
+const meta = readPluginMeta('@deepseek-ai/dsh-mission-bundle',
+  pathToFileURL(process.cwd() + '/packages/experimental/mission-bundle/package.json').href)
+console.log('title.en =', meta?.title?.en)
+console.log('title.zh =', meta?.title?.zh)
+console.log('description.en =', meta?.description?.en)
+console.log('icon bytes =', meta?.icon?.length, 'prefix =', meta?.icon?.slice(0, 26))
+console.log('error =', meta?.error ?? 'none')
+"
 title.en = Mission mode
 title.zh = 任务模式
 description.en = Turn one task into a unit: an architect designs it, executor Sessions build one application each, and the Mission merges their branches. Ships disabled.
@@ -75,6 +99,24 @@ error = none
 (одобренный дизайнером `i-split` «Раскладка», тикет 09), перенесённый в 36×36
 без нового глифа: той же геометрией, с градиентом `#67C7FE → #3F77D8`.
 Новый глиф не рисовался и одобрение дизайнера не выдумывалось.
+
+## Бандл в индексе экспериментальной группы
+
+$ grep -n "mission-bundle" packages/experimental/README.md packages/experimental/README.zh.md
+packages/experimental/README.md:105:| [`mission-bundle`](mission-bundle/README.md) | Visible optional Mission mode bundle: architect design, executor Sessions, and merge by mission | — |
+packages/experimental/README.zh.md:105:| [`mission-bundle`](mission-bundle/README.zh.md) | 可见的可选任务模式组合包：架构师设计、执行者会话与按任务合并 | — |
+
+## Пример деплой-профиля из README собирается
+
+Пример из «Use this package» монтирует worktree-рантайм списком `- insert:` и
+адресует `mission` из слоя бандла. Пробник ниже вырезает yaml-блок из README,
+собирает его поверх патча бандла и печатает строки:
+
+$ pnpm exec tsx -e "…loadOverlayPatches(README yaml) + bundlePatchPaths…"
+warnings: 0
+mission -> @deepseek-ai/dsh-mission disabled
+ui-missions -> @deepseek-ai/dsh-client-ui-mission disabled
+worktrees -> @deepseek-ai/dsh-experimental-worktree enabled
 
 ## Гейты метаданных и каталога бандлов
 
@@ -93,11 +135,12 @@ zh и data-URL иконки (см. выше).
 ## Видимость в панели: бандл и обе строки выключены
 
 $ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-config.e2e.ts
- ✓ apps/web/tests/mission-config.e2e.ts (2 tests) 18.19s
+ ✓ apps/web/tests/mission-config.e2e.ts (3 tests) 24.27s
      ✓ ships both rows off, then enables them, configures the row, and keeps the write across a reload
      ✓ fails the mission row at load with a named field error
+     ✓ refuses the stored unknown preset and leaves the profile untouched
  Test Files  1 passed (1)
-      Tests  2 passed (2)
+      Tests  3 passed (3)
 
 Сценарий открывает карточку `查看 任务模式` (`[data-plugin-detail="@deepseek-ai/dsh-mission-bundle"]`),
 проверяет `data-state="off"` у обеих строк до включения и отсутствие кнопки
