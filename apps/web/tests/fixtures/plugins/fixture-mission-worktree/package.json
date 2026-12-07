@@ -1,0 +1,12 @@
+{
+  "name": "@fixture/mission-worktree",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The worktree runtime a Mission mode deployment mounts beside the mode bundle's rows.",
+  "type": "module",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# The worktree runtime Mission executors allocate their checkouts with. It is a
+# deployment row, not part of the mode bundle: the bundle ships the mode's own
+# two rows disabled.
+- insert:
+    - id: worktrees
+      name: '@deepseek-ai/dsh-experimental-worktree'
