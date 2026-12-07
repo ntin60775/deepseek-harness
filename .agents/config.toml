@@ -9,7 +9,7 @@ model = "qwen-token-plan-max/qwen4-max"
 level = "medium"
 
 [agents.reviewer-tests]
-model = "qwen-token-plan-glm/glm-5.3"
+model = "qwen-token-plan-glm/glm-5.4"
 level = "high"
 
 [agents.reviewer-code]
@@ -32,5 +32,5 @@ level = "low"
 pool = [
   { model = "deepseek-account/deepseek-flash", level = "max" },
   { model = "qwen-token-plan/qwen3.8-flash", level = "xhigh" },
-  { model = "qwen-token-plan-glm/glm-5.3", level = "high" },
+  { model = "qwen-token-plan-glm/glm-5.4", level = "high" },
 ]
