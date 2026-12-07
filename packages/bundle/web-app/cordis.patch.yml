@@ -626,22 +626,6 @@
 - id: tool-web
   disabled: true
 
-# Mission mode ships switched off: the rows are present so the profile names
-# the packages and its own later patch layer can enable them, and no shipped
-# composition mounts an experimental row. The `mission` row carries no
-# configuration here because a Mission names a repository, its application
-# registry, and three role routes that only the deploying profile knows
-# ([package contract](../../experimental/mission/README.md#use-this-package)).
-# The worktree runtime its executors need is mounted by the same later layer.
-- insert:
-    - id: mission
-      name: '@deepseek-ai/dsh-mission'
-      disabled: true
-
-    - id: ui-missions
-      name: '@deepseek-ai/dsh-client-ui-mission'
-      disabled: true
-
 # The preset selection registry. The shipped preset declarations follow as
 # separate patch files under `presets/`, listed after this file in
 # `package.json` `dsh.bundle.patch`.
