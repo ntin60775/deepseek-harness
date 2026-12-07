@@ -1,0 +1,105 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/mission-harness-rollback
+
+ ❯ |thread-safe| packages/experimental/mission/tests/harness.spec.ts (2 tests | 2 failed) 120ms
+     × a failed setup rejects with the same error and leaves no Session or Agent 79ms
+     × a create with an unmountable preset leaves the live Session list unchanged 39ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/experimental/mission/tests/harness.spec.ts > fixture Agent factory rollback > a failed setup rejects with the same error and leaves no Session or Agent
+AssertionError: expected [ Session{ log: [], …(16) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   Session {
++     "batchPublication": undefined,
++     "contextFold": undefined,
++     "contextFoldSeq": 0,
++     "derived": [],
++     "derivedGeneration": 0,
++     "derivedNodes": 0,
++     "eventsSnapshot": undefined,
++     "firstLifecycleSeq": 0,
++     "firstLiveSeq": 0,
++     "header": {
++       "createdAt": 1796602202466,
++       "id": "fixture-setup-failure",
++       "isSeeded": false,
++       "version": 5,
++     },
++     "headerFold": undefined,
++     "headerFoldSeq": 0,
++     "inheritedEventCount": 0,
++     "log": [],
++     "surfaceManager": SurfaceManager {
++       "_lastProcessedSeq": -1,
++       "_pendingPlan": undefined,
++       "_state": {
++         "contentGeneration": 0,
++         "nodes": [],
++         "projectedMessages": Map {},
++         "projections": Set {},
++         "replaceGeneration": 0,
++       },
++       "baseSeq": 0,
++       "log": [],
++       "projections": [],
++     },
++     "toolHistoryProjection": ToolHistoryProjection {
++       "active": [],
++       "available": Set {},
++       "baselineSeq": undefined,
++       "declared": Map {},
++       "headers": Map {},
++       "history": {
++         "tools": [],
++         "updates": [],
++       },
++     },
++     "toolHistorySeq": 0,
++   },
++ ]
+
+ ❯ packages/experimental/mission/tests/harness.spec.ts:35:36
+     33|     })).rejects.toBe(marker)
+     34|
+     35|     expect(harness.liveSessions()).toEqual([])
+       |                                    ^
+     36|     expect(harness.ctx.agents.list()).toEqual([])
+     37|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |thread-safe| packages/experimental/mission/tests/harness.spec.ts > fixture Agent factory rollback > a create with an unmountable preset leaves the live Session list unchanged
+AssertionError: expected [ Array(1) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "session-8a67f09c-4432-4b60-bffc-86bf21236b5f",
++ ]
+
+ ❯ packages/experimental/mission/tests/harness.spec.ts:49:63
+     47|     })).rejects.toMatchObject({ name: 'RemoteError' })
+     48|
+     49|     expect(harness.liveSessions().map(session => session.id)).toEqual(…
+       |                                                               ^
+     50|   })
+     51| })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  02:10:00
+   Duration  2.40s (transform 1.69s, setup 58ms, import 2.11s, tests 120ms, environment 0ms)

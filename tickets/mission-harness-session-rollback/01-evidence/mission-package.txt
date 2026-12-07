@@ -1,0 +1,31 @@
+     ✓ waits for the operator to accept every ticket of the slice  9709ms
+     ✓ records nothing and removes the executor Sessions when a later allocation fails  9987ms
+     ✓ records the configured sandbox mode and writable roots on the executor Session  15887ms
+     ✓ cancels the Session and marks it stalled when the step limit is spent  17284ms
+     ✓ cancels the Session and marks it stalled when the duration limit is spent  17901ms
+     ✓ reads each executor last assistant line through the Session state controller  16298ms
+ ✓ |thread-safe| packages/experimental/mission/tests/merge.spec.ts (11 tests) 142982ms
+     ✓ records the pass with tickets, tests, and diff, and refuses the merge before acceptance  13094ms
+     ✓ returns the remark to the executor, then merges after every pass is accepted  14995ms
+     ✓ refuses a return without a remark and a review of an unknown pass  13325ms
+     ✓ refuses a foreign Session, an empty test list, and a branch without change  14670ms
+     ✓ refuses a pass once the merge closed the Mission  15242ms
+     ✓ refuses the pass of a stalled executor while the Mission still executes  15573ms
+     ✓ merges in edge order, not registry order  22461ms
+     ✓ stops at a conflict, records the return mark, and moves the Mission back to design  17832ms
+     ✓ refuses a merge from a Session that owns no Mission, and to an application cycle  15786ms
+ ✓ |thread-safe| packages/experimental/mission/tests/service-limits.spec.ts (7 tests) 102308ms
+     ✓ stalls an executor that outlived the configured minutes  15429ms
+     ✓ releases an armed duration timer when the service goes away  16004ms
+     ✓ refuses a pass from a Session that owns no executor  17480ms
+     ✓ returns a pass back to execution when the operator rejects it during the merge  18526ms
+     ✓ refuses a Mission that records no Mission branch  13065ms
+     ✓ skips a step the record already merged  10821ms
+     ✓ refuses a second merge while the first one still runs  10981ms
+
+ Test Files  20 passed (20)
+      Tests  207 passed (207)
+   Start at  02:11:45
+   Duration  171.53s (transform 8.43s, setup 697ms, import 20.97s, tests 838.96s, environment 3ms)
+
+exit=0
