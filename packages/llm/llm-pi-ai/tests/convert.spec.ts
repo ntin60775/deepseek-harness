@@ -940,6 +940,25 @@ describe('mapStopReason / mapUsage', () => {
     }))).toMatchObject({ kind: 'error', failure: { code: 'PI_AI_ERROR' } })
   })
 
+  it('classifies platform content moderation by the blocked side', () => {
+    expect(mapStopReason(assistant({
+      stopReason: 'error',
+      errorMessage: 'Output data may contain inappropriate content.',
+    }))).toMatchObject({ kind: 'error', failure: { code: 'CONTENT_INSPECTION' } })
+    expect(mapStopReason(assistant({
+      stopReason: 'error',
+      errorMessage: '400 {"error":{"code":"data_inspection_failed","message":"Output data may contain inappropriate content."}}',
+    }))).toMatchObject({ kind: 'error', failure: { code: 'CONTENT_INSPECTION' } })
+    expect(mapStopReason(assistant({
+      stopReason: 'error',
+      errorMessage: 'Input text data may contain inappropriate content.',
+    }))).toMatchObject({ kind: 'error', failure: { code: 'INVALID_REQUEST' } })
+    expect(mapStopReason(assistant({
+      stopReason: 'error',
+      errorMessage: 'Input or output data may contain inappropriate content.',
+    }))).toMatchObject({ kind: 'error', failure: { code: 'PI_AI_ERROR' } })
+  })
+
   it.each([
     // The gateway body as the Anthropic SDK renders it: the gateway's own 500 leads.
     ['a gateway 500 relaying an upstream 401', '500 {"error":{"origin":"upstream","message":"upstream returned an error response: User not found.","type":"upstream_error","code":"upstream_response_error","upstream":{"provider":"custom","status":401,"body":{"error":{"type":"<nil>","message":"User not found."},"type":"error"}}}}', 'SERVER'],

@@ -9,6 +9,7 @@
 
 import z from '@deepseek-ai/schemastery'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
+import { CONTENT_INSPECTION_CODE } from './content-inspection.ts'
 import { EMPTY_RESPONSE_CODE, RETRY_CODE_CHOICES } from './error.ts'
 import type { BuiltinLlmFailureCode } from './error.ts'
 
@@ -17,6 +18,7 @@ const DEFAULT_INITIAL_DELAY_MS = 500
 const DEFAULT_MAX_DELAY_MS = 10_000
 const DEFAULT_JITTER_RATIO = 0.1
 const DEFAULT_RETRYABLE_CODES: readonly BuiltinLlmFailureCode[] = Object.freeze([
+  CONTENT_INSPECTION_CODE,
   EMPTY_RESPONSE_CODE,
   'RATE_LIMIT',
   'SERVER',

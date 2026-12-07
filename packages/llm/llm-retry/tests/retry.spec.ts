@@ -4,6 +4,7 @@ import { Context } from '@deepseek-ai/cordis'
 import type { Fiber } from '@deepseek-ai/cordis'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import LlmRuntime, { createUserMessage, type ToolCallId, EMPTY_RESPONSE_CODE, LlmAdapter, LlmError, expandAssistantStream, resolveRetryPolicy  } from '@deepseek-ai/dsh-llm'
+import { CONTENT_INSPECTION_CODE } from '@deepseek-ai/dsh-llm/content-inspection'
 import type {
   AlwaysRetryPolicyConfig,
   BackoffConfig,
@@ -98,6 +99,19 @@ function emptyCompletion(): StreamChunk[] {
       reason: {
         kind: 'error',
         failure: { message: 'model returned a completed response with no content', code: EMPTY_RESPONSE_CODE },
+      },
+    },
+  ]
+}
+
+/** A platform output-moderation block as the pi-ai adapter classifies it. */
+function outputInspection(): StreamChunk[] {
+  return [
+    {
+      type: 'finish',
+      reason: {
+        kind: 'error',
+        failure: { message: 'Output data may contain inappropriate content.', code: CONTENT_INSPECTION_CODE },
       },
     },
   ]
@@ -283,6 +297,36 @@ describe('provider-routed retry policy', () => {
       turn: event.data.turn,
       step: event.data.step,
     }))).toEqual([{ turn: 1, step: 1 }])
+    expect(agent.session.deriveMessages().at(-1)).toMatchObject({
+      role: 'assistant',
+      content: [{ type: 'text', text: 'recovered' }],
+    })
+  })
+
+  it('retries a CONTENT_INSPECTION error finish under the default retryable codes', async () => {
+    vi.useFakeTimers()
+    const adapter = new ScriptedAdapter([
+      outputInspection(),
+      textResponse('recovered'),
+    ])
+    // No retryableCodes override: output moderation is sampling-dependent, so
+    // the default policy must retry it like other transient failures.
+    ;({ ctx: context } = await harness(adapter))
+    const agent = await context.agentLoop.create(brandString<SessionId>('retry-content-inspection'), { provider: 'mock', model: 'mock' })
+    const scheduled = waitForRetry(context, agent, 1)
+
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    const event = await scheduled
+    expect(event.data.failure).toEqual({
+      message: 'Output data may contain inappropriate content.',
+      code: CONTENT_INSPECTION_CODE,
+    })
+
+    const idle = waitForIdle(context, agent)
+    await vi.advanceTimersByTimeAsync(500)
+    await idle
+
+    expect(adapter.requests).toHaveLength(2)
     expect(agent.session.deriveMessages().at(-1)).toMatchObject({
       role: 'assistant',
       content: [{ type: 'text', text: 'recovered' }],
