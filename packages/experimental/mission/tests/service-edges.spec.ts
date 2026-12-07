@@ -79,8 +79,10 @@ describe('executor start refusals', () => {
     expect(record.phase).toBe('slicing')
     expect(record.executors).toBeUndefined()
     expect(await git(harness.repository, 'branch', '--list', `mission/${mission.id}`)).toContain(`mission/${mission.id}`)
-    expect(harness.liveSessions()).toHaveLength(sessionsBefore)
+    // The checkout half runs first so a base-tree proof shows it green before
+    // the Session-count assertion fails on the leaked fixture Session.
     expect(await git(harness.repository, 'worktree', 'list', '--porcelain')).not.toContain(`mission/${mission.id}-`)
+    expect(harness.liveSessions()).toHaveLength(sessionsBefore)
   }, 120_000)
 })
 
