@@ -702,7 +702,7 @@ export class MissionService extends TypertRemoteService {
               from: branch,
               policy: this.executorPolicy(),
               bootstrap: {
-                ...this.resolved.executor.bootstrap === undefined ? {} : { commands: this.resolved.executor.bootstrap },
+                ...this.resolved.executor.bootstrap.length === 0 ? {} : { commands: this.resolved.executor.bootstrap },
                 linkSkills: true,
               },
             })
@@ -1116,7 +1116,7 @@ export class MissionService extends TypertRemoteService {
     // failure below still leaves the Session under the declared policy until
     // the failure path removes it.
     setSandboxMode(session, this.resolved.executor.sandboxMode)
-    this.executorGrants.set(sessionId, (this.resolved.executor.writableRoots ?? [])
+    this.executorGrants.set(sessionId, this.resolved.executor.writableRoots
       .map(root => this.ctx.sandboxPolicy.registerWritableRoot(session, root)))
     const ownTickets = tickets.filter(ticket => ticket.application === application.name)
     try {
@@ -1157,7 +1157,7 @@ export class MissionService extends TypertRemoteService {
   private executorPolicy(): SessionCheckoutPolicy {
     return {
       mode: this.resolved.executor.sandboxMode,
-      ...this.resolved.executor.writableRoots === undefined
+      ...this.resolved.executor.writableRoots.length === 0
         ? {}
         : { writableRoots: this.resolved.executor.writableRoots },
     }

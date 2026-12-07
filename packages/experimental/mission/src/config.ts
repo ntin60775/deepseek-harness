@@ -98,12 +98,22 @@ export interface ResolvedMissionApplication extends MissionApplicationConfig {
   path: string
 }
 
+/** Executor policy after resolution: both list fields are present, empty when unset. */
+export interface ResolvedMissionExecutorConfig extends MissionExecutorConfig {
+  /** Absolute existing writable roots, empty when the deployment names none. */
+  readonly writableRoots: readonly string[]
+  /** Checkout bootstrap commands, empty when the deployment names none. */
+  readonly bootstrap: readonly (readonly string[])[]
+}
+
 /** Configuration after every load-time check passed. */
 export interface ResolvedMissionConfig extends MissionConfigValues {
   /** Absolute repository root. */
   readonly repository: string
   /** Registry entries with absolute, existing, contained application roots. */
   readonly applications: ResolvedMissionApplication[]
+  /** Executor policy with the resolved writable roots and bootstrap list. */
+  readonly executor: ResolvedMissionExecutorConfig
 }
 
 /** Named load-time configuration failure. */
@@ -259,7 +269,8 @@ export function resolveMissionConfig(config: MissionConfigValues): ResolvedMissi
     roles: config.roles,
     executor: {
       ...config.executor,
-      ...writableRoots.length === 0 ? {} : { writableRoots },
+      writableRoots,
+      bootstrap: config.executor.bootstrap ?? [],
     },
     validationPool: config.validationPool.map(route => ({ ...route })),
   }
