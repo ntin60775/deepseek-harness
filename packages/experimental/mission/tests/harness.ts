@@ -25,7 +25,7 @@ import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
 import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek-api-key'
 import type {
-  Agent, AgentFactory, AgentHandle, AgentOptions, Inbox, InboxTarget,
+  Agent, AgentFactory, AgentHandle, AgentOptions, Inbox, InboxTarget, ModelSelectionProjectionState,
 } from '@deepseek-ai/dsh-agent'
 import AgentDefaultModelConfig from '@deepseek-ai/dsh-agent-default-model'
 import SessionController from '@deepseek-ai/dsh-api-session-controller'
@@ -50,7 +50,7 @@ import SessionStore from '@deepseek-ai/dsh-session'
 import type { CreateAgentOptions } from '@deepseek-ai/dsh-agent'
 import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
-import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import SessionProjectionRegistry, { type ProjectionHandle } from '@deepseek-ai/dsh-session-projection'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
@@ -443,7 +443,8 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       await ctx.plugin(LlmDeepSeek, { retryPolicy: { mode: 'normal', maxRetries: 0 } })
       await ctx.plugin(AgentLoop, { agents: [] })
     } else {
-      ctx.agents.setFactory(missionAgentFactory(ctx))
+      const modelSelection = await ctx.sessionProjections.register(modelSelectionProjectionDefinition)
+      ctx.agents.setFactory(missionAgentFactory(ctx, modelSelection))
     }
     const sessionController = new TestSessionController(ctx, {})
     await sessionController.initialize()
@@ -480,11 +481,14 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
 }
 
 /**
- * Build the Agent factory that publishes one Session-backed Agent per create call.
- * @param ctx - harness context owning Sessions, projections, and the Agent registry.
+ * Build the Agent factory that publishes one Session-backed Agent per create
+ * call. Setup runs before Agent registration; a setup throw detaches the
+ * entered Session and rethrows the same error, as the production factory does.
+ * @param ctx - harness context owning Sessions and the Agent registry.
+ * @param projection - the harness-wide model-selection handle every fixture Agent reads.
  * @returns the factory the registry delegates to.
  */
-function missionAgentFactory(ctx: Context): AgentFactory {
+function missionAgentFactory(ctx: Context, projection: ProjectionHandle<ModelSelectionProjectionState>): AgentFactory {
   return {
     async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
       const session = ctx.sessions.prepare(
@@ -495,7 +499,6 @@ function missionAgentFactory(ctx: Context): AgentFactory {
       // removes the Session from the store, as the production factory does.
       const detachSession = ctx.sessions.enter(session)
       ctx.sessions.announce(session)
-      const projection = await ownerCtx.sessionProjections.register(modelSelectionProjectionDefinition)
       const agentOptions: AgentOptions = options.agentOptions ?? {}
       const model = new AgentModel(() => projection.stateOf(session), session, agentOptions)
       const agent: Agent = {
@@ -515,7 +518,14 @@ function missionAgentFactory(ctx: Context): AgentFactory {
         whenIdle: () => Promise.resolve(),
         runMaintenance: <T>(task: (signal: AbortSignal) => Promise<T>): Promise<T> => task(new AbortController().signal),
       }
-      await options.setup?.(ownerCtx, agent)
+      try {
+        await options.setup?.(ownerCtx, agent)
+      } catch (error) {
+        // A failed setup must not leave a live Session the caller never
+        // received a handle for; the production factory rolls back the same way.
+        detachSession()
+        throw error
+      }
       const unregisterAgent = ctx.agents.register(agent)
       await unregisterAgent
       return {

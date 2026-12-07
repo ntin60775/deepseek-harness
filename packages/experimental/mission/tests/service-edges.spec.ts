@@ -69,6 +69,7 @@ describe('executor start refusals', () => {
       ],
     })
     const mission = await stagedMission(harness)
+    const sessionsBefore = harness.liveSessions().length
 
     await expect(harness.service.execute(mission.lead)).rejects.toMatchObject({ name: 'RemoteError' })
 
@@ -78,6 +79,8 @@ describe('executor start refusals', () => {
     expect(record.phase).toBe('slicing')
     expect(record.executors).toBeUndefined()
     expect(await git(harness.repository, 'branch', '--list', `mission/${mission.id}`)).toContain(`mission/${mission.id}`)
+    expect(harness.liveSessions()).toHaveLength(sessionsBefore)
+    expect(await git(harness.repository, 'worktree', 'list', '--porcelain')).not.toContain(`mission/${mission.id}-`)
   }, 120_000)
 })
 
