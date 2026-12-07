@@ -1,0 +1,105 @@
+# К12.1 — бандл `@deepseek-ai/dsh-mission-bundle` виден в панели плагинов (probe tickets/mission-mode/12-evidence/bundle.txt)
+
+Прогон 2026-12-07, ветка `mission-12-plugin-card`, база — коммит `docs(mission): name the unit base by commit subject instead of a hash`.
+Бандл режима — собственный видимый экспериментальный бандл по образцу
+`packages/experimental/forge-bundle`; обе строки режима лежат в его патче с
+`disabled: true`, из патча `web-app` строки и зависимости удалены.
+
+## Манифест бандла
+
+$ node -e '…require("./packages/experimental/mission-bundle/package.json")…'
+name: @deepseek-ai/dsh-mission-bundle
+icon: ./icon.svg
+dsh.bundle.patch: ./cordis.patch.yml
+exports:
+  .
+  ./src/*
+  ./package.json
+  ./cordis.patch.yml
+  ./locale/*.json
+dependencies: {"@deepseek-ai/dsh-client-ui-mission":"workspace:*","@deepseek-ai/dsh-mission":"workspace:*"}
+
+## Бандл собран
+
+$ pnpm run build:artifacts
+run-gates: 8 passed, 0 failed, 0 skipped
+build: recorded 387 client artifact(s) with 3 public value(s)
+
+$ ls -l packages/experimental/mission-bundle/lib/index.js packages/experimental/mission-bundle/lib/types/index.d.ts
+-rw-rw-r-- 1 prog7 prog7  11 дек  7 11:52 packages/experimental/mission-bundle/lib/index.js
+-rw-rw-r-- 1 prog7 prog7 122 дек  7 11:13 packages/experimental/mission-bundle/lib/types/index.d.ts
+
+## Строки режима — в патче бандла, выключены
+
+$ grep -n -A3 "id: mission$\|id: ui-missions$" packages/experimental/mission-bundle/cordis.patch.yml
+10:    - id: mission
+11-      name: '@deepseek-ai/dsh-mission'
+12-      disabled: true
+13-
+14:    - id: ui-missions
+15-      name: '@deepseek-ai/dsh-client-ui-mission'
+16-      disabled: true
+
+## Строк и зависимостей режима в web-app больше нет
+
+$ grep -c "dsh-mission\|dsh-client-ui-mission" packages/bundle/web-app/cordis.patch.yml packages/bundle/web-app/package.json
+packages/bundle/web-app/cordis.patch.yml:0
+packages/bundle/web-app/package.json:0
+
+## Поставочные списки и зависимости приложения-носителя
+
+$ grep -n "mission-bundle" packages/util/official-bundles/src/bundles.ts \
+    packages/util/official-bundles/src/plugin-manager.ts \
+    scripts/experimental-package-policy.ts apps/cli/package.json apps/web/package.json
+packages/util/official-bundles/src/bundles.ts:73:  '@deepseek-ai/dsh-mission-bundle',
+packages/util/official-bundles/src/plugin-manager.ts:77:  '@deepseek-ai/dsh-mission-bundle',
+scripts/experimental-package-policy.ts:37:  'packages/experimental/mission-bundle': '@deepseek-ai/dsh-mission-bundle',
+apps/cli/package.json:124:    "@deepseek-ai/dsh-mission-bundle": "workspace:*",
+apps/web/package.json:81:    "@deepseek-ai/dsh-mission-bundle": "workspace:*"
+
+`OPTIONAL_BUNDLES` (bundles.ts:73) и `EXPERIMENTAL_BUNDLES` (plugin-manager.ts:77)
+получили имя; директория записана в `EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS`,
+LEGACY-список не вырос. `apps/cli` — runtime-зависимость лаунчера, `apps/web` —
+devDependencies, как у forge.
+
+## Имя и иконка — из манифестов бандла
+
+$ tsx /tmp/mission-meta.ts   # readPluginMeta('@deepseek-ai/dsh-mission-bundle', package.json)
+title.en = Mission mode
+title.zh = 任务模式
+description.en = Turn one task into a unit: an architect designs it, executor Sessions build one application each, and the Mission merges their branches. Ships disabled.
+icon bytes = 870 prefix = data:image/svg+xml;base64,
+error = none
+
+Иконка `icon.svg` — переиспользованный продуктовый глиф `split-outline`
+(одобренный дизайнером `i-split` «Раскладка», тикет 09), перенесённый в 36×36
+без нового глифа: той же геометрией, с градиентом `#67C7FE → #3F77D8`.
+Новый глиф не рисовался и одобрение дизайнера не выдумывалось.
+
+## Гейты метаданных и каталога бандлов
+
+$ pnpm run verify-package-meta
+verify-package-meta: plugin locale metadata, SVG artwork, resource exports, and publication files are valid.
+
+$ pnpm exec vitest run scripts/optional-bundles.spec.ts
+ ✓ |thread-safe| scripts/optional-bundles.spec.ts (55 tests) 354ms
+ Test Files  1 passed (1)
+      Tests  55 passed (55)
+
+Тест `%s resolves a title, description, and icon in both shipped languages`
+проходит для нового бандла: `readPluginMeta` отдаёт title/description для en и
+zh и data-URL иконки (см. выше).
+
+## Видимость в панели: бандл и обе строки выключены
+
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-config.e2e.ts
+ ✓ apps/web/tests/mission-config.e2e.ts (2 tests) 18.19s
+     ✓ ships both rows off, then enables them, configures the row, and keeps the write across a reload
+     ✓ fails the mission row at load with a named field error
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+
+Сценарий открывает карточку `查看 任务模式` (`[data-plugin-detail="@deepseek-ai/dsh-mission-bundle"]`),
+проверяет `data-state="off"` у обеих строк до включения и отсутствие кнопки
+`配置 任务模式`; после включения строк появляется Configure. Голден страницы
+строки: `apps/web/tests/expected/mission-config/configured.expected.md`.

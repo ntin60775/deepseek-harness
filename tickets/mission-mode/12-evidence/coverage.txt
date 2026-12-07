@@ -1,0 +1,141 @@
+# К12.6 — гейты изоляции/констрейнтов, component-спеки, per-file 100 %, keyless web-сценарий (probe tickets/mission-mode/12-evidence/coverage.txt)
+
+Прогон 2026-12-07, ветка `mission-12-plugin-card`, база — коммит `docs(mission): name the unit base by commit subject instead of a hash`.
+Все команды запускались из worktree; общий код (`ui-plugin-manager`,
+`ui-primitives`) не менялся — см. последний раздел.
+
+## Typecheck
+
+$ pnpm run typecheck
+run-gates: PASS host aggregate check
+run-gates: PASS client aggregate check
+run-gates: 5 passed, 0 failed, 0 skipped
+exit=0
+
+## Ограничения workspace и изоляция продукта
+
+$ pnpm run constraints
+$ tsx scripts/check-workspace-constraints.ts
+exit=0   # вывод пуст: нарушений нет
+
+$ pnpm run verify-default-product-isolation
+verify-default-product-isolation: 315 packages, 2486 runtime sources, 10 configurations, 317 composed Web plugins exclude experimental packages.
+
+$ pnpm exec vitest run scripts/check-workspace-constraints.spec.ts \
+    scripts/verify-default-product-isolation.spec.ts scripts/optional-bundles.spec.ts
+ ✓ check-workspace-constraints.spec.ts (190 tests)
+ ✓ optional-bundles.spec.ts (55 tests)
+ ✓ verify-default-product-isolation.spec.ts (313 tests)
+ Test Files  3 passed (3)
+      Tests  558 passed (558)
+
+`EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS` получил
+`packages/experimental/mission-bundle`, LEGACY-список не вырос: `constraints`
+зелёный, spec `new experimental packages must not use the … prefix` проходит.
+`verify-default-product-isolation` пропускает бандл как OPTIONAL_BUNDLES и
+видит 317 (было 319) собранных Web-плагинов после удаления строк из web-app.
+
+## Метаданные пакета и клиентские пакеты
+
+$ pnpm run verify-package-meta
+verify-package-meta: plugin locale metadata, SVG artwork, resource exports, and publication files are valid.
+
+$ pnpm run verify-client-packages
+verify-client-packages: 76 client packages (71 dynamic, 5 statically linked) satisfy package-mode, module-request, and package-asset rules; 9 explicit external request(s), 3 package-asset export(s).
+
+$ pnpm run verify-official-bundle-catalog
+Official on-demand catalog matches package-owned metadata.
+
+$ pnpm run verify-package-readme-summaries
+verify-package-readme-summaries: 453 English package README Summaries are within 100 words.
+
+$ pnpm run verify-product-use
+Product use: 298 default, 54 optional packages; 2785 source modules.
+
+## Focused-наборы
+
+$ pnpm exec vitest run packages/experimental/mission-bundle \
+    packages/experimental/client-ui-mission packages/experimental/mission
+ Test Files  27 passed (27)
+      Tests  378 passed (378)
+
+Команда покрывает все три пакета режима; у `mission-bundle` своих тестов нет
+(пакет — только `package.json`, патч и locale-метаданные), его метаданные
+проверяет `optional-bundles.spec.ts` выше.
+
+Component-спеки страницы и формы (внутри focused-набора):
+
+$ pnpm exec vitest run packages/experimental/client-ui-mission
+ ✓ mission-settings-form.client.spec.ts (23 tests)
+ ✓ mission-settings.client.spec.tsx (10 tests)
+ ✓ browser-plugin.client.spec.tsx (3 tests)
+ ✓ mission-page.client.spec.tsx (74 tests)
+ Test Files  7 passed (7)
+      Tests  171 passed (171)
+
+## Per-file покрытие нового src
+
+$ pnpm exec vitest run --coverage \
+    --coverage.include='packages/experimental/client-ui-mission/src/**/*.{ts,tsx}' \
+    packages/experimental/client-ui-mission
+File               | % Stmts | % Branch | % Funcs | % Lines |
+All files          |     100 |      100 |     100 |     100 |
+ MissionSettings.tsx |    100 |      100 |     100 |     100 |
+ mission-settings-form.ts | 100 |   100 |     100 |     100 |
+ index.ts (client)  |     100 |      100 |     100 |     100 |
+exit=0
+
+Новые runtime-файлы `src/client/MissionSettings.tsx` и
+`src/client/mission-settings-form.ts` — 100 % по statements/branches/functions/
+lines; `mission-bundle/src/index.ts` — пустой `export {}` (нет исполняемых
+statement'ов).
+
+## Изоляция нового бандла: строки и списки
+
+$ pnpm run verify-official-bundle-catalog
+Official on-demand catalog matches package-owned metadata.
+
+См. `bundle.txt` для `OPTIONAL_BUNDLES`/`EXPERIMENTAL_BUNDLES`, отсутствия
+строк режима в `web-app` и зависимостей `apps/cli`/`apps/web`.
+
+## Keyless web-сценарий с голденом
+
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/mission-config.e2e.ts
+ ✓ apps/web/tests/mission-config.e2e.ts (2 tests) 18.19s
+     ✓ ships both rows off, then enables them, configures the row, and keeps the write across a reload
+     ✓ fails the mission row at load with a named field error
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+
+Голден: `apps/web/tests/expected/mission-config/configured.expected.md`
+(сгенерирован `DSH_SNAPSHOT=refresh`, затем воспроизведён без refresh —
+сравнение побайтное, зелёное). Сценарий нулевой по модели: scaffold не
+монтирует replay-провайдера, любой stream упал бы на открытом llm seam.
+
+## Механические гейты форка
+
+$ pnpm run test:docs
+run-gates: 21 passed, 0 failed, 0 skipped in 32.16s.
+exit=0
+
+$ pnpm run check:ci:static
+run-gates: 71 passed, 0 failed, 0 skipped in 429.65s.
+exit=0
+
+$ pnpm run build:artifacts
+run-gates: 8 passed, 0 failed, 0 skipped in 36.83s.
+build: recorded 387 client artifact(s) with 3 public value(s)
+
+$ pnpm run build:check
+run-gates: 2 passed, 0 failed, 0 skipped in 15.21s.
+
+## Общий код не менялся
+
+$ git diff --name-only HEAD~5..HEAD -- packages/client/ui-plugin-manager packages/client/ui-primitives
+(пусто)
+
+Строки режима удалены из патча `web-app`, его `dependencies` теряют оба пакета
+режима; `apps/cli` получает runtime-зависимость `@deepseek-ai/dsh-mission-bundle`,
+`apps/web` — devDependency. Правки общего кода только в объявленных тикетом
+местах: `scripts/experimental-package-policy.ts`, `packages/util/official-bundles/*`,
+зависимости приложений и агрегаты сборки/каталоги.

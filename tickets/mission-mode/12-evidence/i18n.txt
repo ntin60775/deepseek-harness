@@ -1,0 +1,66 @@
+# К12.5 — видимый текст страницы и бандла через локали; гейты зелёные (probe tickets/mission-mode/12-evidence/i18n.txt)
+
+Прогон 2026-12-07, ветка `mission-12-plugin-card`. Тексты страницы строки
+(«Configure»), формы, её отказов и страницы «Миссии» живут в восьми словарях
+`packages/experimental/client-ui-mission/src/client/locales.ts`; словари
+`locale/*.json` пакетов несут meta-описание для панели плагинов. Английская
+копия — sentence case. Источник истины по набору ключей — китайский словарь,
+остальные типизированы им.
+
+## Гейт клиентских текстов
+
+$ pnpm run verify-client-ui-i18n
+$ tsx scripts/verify-client-ui-i18n.ts
+verify-client-ui-i18n: 1427 Client UI source file(s) use locale-owned copy.
+exit=0
+
+## Паритет словарей (группа locale-dictionaries гейта doc-sync)
+
+$ pnpm exec vitest run scripts/locale-dictionary-parity.spec.ts
+ ✓ |thread-safe| scripts/locale-dictionary-parity.spec.ts (2 tests) 2617ms
+     ✓ registers every shipped language alongside every object-form bilingual dictionary
+     ✓ keeps bilingual keys aligned and shipped-language keys and placeholders complete
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+
+## Ключи восьми словарей страницы (воспроизводимо)
+
+$ tsx /tmp/mission-dicts.ts   # Object.keys каждого словаря против китайского источника
+de 176 ключей; отсутствует 0; лишних 0
+en 176 ключей; отсутствует 0; лишних 0
+es 176 ключей; отсутствует 0; лишних 0
+fr 176 ключей; отсутствует 0; лишних 0
+ja 176 ключей; отсутствует 0; лишних 0
+pt 176 ключей; отсутствует 0; лишних 0
+ru 176 ключей; отсутствует 0; лишних 0
+zh 176 ключей; отсутствует 0; лишних 0
+settings.* keys: 50
+
+50 ключей `settings.*` — новая страница строки: заголовки пяти групп, поля
+приложений/ролей/исполнителя/пула, кнопки добавить/удалить, подсказка о
+reload, пять chrome-строк общей формы и 13 именованных отказов.
+
+## Видимый текст бандла и строк — из манифестов
+
+$ tsx /tmp/mission-meta-titles.ts
+packages/experimental/mission: en=Mission mode, zh=任务模式
+packages/experimental/client-ui-mission: en=Missions page, zh=任务页面
+packages/experimental/mission-bundle: en=Mission mode, zh=任务模式
+
+$ pnpm run verify-package-meta
+verify-package-meta: plugin locale metadata, SVG artwork, resource exports, and publication files are valid.
+
+Тест каталога бандлов проверяет title/description/icon в обоих shipped-языках
+для каждого `OPTIONAL_BUNDLES`:
+
+$ pnpm exec vitest run scripts/optional-bundles.spec.ts
+ ✓ |thread-safe| scripts/optional-bundles.spec.ts (55 tests) 354ms
+ Test Files  1 passed (1)
+      Tests  55 passed (55)
+
+## Видимые строки без локали
+
+Проверка `verify-client-ui-i18n` выше не нашла ни одного hardcoded-текста в
+новых файлах `MissionSettings.tsx` / `mission-settings-form.ts`. Значения
+`provider`/`model`/`preset`/sandbox-id в полях — данные конфига, а не
+продуктовый текст; подписи к ним идут через `t(...)`.
