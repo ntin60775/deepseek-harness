@@ -3,8 +3,8 @@ node_type: plan
 title: Режим «Миссии» — дизайн по приложениям, сессии-исполнители, мерж миссией
 service: _platform
 status: active
-unit: open
-updated: 2026-12-04
+unit: done
+updated: 2026-12-07
 tags: [ui, sessions, mission, worktree, ontoship]
 links:
   part_of: [README.md]
