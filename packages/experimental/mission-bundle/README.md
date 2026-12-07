@@ -28,8 +28,9 @@ Turn one task into a unit. An architect Session designs the change across the ap
 Open Plugins, switch the Mission mode bundle on, and switch its `mission` and `ui-missions` rows on. The profile must already carry the mission configuration: the bundle names no repository, application registry, or role routes because only the deploying profile knows them. A profile patch supplies the five groups of the `mission` row's config — `repository`, `applications`, `roles`, `executor`, and `validationPool` — and mounts the worktree runtime the executors allocate their checkouts with:
 
 ```yaml
-- id: worktrees
-  name: '@deepseek-ai/dsh-experimental-worktree'
+- insert:
+    - id: worktrees
+      name: '@deepseek-ai/dsh-experimental-worktree'
 
 - id: mission
   config:
@@ -87,7 +88,7 @@ None directly; the Host package owns cache effects from its role prompts and the
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Deployment configuration is mandatory** — the bundle ships no repository, applications, roles, executor policy, or validation pool; enabling the rows without a profile patch fails at load.
+- **Deployment configuration is mandatory** — the bundle ships no repository, applications, roles, executor policy, or validation pool; enabling the `mission` row without a profile patch fails at load, while the `ui-missions` page row mounts without configuration.
 - **Configuration is load-time** — the Configure page writes the profile, but the running Host keeps the configuration it resolved; reload the page after saving.
 - **The worktree runtime is a separate row** — the bundle mounts only the mode's own two rows; a deployment that enables them also mounts `@deepseek-ai/dsh-experimental-worktree`.
 - [Mission Host limitations](../mission/README.md#known-limitations-and-deferred-work) and [page limitations](../client-ui-mission/README.md#known-limitations-and-deferred-work) apply.

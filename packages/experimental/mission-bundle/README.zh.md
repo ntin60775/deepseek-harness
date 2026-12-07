@@ -28,8 +28,9 @@ kind: "package-bundle"
 打开插件页，启用任务模式包，再启用其中的 `mission` 和 `ui-missions` 两行。配置档案必须已经携带任务配置：本包不指定任何仓库、应用注册表或角色路由，只有部署方知道它们。配置档案补丁提供 `mission` 行配置的五个分组——`repository`、`applications`、`roles`、`executor` 和 `validationPool`——并挂载执行者分配工作树所需的工作树运行时：
 
 ```yaml
-- id: worktrees
-  name: '@deepseek-ai/dsh-experimental-worktree'
+- insert:
+    - id: worktrees
+      name: '@deepseek-ai/dsh-experimental-worktree'
 
 - id: mission
   config:
@@ -87,7 +88,7 @@ kind: "package-bundle"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **必须提供部署配置** —— 本包不附带仓库、应用、角色、执行者策略或验证池；缺少配置档案补丁时启用这些行会在加载时失败。
+- **必须提供部署配置** —— 本包不附带仓库、应用、角色、执行者策略或验证池；缺少配置档案补丁时启用 `mission` 行会在加载时失败，而 `ui-missions` 页面行无需配置即可挂载。
 - **配置只在加载时读取** —— 「配置」页面写入配置档案，但运行中的宿主继续使用已解析的配置；保存后请重新加载页面。
 - **工作树运行时是独立配置行** —— 本包只挂载模式自身的两行；启用它们的部署方还需挂载 `@deepseek-ai/dsh-experimental-worktree`。
 - [任务宿主限制](../mission/README.zh.md#known-limitations-and-deferred-work)和[页面限制](../client-ui-mission/README.zh.md#known-limitations-and-deferred-work)同样适用。
