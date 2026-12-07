@@ -31,7 +31,7 @@
 - Push входит в готовность прохода: `origin` настроен (SSH).
 ## Отчёт исполнения
 
-Дата: 2026-12-07. Ветка `mission-harness-rollback`, база `6d830b2561` (открывающий коммит юнита). Срезы: `fix(mission): roll the fixture Session back when Agent setup throws`, `test(mission): trace the rollback proofs and run the checkout invariant before the Session count`, `test(mission): pin the controller refusal to the preset mount failure`.
+Дата: 2026-12-07. Ветка `mission-harness-rollback`, база — открывающий коммит юнита (`docs(kb): slice the mission-harness-session-rollback unit into its accepted ticket`). Срезы: `fix(mission): roll the fixture Session back when Agent setup throws`, `test(mission): trace the rollback proofs and run the checkout invariant before the Session count`, `test(mission): pin the controller refusal to the preset mount failure`.
 
 ### Критерии приёмки
 
@@ -55,7 +55,7 @@
 
 ### Охранники
 
-- Прод-дифф пуст: `git diff 6d830b2561..HEAD -- packages/core packages/api packages/experimental/mission/src` — пусто; изменены только три файла в `packages/experimental/mission/tests`.
+- Прод-дифф пуст: `git diff` от базы юнита до HEAD по `packages/core packages/api packages/experimental/mission/src` — пусто; изменены только три файла в `packages/experimental/mission/tests`.
 - Успешный путь создания не задет: миссионный пакет 207/207 без правок ожиданий существующих тестов.
 
 ### Отклонения от спеки
