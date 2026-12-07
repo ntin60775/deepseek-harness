@@ -1,0 +1,22 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/mission-harness-rollback
+
+ ✓ |thread-safe| packages/experimental/mission/tests/harness.spec.ts (2 tests) 206ms
+ ✓ |thread-safe| packages/experimental/mission/tests/service-edges.spec.ts (11 tests) 98528ms
+     ✓ leaves no Session or checkout behind when an executor Session cannot start  13931ms
+     ✓ removes the Session whose executor route cannot be pinned  12694ms
+     ✓ refuses a pass once the Mission left execution  10399ms
+     ✓ refuses a review of an unknown application and of a Mission before execution  10242ms
+     ✓ refuses a returned pass without a remark  9871ms
+     ✓ reads the bounded last assistant line of every executor  10070ms
+     ✓ truncates a long line to the card bound  10849ms
+     ✓ keeps the card of a Session whose state cannot be read  10113ms
+     ✓ stalls an executor that spent its step limit and refuses its pass afterwards  10168ms
+
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+   Start at  02:18:22
+   Duration  102.58s (transform 5.93s, setup 163ms, import 7.57s, tests 98.73s, environment 0ms)

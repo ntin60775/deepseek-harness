@@ -1,0 +1,28 @@
+=== typecheck (final tree) ===
+run-gates: PASS client aggregate check (0.85s)
+run-gates: PASS host aggregate check (14.04s)
+
+run-gates: 5 passed, 0 failed, 0 skipped in 23.84s.
+typecheck-exit=0
+
+=== check:ci:static ===
+run-gates: PASS persistence catalog (31.33s)
+run-gates: PASS package README limitations (7.42s)
+run-gates: PASS documentation site checks (14.33s)
+run-gates: PASS package dependencies (331.06s)
+
+run-gates: 71 passed, 0 failed, 0 skipped in 332.81s.
+ci-static-exit=0
+
+=== test:docs ===
+run-gates: PASS package README model experience (5.78s)
+run-gates: PASS package README limitations (5.01s)
+
+run-gates: 21 passed, 0 failed, 0 skipped in 34.21s.
+test-docs-exit=0
+
+=== typecheck re-run after refusal-pinning commit (truly final tree) ===
+run-gates: PASS host aggregate check (15.35s)
+
+run-gates: 5 passed, 0 failed, 0 skipped in 25.80s.
+typecheck-final-exit=0

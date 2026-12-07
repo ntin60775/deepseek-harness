@@ -29,3 +29,35 @@
 - Ишью 18 не переписывается — только комментарий и закрытие, одной парой после мержа (решение план-гейта 2026-12-07).
 - Ревью-панель: роли из `.agents/config.toml`; паков нет (`.agents/packs` отсутствует) — шаг гейтов пака называет ноль.
 - Push входит в готовность прохода: `origin` настроен (SSH).
+## Отчёт исполнения
+
+Дата: 2026-12-07. Ветка `mission-harness-rollback`, база `6d830b2561` (открывающий коммит юнита). Срезы: `fix(mission): roll the fixture Session back when Agent setup throws`, `test(mission): trace the rollback proofs and run the checkout invariant before the Session count`, `test(mission): pin the controller refusal to the preset mount failure`.
+
+### Критерии приёмки
+
+1. **К1.1 (Г1).** [01-evidence/harness-spec.txt](01-evidence/harness-spec.txt): финальный пиннутый тест красный на базовой фикстуре (2 failed — лишняя сессия в обоих кейсах), зелёный после правки (2 passed); идентичность маркера и пустота обоих реестров проверены прямым кейсом, контроллерный отказ пиннут к `gateway/internal` + `unknown preset missing-preset`.
+2. **К1.2 (Г2).** [01-evidence/service-edges.txt](01-evidence/service-edges.txt): красный на базе `2 → 3`; базовая проба с переставленными ассертами доказывает checkout-половину зелёной на базе (worktree-ассерт исполнен и прошёл, падение на счётчике сессий); после правки зелёный. Полный файл service-edges — 11/11 в [01-evidence/final-green.txt](01-evidence/final-green.txt).
+3. **К1.3 (Г4).** [01-evidence/mission-package.txt](01-evidence/mission-package.txt): 20 файлов / 207 тестов, exit 0. [01-evidence/gates.txt](01-evidence/gates.txt): typecheck 5/5 (переснят на конечном дереве после пиннинга), `check:ci:static` 71/71, `test:docs` 21/21. Прогон в worktree тикета; чужих базово-красных не встречено, `hooks.md` не понадобился.
+4. **К1.4 (Г5).** [01-evidence/kb.txt](01-evidence/kb.txt): индекс пересобран, `lint --strict` 0 ERR / exit 0; WARN I8 предсуществующий, не вырос.
+5. **К1.5 (Г3).** Пост-мержный: выполняется после слияния, запись — под строкой `Статус: влит`.
+
+### Ревью-панель (один прогон, один раунд правок)
+
+Роли: reviewer-spec (qwen4-max, medium), reviewer-tests (glm-5.3, high), reviewer-code (deepseek-flash, max) — все живы, вердикты «принять с находками». reviewer-kb — названный пропуск: документов KB в диффе тикета нет. Паков нет (`.agents/packs` отсутствует) — механических гейтов пака ноль.
+
+Триаж 7 находок P3 (P1/P2 нет):
+- маркеры трассировки в harness.spec.ts — правка влита;
+- имена артефактов К1.1/К1.2 — red+green сведены в названные файлы;
+- checkout-половина без базового артефакта — базовая проба выполнена, лог в evidence;
+- отказ контроллера не пиннут — правка влита, краснота финального теста на базе переснята;
+- «перестановка не закоммичена» и «final-green обрезан» — отклонены: устаревшее чтение, перестановка в коммите, лог полный (23 строки, 13/13);
+- «gates.txt отсутствует» — снято завершением прогонов.
+
+### Охранники
+
+- Прод-дифф пуст: `git diff 6d830b2561..HEAD -- packages/core packages/api packages/experimental/mission/src` — пусто; изменены только три файла в `packages/experimental/mission/tests`.
+- Успешный путь создания не задет: миссионный пакет 207/207 без правок ожиданий существующих тестов.
+
+### Отклонения от спеки
+
+не было.

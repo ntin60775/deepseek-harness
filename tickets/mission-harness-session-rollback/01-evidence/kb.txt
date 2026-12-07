@@ -1,0 +1,9 @@
+=== gitmark index ===
+✓ index: 1693 файлов · 27969 чанков · 8855 ссылок · trigram=on → .gitmark/index.db
+
+=== gitmark lint --strict ===
+[33mWARN[0m [90mI8[0m docs/ontology.md — модель онтологии разошлась с пакетной копией (/home/prog7/home/dev/contrib/forks/ontoship-ntin/skills/kb-curate/ontology.md) — синхронизируй тело от первого '## '
+
+scope: 986 файлов исключено по 3 префиксам
+[31m0 ERR[0m · [33m1 WARN[0m  (1693 файлов · I8×1)
+lint-exit=0
