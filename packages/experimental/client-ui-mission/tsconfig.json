@@ -40,6 +40,18 @@
     },
     {
       "path": "../../client/ui-workspace/tsconfig.client.json"
+    },
+    {
+      "path": "../../client/store"
+    },
+    {
+      "path": "../../client/ui-settings/tsconfig.client.json"
+    },
+    {
+      "path": "../../client/ui-plugin-manager/tsconfig.client.json"
+    },
+    {
+      "path": "../../preset/agent-preset-registry"
     }
   ]
 }

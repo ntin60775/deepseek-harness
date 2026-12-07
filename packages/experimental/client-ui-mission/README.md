@@ -51,13 +51,15 @@ The phase tabs place the view inside one Mission: choosing a phase shows that ph
 
 Delete mission asks for confirmation and then calls the Host's `delete`: the Mission record, its executor Sessions, and their checkouts go, while the application branches and their history stay. A successful deletion removes the row, closes the Mission's tab, and drops its stored view; a failure keeps the tab and names the failure, including a Mission deleted in another browser.
 
-Every visible string, including the sidebar label, form labels, phase names, verdict names, and failure messages, follows the application language: Chinese, English, Japanese, Spanish, French, German, Russian, or Portuguese.
+The Plugins page draws a Configure page for the Mission mode bundle's `mission` row while that row runs: the five configuration groups — repository, applications, role routes, executor policy, and validation pool — as one form. The application rows offer the registered agent presets. Save validates the draft and writes the profile in one fenced mutation; a refused draft names its cause — an empty repository, overlapping application paths, an unknown preset, or an empty validation pool — and writes nothing. The feature reads its configuration when the plugin loads, so a saved change takes effect after a reload.
+
+Every visible string, including the sidebar label, form labels, phase names, verdict names, configuration labels, refusals, and failure messages, follows the application language: Chinese, English, Japanese, Spanish, French, German, Russian, or Portuguese.
 
 ## Understand the implementation
 
 <a id="understand-the-implementation"></a>
 
-`src/client/index.ts` registers the `mission.page` dictionaries, then mounts the generated Remote contribution on a child fiber. The namespace that contribution installs is read on a further child scope, which owns the observable source and both slot contributions: the `main` entry keyed by the Missions panel id and the matching `sidebar.panellist` row. Disposing the plugin fiber removes the Remote namespace, the page, and the sidebar entry together.
+`src/client/index.ts` registers the `mission.page` dictionaries, mounts the generated Remote contribution on a child fiber, and registers the row configuration while the Host serves the `mission` settings namespace. The namespace that contribution installs is read on a further child scope, which owns the observable source and both slot contributions: the `main` entry keyed by the Missions panel id and the matching `sidebar.panellist` row. Disposing the plugin fiber removes the Remote namespace, the page, the sidebar entry, and the row configuration together.
 
 `src/client/mission-source.ts` is the page's only data path. Its first framework subscriber starts the initial read, and the last unsubscriber ends the subscription set. Each list read carries an ordinal: a read superseded by a later read or by a successful creation never publishes. A Remote failure and a rejected call both publish the load failure; `mission/input-invalid` maps to a validation failure, and every other create failure maps to a Host failure. A successful creation appends the returned summary, so the list updates without a reload.
 
@@ -75,7 +77,9 @@ Executor lines ride their own channel: selecting a Mission whose detail carries 
 
 | Source | Responsibility |
 |---|---|
-| [`src/client/index.ts`](src/client/index.ts) | Locale namespace, Remote mount, page and sidebar contributions |
+| [`src/client/index.ts`](src/client/index.ts) | Locale namespace, Remote mount, page, sidebar, and row-configuration contributions |
+| [`src/client/mission-settings-form.ts`](src/client/mission-settings-form.ts) | Staged five-group draft, named refusals, the single fenced write, and the preset roster |
+| [`src/client/MissionSettings.tsx`](src/client/MissionSettings.tsx) | The row's Configure page: repository, application rows, role routes, executor policy, and validation pool |
 | [`src/client/mission-source.ts`](src/client/mission-source.ts) | Observable list, detail card, design gate, role routes, slicing, executor lines, pass review, deletion, failure, and submission state |
 | [`src/client/mission-view.ts`](src/client/mission-view.ts) | Browser-stored open tabs, active tab, and per-Mission phase and context tab |
 | [`src/client/MissionPage.tsx`](src/client/MissionPage.tsx) | Page body, tab strip, phase and context tabs, mission rows, design card, role-route pickers, slicing card, executor cards, merge card, deletion confirmation, empty and failure states, and create form |
@@ -110,6 +114,8 @@ None; the package contributes no request tokens and therefore cannot invalidate 
 - **The model catalog is read on demand** — the picker loads the catalog when it first opens and keeps it for the page lifetime. A catalog changed in another browser appears only after a remount.
 - **Reads happen on demand** — the page reads the list once per subscriber and on Retry, and reads one detail card per selection. A Mission changed in another browser appears only after a later read or a remount; the page does not poll.
 - **No pagination or search** — the page renders every row the Host returns and offers no filter. A large catalog stays one list.
+- **Configuration is read at load** — the Configure page writes the profile, but the running plugin keeps the configuration it resolved; reload after saving.
+- **The preset roster is read on demand** — the application rows read `agentPresets.list` when the page opens; a roster changed in another browser appears only after a remount.
 - **The tab stop is browser-local** — the open tabs and the place inside each Mission live in the window that wrote them; another browser starts on the list. Browser storage is best effort: a refused write keeps the current window's tabs but does not survive a reload.
 
 <a id="dev-note"></a>
