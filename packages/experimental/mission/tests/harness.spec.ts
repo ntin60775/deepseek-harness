@@ -43,12 +43,15 @@ describe('fixture Agent factory rollback', () => {
     const harness = await open({ presets: ['standard'] })
     const before = harness.liveSessions().map(session => session.id)
 
-    await expect(harness.sessionController.create({
+    const failure = await harness.sessionController.create({
       cwd: harness.repository,
       agentPreset: 'missing-preset',
       origin: 'mission',
-    })).rejects.toMatchObject({ name: 'RemoteError' })
+    }).then(() => undefined, (error: unknown) => error)
 
+    // Pin the refusal to the preset mount failure, not an earlier validation.
+    expect(failure).toMatchObject({ name: 'RemoteError', code: 'gateway/internal' })
+    expect(String(failure)).toContain('unknown preset missing-preset')
     expect(harness.liveSessions().map(session => session.id)).toEqual(before)
   })
 })
