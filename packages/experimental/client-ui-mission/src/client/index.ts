@@ -68,9 +68,10 @@ export async function apply(ctx: ClientContext): Promise<void> {
     ctx.configForms.get<MissionConfigInput>('mission'),
     async () => {
       const result = await ctx.remote.agentPresets.list()
-      if (!result.ok) throw new Error(result.error.message)
+      if (!result.ok) throw result.error
       return result.value.presets.map(preset => preset.id)
     },
+    (message, cause) => { ctx.logger.warn(message, cause) },
   )
   ctx.effect(() => () => { settings.dispose() }, 'client-ui-mission: settings form')
   // The row's page exists only while the Host serves the `mission` namespace,

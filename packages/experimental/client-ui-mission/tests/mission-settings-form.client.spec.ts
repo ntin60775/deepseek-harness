@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-/** The Mission row's staged configuration: seeding, the four named refusals, and the one fenced write. */
+/**
+ * The Mission row's staged configuration: seeding, the named refusals, and the
+ * one fenced write.
+ *
+ * spec: tickets/mission-mode/12-plugin-card.md#К12.3, #К12.4
+ * spec: docs/plans/mission-mode.md#Г18
+ */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { stubConfigForm } from '@deepseek-ai/dsh-client-test-runtime'
 import type { MissionConfigInput } from '@deepseek-ai/dsh-mission'
@@ -39,20 +45,26 @@ afterEach(() => { vi.restoreAllMocks() })
 function mount(presets: readonly string[] = ['ship', 'standard']) {
   const scope = stubConfigForm<MissionConfigInput>()
   const loadPresets = vi.fn(async () => presets)
-  const form = new MissionSettingsForm(scope.scope, loadPresets)
+  const warn = vi.fn<(message: string, cause: unknown) => void>()
+  const form = new MissionSettingsForm(scope.scope, loadPresets, warn)
   const { hooks, ...actions } = form.inject()
   const state = () => hooks.missionSettings.getSnapshot()
-  return { scope, form, actions, state, loadPresets }
+  return { scope, form, actions, state, loadPresets, warn }
 }
 
 /** Serve a ready snapshot that carries the fixture configuration. */
-function serve(scope: ReturnType<typeof stubConfigForm<MissionConfigInput>>, value: MissionConfigInput = CONFIG): void {
+function serve(
+  scope: ReturnType<typeof stubConfigForm<MissionConfigInput>>,
+  value: MissionConfigInput = CONFIG,
+  revision = 4,
+): void {
   scope.publish({
-    status: 'ready', value, base: undefined, user: value, writable: true, revision: 4,
+    status: 'ready', value, base: undefined, user: value, writable: true, revision,
   })
 }
 
 describe('Mission settings form', () => {
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('starts unavailable and empty until the Host serves the namespace', () => {
     const { state, form } = mount()
     expect(state()).toMatchObject({
@@ -63,6 +75,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('seeds every group from the served configuration and drops an absent effort', () => {
     const { scope, state, form } = mount()
     serve(scope)
@@ -95,6 +108,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('keeps an edited draft when the Host republishes while the form is dirty', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -108,6 +122,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('stages every edit action', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -142,6 +157,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses an empty repository before writing', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -152,6 +168,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses an empty application registry', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -163,6 +180,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses an application without a name or a path', () => {
     const unnamed = mount()
     serve(unnamed.scope)
@@ -179,6 +197,18 @@ describe('Mission settings form', () => {
     pathless.form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
+  it('refuses a relative repository before writing', () => {
+    const { scope, state, actions, form } = mount()
+    serve(scope)
+    actions.editRepository('relative/repository')
+    actions.save()
+    expect(state().error).toEqual({ key: 'settings.error.repositoryRelative' })
+    expect(scope.mutate).not.toHaveBeenCalled()
+    form.dispose()
+  })
+
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses a duplicate application name and names it', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -188,6 +218,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses applications whose paths overlap and names both', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -204,6 +235,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('compares absolute, Windows, dot-segment, and repository-root overlap forms', () => {
     const { scope, state, actions, form } = mount()
     serve(scope, {
@@ -217,6 +249,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses an unknown preset and names the application and preset', async () => {
     const { state, actions, form, scope } = mount()
     serve(scope)
@@ -228,6 +261,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses to write a preset while the roster is unread', () => {
     const { state, actions, form, scope } = mount()
     serve(scope)
@@ -238,6 +272,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses an incomplete role route and then an incomplete pool route', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -252,6 +287,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses a limit that is not a positive whole number', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -265,6 +301,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('refuses an empty, short, and duplicated validation pool', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -288,6 +325,7 @@ describe('Mission settings form', () => {
     duplicated.form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('writes all five groups in one fenced mutation and reseeds from the acceptance', async () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -334,6 +372,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('omits an unset limit and an empty extra list from the written policy', async () => {
     const { scope, actions, form } = mount()
     serve(scope, { ...CONFIG, executor: { sandboxMode: 'read-only' } })
@@ -345,6 +384,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('reports a refused write without dropping the draft', async () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -358,16 +398,35 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
-  it('reports a write that rejected', async () => {
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
+  it('names a profile conflict when the revision moved after the form opened', async () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
-    scope.mutate.mockRejectedValueOnce(new Error('offline'))
+    actions.editRepository('/mine')
+    // Another writer advanced the profile while the draft was open.
+    serve(scope, { ...CONFIG, repository: '/theirs' }, 5)
+    scope.mutate.mockResolvedValueOnce(false)
     actions.save()
-    await vi.waitFor(() => { expect(state().failed).toBe(true) })
-    expect(state().saving).toBe(false)
+    await vi.waitFor(() => { expect(state().error).toEqual({ key: 'settings.error.conflict' }) })
+    expect(state().draft.repository).toBe('/mine')
+    expect(scope.mutate.mock.calls[0]?.[1]).toBe(4)
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
+  it('reports a write that rejected and logs its cause', async () => {
+    const { scope, state, actions, form, warn } = mount()
+    serve(scope)
+    const failure = new Error('offline')
+    scope.mutate.mockRejectedValueOnce(failure)
+    actions.save()
+    await vi.waitFor(() => { expect(state().failed).toBe(true) })
+    expect(state().saving).toBe(false)
+    expect(warn).toHaveBeenCalledWith('client-ui-mission: the mission configuration write failed', failure)
+    form.dispose()
+  })
+
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('ignores a second save while one is in flight', async () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -381,6 +440,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
   it('reads the preset roster once, retries after a failure, and exposes the ids', async () => {
     const { state, actions, form, loadPresets } = mount()
     actions.loadPresets()
@@ -390,9 +450,11 @@ describe('Mission settings form', () => {
     expect(loadPresets).toHaveBeenCalledTimes(1)
 
     const failing = mount()
-    failing.loadPresets.mockRejectedValueOnce(new Error('offline'))
+    const failure = new Error('offline')
+    failing.loadPresets.mockRejectedValueOnce(failure)
     failing.actions.loadPresets()
     await vi.waitFor(() => { expect(failing.state().presets.status).toBe('failed') })
+    expect(failing.warn).toHaveBeenCalledWith('client-ui-mission: the agent preset roster read failed', failure)
     failing.actions.loadPresets()
     await vi.waitFor(() => { expect(failing.state().presets.status).toBe('ready') })
     expect(failing.loadPresets).toHaveBeenCalledTimes(2)
@@ -400,6 +462,7 @@ describe('Mission settings form', () => {
     failing.form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('drops a staged write when the page is left', () => {
     const { scope, state, actions, form } = mount()
     serve(scope)
@@ -410,6 +473,7 @@ describe('Mission settings form', () => {
     form.dispose()
   })
 
+  /** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
   it('stages a draft only after a served value exists', () => {
     const { scope, state, form } = mount()
     scope.publish({ status: 'loading' })

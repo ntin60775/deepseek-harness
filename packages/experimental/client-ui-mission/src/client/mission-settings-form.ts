@@ -1,7 +1,7 @@
 /**
  * Staged Mission row settings over the Host's volatile configuration
- * namespace: the five config groups as an editable draft, the four named
- * refusals that block a write, and the single fenced write that stores them.
+ * namespace: the five config groups as an editable draft, the named refusals
+ * that block a write, and the single fenced write that stores them.
  *
  * The draft keeps every route and application as text because the page edits
  * strings; {@link MissionSettingsForm.save} converts the draft into the
@@ -252,6 +252,15 @@ function overlaps(left: string, right: string): boolean {
 }
 
 /**
+ * Whether a path is absolute on either platform the Host may run on.
+ * @param value - repository path as configured.
+ * @returns true for a POSIX root, a Windows drive path, or a UNC path.
+ */
+function isAbsolutePath(value: string): boolean {
+  return value.startsWith('/') || /^[A-Za-z]:[\\/]/u.test(value) || value.startsWith('\\\\')
+}
+
+/**
  * Read one positive whole-number limit.
  * @param text - draft text of the limit.
  * @returns the number, undefined for a blank draft, or null when the draft is not a positive whole number.
@@ -291,6 +300,8 @@ export class MissionSettingsForm {
   private draft = emptyDraft()
   private error: MissionSettingsError | null = null
   private presets: MissionPresetState = { status: 'idle', ids: [] }
+  /** Revision the draft was seeded from; a save writes only against it. */
+  private fence: number | undefined
   private dirty = false
   private saving = false
   private failed = false
@@ -298,10 +309,12 @@ export class MissionSettingsForm {
   /**
    * @param scope - Host-backed form of the `mission` namespace.
    * @param loadPresets - reads the agent-preset roster the application rows validate against.
+   * @param warn - reports a failed roster read or profile write with its cause.
    */
   constructor(
     private readonly scope: SettingsFormScope<MissionConfigInput>,
     private readonly loadPresets: () => Promise<readonly string[]>,
+    private readonly warn: (message: string, cause: unknown) => void,
   ) {
     this.store = createSnapshotStore(this.state())
     this.unsubscribe = scope.subscribe(() => {
@@ -379,7 +392,8 @@ export class MissionSettingsForm {
     void this.loadPresets().then((ids) => {
       this.presets = { status: 'ready', ids: [...ids] }
       this.publish()
-    }, () => {
+    }, (error: unknown) => {
+      this.warn('client-ui-mission: the agent preset roster read failed', error)
       this.presets = { status: 'failed', ids: [] }
       this.publish()
     })
@@ -390,6 +404,7 @@ export class MissionSettingsForm {
     const snapshot = this.scope.getSnapshot()
     if (!this.dirty && snapshot.status === 'ready' && snapshot.value !== undefined) {
       this.draft = toDraft(snapshot.value)
+      this.fence = snapshot.revision
     }
   }
 
@@ -433,15 +448,20 @@ export class MissionSettingsForm {
     this.error = null
     this.failed = false
     this.publish()
-    void this.scope.mutate(operations, this.scope.getSnapshot().revision).then((accepted) => {
+    const fence = this.fence
+    void this.scope.mutate(operations, fence).then((accepted) => {
       this.saving = false
-      this.failed = !accepted
       if (accepted) {
         this.dirty = false
         this.sync()
+      } else if (this.scope.getSnapshot().revision !== undefined && this.scope.getSnapshot().revision !== fence) {
+        this.error = { key: 'settings.error.conflict' }
+      } else {
+        this.failed = true
       }
       this.publish()
-    }, () => {
+    }, (error: unknown) => {
+      this.warn('client-ui-mission: the mission configuration write failed', error)
       this.saving = false
       this.failed = true
       this.publish()
@@ -454,7 +474,9 @@ export class MissionSettingsForm {
    */
   private validate(): MissionSettingsError | undefined {
     const draft = this.draft
-    if (draft.repository.trim() === '') return { key: 'settings.error.repository' }
+    const repository = draft.repository.trim()
+    if (repository === '') return { key: 'settings.error.repository' }
+    if (!isAbsolutePath(repository)) return { key: 'settings.error.repositoryRelative' }
     if (draft.applications.length === 0) return { key: 'settings.error.applicationsEmpty' }
     const names = new Set<string>()
     for (const application of draft.applications) {

@@ -27,8 +27,8 @@ const CONFIG: MissionConfigInput = {
 }
 
 /** Translate one dictionary key with its template params. */
-function translate(key: keyof typeof en, params?: Record<string, unknown>): string {
-  return en[key].replace(/\{(\w+)\}/gu, (_match, name: string) => String(params?.[name] ?? ''))
+function translate(key: keyof typeof en, params?: Record<string, string>): string {
+  return en[key].replace(/\{(\w+)\}/gu, (_match, name: string) => params?.[name] ?? '')
 }
 
 /**
@@ -46,15 +46,16 @@ function mount(options: { served?: boolean; writable?: boolean; presets?: () => 
     })
   }
   const loadPresets = vi.fn(options.presets ?? (() => Promise.resolve(['ship', 'standard'])))
-  const form = new MissionSettingsForm(scope.scope, loadPresets)
+  const form = new MissionSettingsForm(scope.scope, loadPresets, () => {})
   const { hooks, ...actions } = form.inject()
-  const discard = vi.fn(actions.discard)
+  const discard = vi.fn(() => { actions.discard() })
   const props = {
     view: 'page', ...actions, discard, useMissionSettings: bindSnapshotSelector(hooks.missionSettings), t: translate,
   } as MissionSettingsProps
   return { form, scope, props, loadPresets, rendered: render(<MissionSettings {...props} />) }
 }
 
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
 it('names the five groups in the summary view', () => {
   const m = mount()
   try {
@@ -64,6 +65,7 @@ it('names the five groups in the summary view', () => {
   } finally { m.form.dispose() }
 })
 
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
 it('renders the served configuration in five labelled groups', () => {
   const m = mount()
   try {
@@ -83,6 +85,7 @@ it('renders the served configuration in five labelled groups', () => {
   } finally { m.form.dispose() }
 })
 
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
 it('shows the unavailable line while the Host does not serve the namespace', () => {
   const m = mount({ served: false })
   try {
@@ -91,6 +94,7 @@ it('shows the unavailable line while the Host does not serve the namespace', () 
   } finally { m.form.dispose() }
 })
 
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
 it('shows the read-only notice and disables every control', () => {
   const m = mount({ writable: false })
   try {
@@ -100,6 +104,7 @@ it('shows the read-only notice and disables every control', () => {
   } finally { m.form.dispose() }
 })
 
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
 it('stages every group through the page controls', () => {
   const m = mount()
   try {
@@ -129,6 +134,7 @@ it('stages every group through the page controls', () => {
   } finally { m.form.dispose() }
 })
 
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
 it('offers the roster, the mode default, and an unknown stored preset', async () => {
   const m = mount()
   try {
@@ -149,6 +155,7 @@ it('offers the roster, the mode default, and an unknown stored preset', async ()
   } finally { m.form.dispose() }
 })
 
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
 it('names the refusal above the controls and writes nothing', () => {
   const m = mount()
   try {
@@ -159,6 +166,7 @@ it('names the refusal above the controls and writes nothing', () => {
   } finally { m.form.dispose() }
 })
 
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.4; spec: docs/plans/mission-mode.md#Г18 */
 it('retries a failed preset roster read and names the failure', async () => {
   const loadPresets = vi.fn()
     .mockRejectedValueOnce(new Error('offline'))
@@ -175,6 +183,7 @@ it('retries a failed preset roster read and names the failure', async () => {
   } finally { m.form.dispose() }
 })
 
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
 it('discards the staged draft when the page unmounts', () => {
   const m = mount()
   try {
@@ -184,6 +193,7 @@ it('discards the staged draft when the page unmounts', () => {
     expect(m.form.inject().hooks.missionSettings.getSnapshot().draft.repository).toBe('/repo')
   } finally { m.form.dispose() }
 })
+/** spec: tickets/mission-mode/12-plugin-card.md#К12.3; spec: docs/plans/mission-mode.md#Г18 */
 it('resolves the sandbox value the select offers and refuses any other', () => {
   expect(sandboxModeOf('read-only')).toBe('read-only')
   expect(sandboxModeOf('workspace-write')).toBe('workspace-write')
