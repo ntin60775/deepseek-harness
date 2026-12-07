@@ -61,3 +61,7 @@
 ### Отклонения от спеки
 
 не было.
+
+Статус: влит 2026-12-07
+
+К1.5 (Г3) закрыт после мержа: комментарий-разбор — https://github.com/ntin60775/deepseek-harness/issues/18#issuecomment-7468016141, ишью 18 — CLOSED / COMPLETED (`gh issue close --reason completed`). Прод-код не менялся; причина `completed` — утечка устранена в фикстуре, отчёт об ошибке был верным.
