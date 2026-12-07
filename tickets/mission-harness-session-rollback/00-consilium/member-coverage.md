@@ -1,0 +1,25 @@
+# member-coverage — отчёт члена консилиума
+
+- **Маршрут:** deepseek-account/deepseek-flash
+- **Уровень:** max
+- **Фокус:** покрытие, порядок, доказательства
+- **Статус:** жив
+- **Прогон:** 2026-12-07, спека `docs/plans/mission-harness-session-rollback.md` (утверждена на план-гейте 2026-12-07).
+
+## Проверено (без находок)
+
+- Порядок выводится: Г1 → Г2 (зелёный ассерт требует отката из Г1) → Г4; Г3 — после мержа, Г5 независим. Цикла нет; шага, зависящего от более позднего, нет (Г3 стоит в списке третьим, но зависимость «мерж» названа текстом).
+- Демо-путь есть у каждого пункта: прогон теста (Г1, Г2), URL и состояние ишью (Г3), вывод четырёх команд (Г4), вывод `lint --strict` (Г5).
+- Факты о прод-пути сходятся: `initializeAgent` входит в реестр до `setup` и в `catch` зовёт `dispose()` (`packages/core/agent-loop/src/index.ts:628-656`); тест из Г3 с названием «a setup failure retains stored constructor history and releases the write handle» существует (`packages/core/agent-loop/tests/resume.spec.ts:333`).
+- Числа Г2 сходятся с кодом: architect + lead = 2 живых сессии; отказ alpha на пресете `unlisted` даёт +1 на базовом коммите; цикл исполнителей последовательный (`packages/experimental/mission/src/index.ts:686-701`).
+
+## Находки
+
+| № | Проекция | Приоритет | Место | Утверждение спеки | Доказательство | Что править |
+|---|---|---|---|---|---|---|
+| 1 | покрытие | P1 | спека:39; `packages/experimental/mission/tests/service-edges.spec.ts:63-81` | «Приёмочный тест миссии проверяет своё же название» — название «leaves no Session **or checkout** behind when an executor Session cannot start» | Новый ассерт считает `liveSessions()`; существующие ассерты проверяют фазу, отсутствие executor-строк и что ветка `mission/<id>` осталась. Снятие checkout (`packages/experimental/mission/src/index.ts:700` → `abandonExecutors` → `releaseSessionCheckout`, :1180) не проверяет ни один тест: ни `git worktree list`, ни каталог `.agents/worktrees` в тесте не читаются. | Добавить ассерт снятого checkout (например, `git worktree list` в `harness.repository` без `mission/<id>-alpha` или пустой `.agents/worktrees`). Если это вне объёма — сузить пункт: «проверяет Session-половину названия; checkout-половина остаётся непокрытой — названный пробел». |
+| 2 | доказательства | P2 | спека:37; `packages/api/session-controller/src/commands.ts:643-660` | Г1: «пробрасывается та же ошибка без подмены причины и без обёртки; регистрация агента и возврат хендла не выполняются» | Носитель идёт через `sessionController.create`, а `rejectCreation` заворачивает любое не-`RemoteError` в `new RemoteError('gateway/internal', 'failed to create session: …')` (`commands.ts:660`): исходную ошибку и её `cause` из теста не наблюдать. `ctx.agents` тест не проверяет, хотя агент регистрируется в `packages/experimental/mission/tests/harness.ts:519`. | Добавить в `harness.spec.ts` прямой кейс фабрики: `ctx.agents.create({ sessionId, setup: () => { throw marker } })` → `rejects.toBe(marker)`, `liveSessions()` пуст, `ctx.agents.list()` пуст. Либо снять из Г1 клаузу про ту же ошибку и регистрацию агента. |
+| 3 | доказательства | P3 | спека:37, :31 | «Хендл `modelSelection` регистрируется один раз в `missionHarness` и передаётся в фабрику» | Ни один тест не отличает одну регистрацию от per-create: повторная регистрация того же ключа на том же контексте разрешена и сейчас проходит (refs++, `packages/session/session-projection/src/index.ts:410-420`), так что свойство «один раз» ненаблюдаемо. | Пометить как решение реализации без отдельного носителя (в «Решениях гейта»/JSDoc), не выдавать за проверяемое поведение; либо назвать наблюдаемое следствие. |
+| 4 | доказательства | P2 | спека:43 | Г4: «`pnpm run check:ci:static` и `pnpm run test:docs` без новых падений относительно базового списка форка» | Владелец списка — `docs/reference/fork-known-red-baseline.md:18-22`: на базе «no known-red tests», `test:docs` 21/21; `check:ci:static` этим документом не покрыт, а `AGENTS.md:192` требует чистить оба лейна. Спека не ссылается на владельца и не называет текущее состояние списка, поэтому «новое падение» не отличить от «базового». | Сослаться на `fork-known-red-baseline.md` и записать состояние: список пуст → оба лейна зелёные; новые базово-красные — в `tickets/<slug>/hooks.md` по правилу того же документа. |
+| 5 | порядок/покрытие | P3 | спека:41 | Г3: «После мержа тикета … Носитель: URL комментария и состояние `closed` в отчёте тикета» | `tickets/README.md:18`: `Статус: влит <дата>` ставит `ship` на merge, отчёт тикета пишется до мержа — пост-мержное доказательство некуда положить в тот же тикет. | Назвать, что комментарий и закрытие — отдельный тикет (блокер: мерж фикс-тикета), и его отчёт — носитель. |
+| 6 | доказательства | P3 | спека:45 | Г5: «вывод `lint --strict` и diff индекса в отчёте тикета» | `.gitmark/` в `.gitignore:57`; `gitmark.py index` печатает одну строку (`✓ index: 1686 файлов … → .gitmark/index.db`), diff бинарной БД не читается и не коммитится. | Назвать durable-носители: `git diff` спеки и строки `docs/plans/README.md` плюс вывод `lint --strict`; пересборку индекса оставить гигиеной. |
