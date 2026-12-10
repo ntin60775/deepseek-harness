@@ -139,23 +139,38 @@
   flex: none;
 }
 
-/* Dialog: the shared Modal card, wide enough for a row of levels. */
+/* Dialog: the shared Modal card, sized by its rows in both axes and bounded by
+   the layer's padding box. The card centres over its composer's column, but
+   only as far as its own width still leaves room for it: a card as wide as the
+   window does not move at all. */
 .picker.picker {
-  width: min(720px, 100%);
+  width: max-content;
+  max-width: min(800px, 100%);
+  max-height: 100%;
+  --picker-shift-max: max(0px, calc((100vw - 100% - 48px) / 2));
+  transform: translateX(clamp(
+    calc(-1 * var(--picker-shift-max)),
+    var(--picker-shift, 0px),
+    var(--picker-shift-max)
+  ));
   gap: 0;
   padding: 0;
-  /* An unfolded pane grows the card; it stays inside the window and the list
-     gives up the height instead of pushing the card off-screen. */
-  max-height: calc(100vh - 24px);
 }
 
 .pickerContent {
+  min-width: 0;
   min-height: 0;
   flex: 0 1 auto;
-  max-height: min(84vh, 728px);
   /* The list scrolls above the footer; without clipping the last row paints
      under the footer bar. */
   overflow: hidden;
+}
+
+/* Modal wraps these children in its own body; this drops that body's automatic
+   minimum height, so the list shrinks to whatever the window leaves and
+   scrolls there. The body is the content's last child. */
+.pickerContent > div:last-child {
+  min-height: 0;
 }
 
 .body {
@@ -211,10 +226,15 @@
   cursor: pointer;
 }
 
+/* One column grid for the whole list: the model text, the level chips, and the
+   selection mark. Groups and rows inherit those columns, so every row's levels
+   start on the same x, under the widest row's set. */
 .rows {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  align-content: start;
+  column-gap: 14px;
+  row-gap: 2px;
   min-height: 0;
   padding-bottom: 4px;
   overflow-y: auto;
@@ -223,12 +243,14 @@
 }
 
 .group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: 2px;
 }
 
 .groupLabel {
+  grid-column: 1 / -1;
   padding: 8px 8px 2px;
   color: var(--dsw-alias-label-caption);
   font-size: 11px;
@@ -238,9 +260,10 @@
 
 /* One model row: name, description, its own levels, and the selection mark. */
 .row {
-  display: flex;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 14px;
   padding: 8px 10px;
   border: 0.5px solid transparent;
   border-radius: var(--dsw-radius-md);

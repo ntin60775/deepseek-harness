@@ -176,7 +176,7 @@ export function ModelSelect({
   // The dialog centres over the conversation column, not the viewport: with a
   // side panel open the two centres differ, and the picker belongs to the
   // composer it covers. One measurement per opening, from the card the seat
-  // lives in.
+  // lives in; the card clamps the shift to the room its width leaves.
   useLayoutEffect(() => {
     if (!open) return
     const card = triggerRef.current?.closest('[data-composer-card]')
@@ -371,7 +371,11 @@ export function ModelSelect({
       : effortLabel === undefined
         ? t('trigger.aria', { model: modelLabel })
         : t('trigger.ariaEffort', { model: modelLabel, effort: effortLabel })
-  const pickerStyle: CSSProperties | undefined = shift === 0 ? undefined : { transform: `translateX(${String(shift)}px)` }
+  // The wanted shift keeps the card over its composer's column; the card
+  // clamps it to the room its own width leaves in the window.
+  const pickerStyle: CSSProperties | undefined = shift === 0 ? undefined : {
+    '--picker-shift': `${String(shift)}px`,
+  } as CSSProperties
 
   return (
     <div className={css.root}>
