@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isAgentPresetEntry, isCordisGroupEntry, loadCordisYaml } from './cordis-yaml.ts'
 
 const ROOT = resolve(import.meta.dirname, '..')
 const BASE_FILE = 'packages/fork/upstream-base.json'
@@ -272,15 +273,31 @@ function exported(packageDirectory: string, subpath: string): boolean {
   return keys.some(key => key.endsWith('/*') && subpath.startsWith(key.slice(0, -1)))
 }
 
+/** Loader row package names in a profile patch, without nested config values. */
+function patchRowNames(source: string): string[] {
+  const names: string[] = []
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visit(item)
+      return
+    }
+    if (typeof value !== 'object' || value === null) return
+    const row = value as Record<string, unknown>
+    if (typeof row.name === 'string' && row.name.length > 0) names.push(row.name)
+    visit(row.insert)
+    if (isCordisGroupEntry(row)) visit(row.config)
+    if (isAgentPresetEntry(row)) visit(row.config.plugins)
+  }
+  visit(loadCordisYaml(source))
+  return names
+}
+
 /** Profile rows naming a package or path that must resolve on this machine. */
 function profileProblems(patches: string[], workspace: Map<string, string>, home: string): string[] {
   const problems: string[] = []
   const profilesRoot = join(home, '.dsh/profiles')
   for (const patch of patches) {
-    const source = readFileSync(patch, 'utf8')
-    for (const match of source.matchAll(/^\s*(?:-\s*)?name:\s*['"]?([^'"\s]+)['"]?\s*$/gm)) {
-      const id = match[1]
-      if (id === undefined || id.length === 0) continue
+    for (const id of patchRowNames(readFileSync(patch, 'utf8'))) {
       if (id.startsWith('.') || id.startsWith('/')) {
         if (!existsSync(resolve(dirname(patch), id))) {
           problems.push(`${patch.replace(home, '~')}: путь «${id}» не существует`)

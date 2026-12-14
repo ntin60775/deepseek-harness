@@ -269,7 +269,17 @@ describe('renderAudit base range', () => {
 
   it('keeps the full report on a strict failure', () => {
     const root = repository()
-    write(join(home(root), '.dsh/profiles/web/cordis.patch.yml'), '- id: demo\n  name: ./missing-plugin\n')
+    write(join(home(root), '.dsh/profiles/web/cordis.patch.yml'), [
+      '- id: demo',
+      '  name: ./missing-plugin',
+      '  config:',
+      '    models:',
+      '      - id: model-1',
+      '        name: Display Name',
+      '    applications:',
+      '      - name: web',
+      '',
+    ].join('\n'))
     git(root, ['checkout', '-b', 'upstream'])
     commit(root, { 'upstream.txt': 'upstream\n' }, 'upstream work')
     git(root, ['checkout', 'master'])

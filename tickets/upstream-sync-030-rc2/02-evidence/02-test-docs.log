@@ -1,0 +1,46 @@
+$ tsx scripts/run-gates.ts doc-quick
+run-gates: doc-quick running 21 gate(s) with 4 worker(s) from 6 local default worker(s) of 12 CPU(s), doc-quick cap 4.
+run-gates: start markdown links
+run-gates: start type equivalence
+run-gates: start translation pairing
+run-gates: start markdown wrap
+run-gates: PASS type equivalence (3.61s)
+run-gates: start npm dependency catalog
+run-gates: PASS npm dependency catalog (0.76s)
+run-gates: start Session format references
+run-gates: PASS Session format references (7.69s)
+run-gates: start public repository links
+run-gates: PASS public repository links (4.95s)
+run-gates: start repository references
+run-gates: PASS markdown wrap (19.89s)
+run-gates: start concrete terms
+run-gates: PASS markdown links (20.46s)
+run-gates: start doc refs
+run-gates: PASS doc refs (1.32s)
+run-gates: start package README Summaries
+run-gates: PASS concrete terms (2.52s)
+run-gates: start package README model experience
+run-gates: PASS package README Summaries (0.73s)
+run-gates: start agent note classification
+run-gates: PASS agent note classification (0.70s)
+run-gates: start agent note format
+run-gates: PASS translation pairing (23.23s)
+run-gates: start archived agent notes
+run-gates: PASS agent note format (0.72s)
+run-gates: start skill invocation metadata
+run-gates: PASS archived agent notes (0.85s)
+run-gates: start translation prompt
+run-gates: PASS skill invocation metadata (0.70s)
+run-gates: start doc budgets
+run-gates: PASS translation prompt (0.67s)
+run-gates: start upgrade guides
+run-gates: PASS doc budgets (0.71s)
+run-gates: start documentation standard tests
+run-gates: PASS upgrade guides (1.14s)
+run-gates: start package README limitations
+run-gates: PASS repository references (9.27s)
+run-gates: PASS documentation standard tests (1.75s)
+run-gates: PASS package README model experience (4.77s)
+run-gates: PASS package README limitations (4.53s)
+
+run-gates: 21 passed, 0 failed, 0 skipped in 30.43s.
