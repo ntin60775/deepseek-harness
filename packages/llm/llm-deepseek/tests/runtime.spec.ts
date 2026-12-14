@@ -2048,6 +2048,8 @@ describe('plugin registration and config', () => {
       id: 'm',
       inputModalities: ['audio'],
     }], /expected "text" \| "image"/],
+    [[{ id: 'm', reasoningLevels: ['ultra'] }], /expected "off" \| "low" \| "high" \| "max"/],
+    [[{ id: 'm', reasoningLevels: ['high', 'high'] }], /reasoningLevels must not contain duplicates/],
     [[{ id: 'm' }, { id: 'm' }], /duplicate catalog model/],
   ]
 
@@ -2071,6 +2073,13 @@ describe('plugin registration and config', () => {
 
   it.each(invalidProgrammaticModalities)('rejects programmatic modality config that bypasses the schema', (models, message) => {
     expect(() => { Reflect.apply(resolveAdapterOptions, undefined, [{ models: [...models] }]) }).toThrow(message)
+  })
+
+  it('rejects programmatic reasoningLevels that bypass the schema', () => {
+    expect(() => { resolveAdapterOptions({ models: [{ id: 'm', reasoningLevels: ['high', 'high'] }] }) })
+      .toThrow(/reasoningLevels must not contain duplicates/)
+    expect(() => { resolveAdapterOptions({ thinking: 'disabled', models: [{ id: 'm', reasoningLevels: ['high'] }] }) })
+      .toThrow(/reasoningLevels while thinking is disabled/)
   })
 
   it('rejects the removed imageDetail model setting through schema and direct construction', async () => {

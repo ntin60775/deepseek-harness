@@ -8,12 +8,13 @@ import { resolveRetryPolicy, RetryPolicySchema } from '@deepseek-ai/dsh-llm'
 import type { ModelModality, RetryPolicyConfig } from '@deepseek-ai/dsh-llm'
 import type { LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
-import type { DeepSeekCatalogModel, DeepSeekConnectionOptions } from './types.ts'
+import type { DeepSeekCatalogModel, DeepSeekConnectionOptions, DeepSeekReasoningLevel } from './types.ts'
 import { DEFAULT_MODELS } from './models.ts'
 import { MAX_FILE_UPLOAD_CONCURRENCY, MAX_FILE_UPLOAD_RETRIES, DEFAULT_FILE_UPLOAD_RETRY_DELAY_MS, DEFAULT_STREAM_IDLE_TIMEOUT_MS, DEFAULT_CONTEXT_WINDOW, DEFAULT_MAX_TOKENS, DEFAULT_MAX_INLINE_REQUEST_IMAGE_BYTES, DEFAULT_IMAGE_OFFLOAD_BYTE_QUANTUM, DEFAULT_INLINE_IMAGE_OFFLOAD_BYTE_QUANTUM, DEFAULT_IMAGE_OFFLOAD_COUNT_QUANTUM, DEFAULT_FILE_EXPIRY_SECONDS, DEFAULT_FILE_REFRESH_MARGIN_SECONDS, DEFAULT_FILE_QUOTA_CLEANUP_BATCH, DEFAULT_FILES_API_TIMEOUT_MS } from './defaults.ts'
 import { DEFAULT_MAX_IMAGES_PER_REQUEST, DEFAULT_MAX_REQUEST_FILES_BYTES, DEFAULT_REQUEST_IMAGE_MAX_BYTES } from './request-pricing.ts'
 
 const MODEL_MODALITIES = ['text', 'image'] as const satisfies readonly ModelModality[]
+const REASONING_LEVELS = ['off', 'low', 'high', 'max'] as const satisfies readonly DeepSeekReasoningLevel[]
 
 /** Shared Messages request configuration, without provider credential selection. */
 export interface Config {
@@ -86,6 +87,8 @@ export const catalogModelFields = {
   imageMaxBytes: z.number().step(1).min(1),
   systemPromptUpdate: z.const('in-history'),
   toolUpdate: z.union(['in-history', 'addition-only'] as const),
+  // No default and no minimum: an absent or empty list inherits all four levels.
+  reasoningLevels: z.array(z.union(REASONING_LEVELS)),
 }
 
 const catalogModel: z<DeepSeekCatalogModel> = z.object({
@@ -197,6 +200,22 @@ function resolveModels(models: readonly DeepSeekCatalogModel[] | undefined): Dee
     if (toolUpdate !== undefined && toolUpdate !== 'in-history' && toolUpdate !== 'addition-only') {
       throw new Error(`llm-deepseek: catalog model "${model.id}" toolUpdate must be "in-history" or "addition-only" when present`)
     }
+    // Widened: a dynamic config update reaches this check without schema validation.
+    const reasoningLevels: readonly DeepSeekReasoningLevel[] | undefined = model.reasoningLevels
+    if (reasoningLevels !== undefined) {
+      const seenLevels = new Set<string>()
+      for (const level of reasoningLevels) {
+        if (!REASONING_LEVELS.includes(level)) {
+          throw new Error(
+            `llm-deepseek: catalog model "${model.id}" reasoningLevels must contain only "off", "low", "high", and "max"`,
+          )
+        }
+        if (seenLevels.has(level)) {
+          throw new Error(`llm-deepseek: catalog model "${model.id}" reasoningLevels must not contain duplicates`)
+        }
+        seenLevels.add(level)
+      }
+    }
     if (seen.has(model.id)) throw new Error(`llm-deepseek: duplicate catalog model "${model.id}"`)
     seen.add(model.id)
     return {
@@ -207,6 +226,7 @@ function resolveModels(models: readonly DeepSeekCatalogModel[] | undefined): Dee
       ...model.maxTokens === undefined ? {} : { maxTokens: model.maxTokens },
       ...model.systemPromptUpdate === undefined ? {} : { systemPromptUpdate: model.systemPromptUpdate },
       ...model.toolUpdate === undefined ? {} : { toolUpdate: model.toolUpdate },
+      ...reasoningLevels === undefined || reasoningLevels.length === 0 ? {} : { reasoningLevels: [...reasoningLevels] },
       inputModalities: [...inputModalities],
       ...hasImage
         ? {
@@ -240,6 +260,16 @@ export function resolveAdapterOptions(config: Options, environment?: LaunchEnvir
     && config.reasoningEffort !== undefined
     && config.reasoningEffort !== 'off') {
     throw new Error('llm-deepseek: only reasoningEffort "off" can be configured when thinking is disabled')
+  }
+  const models = resolveModels(config.models)
+  if (config.thinking === 'disabled') {
+    const declared = models.find(model => model.reasoningLevels !== undefined)
+    if (declared !== undefined) {
+      throw new Error(
+        `llm-deepseek: catalog model "${declared.id}" declares reasoningLevels while thinking is disabled; `
+        + 'remove the list or enable thinking',
+      )
+    }
   }
   if (config.defaultContextWindow !== undefined
     && (!Number.isInteger(config.defaultContextWindow) || config.defaultContextWindow <= 0)) {
@@ -342,7 +372,7 @@ export function resolveAdapterOptions(config: Options, environment?: LaunchEnvir
     },
     maxTokens: config.maxTokens ?? DEFAULT_MAX_TOKENS,
     defaultContextWindow: config.defaultContextWindow ?? DEFAULT_CONTEXT_WINDOW,
-    models: resolveModels(config.models),
+    models,
     streamIdleTimeoutMs,
     maxRequestFilesBytes,
     maxInlineRequestImageBytes,

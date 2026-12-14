@@ -28,6 +28,16 @@ it('keeps the fields an override declares and drops inherited empty lists', () =
   } }).modelOverrides).toEqual({ 'deepseek-flash': { contextWindow: 524_288, imagePixelBudget: 'low' } })
 })
 
+it('keeps a declared reasoningLevels override and inherits an empty list', () => {
+  expect(resolveAccountOptions({ modelOverrides: {
+    'deepseek-flash': { reasoningLevels: ['high', 'max'] },
+    'deepseek-v4-pro': { reasoningLevels: [] },
+  } }).modelOverrides).toEqual({
+    'deepseek-flash': { reasoningLevels: ['high', 'max'] },
+    'deepseek-v4-pro': {},
+  })
+})
+
 it('reads the current value behind every Config reference', () => {
   const options = plainAccountOptions(Config({ modelsTimeoutMs: 7, modelOverrides: { 'deepseek-flash': { contextWindow: 9 } } }))
   expect(options).toMatchObject({ modelsTimeoutMs: 7, modelsMaxAgeMs: 600_000, modelOverrides: { 'deepseek-flash': { contextWindow: 9 } } })

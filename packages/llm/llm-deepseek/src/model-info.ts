@@ -69,6 +69,21 @@ export function modelInfo(
   const configured = connection.models.find(entry => entry.id === model)
   const contextWindow = configured?.contextWindow
     ?? connection.defaultContextWindow
+  const offeredLevels = configured?.reasoningLevels
+  const offered = offeredLevels === undefined ? undefined : new Set<string>(offeredLevels)
+  const efforts = offered === undefined
+    ? REASONING_EFFORTS
+    : REASONING_EFFORTS.filter(level => offered.has(level.id))
+  const configuredDefault = connection.defaults.reasoningEffort === 'off'
+    ? OFF_REASONING_EFFORT
+    : connection.defaults.reasoningEffort === 'low'
+      ? LOW_REASONING_EFFORT
+      : connection.defaults.reasoningEffort === 'max'
+        ? MAX_REASONING_EFFORT
+        : HIGH_REASONING_EFFORT
+  // The route default applies when the entry offers it; otherwise the selector
+  // defaults to the entry's lowest offered level.
+  const defaultEffort = efforts.some(level => level.id === configuredDefault) ? configuredDefault : efforts[0]?.id
   return {
     // An uncatalogued endpoint is safely treated as text-only. Declaring an
     // unverified image capability would let the host persist input that the
@@ -89,14 +104,8 @@ export function modelInfo(
       }
       : {
         reasoning: {
-          efforts: REASONING_EFFORTS,
-          defaultEffort: connection.defaults.reasoningEffort === 'off'
-            ? OFF_REASONING_EFFORT
-            : connection.defaults.reasoningEffort === 'low'
-              ? LOW_REASONING_EFFORT
-              : connection.defaults.reasoningEffort === 'max'
-                ? MAX_REASONING_EFFORT
-                : HIGH_REASONING_EFFORT,
+          efforts,
+          defaultEffort,
         },
       },
   }
