@@ -5,7 +5,7 @@
  * the configured step limit that stalls an executor. The fixtures are the real
  * Session controller, worktree runtime, and Git repository.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { createMessage } from '@deepseek-ai/dsh-llm'
@@ -196,7 +196,9 @@ describe('executor lines', () => {
     const harness = await open()
     const mission = await executingMission(harness)
     const beta = executorOf(mission.detail, 'beta')
-    await harness.sessionController.delete({ sessionId: beta.session })
+    const persistence = harness.ctx.sessionPersistence as { delete: (id: SessionId) => Promise<boolean> }
+    vi.spyOn(persistence, 'delete').mockResolvedValue(true)
+    await harness.sessionController.delete({ sessionId: beta.session, stopActivity: true })
 
     const lines = await harness.service.remoteExecutorLines(mission.id, new AbortController().signal)
 

@@ -57,10 +57,10 @@ links:
 Факты с путями:
 
 - Рамки спеки режима: «promote — отдельный юнит с upgrade guide, пользовательской докой и product-классификацией» ([mission-mode.md](mission-mode.md)).
-- Ростеры: `OPTIONAL_BUNDLES` — [bundles.ts:55](../../packages/util/official-bundles/src/bundles.ts), множество значков `EXPERIMENTAL_BUNDLES` — [plugin-manager.ts:67](../../packages/util/official-bundles/src/plugin-manager.ts); mission-bundle стоит в обоих.
+- Ростеры: `OPTIONAL_BUNDLES` — [bundles.ts](../../packages/util/official-bundles/src/bundles.ts), множество значков `EXPERIMENTAL_BUNDLES` — [plugin-manager.ts](../../packages/util/official-bundles/src/plugin-manager.ts); mission-bundle стоит в обоих.
 - Продуктовая политика: [product-package-policy.ts](../../scripts/product-package-policy.ts) — категория `optional` есть продуктовая роль без дефолтного монтирования.
-- Политика experimental-имён держит три директории режима ([experimental-package-policy.ts:35](../../scripts/experimental-package-policy.ts)).
-- `verify-product-use` пропускает `packages/experimental/` ([verify-product-use.ts:247](../../scripts/verify-product-use.ts)).
+- Политика experimental-имён держит три директории режима ([experimental-package-policy.ts](../../scripts/experimental-package-policy.ts)).
+- `verify-product-use` пропускает `packages/experimental/` ([verify-product-use.ts](../../scripts/verify-product-use.ts)).
 - Канал конфига — патч профиля; ишью #20 открыта (конфиг из файла проекта).
 - Зацепки режима остаются зацепками юнита mission-mode: [hooks.md](../../tickets/mission-mode/hooks.md).
 

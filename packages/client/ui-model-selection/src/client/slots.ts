@@ -3,9 +3,9 @@
  * and inline label extension. */
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
-import type { ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api-settings-controller/types'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { HiddenModelRoute } from '../config.ts'
 import type { ModelDirectoryState } from './directory.ts'
@@ -53,7 +53,7 @@ export type ModelMenuOptions = ModelMenuControls & {
   openPane: (pane: ModelMenuPaneRef) => void
 }
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface SlotMap {
     /** Session options shown in the picker's footer, each able to unfold its own pane. */
     'conversation.input.model.options': {

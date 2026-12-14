@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react'
 import { useLayoutEffect, type ComponentProps } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import type { KeyedSnapshotSelectorHook, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
+import type { KeyedSnapshotSelectorHook, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   AssistantMessageNode, ChatFlowSlotProps, ChatNode, ChatSnapshot, TranscriptViewMode,
 } from '@deepseek-ai/dsh-client-ui-chat/client'
@@ -122,6 +122,7 @@ function renderSeat({ mode, timing = 'completion', closed, deferCollapse = false
     cwd: '/work',
     openFile: () => {},
     inspectCall: () => {},
+    inspectRequest: undefined,
     forkAt: () => {},
     loadImage: async () => '',
     useStore: bindSnapshotSelector(chat),

@@ -1,8 +1,8 @@
 /** Permanent-delete hover button and confirmation dialog for Session logs. */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   Button, IconTrashOutlineRegular, Modal, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import clsx from 'clsx'
 import type {
   DeleteSessionInjected, SessionDeleteConfirmInjected, SessionDeleteConfirmProps, SessionDeleteConfirmRequest,
@@ -75,11 +75,11 @@ function DeleteConfirmForm({ request, deleteSession, stopAndDeleteSession, onSet
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const stopping = busy !== null
-  const close = () => {
+  const close = useCallback(() => {
     if (pending) return
     onSettle()
-  }
-  const run = (operation: () => Promise<SessionDeleteOutcome>) => {
+  }, [pending, onSettle])
+  const run = useCallback((operation: () => Promise<SessionDeleteOutcome>) => {
     setPending(true)
     setError(null)
     operation().then((outcome) => {
@@ -93,12 +93,12 @@ function DeleteConfirmForm({ request, deleteSession, stopAndDeleteSession, onSet
       setPending(false)
       setError(reason instanceof Error ? reason.message : String(reason))
     })
-  }
-  const confirm = () => {
+  }, [onSettle])
+  const confirm = useCallback(() => {
     run(stopping
       ? () => stopAndDeleteSession(request.sessionId)
       : () => deleteSession(request.sessionId))
-  }
+  }, [run, stopping, stopAndDeleteSession, deleteSession, request.sessionId])
   return (
     <Modal
       open

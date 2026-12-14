@@ -1,8 +1,8 @@
 /** Session-owned Agent Teams switch in the model picker footer. */
 
-import { useState } from 'react'
-import { IconUsersOutlineRegular, Switch, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { useCallback, useState } from 'react'
+import { IconUsersOutlineRegular, Switch, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type {} from '@deepseek-ai/dsh-agent-team/client'
 import type {} from '@deepseek-ai/dsh-agent'
@@ -41,8 +41,7 @@ function RootTeamModeSwitch({
   const mode = useProjection('agentTeam')
   const modelSelection = useProjection('modelSelection')
   const [pending, setPending] = useState(false)
-  if (mode === undefined) return null
-  const select = (enabled: boolean): void => {
+  const select = useCallback((enabled: boolean): void => {
     if (!enabled && modelSelection !== undefined && modelSelection.lastUsed !== null) {
       dismiss()
       requestDisableConfirmation()
@@ -54,7 +53,8 @@ function RootTeamModeSwitch({
     }, (error: unknown) => {
       reportFailure(t('mode.failed', { message: error instanceof Error ? error.message : String(error) }))
     }).finally(() => { setPending(false) })
-  }
+  }, [dismiss, modelSelection, reportFailure, requestDisableConfirmation, selectTeamMode, t])
+  if (mode === undefined) return null
   const state = t(mode.enabled ? 'mode.on' : 'mode.off')
   return (
     <Tooltip

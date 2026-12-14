@@ -14,7 +14,7 @@ links:
     - ../../packages/client/ui-model-selection/src/client/ModelSelect.tsx
     - ../../packages/client/ui-model-selection/src/client/index.ts
     - ../../packages/client/ui-model-selection/src/client/slots.ts
-    - ../../packages/client/ui-primitives/src/Modal.tsx
+    - ../../packages/client/ui-primitives/src/client/Modal.tsx
   part_of: [README.md]
   relates_to:
     - ../subsystems/web-client.md
@@ -31,7 +31,7 @@ This page records the one fork-local change that replaces an upstream interface 
 - [ModelSelect.tsx](../../packages/client/ui-model-selection/src/client/ModelSelect.tsx) — the seat renders the effort chips and the model chip, and the picker is a `Modal` dialog instead of the `MenuSurface` drill-down. The dialog centres over the conversation column: the seat reads the composer card's rectangle once per opening and shifts the card with a translate. A plugin pane unfolds below its footer entry instead of replacing the model list, and the card sizes to its rows in both axes up to 800px wide and the window's padding box, so a taller footer shortens the list instead of pushing the card off-screen.
 - [index.ts](../../packages/client/ui-model-selection/src/client/index.ts) — registers three application commands (`model.picker` on Ctrl/Cmd+Alt+M, `model.effortNext` and `model.effortPrevious` on Ctrl/Cmd+Alt+E) matched on `event.code`, and publishes picker requests through a plugin-owned observable the seat binds as `usePickerRequest`.
 - [slots.ts](../../packages/client/ui-model-selection/src/client/slots.ts) — `ModelLabelOwner.placement` drops the dead `'menu'` member, and the injected face carries `sessionId`, `hooks.pickerRequest`, and `clearPickerRequest`.
-- [Model.tsx](../../packages/client/ui-primitives/src/Modal.tsx) — `Modal` accepts an inline `style` for the dialog card, so a caller can place it over a panel rather than the viewport.
+- [Model.tsx](../../packages/client/ui-primitives/src/client/Modal.tsx) — `Modal` accepts an inline `style` for the dialog card, so a caller can place it over a panel rather than the viewport.
 - [binding.ts](../../packages/client/shortcuts/src/binding.ts) — `fork-patch: web-alt-shortcuts` admits Ctrl/Cmd+Alt and any three-modifier gesture to the browser allowlist, so the same chords work in a tab and in the desktop shell; plain Alt stays rejected and the adapter's AltGraph guard still drops layout-composed input. [configuration.client.spec.ts](../../packages/client/shortcuts/tests/configuration.client.spec.ts) records the fork's expectation there.
 - [locale dictionaries](../../packages/client/ui-model-selection/src/client/locales.ts) — `menu.close`, `menu.current`, `menu.keyApply`, `menu.keyClose`, `menu.back`, and the `shortcut.*` labels, in every shipped language.
 - [config.ts](../../packages/client/ui-model-selection/src/config.ts), [index.ts](../../packages/client/ui-model-selection/src/index.ts), and [hidden-models.ts](../../packages/client/ui-model-selection/src/client/hidden-models.ts) — a fork-local `hiddenModels` Config on the `ui-model-selection` entry omits exact provider/model routes from the composer picker rows and the `/model` popup options; [ModelSelect.tsx](../../packages/client/ui-model-selection/src/client/ModelSelect.tsx) filters its rendered rows, while the directory and the selected model's chip stay intact.

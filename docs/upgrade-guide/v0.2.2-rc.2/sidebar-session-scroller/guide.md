@@ -5,6 +5,8 @@ description: "The sidebar.workspaces slot loses its useSectionScroller hook and 
 
 # Sidebar session list scrolls alone with a visible scrollbar
 
+English | [中文](guide.zh.md)
+
 ## Change
 
 After upgrading from 0.2.2-rc.2, the sidebar keeps its panel navigation pinned and the `sidebar.workspaces` occupant's list is the column's only vertical scroller; its scrollbar stays drawn whenever the list overflows. Previously the sidebar viewport scrolled the navigation away first, handed wheel gestures to the occupant's bound scroller, and hid every scrollbar while the pointer was outside the column. The slot no longer supplies `hookContext.useSectionScroller`, and `@deepseek-ai/dsh-client-ui-sidebar/client` no longer exports `SectionScroller`, `UseSectionScroller`, `SidebarSectionHookContext`, or `SidebarSectionInjected`. The viewport is no longer a size or scroll-state container. Custom Client plugins occupying `sidebar.workspaces` that bind the scroller or import those types are affected; the shipped ui-workspace browser is already migrated.

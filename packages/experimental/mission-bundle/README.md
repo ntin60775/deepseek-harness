@@ -1,5 +1,5 @@
 ---
-description: "Run Mission mode from the Plugins page: design a task across applications, build each application in its own executor Session, and merge by mission."
+description: "Install the Mission Host row: design a task across applications, build each application in its own executor Session, and merge by mission."
 kind: "package-bundle"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Turn one task into a unit. An architect Session designs the change across the applications of a registry, the lead slices it into tickets per application, and one executor Session per application builds its tickets in its own worktree and branch. The Mission merges the application branches in edge order and closes the unit. Enable Mission mode on the Web or Desktop Plugins page; shipped profiles leave it disabled, and a deployment supplies the mission configuration in its own profile patch.
+Turn one task into a unit. An architect Session designs the change across the applications of a registry, the lead slices it into tickets per application, and one executor Session per application builds its tickets in its own worktree and branch. The Mission merges the application branches in edge order and closes the unit. Enable the Mission Host row in a profile patch; shipped profiles leave it disabled, and a deployment supplies the mission configuration in its own profile patch.
 
 ## Table of Contents
 
@@ -25,7 +25,7 @@ Turn one task into a unit. An architect Session designs the change across the ap
 <a id="use-this-package"></a>
 ## Use this package
 
-Open Plugins, switch the Mission mode bundle on, and switch its `mission` and `ui-missions` rows on. The profile must already carry the mission configuration: the bundle names no repository, application registry, or role routes because only the deploying profile knows them. A profile patch supplies the five groups of the `mission` row's config — `repository`, `applications`, `roles`, `executor`, and `validationPool` — and mounts the worktree runtime the executors allocate their checkouts with:
+Enable the `mission` row in a profile patch. The profile must already carry the mission configuration: the bundle names no repository, application registry, or role routes because only the deploying profile knows them. A profile patch supplies the five groups of the `mission` row's config — `repository`, `applications`, `roles`, `executor`, and `validationPool` — and mounts the worktree runtime the executors allocate their checkouts with:
 
 ```yaml
 - insert:
@@ -50,7 +50,7 @@ Open Plugins, switch the Mission mode bundle on, and switch its `mission` and `u
       - { provider: deepseek-official, model: deepseek-v4-flash, reasoningEffort: high }
 ```
 
-Switching the `mission` row on without that configuration fails the row at load with the loader's named configuration error; there is no built-in fallback registry. Once the row runs, Configure on its page edits the same five groups and writes them to the profile. The configuration is read when the plugin loads, so a saved change takes effect after the next reload.
+Switching the `mission` row on without that configuration fails the row at load with the loader's named configuration error; there is no built-in fallback registry. The configuration is read when the plugin loads, so a profile change takes effect after the next reload.
 
 -----
 
@@ -60,7 +60,7 @@ Switching the `mission` row on without that configuration fails the row at load 
 <details>
 <summary>Maintainer details — click to expand</summary>
 
-[`cordis.patch.yml`](cordis.patch.yml) inserts the two mode rows with `disabled: true`; later profile patches override them by id, and the Plugins page switches each row. The `mission` row is the Host service: the durable Mission domain, the architect Session, the preflight verdict, slicing, executor spawn, pass review, and the edge-ordered merge. The `ui-missions` row is the browser page and sidebar entry. The five configuration groups are declared volatile in the Host package's settings namespace, which lets the row's page edit them without remounting the plugin; the plugin still resolves them once at load, so the page names the reload the change needs. The worktree runtime is not part of this bundle: the deployment mounts it in the same patch layer that enables the rows.
+[`cordis.patch.yml`](cordis.patch.yml) inserts the mode row with `disabled: true`; later profile patches override it by id, and the Plugins page switches the row. The `mission` row is the Host service: the durable Mission domain, the architect Session, the preflight verdict, slicing, executor spawn, pass review, and the edge-ordered merge. The five configuration groups are declared volatile in the Host package's settings namespace; the plugin still resolves them once at load. The worktree runtime is not part of this bundle: the deployment mounts it in the same patch layer that enables the row.
 
 </details>
 
@@ -70,7 +70,6 @@ Switching the `mission` row on without that configuration fails the row at load 
 ## Further Exploration
 
 - [Mission Host package](../mission/README.md) — the durable domain, configuration, executor policy, and merge rules.
-- [Missions page](../client-ui-mission/README.md) — the page, its cards, and the stored tab stop.
 - [Worktree runtime](../worktree/README.md) — the checkouts executor Sessions run in.
 
 -----
@@ -82,16 +81,16 @@ Indirectly, through the [Mission Host package](../mission/README.md#model-experi
 
 #### KV Cache effect
 
-None directly; the Host package owns cache effects from its role prompts and the six mission tools. Switching the rows changes which Sessions exist, not the prefix of an existing Session.
+None directly; the Host package owns cache effects from its role prompts and the six mission tools. Switching the row changes which Sessions exist, not the prefix of an existing Session.
 
 ## Known Limitations and Deferred Work
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Deployment configuration is mandatory** — the bundle ships no repository, applications, roles, executor policy, or validation pool; enabling the `mission` row without a profile patch fails at load, while the `ui-missions` page row mounts without configuration.
-- **Configuration is load-time** — the Configure page writes the profile, but the running Host keeps the configuration it resolved; reload the page after saving.
-- **The worktree runtime is a separate row** — the bundle mounts only the mode's own two rows; a deployment that enables them also mounts `@deepseek-ai/dsh-experimental-worktree`.
-- [Mission Host limitations](../mission/README.md#known-limitations-and-deferred-work) and [page limitations](../client-ui-mission/README.md#known-limitations-and-deferred-work) apply.
+- **Deployment configuration is mandatory** — the bundle ships no repository, applications, roles, executor policy, or validation pool; enabling the `mission` row without a profile patch fails at load.
+- **Configuration is load-time** — a saved profile change takes effect only after the Host reloads.
+- **The worktree runtime is a separate row** — the bundle mounts only the mode's own row; a deployment that enables it also mounts `@deepseek-ai/dsh-experimental-worktree`.
+- [Mission Host limitations](../mission/README.md#known-limitations-and-deferred-work) apply.
 
 -----
 

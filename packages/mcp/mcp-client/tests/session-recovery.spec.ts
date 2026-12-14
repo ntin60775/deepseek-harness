@@ -4,12 +4,14 @@
  * treat that as a lost session, start a new one, and serve later calls —
  * instead of failing every request until the host restarts.
  */
-import { expect, it, onTestFinished, vi } from 'vitest'
+import { expect, it, onTestFinished } from 'vitest'
 import { Context } from '@deepseek-ai/cordis'
 import { executeToolFixture } from '@deepseek-ai/dsh-tool-testkit'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
+import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
 import * as McpClient from '../src/index.ts'
 import { connectionStatusIn } from '../src/status.ts'
@@ -30,6 +32,8 @@ async function callPing(ctx: Context, callId: string) {
 it('starts a new session when an established one is answered with HTTP 404', async () => {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
+  await ctx.plugin(PersistedSessionDataService)
+  await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(NativeToolExecutor)
@@ -45,15 +49,10 @@ it('starts a new session when an established one is answered with HTTP 404', asy
   expect(connectionStatusIn(fiber)!.current()).toMatchObject({ state: 'connected', toolCount: 1 })
   expect(fixture.sessions).toEqual(['session-1'])
 
-  // The server forgot every session: the call fails once and nothing reaches the tool.
+  // The server forgot every session: the supervisor starts a new one and the
+  // recovered call succeeds without failing the caller.
   fixture.restart()
-  expect(await callPing(ctx, 'lost')).toMatchObject({ isError: true })
-  expect(fixture.calls).toEqual([])
-
-  // The supervisor starts a new session and serves the next call.
-  await vi.waitFor(async () => {
-    expect(await callPing(ctx, 'recovered')).toMatchObject({ isError: false })
-  }, { timeout: 3_000, interval: 50 })
+  expect(await callPing(ctx, 'lost')).toMatchObject({ isError: false })
   expect(fixture.sessions).toEqual(['session-1', 'session-2'])
   expect(fixture.calls).toEqual(['ping'])
   expect(connectionStatusIn(fiber)!.current()).toMatchObject({ state: 'connected', toolCount: 1 })

@@ -15,7 +15,7 @@ function openDatabase(root: string): DatabaseSync {
 }
 
 /** Count one table's rows. */
-function countRows(db: DatabaseSync, table: 'traces' | 'segments' | 'frames'): number {
+function countRows(db: DatabaseSync, table: 'sessions' | 'segments' | 'events'): number {
   const row = db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()
   return (row as { count: number }).count
 }
@@ -36,11 +36,11 @@ describe('SQLite Session deletion', () => {
 
     const db = openDatabase(fixture.root)
     try {
-      expect([countRows(db, 'traces'), countRows(db, 'segments'), countRows(db, 'frames')]).toEqual([0, 0, 0])
+      expect([countRows(db, 'sessions'), countRows(db, 'segments'), countRows(db, 'events')]).toEqual([0, 0, 0])
       // The append-only guards return with the transaction that removed them.
       expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger' ORDER BY name").all())
-        .toEqual([{ name: 'ancestors_no_delete' }, { name: 'ancestors_no_update' }, { name: 'frames_no_delete' },
-          { name: 'frames_no_update' }, { name: 'segments_index_ancestors' }, { name: 'segments_no_reparent' }])
+        .toEqual([{ name: 'events_no_delete' }, { name: 'events_no_update' }, { name: 'paths_no_delete' },
+          { name: 'paths_no_update' }, { name: 'segments_index_paths' }, { name: 'segments_no_reparent' }])
     } finally {
       db.close()
     }
@@ -118,7 +118,7 @@ describe('SQLite Session deletion', () => {
     const db = openDatabase(fixture.root)
     try {
       // The child's own Segment plus the parent Tail the child inherited as its prefix.
-      expect([countRows(db, 'traces'), countRows(db, 'segments')]).toEqual([1, 2])
+      expect([countRows(db, 'sessions'), countRows(db, 'segments')]).toEqual([1, 2])
     } finally {
       db.close()
     }
@@ -126,7 +126,7 @@ describe('SQLite Session deletion', () => {
     expect(await persistence.delete(child.id)).toBe(true)
     const reopened = openDatabase(fixture.root)
     try {
-      expect([countRows(reopened, 'traces'), countRows(reopened, 'segments'), countRows(reopened, 'frames')])
+      expect([countRows(reopened, 'sessions'), countRows(reopened, 'segments'), countRows(reopened, 'events')])
         .toEqual([0, 0, 0])
     } finally {
       reopened.close()

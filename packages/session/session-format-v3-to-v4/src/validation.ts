@@ -19,7 +19,13 @@ import { assertV4ToolResultMessage } from './tool-role.ts'
  * @returns the rejection message used when a header carries another origin.
  */
 export function headerOriginRequirement(version: number, origins: readonly string[]): string {
-  return `format v${version} header origin must be ${origins.map(origin => `"${origin}"`).join(' or ')}`
+  const quoted = origins.map(origin => `"${origin}"`)
+  const listed = quoted.length < 2
+    ? quoted.join('')
+    : quoted.length === 2
+      ? `${quoted[0]} or ${quoted[1]}`
+      : `${quoted.slice(0, -1).join(', ')}, or ${quoted[quoted.length - 1]}`
+  return `format v${version} header origin must be ${listed}`
 }
 
 /**
@@ -61,7 +67,7 @@ export function assertReleasedHeader(header: unknown, version: number, origins: 
  * @param header - decoded or otherwise untrusted V4 Session header candidate.
  */
 export function assertReleasedV4Header(header: unknown): void {
-  assertReleasedHeader(header, 4, ['subagent'])
+  assertReleasedHeader(header, 4, ['subagent', 'side', 'rewind'])
 }
 
 /**

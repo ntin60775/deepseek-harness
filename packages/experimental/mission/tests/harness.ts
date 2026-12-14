@@ -21,7 +21,7 @@ import { Context, Service } from '@deepseek-ai/cordis'
 import AgentRegistry, { AgentModel, modelSelectionProjectionDefinition } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
 import { JsonlSessionPersistence } from '@deepseek-ai/dsh-session-persistence-jsonl'
-import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-executor-native'
+import * as NativeToolExecutor from '@deepseek-ai/dsh-tool-registry-native'
 import DeepSeekAuth from '@deepseek-ai/dsh-deepseek-auth'
 import * as LlmDeepSeek from '@deepseek-ai/dsh-llm-deepseek-api-key'
 import type {
@@ -46,7 +46,8 @@ import type {
   GenerateOptions, LlmModelInfo, LlmResolvedModelInfo, MessageId, ReasoningEffortId, StreamChunk, UserMessage,
 } from '@deepseek-ai/dsh-llm'
 import Storage from '@deepseek-ai/dsh-storage'
-import SessionStore from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import type { CreateAgentOptions } from '@deepseek-ai/dsh-agent'
 import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
@@ -375,19 +376,13 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
       }
     })
     await ctx.plugin(SessionStore)
+    await ctx.plugin(PersistedSessionDataService)
     // A durability participant makes the Session store acknowledge a flush; the
     // Mission service treats an unacknowledged flush as a failed delivery.
     ctx.on('session/flush', () => undefined)
-    if (options.liveModel === true) {
-      // The production Agent loop takes a write handle per Session, so the live
-      // mount persists through the shipped JSONL backend inside the fixture's
-      // own repository.
-      await ctx.plugin(JsonlSessionPersistence, { root: join(repository, '.sessions'), compression: 'none' })
-    } else {
-      ctx.provide('sessionPersistence', {
-        delete: async () => true,
-      } as never)
-    }
+    // The production Agent loop takes a write handle per Session, so the
+    // fixture uses the shipped JSONL backend inside its own repository.
+    await ctx.plugin(JsonlSessionPersistence, { root: join(repository, '.sessions'), compression: 'none' })
     const archived: SessionId[] = []
     ctx.provide('workspaceRegistry', {
       get archivedSessionIds(): readonly SessionId[] {
@@ -455,8 +450,8 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
     await ctx.plugin(SandboxPolicyService, { mode: executorMode, workspaceRoot: repository })
     await ctx.plugin(WorkingDirectoryService)
     await ctx.plugin(WorktreeService, {})
+    await ctx.plugin(NativeToolExecutor)
     if (options.liveModel === true) {
-      await ctx.plugin(NativeToolExecutor)
       await ctx.plugin(DeepSeekAuth)
       await ctx.plugin(LlmDeepSeek, { retryPolicy: { mode: 'normal', maxRetries: 0 } })
       await ctx.plugin(AgentLoop, { agents: [] })
@@ -516,10 +511,8 @@ export async function missionHarness(options: MissionHarnessOptions = {}): Promi
 function missionAgentFactory(ctx: Context, projection: ProjectionHandle<ModelSelectionProjectionState>): AgentFactory {
   return {
     async createAgent(ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> {
-      const session = ctx.sessions.prepare(
-        options.sessionId,
-        options.meta === undefined ? undefined : { meta: options.meta },
-      )
+      const data = await ctx.sessionData.create(options.sessionId, options.meta)
+      const session = ctx.sessions.prepare(data, { mode: 'create' })
       // The handle owns the Session lifecycle so a controller delete really
       // removes the Session from the store, as the production factory does.
       const detachSession = ctx.sessions.enter(session)
@@ -558,9 +551,11 @@ function missionAgentFactory(ctx: Context, projection: ProjectionHandle<ModelSel
         dispose: async () => {
           await unregisterAgent()
           detachSession()
+          await data.close()
         },
       }
     },
     resume: () => Promise.reject(new Error('the Mission test harness never resumes an Agent')),
+    createFromData: () => Promise.reject(new Error('the Mission test harness never creates from data')),
   }
 }

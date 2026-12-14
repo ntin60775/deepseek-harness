@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-chat/client'
-import { CodeBlock, IconFullscreenOutlineRegular, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { HocShare, HostObservable, InjectFace, PropsLocale, PropsRuntime, SlotMap } from '@deepseek-ai/dsh-client-ui-slots'
+import { CodeBlock, IconFullscreenOutlineRegular, writeClipboard } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { HocShare, HostObservable, InjectFace, PropsLocale, PropsRuntime, SlotMap } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { MermaidAttempt } from './render-controller.ts'
 import type { MermaidMeasureFace } from './measure.ts'
 import { MermaidDiagramViewer } from './MermaidDiagramViewer.tsx'
@@ -49,6 +49,7 @@ export function MermaidFenceLayer(
   const [body, setBody] = useState<BodyState>({ kind: 'loading' })
   const [showSource, setShowSource] = useState(false)
   const [viewer, setViewer] = useState<{ scale: number } | null>(null)
+  const closeViewer = useCallback(() => { setViewer(null) }, [])
   const [copied, setCopied] = useState(false)
   const [diagramRef] = useState(createDiagramRef)
   const cardRef = useRef<HTMLDivElement | null>(null)
@@ -153,7 +154,7 @@ export function MermaidFenceLayer(
             into: t('zoomIn'),
             value: percent => t('zoomValue', { percent }),
           }}
-          onClose={() => { setViewer(null) }}
+          onClose={closeViewer}
         />
       )}
     </div>

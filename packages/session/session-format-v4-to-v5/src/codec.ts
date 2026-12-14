@@ -6,6 +6,7 @@ import type {
   SessionFormatCurrentEncoder,
   SessionFormatEvent,
   SessionFormatHeader,
+  SessionFormatJsonObject,
   SessionFormatJsonValue,
 } from '@deepseek-ai/dsh-session-format'
 import { releasedV4SessionFormatCodec } from '@deepseek-ai/dsh-session-format-v3-to-v4'
@@ -21,7 +22,8 @@ interface V5PhysicalHeader {
 }
 
 /**
- * Split one V5 physical header for the released framing, which predates the mission origin.
+ * Split one V5 physical header for the released V4 framing, whose physical
+ * codec predates the mission origin while admitting `side` and `rewind`.
  * @param value - parsed physical header record.
  * @returns the V4-shaped record and its validated origin.
  */
@@ -30,7 +32,14 @@ function physicalV5(value: unknown): V5PhysicalHeader {
     throw new SessionFormatError('expected format v5 physical header')
   }
   const { origin, ...row } = value
-  return { row: { ...row, version: 4 }, origin: releasedV5Origin(origin) }
+  const admitted = releasedV5Origin(origin)
+  const mission = admitted === 'mission'
+  let physical: SessionFormatJsonObject = { ...row, version: 4 }
+  if (!mission && admitted !== undefined) physical = { ...physical, origin: admitted }
+  return {
+    row: physical,
+    origin: admitted,
+  }
 }
 
 /** Restore the V5 logical header over one framed record. */
@@ -58,8 +67,11 @@ export const releasedV5SessionFormatCodec = Object.freeze({
   encodeHeader(header, inheritedEventCount) {
     assertReleasedV5Header(header)
     const { origin, ...framed } = header
+    const v4Header = origin === 'mission' || origin === undefined
+      ? { ...framed, version: 4 }
+      : { ...header, version: 4 }
     return {
-      ...releasedV4SessionFormatCodec.encodeHeader({ ...framed, version: 4 }, inheritedEventCount),
+      ...releasedV4SessionFormatCodec.encodeHeader(v4Header, inheritedEventCount),
       version: 5,
       ...(origin === undefined ? {} : { origin }),
     }

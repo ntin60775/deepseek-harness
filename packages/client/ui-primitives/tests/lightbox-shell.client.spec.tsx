@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render } from '@testing-library/react'
-import { LightboxShell } from '../src/LightboxShell.tsx'
+import { LightboxShell } from '../src/client/LightboxShell.tsx'
 
 afterEach(cleanup)
 
@@ -49,19 +49,18 @@ describe('LightboxShell', () => {
     expect(onClose).toHaveBeenCalledTimes(3)
   })
 
-  it('prevents Escape default without stopping propagation, like the shared modal contract', () => {
+  it('prevents Escape default and stops propagation for the shell window listener', () => {
     const view = render(
       <LightboxShell labels={labels} onClose={vi.fn()}>
         <button type="button">content</button>
       </LightboxShell>,
     )
-    let prevented = false
-    const probe = (event: KeyboardEvent): void => { prevented = event.defaultPrevented }
-    // A window probe observes stopPropagation; a document probe could not.
-    window.addEventListener('keydown', probe)
+    let outerKeys = 0
+    const bubble = (): void => { outerKeys += 1 }
+    document.body.addEventListener('keydown', bubble)
     try {
-      fireEvent.keyDown(view.getByRole('button', { name: '关闭预览' }), { key: 'Escape' })
-    } finally { window.removeEventListener('keydown', probe) }
-    expect(prevented).toBe(true)
+      expect(fireEvent.keyDown(view.getByRole('button', { name: '关闭预览' }), { key: 'Escape' })).toBe(false)
+    } finally { document.body.removeEventListener('keydown', bubble) }
+    expect(outerKeys).toBe(0)
   })
 })

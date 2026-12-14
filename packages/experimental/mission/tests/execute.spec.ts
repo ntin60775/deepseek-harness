@@ -228,7 +228,7 @@ describe('Mission executor rights and limits', () => {
     expect(harness.ctx.sandboxPolicy.resolve({ session })).toEqual({
       mode: 'workspace-write',
       workspaceRoot: alpha.worktree,
-      additionalWritableRoots: [store],
+      additionalWritableRoots: [join(harness.repository, '.git'), store],
       sessionId: alpha.session,
     })
     const modes = (await harness.sessionEvents(alpha.session)).filter(event => event.type === 'sandbox/mode')

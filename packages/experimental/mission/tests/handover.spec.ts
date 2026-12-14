@@ -359,8 +359,8 @@ describe('mission_handover tool', () => {
 
     await harness.ctx.fiber.dispose()
 
-    expect(tools.get('mission_preflight')).toBeUndefined()
-    expect(tools.get('mission_handover')).toBeUndefined()
+    expect(() => tools.get('mission_preflight')).toThrow(/tool registry is unavailable/i)
+    expect(() => tools.get('mission_handover')).toThrow(/tool registry is unavailable/i)
   })
 
   it('registers the tool and reports the started lead Session', async () => {

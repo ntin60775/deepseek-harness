@@ -12,7 +12,7 @@ links:
     - ../../packages/experimental/liveshare/src/host/viewer-access-policy.ts
     - ../../packages/client/ui-conversation/tests/conversation-registry.client.spec.ts
     - ../../packages/feedback/message-feedback/tests/helpers.ts
-    - ../../packages/extensions/tool-cordis/src/api-catalog.ts
+    - ../../packages/extensions/cordis-host-runner/src/api-catalog.ts
     - ../../packages/extensions/cordis-client-runner/src/client/api-catalog.ts
     - ../../packages/test-support/client-runtime/src/sessions.ts
     - ../../scripts/gen-cordis-catalog.ts
@@ -37,7 +37,7 @@ Six package paths in this checkout differ from `upstream/master` in ways their o
 
 ## Scope read
 
-- `git diff --name-only upstream/master...HEAD -- <package path>` returns exactly one file for each of the six paths, and every hunk in those files is described below: [endpoint-classification.ts](../../packages/experimental/liveshare/src/endpoint-classification.ts), [conversation-registry.client.spec.ts](../../packages/client/ui-conversation/tests/conversation-registry.client.spec.ts), [helpers.ts](../../packages/feedback/message-feedback/tests/helpers.ts), [api-catalog.ts](../../packages/extensions/tool-cordis/src/api-catalog.ts), [client/api-catalog.ts](../../packages/extensions/cordis-client-runner/src/client/api-catalog.ts), [sessions.ts](../../packages/test-support/client-runtime/src/sessions.ts).
+- `git diff --name-only upstream/master...HEAD -- <package path>` returns exactly one file for each of the six paths, and every hunk in those files is described below: [endpoint-classification.ts](../../packages/experimental/liveshare/src/endpoint-classification.ts), [conversation-registry.client.spec.ts](../../packages/client/ui-conversation/tests/conversation-registry.client.spec.ts), [helpers.ts](../../packages/feedback/message-feedback/tests/helpers.ts), [api-catalog.ts](../../packages/extensions/cordis-host-runner/src/api-catalog.ts), [client/api-catalog.ts](../../packages/extensions/cordis-client-runner/src/client/api-catalog.ts), [sessions.ts](../../packages/test-support/client-runtime/src/sessions.ts).
 - No other file under `packages/experimental/liveshare`, `packages/client/ui-conversation`, `packages/feedback/message-feedback`, `packages/extensions/tool-cordis`, `packages/extensions/cordis-client-runner`, or `packages/test-support/client-runtime` differs from `upstream/master`, so each section below is the complete difference for that package.
 
 ## packages/experimental/liveshare
@@ -66,7 +66,7 @@ Six package paths in this checkout differ from `upstream/master` in ways their o
 
 ## packages/extensions/tool-cordis
 
-- [src/api-catalog.ts](../../packages/extensions/tool-cordis/src/api-catalog.ts) differs by three generated service methods and three generated type declarations and nothing else: `@Remote('delete') delete(request: SessionDeleteRequest): Promise<SessionDeleteValue>` under the `sessionController` key, `abstract delete(id: SessionId, options?: SessionPersistenceDeleteOptions): Promise<boolean>` under `sessionPersistence`, `forgetSession(sessionId: SessionId): Promise<void>` under `workspaceRegistry`, plus `SessionDeleteRequest`, `SessionDeleteValue`, and `SessionPersistenceDeleteOptions` in `TYPE_API`.
+- [src/api-catalog.ts](../../packages/extensions/cordis-host-runner/src/api-catalog.ts) differs by three generated service methods and three generated type declarations and nothing else: `@Remote('delete') delete(request: SessionDeleteRequest): Promise<SessionDeleteValue>` under the `sessionController` key, `abstract delete(id: SessionId, options?: SessionPersistenceDeleteOptions): Promise<boolean>` under `sessionPersistence`, `forgetSession(sessionId: SessionId): Promise<void>` under `workspaceRegistry`, plus `SessionDeleteRequest`, `SessionDeleteValue`, and `SessionPersistenceDeleteOptions` in `TYPE_API`.
 - The file's header comment states that the module is generated and must not be edited by hand: [scripts/gen-cordis-catalog.ts](../../scripts/gen-cordis-catalog.ts) writes it, the compatibility entry `scripts/gen-cordis-api.ts` calls that same `main()`, and the text of each added entry is the JSDoc of the fork's own source, produced by the same AST walk that renders the generated Cordis API document sections.
 - Effect: `cordis_inspect` answers a model that queries those services or types with the deletion methods included, so plugin code written in this checkout sees the same API the fork runs. The read-only limits of inspect are unchanged; [docs/subsystems/extensions.md](../subsystems/extensions.md) and the [tool-cordis README](../../packages/extensions/tool-cordis/README.md) own the catalog and the tool.
 - Verified by `pnpm run verify-cordis-catalog`, the `--check` run of the same generator, executed by `pnpm run doc-sync`.

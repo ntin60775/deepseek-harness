@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
-import type { MarkdownLabels } from '../src/index.ts'
+import type { MarkdownLabels } from '../src/client/index.ts'
 import { MarkdownText } from './markdown-test-components.tsx'
 import { markdownLabels as defaultMarkdownLabels } from './labels.client.ts'
 

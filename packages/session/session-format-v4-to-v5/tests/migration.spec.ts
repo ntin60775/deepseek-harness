@@ -45,7 +45,7 @@ describe('V4 to V5 header promotion', () => {
     expect(() => { sessionFormatV4ToV5.validateTargetHeader({ ...header, version: 5, origin: 'mission' }) }).not.toThrow()
     expect(() => { sessionFormatV4ToV5.validateTargetHeader({ ...header, version: 5, origin: 'subagent' }) }).not.toThrow()
     expect(() => { sessionFormatV4ToV5.validateTargetHeader({ ...header, version: 5, origin: 'operator' as 'subagent' }) })
-      .toThrow('format v5 header origin must be "subagent" or "mission"')
+      .toThrow('format v5 header origin must be "subagent", "side", "rewind", or "mission"')
     expect(() => { sessionFormatV4ToV5.validateTargetHeader({ ...header, version: 4 }) })
       .toThrow('expected format v5 header')
   })

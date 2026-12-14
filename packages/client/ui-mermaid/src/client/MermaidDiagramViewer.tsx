@@ -1,8 +1,8 @@
 /** Fullscreen diagram viewer: live sanitized SVG at the chat scale with catalog zoom. */
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { LightboxShell, ZoomControls } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { DocumentZoomLabels, LightboxShellLabels } from '@deepseek-ai/dsh-client-ui-primitives'
+import { LightboxShell, ZoomControls } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { DocumentZoomLabels, LightboxShellLabels } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { prepareViewerSvg } from './svg.ts'
 import css from './MermaidDiagramViewer.module.css'
 

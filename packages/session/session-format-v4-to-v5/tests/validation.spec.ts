@@ -28,8 +28,8 @@ describe('restoreReleasedV5Artifact', () => {
     expect(restoreReleasedV5Artifact(valid, types)).toBe(valid)
     expect(releasedV5Origin('mission')).toBe('mission')
     expect(releasedV5Origin(undefined)).toBeUndefined()
-    expect(() => releasedV5Origin('operator')).toThrow('format v5 header origin must be "subagent" or "mission"')
-    expect(() => releasedV5Origin(4)).toThrow('format v5 header origin must be "subagent" or "mission"')
+    expect(() => releasedV5Origin('operator')).toThrow('format v5 header origin must be "subagent", "side", "rewind", or "mission"')
+    expect(() => releasedV5Origin(4)).toThrow('format v5 header origin must be "subagent", "side", "rewind", or "mission"')
   })
 
   it('keeps the V4 body rules after header admission', () => {

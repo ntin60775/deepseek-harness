@@ -1,4 +1,4 @@
-/** Native V5 header admission: the mission origin joins the subagent literal. */
+/** Native V5 header admission: the mission origin joins the V4 origin literals. */
 
 import { SessionFormatError } from '@deepseek-ai/dsh-session-format'
 import type { SessionFormatArtifact } from '@deepseek-ai/dsh-session-format'
@@ -10,14 +10,14 @@ import {
 } from '@deepseek-ai/dsh-session-format-v3-to-v4'
 
 /** Origin literals a V5 header admits, in rejection-message order. */
-export const RELEASED_V5_ORIGINS = ['subagent', 'mission'] as const
+export const RELEASED_V5_ORIGINS = ['subagent', 'side', 'rewind', 'mission'] as const
 
 /** One origin literal a V5 header admits. */
 export type ReleasedV5Origin = typeof RELEASED_V5_ORIGINS[number]
 
 /**
  * Validate the exact native V5 logical header.
- * Every field keeps its V4 rule; only the admitted origin vocabulary widens.
+ * Every field keeps its V4 rule; V5 adds the mission origin to the V4 vocabulary.
  * @param header - decoded or otherwise untrusted V5 Session header candidate.
  */
 export function assertReleasedV5Header(header: unknown): void {

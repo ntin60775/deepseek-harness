@@ -9,9 +9,9 @@ This file lists **direct** dependencies declared by the workspace, the installed
 
 The complete npm transitive closure, including the Landlock launcher workspace, is recorded with exact pinned versions in [`pnpm-lock.yaml`](pnpm-lock.yaml) — inspect it with `pnpm licenses list`. The Python SDK closure is recorded separately in [`python/sdk/uv.lock`](python/sdk/uv.lock).
 
-## Vendored source (`vendor/`)
+## Vendored source (`vendor/`, `vendor/im/`)
 
-The Cordis framework and its foundation libraries are source-vendored into this repository rather than consumed from npm, and republished under the `@deepseek-ai` scope. All are MIT-licensed; each directory preserves its upstream `LICENSE` file. Exact upstream commits and local modifications are recorded in [`vendor/README.md`](vendor/README.md).
+The Cordis framework and its foundation libraries are source-vendored into this repository rather than consumed from npm, and republished under the `@deepseek-ai` scope. All are MIT-licensed; each directory preserves its upstream `LICENSE` file. Exact upstream commits and local modifications are recorded in [`vendor/README.md`](vendor/README.md) and, for the IM packages derived from Satori, [`vendor/im/README.md`](vendor/im/README.md).
 
 | Package | Upstream name | Source | License |
 | --- | --- | --- | --- |
@@ -24,6 +24,15 @@ The Cordis framework and its foundation libraries are source-vendored into this 
 | `@deepseek-ai/cordis-plugin-timer` | `@cordisjs/plugin-timer` | [vendor/timer](vendor/timer/) | MIT |
 | `@deepseek-ai/cordis-plugin-hmr` | `@cordisjs/plugin-hmr` | [vendor/hmr](vendor/hmr/) | MIT |
 | `@deepseek-ai/cordis-plugin-logger-console` | `@cordisjs/plugin-logger-console` | [vendor/logger-console](vendor/logger-console/) | MIT |
+| `@deepseek-ai/cordis-element` | `@cordisjs/element` | [vendor/element](vendor/element/) | MIT |
+| `@deepseek-ai/cordis-fetch-file` | `@cordisjs/fetch-file` | [vendor/fetch-file](vendor/fetch-file/) | MIT |
+| `@deepseek-ai/cordis-plugin-http` | `@cordisjs/http` | [vendor/http](vendor/http/) | MIT |
+| `@deepseek-ai/satori-element` | `@satorijs/element` | [vendor/im/element](vendor/im/element/) | MIT |
+| `@deepseek-ai/cordis-plugin-im-core` | `@satorijs/core` | [vendor/im/core](vendor/im/core/) | MIT |
+| `@deepseek-ai/cordis-plugin-im-adapter-lark` | `@satorijs/adapter-lark` | [vendor/im/adapter-lark](vendor/im/adapter-lark/) | MIT |
+| `@deepseek-ai/cordis-plugin-im-adapter-qq` | `@satorijs/adapter-qq` | [vendor/im/adapter-qq](vendor/im/adapter-qq/) | MIT |
+| `@deepseek-ai/cordis-plugin-im-markdown` | `@satorijs/markdown` | [vendor/im/markdown](vendor/im/markdown/) | MIT |
+| `@deepseek-ai/cordis-plugin-im-adapter-telegram` | — | [vendor/im/adapter-telegram](vendor/im/adapter-telegram/) | MIT |
 
 ## Runtime npm dependencies
 
@@ -39,6 +48,36 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`@botiverse/oar`](https://github.com/botiverse/oar) | Apache-2.0 |
 | [`@braintree/sanitize-url`](https://github.com/braintree/sanitize-url) | MIT |
 | [`@browserbasehq/stagehand`](https://github.com/browserbase/stagehand) | MIT |
+| [`@codemirror/autocomplete`](https://code.haverbeke.berlin/codemirror/autocomplete) | MIT |
+| [`@codemirror/commands`](https://code.haverbeke.berlin/codemirror/commands) | MIT |
+| [`@codemirror/lang-angular`](https://github.com/codemirror/lang-angular) | MIT |
+| [`@codemirror/lang-cpp`](https://github.com/codemirror/lang-cpp) | MIT |
+| [`@codemirror/lang-css`](https://github.com/codemirror/lang-css) | MIT |
+| [`@codemirror/lang-go`](https://github.com/codemirror/lang-go) | MIT |
+| [`@codemirror/lang-html`](https://code.haverbeke.berlin/codemirror/lang-html) | MIT |
+| [`@codemirror/lang-java`](https://github.com/codemirror/lang-java) | MIT |
+| [`@codemirror/lang-javascript`](https://github.com/codemirror/lang-javascript) | MIT |
+| [`@codemirror/lang-jinja`](https://code.haverbeke.berlin/codemirror/lang-jinja) | MIT |
+| [`@codemirror/lang-json`](https://github.com/codemirror/lang-json) | MIT |
+| [`@codemirror/lang-less`](https://github.com/codemirror/lang-less) | MIT |
+| [`@codemirror/lang-liquid`](https://code.haverbeke.berlin/codemirror/lang-liquid) | MIT |
+| [`@codemirror/lang-markdown`](https://code.haverbeke.berlin/codemirror/lang-markdown) | MIT |
+| [`@codemirror/lang-php`](https://github.com/codemirror/lang-php) | MIT |
+| [`@codemirror/lang-python`](https://github.com/codemirror/lang-python) | MIT |
+| [`@codemirror/lang-rust`](https://github.com/codemirror/lang-rust) | MIT |
+| [`@codemirror/lang-sass`](https://github.com/codemirror/lang-sass) | MIT |
+| [`@codemirror/lang-sql`](https://github.com/codemirror/lang-sql) | MIT |
+| [`@codemirror/lang-vue`](https://github.com/codemirror/lang-vue) | MIT |
+| [`@codemirror/lang-wast`](https://github.com/codemirror/lang-wast) | MIT |
+| [`@codemirror/lang-xml`](https://github.com/codemirror/lang-xml) | MIT |
+| [`@codemirror/lang-yaml`](https://github.com/codemirror/lang-yaml) | MIT |
+| [`@codemirror/language`](https://code.haverbeke.berlin/codemirror/language) | MIT |
+| [`@codemirror/language-data`](https://github.com/codemirror/language-data) | MIT |
+| [`@codemirror/lint`](https://code.haverbeke.berlin/codemirror/lint) | MIT |
+| [`@codemirror/search`](https://code.haverbeke.berlin/codemirror/search) | MIT |
+| [`@codemirror/state`](https://code.haverbeke.berlin/codemirror/state) | MIT |
+| [`@codemirror/streamparser`](https://code.haverbeke.berlin/codemirror/streamparser) | MIT |
+| [`@codemirror/view`](https://code.haverbeke.berlin/codemirror/view) | MIT |
 | [`@deepseek-ai/libreoffice-kit`](https://github.com/deepseek-ai/dsh-libreoffice-kit) | MPL-2.0 |
 | [`@earendil-works/pi-ai`](https://github.com/earendil-works/pi) | MIT |
 | [`@earendil-works/pi-coding-agent`](https://github.com/earendil-works/pi) | MIT |
@@ -49,11 +88,13 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`@fortune-sheet/core`](https://github.com/ruilisi/fortune-sheet) | MIT |
 | [`@fortune-sheet/formula-parser`](https://www.npmjs.com/package/@fortune-sheet/formula-parser) | MIT |
 | [`@fortune-sheet/react`](https://github.com/ruilisi/fortune-sheet) | MIT |
+| [`@fuman/node`](https://github.com/teidesu/fuman) | MIT |
 | [`@iconify/types`](https://github.com/iconify/iconify) | MIT |
 | [`@iconify/utils`](https://github.com/iconify/iconify) | MIT |
 | [`@joplin/turndown-plugin-gfm`](https://github.com/laurent22/joplin-turndown-plugin-gfm) | MIT |
 | [`@jridgewell/gen-mapping`](https://github.com/jridgewell/sourcemaps) | MIT |
 | [`@js-temporal/polyfill`](https://github.com/js-temporal/temporal-polyfill) | ISC |
+| [`@larksuite/cli`](https://github.com/larksuite/cli) | MIT |
 | [`@lexical/clipboard`](https://github.com/facebook/lexical) | MIT |
 | [`@lexical/dragon`](https://github.com/facebook/lexical) | MIT |
 | [`@lexical/extension`](https://github.com/facebook/lexical) | MIT |
@@ -65,11 +106,31 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`@lexical/selection`](https://github.com/facebook/lexical) | MIT |
 | [`@lexical/text`](https://github.com/facebook/lexical) | MIT |
 | [`@lexical/utils`](https://github.com/facebook/lexical) | MIT |
+| [`@lezer/common`](https://code.haverbeke.berlin/lezer/common) | MIT |
+| [`@lezer/cpp`](https://code.haverbeke.berlin/lezer/cpp) | MIT |
+| [`@lezer/css`](https://code.haverbeke.berlin/lezer/css) | MIT |
+| [`@lezer/go`](https://github.com/lezer-parser/go) | MIT |
+| [`@lezer/highlight`](https://code.haverbeke.berlin/lezer/highlight) | MIT |
+| [`@lezer/html`](https://github.com/lezer-parser/html) | MIT |
+| [`@lezer/java`](https://code.haverbeke.berlin/lezer/java) | MIT |
+| [`@lezer/javascript`](https://code.haverbeke.berlin/lezer/javascript) | MIT |
+| [`@lezer/json`](https://github.com/lezer-parser/json) | MIT |
+| [`@lezer/lr`](https://code.haverbeke.berlin/lezer/lr) | MIT |
+| [`@lezer/markdown`](https://code.haverbeke.berlin/lezer/markdown) | MIT |
+| [`@lezer/php`](https://code.haverbeke.berlin/lezer/php) | MIT |
+| [`@lezer/python`](https://code.haverbeke.berlin/lezer/python) | MIT |
+| [`@lezer/rust`](https://code.haverbeke.berlin/lezer/rust) | MIT |
+| [`@lezer/sass`](https://github.com/lezer-parser/sass) | MIT |
+| [`@lezer/xml`](https://github.com/lezer-parser/xml) | MIT |
+| [`@lezer/yaml`](https://github.com/lezer-parser/yaml) | MIT |
+| [`@marijn/find-cluster-break`](https://code.haverbeke.berlin/marijn/find-cluster-break) | MIT |
 | [`@mermaid-js/parser`](https://github.com/mermaid-js/mermaid) | MIT |
 | [`@modelcontextprotocol/client`](https://github.com/modelcontextprotocol/typescript-sdk) | MIT |
 | [`@modelcontextprotocol/core`](https://github.com/modelcontextprotocol/typescript-sdk) | MIT |
 | [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) | MIT |
 | [`@modelcontextprotocol/server`](https://github.com/modelcontextprotocol/typescript-sdk) | MIT |
+| [`@mtcute/core`](https://github.com/mtcute/mtcute) | MIT |
+| [`@mtcute/wasm`](https://github.com/mtcute/mtcute) | MIT |
 | [`@napi-rs/canvas`](https://github.com/Brooooooklyn/canvas) | MIT |
 | [`@napi-rs/canvas-linux-x64-gnu`](https://github.com/Brooooooklyn/canvas) | MIT |
 | [`@noble/hashes`](https://github.com/paulmillr/noble-hashes) | MIT |
@@ -97,10 +158,12 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`@standard-schema/spec`](https://github.com/standard-schema/standard-schema) | MIT |
 | [`@tanstack/react-virtual`](https://github.com/TanStack/virtual) | MIT |
 | [`@tanstack/virtual-core`](https://github.com/TanStack/virtual) | MIT |
+| [`@tencentcloud/tmeet`](https://github.com/TencentCloud/tencentmeeting-cli) | MIT |
 | [`@trycua/cua-driver`](https://github.com/trycua/cua) | MIT |
 | [`@ungap/structured-clone`](https://github.com/ungap/structured-clone) | ISC |
 | [`@upsetjs/venn.js`](https://github.com/upsetjs/venn.js) | MIT |
 | [`@vscode/ripgrep`](https://github.com/microsoft/vscode-ripgrep) | MIT |
+| [`@wecom/cli`](https://github.com/WecomTeam/wecom-cli) | MIT |
 | [`@xterm/addon-fit`](https://github.com/xtermjs/xterm.js/tree/master/addons/addon-fit) | MIT |
 | [`@xterm/addon-serialize`](https://github.com/xtermjs/xterm.js/tree/master/addons/addon-serialize) | MIT |
 | [`@xterm/headless`](https://github.com/xtermjs/xterm.js) | MIT |
@@ -143,6 +206,7 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`cose-base`](https://github.com/iVis-at-Bilkent/cose-base) | MIT |
 | [`crc-32`](https://github.com/SheetJS/js-crc32) | Apache-2.0 |
 | [`crc32-stream`](https://github.com/archiverjs/node-crc32-stream) | MIT |
+| [`crelt`](https://code.haverbeke.berlin/marijn/crelt) | MIT |
 | [`cross-spawn`](https://github.com/moxystudio/node-cross-spawn) | MIT |
 | [`cytoscape`](https://github.com/cytoscape/cytoscape.js) | MIT |
 | [`cytoscape-cose-bilkent`](https://github.com/cytoscape/cytoscape.js-cose-bilkent) | MIT |
@@ -205,6 +269,7 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`fast-xml-parser`](https://github.com/NaturalIntelligence/fast-xml-parser) | MIT |
 | [`fastdom`](https://github.com/wilsonpage/fastdom) | MIT |
 | [`fflate`](https://github.com/101arrowz/fflate) | MIT |
+| [`file-type`](https://github.com/sindresorhus/file-type) | MIT |
 | [`fs-constants`](https://github.com/mafintosh/fs-constants) | MIT |
 | [`fs-extra`](https://github.com/jprichardson/node-fs-extra) | MIT |
 | [`fs.realpath`](https://github.com/isaacs/fs.realpath) | ISC |
@@ -213,6 +278,7 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`got`](https://github.com/sindresorhus/got) | MIT |
 | [`graceful-fs`](https://github.com/isaacs/node-graceful-fs) | ISC |
 | [`hachure-fill`](https://github.com/pshihn/hachure-fill) | MIT |
+| [`hast-util-raw`](https://github.com/syntax-tree/hast-util-raw) | MIT |
 | [`hast-util-to-html`](https://github.com/syntax-tree/hast-util-to-html) | MIT |
 | [`hast-util-whitespace`](https://github.com/syntax-tree/hast-util-whitespace) | MIT |
 | [`hosted-git-info`](https://github.com/npm/hosted-git-info) | ISC |
@@ -228,7 +294,6 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`ipaddr.js`](https://github.com/whitequark/ipaddr.js) | MIT |
 | [`is-unsafe`](https://github.com/NaturalIntelligence/is-unsafe) | MIT |
 | [`isarray`](https://github.com/juliangruber/isarray) | MIT |
-| [`js-tokens`](https://github.com/lydell/js-tokens) | MIT |
 | [`js-yaml`](https://github.com/nodeca/js-yaml) | MIT |
 | [`jsonfile`](https://github.com/jprichardson/node-jsonfile) | MIT |
 | [`jstat`](http://github.com/jstat/jstat) | MIT |
@@ -256,7 +321,6 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`lodash.union`](https://github.com/lodash/lodash) | MIT |
 | [`lodash.uniq`](https://github.com/lodash/lodash) | MIT |
 | [`longest-streak`](https://github.com/wooorm/longest-streak) | MIT |
-| [`loose-envify`](https://github.com/zertosh/loose-envify) | MIT |
 | [`markdown-table`](https://github.com/wooorm/markdown-table) | MIT |
 | [`marked`](https://github.com/markedjs/marked) | MIT |
 | [`mdast-util-find-and-replace`](https://github.com/syntax-tree/mdast-util-find-and-replace) | MIT |
@@ -267,7 +331,6 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`mdast-util-gfm-strikethrough`](https://github.com/syntax-tree/mdast-util-gfm-strikethrough) | MIT |
 | [`mdast-util-gfm-table`](https://github.com/syntax-tree/mdast-util-gfm-table) | MIT |
 | [`mdast-util-gfm-task-list-item`](https://github.com/syntax-tree/mdast-util-gfm-task-list-item) | MIT |
-| [`mdast-util-math`](https://github.com/syntax-tree/mdast-util-math) | MIT |
 | [`mdast-util-phrasing`](https://github.com/syntax-tree/mdast-util-phrasing) | MIT |
 | [`mdast-util-to-hast`](https://github.com/syntax-tree/mdast-util-to-hast) | MIT |
 | [`mdast-util-to-markdown`](https://github.com/syntax-tree/mdast-util-to-markdown) | MIT |
@@ -282,7 +345,6 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`micromark-extension-gfm-table`](https://github.com/micromark/micromark-extension-gfm-table) | MIT |
 | [`micromark-extension-gfm-tagfilter`](https://github.com/micromark/micromark-extension-gfm-tagfilter) | MIT |
 | [`micromark-extension-gfm-task-list-item`](https://github.com/micromark/micromark-extension-gfm-task-list-item) | MIT |
-| [`micromark-extension-math`](https://github.com/micromark/micromark-extension-math) | MIT |
 | [`micromark-factory-destination`](https://github.com/micromark/micromark/tree/main/packages/micromark-factory-destination) | MIT |
 | [`micromark-factory-label`](https://github.com/micromark/micromark/tree/main/packages/micromark-factory-label) | MIT |
 | [`micromark-factory-space`](https://github.com/micromark/micromark/tree/main/packages/micromark-factory-space) | MIT |
@@ -324,6 +386,8 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`path-data-parser`](https://github.com/pshihn/path-data-parser) | MIT |
 | [`path-expression-matcher`](https://github.com/NaturalIntelligence/path-expression-matcher) | MIT |
 | [`path-is-absolute`](https://github.com/sindresorhus/path-is-absolute) | MIT |
+| [`path-to-regexp`](https://github.com/pillarjs/path-to-regexp) | MIT |
+| [`path-to-regexp-typed`](https://github.com/shigma/path-to-regexp-typed) | MIT |
 | [`pdfjs-dist`](https://github.com/mozilla/pdf.js) | Apache-2.0 |
 | [`picomatch`](https://github.com/micromatch/picomatch) | MIT |
 | [`points-on-curve`](https://github.com/pshihn/bezier-points) | MIT |
@@ -331,8 +395,10 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`process`](https://github.com/shtylman/node-process) | MIT |
 | [`process-nextick-args`](https://github.com/calvinmetcalf/process-nextick-args) | MIT |
 | [`property-information`](https://github.com/wooorm/property-information) | MIT |
-| [`react`](https://github.com/facebook/react) | MIT |
-| [`react-dom`](https://github.com/facebook/react) | MIT |
+| [`protobufjs`](https://github.com/protobufjs/protobuf.js) | BSD-3-Clause |
+| [`qrcode.react`](https://github.com/zpao/qrcode.react) | ISC |
+| [`react`](https://github.com/react/react) | MIT |
+| [`react-dom`](https://github.com/react/react) | MIT |
 | [`readable-stream`](https://github.com/nodejs/readable-stream) | MIT |
 | [`readdir-glob`](https://github.com/Yqnn/node-readdir-glob) | Apache-2.0 |
 | [`regenerator-runtime`](https://github.com/facebook/regenerator/tree/main/packages/runtime) | MIT |
@@ -356,11 +422,14 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`sherpa-onnx-node`](https://github.com/csukuangfj/sherpa-onnx) | Apache-2.0 |
 | [`shiki`](https://github.com/shikijs/shiki) | MIT |
 | [`simple-icons`](https://github.com/simple-icons/simple-icons) | CC0-1.0 |
+| [`smol-toml`](https://github.com/squirrelchat/smol-toml) | BSD-3-Clause |
 | [`space-separated-tokens`](https://github.com/wooorm/space-separated-tokens) | MIT |
+| [`ssh-config`](https://github.com/cyjake/ssh-config) | MIT |
 | [`strictdom`](https://github.com/wilsonpage/strictdom) | MIT |
 | [`string_decoder`](https://github.com/nodejs/string_decoder) | MIT |
 | [`stringify-entities`](https://github.com/wooorm/stringify-entities) | MIT |
 | [`strnum`](https://github.com/NaturalIntelligence/strnum) | MIT |
+| [`style-mod`](https://code.haverbeke.berlin/marijn/style-mod) | MIT |
 | [`stylis`](https://github.com/thysultan/stylis.js) | MIT |
 | [`supports-color`](https://github.com/chalk/supports-color) | MIT |
 | [`tar`](https://github.com/isaacs/node-tar) | BlueOak-1.0.0 |
@@ -377,17 +446,18 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`undici`](https://github.com/nodejs/undici) | MIT |
 | [`unist-util-is`](https://github.com/syntax-tree/unist-util-is) | MIT |
 | [`unist-util-position`](https://github.com/syntax-tree/unist-util-position) | MIT |
-| [`unist-util-remove-position`](https://github.com/syntax-tree/unist-util-remove-position) | MIT |
 | [`unist-util-stringify-position`](https://github.com/syntax-tree/unist-util-stringify-position) | MIT |
 | [`unist-util-visit`](https://github.com/syntax-tree/unist-util-visit) | MIT |
 | [`unist-util-visit-parents`](https://github.com/syntax-tree/unist-util-visit-parents) | MIT |
 | [`universalify`](https://github.com/RyanZim/universalify) | MIT |
 | [`unzipper`](https://github.com/ZJONSSON/node-unzipper) | MIT |
+| [`uqr`](https://github.com/unjs/uqr) | MIT |
 | [`use-sync-external-store`](https://github.com/facebook/react) | MIT |
 | [`util-deprecate`](https://github.com/TooTallNate/util-deprecate) | MIT |
 | [`uuid`](https://github.com/uuidjs/uuid) | MIT |
 | [`vfile`](https://github.com/vfile/vfile) | MIT |
 | [`vfile-message`](https://github.com/vfile/vfile-message) | MIT |
+| [`w3c-keyname`](https://github.com/marijnh/w3c-keyname) | MIT |
 | [`which`](https://github.com/isaacs/node-which) | ISC |
 | [`wrappy`](https://github.com/npm/wrappy) | ISC |
 | [`ws`](https://github.com/websockets/ws) | MIT |
@@ -395,6 +465,7 @@ External packages installed for runtime use or embedded in distributed Host or b
 | [`xml-naming`](https://github.com/NaturalIntelligence/xml-naming) | MIT |
 | [`xmlchars`](https://github.com/lddubeau/xmlchars) | MIT |
 | [`yaml`](https://github.com/eemeli/yaml) | ISC |
+| [`yauzl`](https://github.com/thejoshwolfe/yauzl) | MIT |
 | [`zip-stream`](https://github.com/archiverjs/node-zip-stream) | MIT |
 | [`zod`](https://github.com/colinhacks/zod) | MIT |
 | [`zustand`](https://github.com/pmndrs/zustand) | MIT |
@@ -403,7 +474,7 @@ External packages installed for runtime use or embedded in distributed Host or b
 pnpm applies local patches to the following packages at install time, so shipped artifacts carry modified copies; each patch file is the complete record of the modification:
 
 - `@botiverse/oar@0.67.0` — [`patches/@botiverse__oar@0.67.0.patch`](patches/@botiverse__oar@0.67.0.patch)
-- `@earendil-works/pi-ai@1.3.0` — [`patches/@earendil-works__pi-ai@1.3.0.patch`](patches/@earendil-works__pi-ai@1.3.0.patch)
+- `@earendil-works/pi-ai@1.9.0` — [`patches/@earendil-works__pi-ai@1.9.0.patch`](patches/@earendil-works__pi-ai@1.9.0.patch)
 - `@electron/osx-sign@1.3.3` — [`patches/@electron__osx-sign@1.3.3.patch`](patches/@electron__osx-sign@1.3.3.patch)
 - `@fortune-sheet/core@1.0.4` — [`patches/@fortune-sheet__core@1.0.4.patch`](patches/@fortune-sheet__core@1.0.4.patch)
 - `@fortune-sheet/react@1.0.4` — [`patches/@fortune-sheet__react@1.0.4.patch`](patches/@fortune-sheet__react@1.0.4.patch)
@@ -440,7 +511,7 @@ The installed SDK 0.3.263 declares the following optional platform packages. Eac
 
 ## LibreOffice conversion kit
 
-`@deepseek-ai/libreoffice-kit`, `@deepseek-ai/libreoffice-kit-wasm`, `@deepseek-ai/libreoffice-kit-darwin-arm64`, `@deepseek-ai/libreoffice-kit-darwin-x64`, `@deepseek-ai/libreoffice-kit-win32-arm64`, `@deepseek-ai/libreoffice-kit-win32-x64` declare MPL-2.0, which remains outside the permissive-license allowlist; the notices check accepts only these package identities at those terms. The [distribution decision](.agents/notes/implemented/architecture/2026-09-14-independent-libreoffice-kit.md) records the source obligations.
+`@deepseek-ai/libreoffice-kit`, `@deepseek-ai/libreoffice-kit-wasm`, `@deepseek-ai/libreoffice-kit-darwin-arm64`, `@deepseek-ai/libreoffice-kit-darwin-x64`, `@deepseek-ai/libreoffice-kit-win32-arm64`, `@deepseek-ai/libreoffice-kit-win32-x64`, `@deepseek-ai/libreoffice-kit-linux-arm64-glibc`, `@deepseek-ai/libreoffice-kit-linux-x64-glibc` declare MPL-2.0, which remains outside the permissive-license allowlist; the notices check accepts only these package identities at those terms. The [archived distribution decision](.agents/notes/archived/architecture/2026-09-14-independent-libreoffice-kit.md) records the source obligations.
 
 The [kit repository](https://github.com/deepseek-ai/dsh-libreoffice-kit) supplies the corresponding LibreOffice source pin, modifications, build instructions, Node API, and artifact validation. Its engine packages retain their license and third-party notices; the Node API retains its MPL-2.0 declaration and NOTICE. Recipients must have access to those corresponding sources and notices.
 
@@ -453,6 +524,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | --- | --- |
 | [`@electron/get`](https://github.com/electron/get) | MIT |
 | [`@electron/notarize`](https://github.com/electron/notarize) | MIT |
+| [`@jridgewell/trace-mapping`](https://github.com/jridgewell/sourcemaps) | MIT |
 | [`@lexical/headless`](https://github.com/facebook/lexical) | MIT |
 | [`@modelcontextprotocol/node`](https://github.com/modelcontextprotocol/typescript-sdk) | MIT |
 | [`@modelcontextprotocol/server-everything`](https://github.com/modelcontextprotocol/servers) | MIT / Apache-2.0 |
@@ -466,6 +538,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`@types/compression`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/d3-time`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/estree`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
+| [`@types/hast`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/hosted-git-info`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/js-yaml`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/jsdom`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
@@ -484,7 +557,7 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`@types/turndown`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/use-sync-external-store`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@types/ws`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
-| [`@vitejs/plugin-react`](https://github.com/vitejs/vite-plugin-react) | MIT |
+| [`@types/yauzl`](https://github.com/DefinitelyTyped/DefinitelyTyped) | MIT |
 | [`@vitest/coverage-v8`](https://github.com/vitest-dev/vitest) | MIT |
 | [`@vitest/spy`](https://github.com/vitest-dev/vitest) | MIT |
 | [`@yao-pkg/pkg`](https://github.com/yao-pkg/pkg) | MIT |
@@ -502,16 +575,20 @@ External packages **directly declared** for development, tests, types, or toolin
 | [`jsdom`](https://github.com/jsdom/jsdom) | MIT |
 | [`lefthook`](https://github.com/evilmartians/lefthook) | MIT |
 | [`lightningcss`](https://github.com/parcel-bundler/lightningcss) | MPL-2.0 |
+| [`mdast-util-math`](https://github.com/syntax-tree/mdast-util-math) | MIT |
+| [`micromark-extension-math`](https://github.com/micromark/micromark-extension-math) | MIT |
+| [`node-api-headers`](https://github.com/nodejs/node-api-headers) | MIT |
 | [`oxlint`](https://github.com/oxc-project/oxc) | MIT |
 | [`oxlint-tsgolint`](https://github.com/oxc-project/tsgolint) | MIT |
 | [`playwright`](https://github.com/microsoft/playwright) | Apache-2.0 |
 | [`pnpm`](https://github.com/pnpm/pnpm) | MIT |
 | [`publint`](https://github.com/publint/publint) | MIT |
 | [`selfsigned`](https://github.com/jfromaniello/selfsigned) | MIT |
-| [`smol-toml`](https://github.com/squirrelchat/smol-toml) | BSD-3-Clause |
 | [`spdx-expression-parse`](https://github.com/jslicense/spdx-expression-parse.js) | MIT |
 | [`tsdown`](https://github.com/rolldown/tsdown) | MIT |
+| [`tsrs`](https://github.com/oxc-project/tsrs) | Apache-2.0 |
 | [`typescript-language-server`](https://github.com/typescript-language-server/typescript-language-server) | Apache-2.0 |
+| [`typescript7`](https://github.com/microsoft/TypeScript) | Apache-2.0 |
 | [`vite`](https://github.com/vitejs/vite) | MIT |
 | [`vite-tsconfig-paths`](https://github.com/aleclarson/vite-tsconfig-paths) | MIT |
 | [`vitepress`](https://github.com/vuejs/vitepress) | MIT |
@@ -545,6 +622,7 @@ The [shared runtime lock](scripts/primary-runtime/lock.json) records each distri
 | [`openpyxl`](https://foss.heptapod.net/openpyxl/openpyxl) | 3.1.5 | MIT |
 | [`pandas`](https://github.com/pandas-dev/pandas) | 3.0.1 | BSD-3-Clause |
 | [`pillow`](https://github.com/python-pillow/Pillow) | 12.3.0 | MIT-CMU |
+| [`pypdf`](https://github.com/py-pdf/pypdf) | 6.21.4 | BSD-3-Clause |
 | [`python-dateutil`](https://github.com/dateutil/dateutil) | 2.9.0.post0 | Apache-2.0 OR BSD-3-Clause |
 | [`python-docx`](https://github.com/python-openxml/python-docx) | 1.2.0 | MIT |
 | [`python-pptx`](https://github.com/scanny/python-pptx) | 1.0.2 | MIT |

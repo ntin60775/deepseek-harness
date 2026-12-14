@@ -5,9 +5,10 @@ import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { SessionPersistenceCorruptionError } from '@deepseek-ai/dsh-session-persistence'
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { meta, oneTurnLog, runPersistenceContract } from '../../session-persistence/tests/contract.ts'
 import { persistenceFixture } from './fixtures/persistence.ts'
-import { storedEvents } from './fixtures/store.ts'
+import { headSegment, storedEvents } from './fixtures/store.ts'
 
 runPersistenceContract('sqlite', async () => {
   const fixture = await persistenceFixture()
@@ -46,11 +47,11 @@ describe('SQLite persistence plugin', () => {
     await context.fiber.dispose()
     const db = new DatabaseSync(join(fixture.root, '.segments', 'sessions.sqlite'))
     try {
-      const thread = db.prepare('SELECT header, tail_segment_uuid FROM traces WHERE trace_uuid = ?').get(header.id)
-      expect(JSON.parse(String(thread?.header))).toEqual({ ...header, delegationDepth: 0 })
-      const segment = db.prepare('SELECT parent_segment_uuid, parent_end_seq, base_seq FROM segments WHERE segment_uuid = ?').get(thread?.tail_segment_uuid as string)
-      expect(segment).toEqual({ parent_segment_uuid: null, parent_end_seq: null, base_seq: 0 })
-      expect(storedEvents(db, thread?.tail_segment_uuid as string)).toEqual(events)
+      const stored = db.prepare('SELECT header FROM sessions WHERE session_id = ?').get(header.id)
+      expect(JSON.parse(String(stored?.header))).toEqual({ ...header, delegationDepth: 0 })
+      const head = headSegment(db, header.id)
+      expect(db.prepare('SELECT parent_id, base_seq FROM segments WHERE segment_id = ?').get(head)).toEqual({ parent_id: null, base_seq: 0 })
+      expect(storedEvents(db, head)).toEqual(events)
     } finally {
       db.close()
     }
@@ -88,10 +89,10 @@ describe('SQLite persistence plugin', () => {
     // Rewrite the committed header to the generation a V4 writer left behind.
     const db = new DatabaseSync(join(fixture.root, '.segments', 'sessions.sqlite'))
     try {
-      const row = db.prepare('SELECT header FROM traces WHERE trace_uuid = ?').get(header.id)
+      const row = db.prepare('SELECT header FROM sessions WHERE session_id = ?').get(header.id)
       const stored = JSON.parse(String(row?.header)) as Record<string, unknown>
       expect(stored['version']).toBe(SESSION_FORMAT_VERSION)
-      db.prepare('UPDATE traces SET header = ? WHERE trace_uuid = ?')
+      db.prepare('UPDATE sessions SET header = ? WHERE session_id = ?')
         .run(JSON.stringify({ ...stored, version: 4 }), header.id)
     } finally {
       db.close()
@@ -121,9 +122,9 @@ describe('SQLite persistence plugin', () => {
 
     const db = new DatabaseSync(join(fixture.root, '.segments', 'sessions.sqlite'))
     try {
-      const row = db.prepare('SELECT header FROM traces WHERE trace_uuid = ?').get(header.id)
+      const row = db.prepare('SELECT header FROM sessions WHERE session_id = ?').get(header.id)
       const stored = JSON.parse(String(row?.header)) as Record<string, unknown>
-      db.prepare('UPDATE traces SET header = ? WHERE trace_uuid = ?')
+      db.prepare('UPDATE sessions SET header = ? WHERE session_id = ?')
         .run(JSON.stringify({ ...stored, version: 4, origin: 'mission' }), header.id)
     } finally {
       db.close()
@@ -149,7 +150,8 @@ describe('SQLite persistence plugin', () => {
   it('drains live Session events before provider disposal', async () => {
     const fixture = await persistenceFixture()
     const { persistence, context } = await fixture.mount('sqlite')
-    const session = context.sessions.create(meta('shutdown-drain').id)
+    await context.plugin(MemorySessionDataService)
+    const session = await createLiveSession(context, { id: meta('shutdown-drain').id })
     await persistence.create(session.header)
     const events = [
       session.append('turn/start', { turn: 1 }),

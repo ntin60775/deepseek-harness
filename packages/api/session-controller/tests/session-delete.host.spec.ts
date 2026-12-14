@@ -8,8 +8,12 @@ import { Context } from '@deepseek-ai/cordis'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { Agent, AgentHandle, CreateAgentOptions } from '@deepseek-ai/dsh-agent'
 import { SessionAlreadyOwnedError } from '@deepseek-ai/dsh-session-persistence'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { JsonlSessionPersistence } from '@deepseek-ai/dsh-session-persistence-jsonl'
 import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
-import { mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
+import { createLiveSession, mountAgentLoopTestDependencies } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type {} from '@deepseek-ai/dsh-workspace'
 import type { SessionDeleteRequest } from '../src/types.ts'
@@ -25,12 +29,15 @@ async function harness() {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
   await mountAgentLoopTestDependencies(ctx)
+  const root = await mkdtemp(join(tmpdir(), 'dsh-session-delete-'))
+  onTestFinished(() => rm(root, { recursive: true, force: true }))
+  await ctx.plugin(JsonlSessionPersistence, { root, compression: 'none' })
   // A minimal store-backed factory: a Session Controller create yields a
   // tracked Agent handle, so deletion can exercise the Host-owned close path.
   ctx.agents.setFactory({
     createAgent: async (ownerCtx: Context, options: CreateAgentOptions): Promise<AgentHandle> => {
-      const session = ctx.sessions.create(options.sessionId, {
-        ...options.meta === undefined ? {} : { meta: options.meta },
+      const session = await createLiveSession(ctx, {
+        id: options.sessionId, ...options.meta === undefined ? {} : { meta: options.meta },
       })
       const agent = { id: session.id, session, status: 'idle', ctx: ownerCtx } as Agent
       const detach = ctx.agents.enter(agent)
@@ -38,17 +45,12 @@ async function harness() {
       return { agent, dispose: async () => { detach() } }
     },
     resume: () => Promise.reject(new Error('resume is not used by this fixture')),
+    createFromData: () => Promise.reject(new Error('createFromData is not used by this fixture')),
   })
   ctx.provide('typertGateway', { getPendingRemoteEvents: () => [] } as never)
-  const persistence = {
-    delete: vi.fn<SessionPersistence['delete']>(async () => true),
-    list: async () => [],
-    stat: async () => undefined,
-    create: async () => { throw new Error('unused') },
-    open: async () => { throw new Error('unused') },
-    flush: async () => {},
-  }
-  ctx.provide('sessionPersistence', persistence as never)
+  const persistenceService = ctx.get('sessionPersistence') as SessionPersistence
+  const deleteSpy = vi.spyOn(persistenceService, 'delete').mockResolvedValue(true)
+  const persistence = { delete: deleteSpy }
   const workspaceRegistry = {
     forgetSession: vi.fn(async () => {}),
     list: () => [],
@@ -87,7 +89,7 @@ describe('session.delete', () => {
 
   it('refuses a Session a live Agent holds, naming the activity providers report', async () => {
     const h = await harness()
-    const session = h.ctx.sessions.create(sid('live'), { meta: { cwd: '/proj' } })
+    const session = await createLiveSession(h.ctx, { id: sid('live'), meta: { cwd: '/proj' } })
     await h.ctx.agents.register({ id: session.id, session, status: 'idle', ctx: h.ctx } as Agent)
     h.ctx.on('workspace/session-activity', async (_request, next) => [
       { kind: 'turn' },

@@ -228,7 +228,7 @@ describe('mission_slice tool', () => {
 
     await harness.ctx.fiber.dispose()
 
-    expect(tools.get('mission_slice')).toBeUndefined()
+    expect(() => tools.get('mission_slice')).toThrow(/tool registry is unavailable/i)
   })
 })
 

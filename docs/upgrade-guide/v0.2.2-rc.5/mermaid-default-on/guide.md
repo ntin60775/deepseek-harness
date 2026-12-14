@@ -5,6 +5,8 @@ description: "The web and desktop profiles ship the ui-mermaid row enabled, so m
 
 # Mermaid fences render by default in the web and desktop profiles
 
+English | [中文](guide.zh.md)
+
 ## Change
 
 The shipped `web` profile, and the desktop wrapper that mounts the same bundle, now carries the `ui-mermaid` row without `disabled: true`. A fenced ` ```mermaid ` block in a settled reply renders as a sanitized SVG diagram card with a source toggle and a fullscreen viewer instead of a code block. The first settled fence loads the mermaid chunk lazily; the startup client entry grows by about 12 KB gzip.

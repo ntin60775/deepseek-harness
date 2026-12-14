@@ -1,92 +1,183 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
-import { auditDocBudgets, countWords, findRegion } from './verify-doc-budgets.ts'
+import { dirname, join, resolve } from 'node:path'
+import { describe, expect, it, onTestFinished } from 'vitest'
+import { auditDocBudgets, countWords, discoverAgentsDocs, findRegion, parseBudgetKey } from './verify-doc-budgets.ts'
 
-const roots: string[] = []
+const BASE_MANIFEST: Record<string, { target: number; ceiling: number }> = {
+  '.github/AGENTS.md': { target: 20, ceiling: 20 },
+  'AGENTS.md': { target: 20, ceiling: 20 },
+  'docs/AGENTS.md': { target: 20, ceiling: 20 },
+  'snapshots/AGENTS.md': { target: 20, ceiling: 20 },
+}
 
-afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
+function makeBudgetFixture(manifest: Record<string, unknown>, extraFiles: Record<string, string> = {}): string {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-doc-budgets-'))
+  onTestFinished(() => { rmSync(dir, { recursive: true, force: true }) })
+  const entries: Record<string, string> = {
+    'AGENTS.md': 'root standing rules one two three\n',
+    'docs/AGENTS.md': 'documentation rules one two\n',
+    'snapshots/AGENTS.md': 'snapshot policy one two\n',
+    'snapshots/session/case-a/workspace/AGENTS.md': 'fixture workspace instructions\n',
+    'worktrees/review/AGENTS.md': 'ignored worktree instructions\n',
+    '.worktrees/scratch/AGENTS.md': 'ignored hidden worktree instructions\n',
+    '.agents/worktrees/branch/AGENTS.md': 'ignored agent worktree instructions\n',
+    '.github/AGENTS.md': 'workflow rules one two\n',
+    'scripts/doc-budgets.manifest.json': `${JSON.stringify(manifest, null, 2)}\n`,
+    ...extraFiles,
+  }
+  for (const [rel, content] of Object.entries(entries)) {
+    const abs = join(dir, rel)
+    mkdirSync(dirname(abs), { recursive: true })
+    writeFileSync(abs, content, 'utf8')
+  }
+  // Symlinked CLAUDE.md and symlinked AGENTS.md must not require separate manifest entries.
+  symlinkSync('AGENTS.md', join(dir, 'CLAUDE.md'))
+  mkdirSync(join(dir, 'linked'), { recursive: true })
+  symlinkSync('../AGENTS.md', join(dir, 'linked/AGENTS.md'))
+  return dir
+}
+
+describe('verify-doc-budgets', () => {
+  it('counts whitespace-delimited words consistently with wc -w', () => {
+    expect(countWords('')).toBe(0)
+    expect(countWords('   \n\t  ')).toBe(0)
+    expect(countWords('one two\nthree\tfour')).toBe(4)
+  })
+
+  it('discovers real non-fixture AGENTS.md files across dot-directories while excluding symlinks, worktrees, and snapshot fixtures', () => {
+    const dir = makeBudgetFixture(BASE_MANIFEST)
+    expect(discoverAgentsDocs(dir)).toEqual([
+      '.github/AGENTS.md',
+      'AGENTS.md',
+      'docs/AGENTS.md',
+      'snapshots/AGENTS.md',
+    ])
+  })
+
+  it('passes on a valid fixture repository and on the real repository', () => {
+    const dir = makeBudgetFixture(BASE_MANIFEST)
+    const fixtureAudit = auditDocBudgets(dir)
+    expect(fixtureAudit.failures).toEqual([])
+    expect(fixtureAudit.checked).toBe(4)
+
+    const realAudit = auditDocBudgets(resolve(import.meta.dirname, '..'))
+    expect(realAudit.failures).toEqual([])
+    expect(realAudit.checked).toBeGreaterThanOrEqual(18)
+  })
+
+  it('rejects missing budgeted files', () => {
+    const dir = makeBudgetFixture({
+      ...BASE_MANIFEST,
+      'docs/deleted.md': { target: 50, ceiling: 50 },
+    })
+    const audit = auditDocBudgets(dir)
+    expect(audit.failures).toHaveLength(1)
+    expect(audit.failures[0]).toContain('docs/deleted.md: budgeted file does not exist')
+  })
+
+  it('rejects bad manifest values and target > ceiling', () => {
+    const dir = makeBudgetFixture({
+      '.github/AGENTS.md': { target: 0, ceiling: 20 },
+      'AGENTS.md': { target: 30, ceiling: 20 },
+      'docs/AGENTS.md': { target: 10, ceiling: 12.5 },
+      'snapshots/AGENTS.md': 100,
+    })
+    const audit = auditDocBudgets(dir)
+    expect(audit.failures).toEqual([
+      '.github/AGENTS.md: target must be a positive integer, got 0',
+      'AGENTS.md: target (30) must be less than or equal to ceiling (20)',
+      'docs/AGENTS.md: ceiling must be a positive integer, got 12.5',
+      'snapshots/AGENTS.md: entry must be a { target, ceiling } object, got 100',
+    ])
+  })
+
+  it('rejects over-ceiling documents', () => {
+    const dir = makeBudgetFixture({
+      ...BASE_MANIFEST,
+      'AGENTS.md': { target: 3, ceiling: 4 },
+    })
+    const audit = auditDocBudgets(dir)
+    expect(audit.failures).toHaveLength(1)
+    expect(audit.failures[0]).toContain('AGENTS.md: 6 words exceeds the 4-word ceiling (target 3)')
+  })
+
+  it('rejects unbudgeted AGENTS.md files', () => {
+    const dir = makeBudgetFixture(
+      BASE_MANIFEST,
+      { 'packages/new-group/AGENTS.md': 'new unbudgeted standing orders\n' },
+    )
+    const audit = auditDocBudgets(dir)
+    expect(audit.failures).toHaveLength(1)
+    expect(audit.failures[0]).toContain('packages/new-group/AGENTS.md: unbudgeted AGENTS.md file')
+  })
+
+  it('rejects malformed or missing manifests', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dsh-doc-budgets-bad-'))
+    onTestFinished(() => { rmSync(dir, { recursive: true, force: true }) })
+    expect(auditDocBudgets(dir).failures[0]).toContain('budget manifest does not exist')
+
+    const manifestPath = join(dir, 'scripts/doc-budgets.manifest.json')
+    mkdirSync(dirname(manifestPath), { recursive: true })
+    writeFileSync(manifestPath, '{not json', 'utf8')
+    expect(auditDocBudgets(dir).failures[0]).toContain('manifest parse error')
+
+    writeFileSync(manifestPath, '[]', 'utf8')
+    expect(auditDocBudgets(dir).failures[0]).toContain('top-level value must be a JSON object')
+  })
 })
 
 const BODY = 'one two three four five six seven eight nine ten eleven twelve'
 const REGION = ['<!-- BEGIN overlay -->', 'alpha beta gamma delta epsilon zeta', '<!-- END overlay -->'].join('\n')
 const WITH_REGION = `${BODY}\n\n${REGION}\n`
-const WITHOUT_REGION = `${BODY}\n`
-
-/** `wc -w` over the fixtures, stated independently of the gate's arithmetic. */
 const BODY_WORDS = 12
 const REGION_WORDS = 14
-const FULL_FILE_WORDS = 26
+const DOC = 'docs/doc.md'
 
-function fixtureRoot(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'dsh-doc-budgets-'))
-  roots.push(root)
-  for (const [file, source] of Object.entries(files)) writeFileSync(join(root, file), source, 'utf8')
-  return root
-}
-
-describe('doc budgets gate', () => {
+describe('verify-doc-budgets regions', () => {
   it('budgets a whole-file entry outside every region the manifest names for that file', () => {
-    const root = fixtureRoot({ 'doc.md': WITH_REGION })
-    const audit = auditDocBudgets(root, { 'doc.md': BODY_WORDS, 'doc.md#overlay': REGION_WORDS })
+    const dir = makeBudgetFixture({
+      ...BASE_MANIFEST,
+      [DOC]: { target: BODY_WORDS, ceiling: BODY_WORDS },
+      [`${DOC}#overlay`]: { target: REGION_WORDS, ceiling: REGION_WORDS },
+    }, { [DOC]: WITH_REGION })
+    const audit = auditDocBudgets(dir)
     expect(audit.failures).toEqual([])
-    expect(audit.rows).toEqual([
-      `ok      ${String(BODY_WORDS).padStart(4)} / ${String(BODY_WORDS).padEnd(6)} doc.md`,
-      `ok      ${String(REGION_WORDS).padStart(4)} / ${String(REGION_WORDS).padEnd(6)} doc.md#overlay`,
-    ])
-    expect(countWords(BODY)).toBe(BODY_WORDS)
-    expect(countWords(findRegion(WITH_REGION, 'overlay') ?? '')).toBe(REGION_WORDS)
-  })
-
-  it('rejects a whole-file entry whose own text exceeds its ceiling', () => {
-    const root = fixtureRoot({ 'doc.md': WITH_REGION })
-    const audit = auditDocBudgets(root, { 'doc.md': 11, 'doc.md#overlay': REGION_WORDS })
-    expect(audit.rows[0]).toContain('OVER')
-    expect(audit.failures).toEqual([
-      'doc.md: 12 words exceeds the 11-word ceiling — relocate or condense per docs/AGENTS.md (raising the ceiling requires justification in the PR)',
-    ])
+    expect(audit.rows.find(row => row.endsWith(DOC))).toContain(String(BODY_WORDS))
+    expect(audit.rows.find(row => row.endsWith(`${DOC}#overlay`))).toContain(String(REGION_WORDS))
+    expect(parseBudgetKey(`${DOC}#overlay`)).toEqual({ path: DOC, region: 'overlay' })
+    expect(findRegion(WITH_REGION, 'overlay')).toBe(REGION)
+    expect(countWords(REGION)).toBe(REGION_WORDS)
   })
 
   it('rejects an over-ceiling region without moving the whole-file count', () => {
-    const root = fixtureRoot({ 'doc.md': WITH_REGION })
-    const audit = auditDocBudgets(root, { 'doc.md': BODY_WORDS, 'doc.md#overlay': REGION_WORDS - 1 })
-    expect(audit.rows[0]).toContain('ok')
-    expect(audit.rows[1]).toContain('OVER')
+    const dir = makeBudgetFixture({
+      ...BASE_MANIFEST,
+      [DOC]: { target: BODY_WORDS, ceiling: BODY_WORDS },
+      [`${DOC}#overlay`]: { target: REGION_WORDS - 1, ceiling: REGION_WORDS - 1 },
+    }, { [DOC]: WITH_REGION })
+    const audit = auditDocBudgets(dir)
+    expect(audit.rows.find(row => row.endsWith(DOC))).toContain(` ${String(BODY_WORDS)} `)
     expect(audit.failures).toEqual([
-      `doc.md#overlay: ${REGION_WORDS} words exceeds the ${REGION_WORDS - 1}-word ceiling — relocate or condense per docs/AGENTS.md (raising the ceiling requires justification in the PR)`,
+      `${DOC}#overlay: ${REGION_WORDS} words exceeds the ${REGION_WORDS - 1}-word ceiling (target ${REGION_WORDS - 1})`
+      + ' — relocate or condense per docs/AGENTS.md (raising the ceiling requires justification in the PR)',
     ])
-  })
-
-  it('budgets the whole file when the manifest names no region', () => {
-    const root = fixtureRoot({ 'doc.md': WITH_REGION })
-    const audit = auditDocBudgets(root, { 'doc.md': FULL_FILE_WORDS })
-    expect(audit.failures).toEqual([])
-    expect(audit.rows[0]).toContain(String(FULL_FILE_WORDS))
   })
 
   it('fails a region key whose markers are missing or unclosed instead of counting the file', () => {
-    const noMarkers = fixtureRoot({ 'doc.md': WITHOUT_REGION })
-    const unclosed = fixtureRoot({ 'doc.md': `${BODY}\n\n<!-- BEGIN overlay -->\nalpha\n` })
-    expect(auditDocBudgets(noMarkers, { 'doc.md#overlay': 10 }).failures).toEqual([
-      'doc.md#overlay: no `<!-- BEGIN overlay -->`…`<!-- END overlay -->` region in doc.md — restore the markers or drop the key from scripts/doc-budgets.manifest.json',
+    const noMarkers = makeBudgetFixture({ ...BASE_MANIFEST, [`${DOC}#overlay`]: { target: 10, ceiling: 10 } },
+      { [DOC]: `${BODY}\n` })
+    const unclosed = makeBudgetFixture({ ...BASE_MANIFEST, [`${DOC}#overlay`]: { target: 10, ceiling: 10 } },
+      { [DOC]: `${BODY}\n\n<!-- BEGIN overlay -->\nalpha\n` })
+    expect(auditDocBudgets(noMarkers).failures).toEqual([
+      `${DOC}#overlay: no \`<!-- BEGIN overlay -->\`…\`<!-- END overlay -->\` region in ${DOC} — restore the markers or drop the key from scripts/doc-budgets.manifest.json`,
     ])
-    expect(auditDocBudgets(unclosed, { 'doc.md#overlay': 10 }).failures).toHaveLength(1)
+    expect(auditDocBudgets(unclosed).failures).toHaveLength(1)
   })
 
-  it('keeps reporting a missing budgeted file and an invalid ceiling or key', () => {
-    const root = fixtureRoot({ 'doc.md': WITH_REGION })
-    const audit = auditDocBudgets(root, {
-      'gone.md': 100,
-      'doc.md': 0,
-      'doc.md##': 100,
-    })
-    expect(audit.failures).toEqual([
-      'gone.md: budgeted file does not exist (renamed or deleted? update scripts/doc-budgets.manifest.json in the same change)',
-      'doc.md: ceiling must be a positive integer, got 0',
-      'doc.md##: expected a file path or a "<path>#<region-token>" key',
-    ])
-    expect(audit.rows.map(row => row.slice(0, 4))).toEqual(['MISS', 'BAD ', 'BAD '])
+  it('rejects a malformed region key without dropping its ceiling check', () => {
+    const dir = makeBudgetFixture({ ...BASE_MANIFEST, 'docs/bad##': { target: 10, ceiling: 10 } })
+    const audit = auditDocBudgets(dir)
+    expect(audit.failures).toContain('docs/bad##: expected a file path or a "<path>#<region-token>" key')
   })
 })

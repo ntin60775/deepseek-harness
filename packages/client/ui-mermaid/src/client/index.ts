@@ -25,7 +25,7 @@ export type { MermaidKey } from './locales.ts'
 /** This package's copy namespace. */
 const NS = 'mermaid'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Diagram card, source toggle, copy, viewer, and failure notice copy. */
     mermaid: import('./locales.ts').MermaidKey

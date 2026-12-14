@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.2.2-rc.5/mermaid-default-on/guide.md
+/:
+  en: d02d5031a65a4b69
+  zh: b2411498d789d3b4
+/mermaid-fences-render-by-default-in-the-web-and-desktop-profiles:
+  en: 007b39a35747c8ad
+  zh: c335743d272f41c8
+/mermaid-fences-render-by-default-in-the-web-and-desktop-profiles/change:
+  en: 3ee28c839270e391
+  zh: e8f99514d9cb481c
+/mermaid-fences-render-by-default-in-the-web-and-desktop-profiles/migration:
+  en: 3f23c3de22bc1067
+  zh: dded4b5ce6af77d4

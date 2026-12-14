@@ -34,16 +34,16 @@ describe('V5 framing', () => {
       .toThrow('expected format v5 physical header')
     expect(() => releasedV5SessionFormatCodec.decodeHeader(null)).toThrow('expected format v5 physical header')
     expect(() => releasedV5SessionFormatCodec.decodeHeader({ type: 'session', ...header, origin: 'operator' }))
-      .toThrow('format v5 header origin must be "subagent" or "mission"')
+      .toThrow('format v5 header origin must be "subagent", "side", "rewind", or "mission"')
     expect(() => releasedV5SessionFormatCodec.createDecoder({ type: 'session', ...header, origin: 'operator' }, 'strict'))
-      .toThrow('format v5 header origin must be "subagent" or "mission"')
+      .toThrow('format v5 header origin must be "subagent", "side", "rewind", or "mission"')
   })
 
   it('refuses to encode a header this generation does not write', () => {
     expect(() => releasedV5SessionFormatCodec.encodeHeader({ ...header, version: 4 }, 0))
       .toThrow('expected format v5 header')
     expect(() => releasedV5SessionFormatCodec.encodeHeader({ ...header, origin: 'operator' as 'mission' }, 0))
-      .toThrow('format v5 header origin must be "subagent" or "mission"')
+      .toThrow('format v5 header origin must be "subagent", "side", "rewind", or "mission"')
   })
 })
 
@@ -54,6 +54,6 @@ describe('assertReleasedV5Header', () => {
       .not.toThrow()
     expect(() => { assertReleasedV5Header({ ...header, version: 4 }) }).toThrow('expected format v5 header')
     expect(() => { assertReleasedV5Header({ ...header, origin: 'operator' }) })
-      .toThrow('format v5 header origin must be "subagent" or "mission"')
+      .toThrow('format v5 header origin must be "subagent", "side", "rewind", or "mission"')
   })
 })

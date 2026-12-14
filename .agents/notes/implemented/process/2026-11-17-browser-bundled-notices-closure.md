@@ -4,7 +4,7 @@ Status: implemented
 
 ## Problem
 
-`THIRD_PARTY_NOTICES.md` disclosed direct workspace declarations plus the direct browser inputs resolved by the shipping builds. A private browser copy ships its whole dependency tree inside one artifact: the ui-mermaid lazy chunk embedded 56 package roots while the registry and the chunk's license banner credited seven. Four bundled packages sat in the development-only tier against its own definition («without distribution inside a Host or browser bundle»), and about fifty were absent from the registry; the generator's browser walk stopped at the first third-party boundary, so the nested mermaid bundle was invisible to it. The [notices policy note](2026-07-30-generated-third-party-notices.md) owns the base tier policy and rejected enumerating the full npm closure.
+`THIRD_PARTY_NOTICES.md` disclosed direct workspace declarations plus the direct browser inputs resolved by the shipping builds. A private browser copy ships its whole dependency tree inside one artifact: the ui-mermaid lazy chunk embedded 56 package roots while the registry and the chunk's license banner credited seven. Four bundled packages sat in the development-only tier against its own definition («without distribution inside a Host or browser bundle»), and about fifty were absent from the registry; the generator's browser walk stopped at the first third-party boundary, so the nested mermaid bundle was invisible to it. The [notices policy note](../../archived/process/2026-07-30-generated-third-party-notices.md) owns the base tier policy and rejected enumerating the full npm closure.
 
 ## Decision
 

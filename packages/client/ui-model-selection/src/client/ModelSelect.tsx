@@ -26,14 +26,15 @@
 import {
   Input, Modal, StateDot, Tag, Toast,
   IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconDataOutlineRegular, IconWarningOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore,
   type CSSProperties, type KeyboardEvent,
 } from 'react'
 import clsx from 'clsx'
-import type { ModelReasoningEffort, ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
-import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
+import type { ModelReasoningEffort } from '@deepseek-ai/dsh-api-settings-controller/types'
+import type { InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   ModelLabelOwner, ModelMenuControls, ModelMenuPaneRef, ModelSelectInjected,
 } from './slots.ts'
@@ -240,6 +241,7 @@ export function ModelSelect({
     triggerRef.current?.focus()
   }
 
+  // oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop -- fork picker handler closes over dialog state
   function closeDialog(): void {
     setOpened(false)
     setPane(LIST_PANE)
@@ -325,6 +327,7 @@ export function ModelSelect({
     setDraft({ key: activeRow.key, effort: next })
   }
 
+  // oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop -- fork picker handler closes over dialog state
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.nativeEvent.isComposing) return
     if (event.key === 'Escape') {
@@ -484,6 +487,7 @@ export function ModelSelect({
                 placeholder={t('search.placeholder')}
                 value={query}
                 readOnly={busy}
+                // oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop -- fork picker handler closes over dialog state
                 onChange={(event) => { setQuery(event.target.value); setHighlighted(0); setDraft(null) }}
               />
             </div>
@@ -587,6 +591,7 @@ export function ModelSelect({
           text={toast.text}
           icon={<IconWarningOutlineRegular />}
           anchor={triggerRef.current?.closest<HTMLElement>('[data-composer-card]') ?? null}
+          // oxlint-disable-next-line react-perf/jsx-no-new-function-as-prop -- fork picker handler closes over dialog state
           onDone={() => { setToast(null) }}
         />
       )}

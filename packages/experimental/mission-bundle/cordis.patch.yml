@@ -10,7 +10,3 @@
     - id: mission
       name: '@deepseek-ai/dsh-mission'
       disabled: true
-
-    - id: ui-missions
-      name: '@deepseek-ai/dsh-client-ui-mission'
-      disabled: true

@@ -5,6 +5,8 @@ description: "Platform output-moderation failures classify as CONTENT_INSPECTION
 
 # Content-moderation output blocks retry by default
 
+English | [中文](guide.zh.md)
+
 ## Change
 
 The pi-ai adapter reported Alibaba Model Studio / Qwen platform moderation rejections (`data_inspection_failed`, "… may contain inappropriate content") as `PI_AI_ERROR`, or `INVALID_REQUEST` when the message led with a 400, ending the turn without a retry. It now classifies by the blocked side: output wording becomes `CONTENT_INSPECTION`, a new retry-choice code included in the default `retryPolicy.retryableCodes`; input wording becomes `INVALID_REQUEST`; wording naming both or neither side keeps the previous classification. The default normal policy therefore retries an output-moderation failure up to `maxRetries` (default 5) with the usual backoff, and Web offers manual continuation after a `CONTENT_INSPECTION` turn end like the other transient codes. Sessions record the new code in `turn/end` and `llm/retry` events; older logs keep their recorded codes.

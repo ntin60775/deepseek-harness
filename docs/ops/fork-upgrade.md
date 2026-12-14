@@ -46,7 +46,7 @@ links:
 
 | Поверхность | Где живёт | Как ломается | Чем доказывается |
 |---|---|---|---|
-| Форк-пакеты в дереве: `dsh-mission`, `dsh-mission-bundle`, `dsh-client-ui-mission`, `dsh-client-ui-mermaid`, `dsh-session-format-v4-to-v5` | этот чекаут | смена API у переименованных и снятых апстрим-пакетов | `pnpm run typecheck` и `pnpm run build` |
+| Форк-пакеты в дереве: `dsh-mission`, `dsh-mission-bundle`, `dsh-client-ui-mermaid`, `dsh-session-format-v4-to-v5` | этот чекаут | смена API у переименованных и снятых апстрим-пакетов | `pnpm run typecheck` и `pnpm run build` |
 | Профили | `~/.dsh/profiles/*` | потерянная запись, снятый пакет, чужой `invalid config:` | `fork:profile-audit --strict` против базовой линии, снятой до мержа |
 | Внешние плагины (`DSH_FORK_PLUGIN_DIRS`) и тема | `~/home/dev/dsh-plugins` | мёртвый слот или `data`-хук: стили живы, узел не красится | классификатор `verify/classify.mjs --strict` и проба своих хуков после резолва |
 | Потребители вне репозитория: 1C-DSH, OntoShip, Unica | их собственные `node_modules`, пины на опубликованные `@deepseek-ai/dsh-*` | читают поля событий и сервисы, которых больше нет: сборка зелёная, поведение молчит | типчек и тесты потребителя против типов цели: скопировать его каталог, перевесить `node_modules/@deepseek-ai/*` на пакеты пробного дерева, прогнать `tsc --noEmit` и его тесты; плюс живой прогон контракта |
