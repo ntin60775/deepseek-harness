@@ -3,7 +3,7 @@ node_type: runbook
 title: Pin a per-model reasoning default on a pi-ai provider route
 service: ops
 status: active
-updated: 2026-12-07
+updated: 2026-12-14
 tags: [llm, pi-ai, reasoning-effort, provider-config, alibaba, qwen, glm]
 links:
   part_of: [README.md]
@@ -27,14 +27,14 @@ A route's reasoning default is one route-level field, so the models sharing that
 
 ## Alibaba Qwen Token Plan on this machine
 
-`$DSH_HOME/profiles/web/cordis.patch.yml` serves `qwen3.8-flash`, `qwen4-max`, `deepseek-v4.1-flash-1017`, and `glm-5.4` from one endpoint across four routes under the same `QWEN_TOKEN_PLAN_API_KEY` credential reference and the same `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1` base URL. Each model excludes `low` through its declared levels, and each route names a default its own model declares:
+`$DSH_HOME/profiles/web/cordis.patch.yml` serves `qwen3.8-flash`, `qwen4-max`, `deepseek-v4.1-flash-1017`, and `glm-5.4` from one endpoint across four routes under the same `QWEN_TOKEN_PLAN_API_KEY` credential reference and the same `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1` base URL. Each route declares the levels its model offers: `deepseek-v4.1-flash-1017` offers `low`, `high`, and `max` and has no `off` (only the direct DeepSeek routes offer `off`). Each route names a default its own model declares:
 
 | Route | Model | Offered levels | Route `reasoning` |
 |---|---|---|---|
 | `qwen-token-plan` | `qwen3.8-flash` | `medium`, `xhigh` | `xhigh` |
 | `qwen-token-plan-glm` | `glm-5.4` | `high`, `max` | `high` |
 | `qwen-token-plan-max` | `qwen4-max` | `medium`, `xhigh` | `medium` |
-| `qwen-token-plan-deepseek` | `deepseek-v4.1-flash-1017` | `high`, `max` | `high` |
+| `qwen-token-plan-deepseek` | `deepseek-v4.1-flash-1017` | `low`, `high`, `max` | `high` |
 
 `qwen-token-plan` is the catalog route and inherits `compat`; the other three declare `api: openai-completions` and repeat the catalog `compat` block (`thinkingFormat: qwen`, `supportsReasoningEffort: true`, `supportsStrictMode: true`, `supportsStore: false`, `supportsDeveloperRole: false`). `agent-default-model` names `qwen-token-plan-max` / `qwen4-max`, and `subagent-model-selection-settings.allowedModels` names all four routes plus `deepseek-account` / `deepseek-flash`.
 
