@@ -169,6 +169,15 @@ if [ -z "$MERGE_BASE" ]; then
 fi
 echo "база мерджа: $MERGE_BASE"
 
+# Baseline before the merge: the strict profile audit below compares the
+# post-merge composition with the inventory recorded here. Recording only after
+# a green run leaves the next merge comparing itself against an absent baseline,
+# where every profile passes on nothing.
+if [[ "$MERGE_IN_PROGRESS" == 0 ]] && ! git merge-base --is-ancestor "$UPSTREAM_REMOTE/$UPSTREAM_BRANCH" HEAD; then
+  log "profiles: record the baseline before the merge"
+  pnpm run fork:profile-audit --strict --record
+fi
+
 if [[ "$MERGE_IN_PROGRESS" == 1 ]]; then
   REMAINING="$(resolve_generated_conflicts)"
   if [[ -n "$REMAINING" ]]; then
@@ -211,8 +220,9 @@ pnpm run fork:upgrade-audit --strict --target "$UPSTREAM_REMOTE/$UPSTREAM_BRANCH
 
 # Profiles live outside this repository and bring their own tool rows and patch
 # entries. The audit composes every installed profile and compares its entry and
-# tool inventory with the baseline recorded after the last green run, so an
-# upstream rename or removal shows up here instead of as a missing tool later.
+# tool inventory with the baseline recorded before this merge (refreshed after a
+# green run), so an upstream rename or removal shows up here instead of as a
+# missing tool later.
 log "audit: custom profile composition and tool inventory"
 pnpm run fork:profile-audit --strict
 
