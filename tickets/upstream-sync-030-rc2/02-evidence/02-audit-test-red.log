@@ -1,0 +1,192 @@
+$ pnpm exec vitest run scripts/fork-upgrade-audit.spec.ts   # базовая версия scripts/fork-upgrade-audit.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/upstream-sync-030-rc2-t02
+
+ ❯ |thread-safe| scripts/fork-upgrade-audit.spec.ts (14 tests | 3 failed) 993ms
+     ✓ measures from the merge base when the recorded tag is an older ancestor 64ms
+     ✓ measures from the tag when the tag is the merge base 57ms
+     ✓ names commits and guides hidden behind an unmerged release tag 73ms
+     ✓ lets --base override the recorded tag and the merge base 98ms
+     ✓ falls back to the merge base when the recorded tag is absent or unresolvable 103ms
+     ✓ reports a fully merged upstream and the delta behind a passed --base 99ms
+     ✓ keeps the recorded base stable without --record-base and warns when the tag is outside HEAD 81ms
+     ✓ records a null tag when the target carries none 38ms
+     × keeps the full report on a strict failure 64ms
+     × checks insert, group and preset rows without reading nested config names 52ms
+     × names the patch file when its YAML does not parse 52ms
+     ✓ rejects a --base that is not an ancestor of HEAD 36ms
+     ✓ always reports an ancestor of HEAD as the base 110ms
+     ✓ counts added and modified guides over the merge-base range 64ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| scripts/fork-upgrade-audit.spec.ts > renderAudit base range > keeps the full report on a strict failure
+AssertionError: expected '\n== fork upgrade audit ==\nдиапазон:…' to contain 'проблем: 1'
+
+- Expected
++ Received
+
+- проблем: 1
++
++ == fork upgrade audit ==
++ диапазон: 1afa1fd80a9e5a0a57beb216f20087e0621ce83d..upstream
++ база: 1afa1fd80a9e5a0a57beb216f20087e0621ce83d
++ записанный тег: нет (packages/fork/upstream-base.json отсутствует)
++ новые теги: нет
++ 1 коммит (мерджей 0)
++
++ == upgrade guides в диапазоне (читай до адаптации) ==
++ гайдов нет
++
++ == пересечение: файлы, которые менял и апстрим, и форк ==
++ файлов пересечения нет; апстрим изменил 1
++
++ == форк-поверхности ==
++ пакеты packages/fork: 0
++ внешние плагины: 0
++ патчи профилей: 1
++   - ~/.dsh/profiles/web/cordis.patch.yml
++
++ == слоты форк-плагинов в смерженном дереве ==
++ форк-плагинов нет
++
++ == строки профилей на этой машине ==
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: путь «./missing-plugin» не существует
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: пакет «GLM-5.4» не найден ни в workspace, ни в node_modules профилей
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: пакет «web» не найден ни в workspace, ни в node_modules профилей
++
++ == итог ==
++ проблем: 3
++   - ~/.dsh/profiles/web/cordis.patch.yml: путь «./missing-plugin» не существует
++   - ~/.dsh/profiles/web/cordis.patch.yml: пакет «GLM-5.4» не найден ни в workspace, ни в node_modules профилей
++   - ~/.dsh/profiles/web/cordis.patch.yml: пакет «web» не найден ни в workspace, ни в node_modules профилей
++
+
+ ❯ scripts/fork-upgrade-audit.spec.ts:289:20
+    287|
+    288|     const report = audit(root, '--target', 'upstream')
+    289|     expect(report).toContain('проблем: 1')
+       |                    ^
+    290|     let caught: unknown
+    291|     try {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |thread-safe| scripts/fork-upgrade-audit.spec.ts > renderAudit base range > checks insert, group and preset rows without reading nested config names
+AssertionError: expected '\n== fork upgrade audit ==\nдиапазон:…' to contain 'проблем: 3'
+
+- Expected
++ Received
+
+- проблем: 3
++
++ == fork upgrade audit ==
++ диапазон: 1afa1fd80a9e5a0a57beb216f20087e0621ce83d..upstream
++ база: 1afa1fd80a9e5a0a57beb216f20087e0621ce83d
++ записанный тег: нет (packages/fork/upstream-base.json отсутствует)
++ новые теги: нет
++ 1 коммит (мерджей 0)
++
++ == upgrade guides в диапазоне (читай до адаптации) ==
++ гайдов нет
++
++ == пересечение: файлы, которые менял и апстрим, и форк ==
++ файлов пересечения нет; апстрим изменил 1
++
++ == форк-поверхности ==
++ пакеты packages/fork: 0
++ внешние плагины: 0
++ патчи профилей: 1
++   - ~/.dsh/profiles/web/cordis.patch.yml
++
++ == слоты форк-плагинов в смерженном дереве ==
++ форк-плагинов нет
++
++ == строки профилей на этой машине ==
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: путь «./.missing-inserted» не существует
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: пакет «cordis:group» не найден ни в workspace, ни в node_modules профилей
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: путь «./.missing-group-child» не существует
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: пакет «cordis:include» не найден ни в workspace, ни в node_modules профилей
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: путь «./.missing-preset-child» не существует
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: пакет «GLM-5.4» не найден ни в workspace, ни в node_modules профилей
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: пакет «web» не найден ни в workspace, ни в node_modules профилей
++
++ == итог ==
++ проблем: 7
++   - ~/.dsh/profiles/web/cordis.patch.yml: путь «./.missing-inserted» не существует
++   - ~/.dsh/profiles/web/cordis.patch.yml: пакет «cordis:group» не найден ни в workspace, ни в node_modules профилей
++   - ~/.dsh/profiles/web/cordis.patch.yml: путь «./.missing-group-child» не существует
++   - ~/.dsh/profiles/web/cordis.patch.yml: пакет «cordis:include» не найден ни в workspace, ни в node_modules профилей
++   - ~/.dsh/profiles/web/cordis.patch.yml: путь «./.missing-preset-child» не существует
++   - ~/.dsh/profiles/web/cordis.patch.yml: пакет «GLM-5.4» не найден ни в workspace, ни в node_modules профилей
++   - ~/.dsh/profiles/web/cordis.patch.yml: пакет «web» не найден ни в workspace, ни в node_modules профилей
++
+
+ ❯ scripts/fork-upgrade-audit.spec.ts:337:20
+    335|
+    336|     const report = audit(root, '--target', 'upstream')
+    337|     expect(report).toContain('проблем: 3')
+       |                    ^
+    338|     expect(report).toContain('путь «./.missing-inserted» не существует…
+    339|     expect(report).toContain('путь «./.missing-group-child» не существ…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |thread-safe| scripts/fork-upgrade-audit.spec.ts > renderAudit base range > names the patch file when its YAML does not parse
+AssertionError: expected '\n== fork upgrade audit ==\nдиапазон:…' to contain '~/.dsh/profiles/web/cordis.patch.yml:…'
+
+- Expected
++ Received
+
+- ~/.dsh/profiles/web/cordis.patch.yml: патч не разбирается
++
++ == fork upgrade audit ==
++ диапазон: 19c16f7c055eb4289e59217c747ef489a05cfee5..upstream
++ база: 19c16f7c055eb4289e59217c747ef489a05cfee5
++ записанный тег: нет (packages/fork/upstream-base.json отсутствует)
++ новые теги: нет
++ 1 коммит (мерджей 0)
++
++ == upgrade guides в диапазоне (читай до адаптации) ==
++ гайдов нет
++
++ == пересечение: файлы, которые менял и апстрим, и форк ==
++ файлов пересечения нет; апстрим изменил 1
++
++ == форк-поверхности ==
++ пакеты packages/fork: 0
++ внешние плагины: 0
++ патчи профилей: 1
++   - ~/.dsh/profiles/web/cordis.patch.yml
++
++ == слоты форк-плагинов в смерженном дереве ==
++ форк-плагинов нет
++
++ == строки профилей на этой машине ==
++   MISS ~/.dsh/profiles/web/cordis.patch.yml: пакет «[» не найден ни в workspace, ни в node_modules профилей
++
++ == итог ==
++ проблем: 1
++   - ~/.dsh/profiles/web/cordis.patch.yml: пакет «[» не найден ни в workspace, ни в node_modules профилей
++
+
+ ❯ scripts/fork-upgrade-audit.spec.ts:356:20
+    354|
+    355|     const report = audit(root, '--target', 'upstream')
+    356|     expect(report).toContain('~/.dsh/profiles/web/cordis.patch.yml: па…
+       |                    ^
+    357|   })
+    358|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 11 passed (14)
+   Start at  23:28:41
+   Duration  1.20s (transform 74ms, setup 61ms, import 34ms, tests 993ms, environment 0ms)
+
+exit=1

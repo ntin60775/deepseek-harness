@@ -1,0 +1,6 @@
+$ git ls-tree -r --name-only HEAD -- tickets/upstream-sync-030-rc2/02-evidence
+(пусто: на базе таблицы и логов нет)
+
+$ git show HEAD:scripts/fork-upgrade-audit.ts | grep -n "source.matchAll"
+214:      for (const match of source.matchAll(pattern)) {
+281:    for (const match of source.matchAll(/^\s*(?:-\s*)?name:\s*['"]?([^'"\s]+)['"]?\s*$/gm)) {
