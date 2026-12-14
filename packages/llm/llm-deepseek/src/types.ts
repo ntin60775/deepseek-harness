@@ -8,6 +8,9 @@ import type { AnonymousUserId } from '@deepseek-ai/dsh-anonymous-user-id'
 import type { DeepSeekLlmApiExtensionRequest, PreparedDeepSeekLlmApiExtensions } from '@deepseek-ai/dsh-deepseek-llm-api-extensions'
 import type { DeepSeekFileStore, DeepSeekFilePolicy } from './file-store.ts'
 
+/** One thinking level; the wire spelling of a level equals its id. */
+export type DeepSeekReasoningLevel = 'off' | 'low' | 'high' | 'max'
+
 /** One optional model entry advertised by the direct-fetch adapter. */
 export interface DeepSeekCatalogModel {
   /** Wire model id accepted by the configured endpoint. */
@@ -43,6 +46,13 @@ export interface DeepSeekCatalogModel {
    * complete tool list on every request.
    */
   toolUpdate?: ToolUpdate
+  /**
+   * Thinking levels this entry offers to selectors, in any order; an omitted or
+   * empty list offers all four. The route's default effort applies when this
+   * entry offers it and the lowest offered level otherwise, and a route whose
+   * thinking is disabled rejects this field.
+   */
+  reasoningLevels?: DeepSeekReasoningLevel[]
 }
 
 /**
