@@ -3,7 +3,7 @@ node_type: index
 title: Knowledge base index
 service: _platform
 status: active
-updated: 2026-11-12
+updated: 2026-12-14
 tags: [kb, docs-tree, entry]
 links:
   relates_to: [AGENTS.md, ontology.md, ../AGENTS.md]

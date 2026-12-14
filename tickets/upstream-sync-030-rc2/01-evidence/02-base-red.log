@@ -1,0 +1,28 @@
+# Red state of the base tree against the merge target dsh-v0.3.0-rc.2
+
+$ git show HEAD~1:scripts/fork-merge-ritual.sh | grep -nE "event-producer-consumer|graph-atlas|module-graph"
+50:  docs/event-producer-consumer.md
+51:  docs/event-producer-consumer.zh.md
+52:  docs/event-producer-consumer.i18n.yaml
+60:  docs/graph-atlas.md
+271:pnpm run verify-translation-pairing --write docs/config-catalog.md docs/event-producer-consumer.md
+272:pnpm run verify-translation-pairing docs/config-catalog.md docs/event-producer-consumer.md
+
+$ for f in docs/graph-atlas.md docs/event-producer-consumer.md docs/module-graph.md; do git cat-file -e dsh-v0.3.0-rc.2:$f 2>/dev/null && echo "in target: $f" || echo "absent in target: $f"; done
+absent in target: docs/graph-atlas.md
+absent in target: docs/event-producer-consumer.md
+absent in target: docs/module-graph.md
+
+$ git show HEAD~1:docs/README.md | grep -nE "event-producer-consumer|graph-atlas|module-graph"
+42:- [event-producer-consumer.md](event-producer-consumer.md) — which component emits and consumes each typed event.
+44:- [graph-atlas.md](graph-atlas.md) — documentation graph index.
+45:- [module-graph.md](module-graph.md) — shared-instance dependency graph.
+
+$ git show HEAD~1:docs/AGENTS.md | grep -nE "module-graph"
+33:| Generated reference: the per-page `cordis-surface` regions in [subsystems/](subsystems/README.md), the [Cordis core API + inherited tier](cordis-api/context.md), [tool-catalog](tool-catalog.md), [config-catalog](config-catalog.md), [persistence-catalog](persistence-catalog.md), [module-graph.md](module-graph.md), [cli-help](cli-help.md) | Exhaustive English sources regenerated from source and freshness-gated; reviewed Chinese counterparts follow the [pairing workflow](i18n/README.md#scope-and-exclusions) | Hand edits to generated English sources or regions; Chinese counterparts update through pairing only |
+
+$ git show HEAD~1:packages/README.md | grep -nE "module-graph"
+99:The dependency graph is generated: [docs/module-graph.md](../docs/module-graph.md) (`pnpm run gen-module-graph`, freshness-gated in CI).
+
+$ grep -nE "event-producer-consumer|graph-atlas|module-graph\.md" docs/README.md docs/AGENTS.md packages/README.md
+no dead links in the changed docs

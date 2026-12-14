@@ -22,7 +22,7 @@
 - `generatedAt`: `"2026-12-14"`.
 - Заголовок аудита без пометки `(отсутствует)`: `базовая линия: .scratch/fork-upgrade/profiles.json`; в JSON строки `отсутствует` нет.
 - Запись OntoShip в базе: `"ontoship-layouts|dsh-ontoship"` (профиль `web`, строка 379 файла базы).
-- `pnpm run fork:profile-audit --strict` в worktree против этой базы выходит с кодом 0: `headless` 103 записи, `sdk` 117, `web` 356, потерянных нет — [`01-profile-audit-strict.log`](01-profile-audit-strict.log).
+- `pnpm run fork:profile-audit --strict` в worktree против этой базы выходит с кодом 0: `headless` 103 записи, `sdk` 117, `web` 356, потерянных нет — [`01-profile-audit-strict.log`](01-profile-audit-strict.log). У `web` одна schema-ошибка (`unrecognized Loader tree carrier; use cordis:group or cordis:include for native child collection`); она записана в базу при `--record`, поэтому strict-прогон её не считает новой и печатает `ok`.
 - В логе записи строки `LOST web` и `новых записей: img-guard` относятся к сравнению с прежней базой (11:26): исчезли 6 записей удалённого бандла `personalized-recommendations` и добавилась `img-guard`; это ожидаемое следствие снятия строки, новая база записана.
 
 ## engines.dsh OntoShip

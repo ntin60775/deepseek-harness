@@ -1,5 +1,5 @@
 diff --git a/scripts/fork-merge-ritual.sh b/scripts/fork-merge-ritual.sh
-index 6882450330..b793438a0a 100755
+index 6882450330..699f11f1db 100755
 --- a/scripts/fork-merge-ritual.sh
 +++ b/scripts/fork-merge-ritual.sh
 @@ -47,17 +47,18 @@ GENERATED_CONFLICTS=(
@@ -25,15 +25,17 @@ index 6882450330..b793438a0a 100755
    tsconfig.base.json
    packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
  )
-@@ -266,10 +267,15 @@ pnpm run gen-config-catalog
+@@ -265,11 +266,17 @@ pnpm run gen-doc-graphs
+ pnpm run gen-config-catalog
  pnpm run gen-persistence-catalog
  pnpm run gen-client-catalog
-
++pnpm run gen-third-party-notices
++
 +# The regenerated historical format references and their pairing records carry
 +# stale schema facts until rewritten through the current writer.
 +log "docs: refresh persistence format facts"
 +pnpm run verify-persistence-formats --write
-+
+
  # The regenerated catalogs' recorded pairing hashes are stale until re-recorded.
  log "docs: re-record pairing"
 -pnpm run verify-translation-pairing --write docs/config-catalog.md docs/event-producer-consumer.md

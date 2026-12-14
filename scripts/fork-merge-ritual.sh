@@ -266,6 +266,7 @@ pnpm run gen-doc-graphs
 pnpm run gen-config-catalog
 pnpm run gen-persistence-catalog
 pnpm run gen-client-catalog
+pnpm run gen-third-party-notices
 
 # The regenerated historical format references and their pairing records carry
 # stale schema facts until rewritten through the current writer.
