@@ -10,6 +10,7 @@ import type { ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ComponentProps } from 'react'
 import type { ModelDirectoryState } from '../src/client/directory.ts'
+import type { HiddenModelRoute } from '../src/config.ts'
 import type { ModelPickerRequest } from '../src/client/slots.ts'
 import { ModelSelect } from '../src/client/ModelSelect.tsx'
 import { en, zh } from '../src/client/locales.ts'
@@ -39,6 +40,10 @@ const ten = makeTranslate(en, commonEn)
 
 const SESSION = brandString<SessionId>('composer-seat')
 const OTHER_SESSION = brandString<SessionId>('other-seat')
+
+/** The hidden-route hook the renderer binds from the Host-synced Config. */
+const hiddenRoutes = (routes?: readonly HiddenModelRoute[]): SeatProps['useHiddenModels'] =>
+  bindSnapshotSelector(createSnapshotStore<readonly HiddenModelRoute[] | undefined>(routes))
 
 /** Resolve a catalog badge the way the injected resolver does for English. */
 const resolveText: SeatProps['resolveText'] = text => typeof text === 'string' ? text : text.en
@@ -133,6 +138,7 @@ function mountSeat(options: {
   props?: Partial<SeatProps>
   requests?: ModelPickerRequest | null
   composer?: boolean
+  hidden?: readonly HiddenModelRoute[]
 } = {}): Seat {
   const directory = createSnapshotStore(state(options.state))
   const request = createSnapshotStore<ModelPickerRequest | null>(options.requests ?? null)
@@ -154,6 +160,7 @@ function mountSeat(options: {
     t={tzh}
     renderSlot={renderLabel}
     usePickerRequest={bindSnapshotSelector(request)}
+    useHiddenModels={hiddenRoutes(options.hidden)}
     clearPickerRequest={clearRequest}
     {...options.props}
   />
@@ -755,6 +762,7 @@ describe('ModelSelect catalog badges', () => {
       <ModelSelect locked={false} available sessionId={sessionId} directory={directory}
         load={vi.fn<() => void>()} resolveText={chinese} select={vi.fn()} t={tzh} renderSlot={renderSlot}
         usePickerRequest={bindSnapshotSelector(createSnapshotStore<ModelPickerRequest | null>(null))}
+        useHiddenModels={hiddenRoutes()}
         clearPickerRequest={vi.fn<(seq: number) => void>()} />
     </SessionProvider>)
     runtime.renderRoot()
@@ -793,6 +801,7 @@ describe('ModelSelect label slot', () => {
       <ModelSelect locked={false} available sessionId={sessionId} directory={directory}
         load={vi.fn<() => void>()} resolveText={resolveText} select={select} t={tzh} renderSlot={renderSlot}
         usePickerRequest={bindSnapshotSelector(createSnapshotStore<ModelPickerRequest | null>(null))}
+        useHiddenModels={hiddenRoutes()}
         clearPickerRequest={vi.fn<(seq: number) => void>()} />
     </SessionProvider>)
     runtime.renderRoot()
@@ -838,6 +847,7 @@ describe('ModelSelect label slot', () => {
     render(<ModelSelect locked={false} available sessionId={SESSION} directory={directory}
       load={vi.fn<() => void>()} resolveText={resolveText} select={vi.fn()} t={tzh} renderSlot={renderSlot}
       usePickerRequest={bindSnapshotSelector(createSnapshotStore<ModelPickerRequest | null>(null))}
+      useHiddenModels={hiddenRoutes()}
       clearPickerRequest={vi.fn<(seq: number) => void>()} />)
     // No route yet: nothing decorates the seat with a provider or a label.
     expect(slotsRendered).not.toContain('conversation.input.model.label')
@@ -846,6 +856,42 @@ describe('ModelSelect label slot', () => {
     act(() => { directory.set(state({ current: null, routable: false, groups: [] })) })
     expect(screen.getByRole('button', { name: tzh('trigger.selectAria') })).toBeTruthy()
     expect(slotsRendered).not.toContain('conversation.input.model.label')
+  })
+})
+
+describe('ModelSelect hidden routes', () => {
+  it('omits hidden provider/model routes and empty provider groups from the picker rows', () => {
+    const groups = [
+      ...fullCatalog(),
+      group([{ id: 'api-only', name: 'API Only' }], 'external', 'External'),
+    ]
+    mountSeat({
+      state: { groups },
+      hidden: [
+        { provider: 'deepseek-official', model: 'deepseek-v4-pro' },
+        { provider: 'external', model: 'api-only' },
+      ],
+    })
+    const trigger = triggerOf()
+    expect(trigger.textContent).toBe('DeepSeek-V4-Flash')
+    openPicker(trigger)
+    expect(screen.queryByRole('option', { name: /DeepSeek-V4-Pro/ })).toBeNull()
+    expect(rowOf('DeepSeek-V4-Flash')).toBeTruthy()
+    expect(rowOf('DeepSeek-V4-Lite')).toBeTruthy()
+    expect(screen.queryByText('External')).toBeNull()
+  })
+
+  it('uses the hidden count for the search threshold and announces an all-hidden catalog as empty', () => {
+    const groups = modelGroups(5)
+    mountSeat({
+      state: { groups, current: { provider: 'deepseek-official', model: 'model-1' } },
+      hidden: groups[0]!.models.map(model => ({ provider: groups[0]!.id, model: model.id })),
+    })
+    const trigger = screen.getByRole('button', { name: tzh('trigger.aria', { model: 'Model 1' }) })
+    openPicker(trigger)
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.getByRole('status').textContent).toBe(tzh('empty.models'))
+    expect(screen.queryAllByRole('option')).toHaveLength(0)
   })
 })
 

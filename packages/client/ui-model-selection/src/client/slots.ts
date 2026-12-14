@@ -7,6 +7,7 @@ import type { HostObservable } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ModelCatalogModel, ModelProviderGroup } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { HiddenModelRoute } from '../config.ts'
 import type { ModelDirectoryState } from './directory.ts'
 
 /** Catalog data for a model name inside the composer's existing controls. */
@@ -122,8 +123,12 @@ export interface ModelSelectInjected {
   select: (selection: ModelSelection) => Promise<RemoteResult<void> | undefined>
   /** Session owning this seat; scopes injected requests to the seat they target. */
   sessionId: SessionId
-  /** Shortcut-owned open requests, bound as `usePickerRequest` by the renderer. */
-  hooks: { pickerRequest: HostObservable<ModelPickerRequest | null> }
+  /** Shortcut-owned open requests and the Host-synced hidden routes, bound as hooks by the renderer. */
+  hooks: {
+    pickerRequest: HostObservable<ModelPickerRequest | null>
+    /** Provider/model routes omitted from the picker rows; bound as `useHiddenModels`. */
+    hiddenModels: HostObservable<readonly HiddenModelRoute[] | undefined>
+  }
   /**
    * Retire one consumed open request so a later remount does not reopen the picker.
    * @param seq - the request's sequence number.

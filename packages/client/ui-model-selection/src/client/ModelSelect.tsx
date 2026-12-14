@@ -39,6 +39,7 @@ import type {
 } from './slots.ts'
 import css from './ModelSelect.module.css'
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search'
+import { hiddenModelKey, hiddenModelKeys } from './hidden-models.ts'
 import { orderModelProviders } from './provider-order.ts'
 
 /** The plugin-owned detail pane unfolded below its footer entry, if any. */
@@ -75,13 +76,15 @@ type ModelSelectProps = InjectFace<ModelSelectInjected>
  * @returns the effort chips, the model chip, and the dialog while open.
  */
 export function ModelSelect({
-  locked, usePickerRequest, clearPickerRequest, sessionId, available, directory, load, select, resolveText, t, renderSlot,
+  locked, usePickerRequest, useHiddenModels, clearPickerRequest, sessionId, available, directory, load, select,
+  resolveText, t, renderSlot,
 }: ModelSelectProps) {
   const state = useSyncExternalStore(
     fn => directory.subscribe(fn),
     () => directory.getSnapshot(),
   )
   const request = usePickerRequest(value => value)
+  const hiddenRoutes = useHiddenModels(value => value)
   const [opened, setOpened] = useState(false)
   const [pane, setPane] = useState<Pane>(LIST_PANE)
   const [query, setQuery] = useState('')
@@ -103,14 +106,19 @@ export function ModelSelect({
   const open = available && (opened || requested)
 
   const accountProviderName = t('provider.account')
-  const groups = useMemo(() => orderModelProviders(state.groups).map(group => ({
+  const allGroups = useMemo(() => orderModelProviders(state.groups).map(group => ({
     ...group,
     provider: {
       id: group.id,
       name: group.id === 'deepseek-account' ? accountProviderName : group.name,
     },
   })), [state.groups, accountProviderName])
-  const choices = useMemo(() => groups.flatMap(group => group.models.map(model => ({
+  const hiddenKeys = useMemo(() => hiddenModelKeys(hiddenRoutes), [hiddenRoutes])
+  const groups = useMemo(() => allGroups.map(group => ({
+    ...group,
+    models: group.models.filter(model => !hiddenKeys.has(hiddenModelKey(group.id, model.id))),
+  })).filter(group => group.models.length > 0), [allGroups, hiddenKeys])
+  const choices = useMemo(() => allGroups.flatMap(group => group.models.map(model => ({
     key: `${group.id}/${model.id}`,
     group,
     model,
@@ -121,8 +129,8 @@ export function ModelSelect({
         ? {}
         : { reasoningEffort: model.reasoning.defaultEffort },
     } satisfies ModelSelection,
-  }))), [groups])
-  const showSearch = choices.length > 4
+  }))), [allGroups])
+  const showSearch = groups.reduce((count, group) => count + group.models.length, 0) > 4
   const groupIndexes = useMemo(() => groups.map(group => ({
     group, index: new TextSearchIndex(group.models, model => ({ fuzzy: [model.name, model.id], substring: [model.description] })),
   })), [groups])
@@ -568,7 +576,7 @@ export function ModelSelect({
             ))}
           </div>
           {state.status === 'ready' && filteredGroups.length === 0 && (
-            <div className={css.empty} role="status">{t(choices.length === 0 ? 'empty.models' : 'search.empty')}</div>
+            <div className={css.empty} role="status">{t(groups.length === 0 ? 'empty.models' : 'search.empty')}</div>
           )}
         </div>
       </Modal>

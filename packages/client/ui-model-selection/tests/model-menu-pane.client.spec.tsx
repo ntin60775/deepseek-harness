@@ -15,6 +15,7 @@ import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ComponentProps } from 'react'
 import type { ModelDirectoryState } from '../src/client/directory.ts'
+import type { HiddenModelRoute } from '../src/config.ts'
 import type { ModelMenuControls, ModelMenuOptions, ModelPickerRequest } from '../src/client/slots.ts'
 import { ModelSelect } from '../src/client/ModelSelect.tsx'
 import { en } from '../src/client/locales.ts'
@@ -79,6 +80,7 @@ function setup() {
     load={vi.fn<() => void>()} resolveText={text => typeof text === 'string' ? text : text.en} select={select}
     t={t} renderSlot={renderSlot}
     usePickerRequest={bindSnapshotSelector(createSnapshotStore<ModelPickerRequest | null>(null))}
+    useHiddenModels={bindSnapshotSelector(createSnapshotStore<readonly HiddenModelRoute[] | undefined>(undefined))}
     clearPickerRequest={vi.fn<(seq: number) => void>()} />)
   const trigger = screen.getByRole('button', { name: t('trigger.aria', { model: 'Fixture' }) })
   fireEvent.click(trigger)
@@ -150,6 +152,7 @@ it('renders the plugin options the picker declares to the renderer', () => {
     load={vi.fn<() => void>()} resolveText={text => typeof text === 'string' ? text : text.en}
     select={vi.fn()} t={t} renderSlot={renderSlot}
     usePickerRequest={bindSnapshotSelector(createSnapshotStore<ModelPickerRequest | null>(null))}
+    useHiddenModels={bindSnapshotSelector(createSnapshotStore<readonly HiddenModelRoute[] | undefined>(undefined))}
     clearPickerRequest={vi.fn<(seq: number) => void>()} />)
   fireEvent.click(screen.getByRole('button', { name: t('trigger.aria', { model: 'Fixture' }) }))
   // Declaring a child slot is claiming it: the open picker must dispatch it.

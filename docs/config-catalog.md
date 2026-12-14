@@ -643,6 +643,34 @@ export interface ContextMenuConfig {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-ui-context-menu -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-client-ui-model-selection -->
+<a id="deepseek-aidsh-client-ui-model-selection"></a>
+
+## `@deepseek-ai/dsh-client-ui-model-selection`
+
+- `refs`: `Volatile` (`@deepseek-ai/cordis`)
+- `source`: [`packages/client/ui-model-selection/src/index.ts:14`](../packages/client/ui-model-selection/src/index.ts)
+
+```ts config-catalog
+/** Configuration synced to the browser half. */
+export type Config = ModelSelectionConfig
+
+/** Configuration synced from the Host plugin row to the browser. */
+export interface ModelSelectionConfig {
+  /** Provider/model routes omitted from the composer picker and the /model popup. */
+  hiddenModels: Volatile<HiddenModelRoute[]>
+}
+
+/** One provider/model route omitted from the model pickers. */
+export interface HiddenModelRoute {
+  /** Provider route id from the model catalog. */
+  provider: string
+  /** Provider-owned model id. */
+  model: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-client-ui-model-selection -->
+
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-client-ui-plugin-manager -->
 <a id="deepseek-aidsh-client-ui-plugin-manager"></a>
 
@@ -5512,7 +5540,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-client-ui-mermaid` | `skills` | [`packages/client/ui-mermaid/src/index.ts`](../packages/client/ui-mermaid/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-message-feedback` | — | [`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-mission` | — | [`packages/experimental/client-ui-mission/src/index.ts`](../packages/experimental/client-ui-mission/src/index.ts) |
-| `@deepseek-ai/dsh-client-ui-model-selection` | — | [`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-open-in-app` | — | [`packages/client/ui-open-in-app/src/index.ts`](../packages/client/ui-open-in-app/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-permission-presets` | — | [`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts) |
 | `@deepseek-ai/dsh-client-ui-plan` | — | [`packages/client/ui-plan/src/index.ts`](../packages/client/ui-plan/src/index.ts) |

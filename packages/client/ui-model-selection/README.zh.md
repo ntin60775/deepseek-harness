@@ -29,6 +29,17 @@ Web GUI 允许用户通过 `/model` 弹窗或 composer 模型控件切换既有�
 
 DeepSeek 账号和 API Key 路由显示为独立提供方分组，各自展示相同的已配置模型目录。
 
+`ui-model-selection` 条目可选的 `hiddenModels` 配置按提供方与模型路由精确省略两个选择器中的条目：composer 对话框行和 `/model` 弹窗选项。隐藏某提供方的全部模型会移除该提供方的标题。已保存的隐藏路由选择仍保留 composer 的 chip 和推理强度控件，其他目录消费者保持不变。编辑部署 profile 的 `cordis.patch.yml`：
+
+```yaml
+- id: ui-model-selection
+  name: '@deepseek-ai/dsh-client-ui-model-selection'
+  config:
+    hiddenModels:
+      - provider: deepseek-account
+        model: deepseek-v4-pro
+```
+
 未选择模型或已保存的选择不在目录中时，composer 以常规字重显示“请选择模型”，并隐藏推理强度文案。点击后直接打开模型列表，Escape 和 Shift+Tab 关闭列表。目录为空时，模型菜单不显示，也不进入无障碍树；状态区域显示“暂无可用模型”
 
 与 `ui-conversation` 及命令包一起挂载本插件；composer 随即在待处理指示器旁显示模型位，`/model` 则以弹窗打开同一份目录。模型位是一个控件：模型 chip 与其旁边当前模型的推理强度 chip，因此切换推理等级只需一次点击，无需再开一层菜单。选择器弹窗打开期间，`↑`／`↓` 移动高亮的模型，`←`／`→` 暂定该模型的推理强度，Enter 应用这一对选择，Escape 关闭；弹窗在显示搜索框时把初始焦点放在搜索框上，否则放在高亮行。插件面板把焦点放在自己的控件上，一次 Escape 即返回列表。所选模型可用时，composer 显示目录中的模型名称。模型或提供方被删除时（包括账号退登），保留已保存的提供方、模型和推理强度，但不展示其 ID。目录条目恢复后重新显示名称和推理强度。

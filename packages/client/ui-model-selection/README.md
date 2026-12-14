@@ -29,6 +29,17 @@ The Web GUI lets users switch the model and reasoning effort for an existing ses
 
 DeepSeek account and API-key routes appear as separate provider groups, each exposing the same configured model catalog.
 
+An optional `hiddenModels` Config on the `ui-model-selection` entry omits exact provider/model routes from both pickers: the composer dialog rows and the `/model` popup options. Hiding every model of a provider removes that provider's heading. A saved selection of a hidden route keeps its composer chip and effort controls, and other catalog consumers stay unchanged. Edit the deployment profile's `cordis.patch.yml`:
+
+```yaml
+- id: ui-model-selection
+  name: '@deepseek-ai/dsh-client-ui-model-selection'
+  config:
+    hiddenModels:
+      - provider: deepseek-account
+        model: deepseek-v4-pro
+```
+
 When no model is selected or the saved selection is absent from the catalog, the composer shows “Select model” in regular weight and hides the reasoning effort caption. Clicking it opens the model list directly; Escape and Shift+Tab close it. An empty catalog hides the model menu from display and the accessibility tree and displays “No models available.” in a status region.
 
 Mount this plugin alongside `ui-conversation` and the commands package; the composer then shows the model seat next to the pending indicator, and `/model` opens the same directory as a popup. The seat is one control: the model chip plus the current model's effort chips beside it, so a level changes with one click instead of a second menu. While the picker dialog is open, `↑`/`↓` move the highlighted model, `←`/`→` draft that model's effort, Enter applies the pair, and Escape closes; the dialog places its initial focus on search when search is shown, otherwise on the highlighted row. A plugin pane unfolds below the footer entry that opened it and takes focus on its own controls; one Escape folds it back to that entry. The composer shows the catalog name while the selected model is available. Removing a model or provider, including account sign-out, preserves the stored provider, model, and reasoning effort without displaying their IDs. Restoring the catalog entry restores its name and effort caption.

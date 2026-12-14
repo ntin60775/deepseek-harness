@@ -14,13 +14,14 @@ import { createScope } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { createSnapshotStore, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import { RemoteError, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
+import { RemoteError, TestRemote, syncedConfig } from '@deepseek-ai/dsh-client-test-runtime'
 import type { ModelSelection } from '@deepseek-ai/dsh-agent/types'
 import type { ModelSelectionProjection } from '@deepseek-ai/dsh-agent/types'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { ReasoningEffortId } from '@deepseek-ai/dsh-llm/types'
 import type { CommandContribution, PopupSelectSpec, SelectOption } from '@deepseek-ai/dsh-client-ui-commands/client'
 import type { ModelSelectInjected } from '../src/client/slots.ts'
+import type { HiddenModelRoute, ModelSelectionConfig } from '../src/config.ts'
 import { apply, inject } from '../src/client/index.ts'
 import { zh } from '../src/client/locales.ts'
 
@@ -68,7 +69,7 @@ const GROUPS = [{
 }]
 
 /** Boot the plugin over fake faces + a stateful fake host (current moves on selectModel). */
-async function bench(locale: 'zh' | 'en' = 'zh') {
+async function bench(locale: 'zh' | 'en' = 'zh', hiddenModels: readonly HiddenModelRoute[] = []) {
   const ctx = new Context()
   let defaultSelection: ModelSelection = { provider: 'deepseek-official', model: 'deepseek-v4-flash' }
   let selected = defaultSelection
@@ -180,7 +181,10 @@ async function bench(locale: 'zh' | 'en' = 'zh') {
       return () => { shortcutCommands.delete(options.id) }
     },
   })
-  const fiber = ctx.plugin({ inject: [...inject], apply })
+  const fiber = ctx.plugin(
+    { inject: [...inject], apply },
+    syncedConfig<ModelSelectionConfig>({ hiddenModels: hiddenModels.map(({ provider, model }) => ({ provider, model })) }),
+  )
   await fiber.await()
   await ctx.plugin(function probe() {}).await()
   const mint = (key: string, blank = false) => {
@@ -275,6 +279,16 @@ describe('ui-model-selection dual entry', () => {
     expect(b.popup().searchLabels?.()).toEqual(locale === 'zh'
       ? { placeholder: '搜索模型…', empty: '暂无可用模型', noResults: '没有匹配的模型。' }
       : { placeholder: 'Search models…', empty: 'No models available.', noResults: 'No matching models.' })
+  })
+
+  it('omits hidden routes from the /model popup and exposes the synced list to the seat', async () => {
+    const hidden = [{ provider: 'deepseek-official', model: 'deepseek-v4-pro' }]
+    const b = await bench('en', hidden)
+    b.mint('s1')
+    const options = await b.popup().options(projection('s1'), new AbortController().signal)
+    expect(options.map((option: SelectOption) => option.label)).toEqual(['DeepSeek-V4-Flash', 'External Flash'])
+    const face = b.seat().inject!(sid('s1'))
+    expect(face.hooks.hiddenModels.getSnapshot()).toEqual(hidden)
   })
 
   it('orders popup provider groups account-first while retaining third-party catalog order', async () => {

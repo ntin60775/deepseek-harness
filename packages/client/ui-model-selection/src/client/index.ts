@@ -15,6 +15,7 @@
 import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
 import type { Context as ClientContext } from '@deepseek-ai/cordis'
+import type { SyncedConfig } from '@deepseek-ai/dsh-client-config/types'
 import type { CommandUiContract, SelectOption } from '@deepseek-ai/dsh-client-ui-commands/client'
 import type { ShortcutCommand, ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -29,7 +30,9 @@ import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
 import { IconDataOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { ModelDirectoryState } from './directory.ts'
 import { ModelDirectoryResolver } from './service.ts'
+import type { ModelSelectionConfig, HiddenModelRoute } from '../config.ts'
 import type { ModelPickerRequest, ModelSelectInjected } from './slots.ts'
+import { hiddenModelKey, hiddenModelKeys } from './hidden-models.ts'
 import { ModelSelect } from './ModelSelect.tsx'
 import { en, ja, es, fr, de, ru, pt, zh, type ModelKey } from './locales.ts'
 import { orderModelProviders } from './provider-order.ts'
@@ -52,12 +55,24 @@ function rowId(providerId: string, modelId: string): string {
   return `${providerId}/${modelId}`
 }
 
-/** Flatten the directory into popup rows; failure rows are listed for visibility but never selectable. */
-function optionsOf(directory: ModelDirectoryState, t: TranslateNS<'model'>): SelectOption[] {
+/**
+ * Flatten the directory into popup rows; failure rows are listed for visibility but never selectable.
+ * @param directory - the session's model directory snapshot.
+ * @param t - the model namespace translator.
+ * @param hidden - provider/model routes omitted from the popup.
+ * @returns selectable rows in provider order followed by provider failures.
+ */
+function optionsOf(
+  directory: ModelDirectoryState,
+  t: TranslateNS<'model'>,
+  hidden: readonly HiddenModelRoute[] | undefined,
+): SelectOption[] {
   const rows: SelectOption[] = []
+  const hiddenKeys = hiddenModelKeys(hidden)
   for (const group of orderModelProviders(directory.groups)) {
     const name = group.id === 'deepseek-account' ? t('provider.account') : group.name
     for (const model of group.models) {
+      if (hiddenKeys.has(hiddenModelKey(group.id, model.id))) continue
       rows.push({
         id: rowId(group.id, model.id),
         label: model.name,
@@ -115,13 +130,18 @@ export const inject = ['commandUi', 'locale', 'sessions', 'slots', 'remote', 're
  * then register the /model popup contribution and the composer model seat
  * over the service.
  * @param ctx - client root context.
+ * @param config - Host-synced model-selection preferences followed live.
  */
-export function apply(ctx: ClientContext): void {
+export function apply(ctx: ClientContext, config: SyncedConfig<ModelSelectionConfig>): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-model-selection: dictionaries')
 
   // Non-slot faces (the command description, the popup option builder) read
   // through the bound translate; the seat component reads the standard seat.
   const t = ctx.locale.bind(NS)
+  const hiddenModels: ModelSelectInjected['hooks']['hiddenModels'] = {
+    getSnapshot: () => config.hiddenModels.get(),
+    subscribe: listener => config.hiddenModels.subscribe(listener),
+  }
 
   ctx.plugin(ModelDirectoryResolver)
 
@@ -147,7 +167,7 @@ export function apply(ctx: ClientContext): void {
           if (sessions.subagentAddress(session.sessionId) !== undefined) {
             throw new Error('model selection is unavailable for addressed subagent sessions')
           }
-          return optionsOf(await models.directoryFor(session.sessionId).load(), t)
+          return optionsOf(await models.directoryFor(session.sessionId).load(), t, hiddenModels.getSnapshot())
         },
         onSelect: async (option, session) => {
           if (sessions.subagentAddress(session.sessionId) !== undefined) {
@@ -213,7 +233,7 @@ export function apply(ctx: ClientContext): void {
         return {
           available,
           sessionId,
-          hooks: { pickerRequest: pickerRequests },
+          hooks: { pickerRequest: pickerRequests, hiddenModels },
           clearPickerRequest,
           directory: directory.store,
           load: () => {
