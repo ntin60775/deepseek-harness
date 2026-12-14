@@ -274,7 +274,7 @@ function exported(packageDirectory: string, subpath: string): boolean {
 }
 
 /** Loader row package names in a profile patch, without nested config values. */
-function patchRowNames(source: string): string[] {
+function patchRowNames(document: unknown): string[] {
   const names: string[] = []
   const visit = (value: unknown): void => {
     if (Array.isArray(value)) {
@@ -283,12 +283,14 @@ function patchRowNames(source: string): string[] {
     }
     if (typeof value !== 'object' || value === null) return
     const row = value as Record<string, unknown>
-    if (typeof row.name === 'string' && row.name.length > 0) names.push(row.name)
+    if (typeof row.name === 'string' && row.name.length > 0 && !row.name.startsWith('cordis:')) {
+      names.push(row.name)
+    }
     visit(row.insert)
-    if (isCordisGroupEntry(row)) visit(row.config)
+    if (isCordisGroupEntry(row) || row.name === 'cordis:group' && Array.isArray(row.config)) visit(row.config)
     if (isAgentPresetEntry(row)) visit(row.config.plugins)
   }
-  visit(loadCordisYaml(source))
+  visit(document)
   return names
 }
 
@@ -297,7 +299,15 @@ function profileProblems(patches: string[], workspace: Map<string, string>, home
   const problems: string[] = []
   const profilesRoot = join(home, '.dsh/profiles')
   for (const patch of patches) {
-    for (const id of patchRowNames(readFileSync(patch, 'utf8'))) {
+    let document: unknown
+    try {
+      document = loadCordisYaml(readFileSync(patch, 'utf8'))
+    } catch (error) {
+      const message = error instanceof Error ? error.message.split('\n')[0] : String(error)
+      problems.push(`${patch.replace(home, '~')}: патч не разбирается — ${message}`)
+      continue
+    }
+    for (const id of patchRowNames(document)) {
       if (id.startsWith('.') || id.startsWith('/')) {
         if (!existsSync(resolve(dirname(patch), id))) {
           problems.push(`${patch.replace(home, '~')}: путь «${id}» не существует`)

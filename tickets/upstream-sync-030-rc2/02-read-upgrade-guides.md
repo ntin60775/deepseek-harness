@@ -33,18 +33,18 @@
 - Таблица [`02-evidence/guides.md`](02-evidence/guides.md): 99 строк «гайд → названное удаление или изменение → задача в Г4/Г6/Г7 → путь-доказательство»; у каждой строки ссылка на задачу мержа в `03-merge-and-conflicts.md`, `04-external-surfaces-and-snapshots.md` или `05-gates-live-and-base.md`. Альтернативы «не касается форка» нет: у каждой строки назван исход в одной из задач мержа.
 - В таблице отмечены прямые зацепки форка: `AssistantNodeView` (`PresentationInjected`), `app-boot`/`mission` (`tool-executor-*`), `session-controller`/`ui-model-selection`/`client-ui-mission` (`session.modelCatalog` → `models.*`), `session-controller/list` и `tool-session-list` (удалённые кэш-фасады проекций), `core/session` и `session-format-v4-to-v5` (новая конструкция Session и состояние через `ctx.sessionData`), а также слоты/DOM-хуки для классификатора темы OMP и внешних плагинов.
 - Аудит: `pnpm run fork:upgrade-audit --strict --base "$MB" --target dsh-v0.3.0-rc.2` выходит с кодом 0 и перечисляет те же 99 гайдов; вывод — [`02-evidence/audit-guides.txt`](02-evidence/audit-guides.txt) (commit id заменены на `<commit>`, тег и числа сохранены).
-- Сопутствующая правка гейта: `scripts/fork-upgrade-audit.ts` разбирает `name:` профильных патчей как Loader-строки и `insert` (через `scripts/cordis-yaml.ts`), а не регуляркой по всему YAML; вложенные `name:` моделей (`GLM-5.4`, `DeepSeek-V4.1-Flash`) и приложений (`web`) больше не считаются пакетами. Без этого на базе `--strict` падал с тремя ложными `MISS` и K2.2 был недостижим. Регрессия добавлена в `scripts/fork-upgrade-audit.spec.ts`; профиль и код форка не менялись.
+- Сопутствующая правка гейта: `scripts/fork-upgrade-audit.ts` разбирает `name:` профильных патчей как Loader-строки, `insert`, группы и preset-списки (через `scripts/cordis-yaml.ts`), а не регуляркой по всему YAML; вложенные `name:` моделей (`GLM-5.4`, `DeepSeek-V4.1-Flash`) и приложений (`web`) больше не считаются пакетами, встроенные имена `cordis:*` пропускаются, ошибка разбора YAML называет файл патча и попадает в отчёт. Без этого на базе `--strict` падал с тремя ложными `MISS` и K2.2 был недостижим. Регрессия добавлена в `scripts/fork-upgrade-audit.spec.ts`; профиль и код форка не менялись.
 
 ### Доказательства
 
 - Г5 / К2.1: [`02-evidence/guides.md`](02-evidence/guides.md) — 99 строк, 94 новых + 5 изменённых, задачи Г4/Г6/Г7 и пути-доказательства.
 - Г5 / К2.2: [`02-evidence/audit-guides.txt`](02-evidence/audit-guides.txt) — вывод команды с зафиксированным MB, exit 0, 99 гайдов.
-- Краснота базы и регрессия: [`02-evidence/02-base-red.log`](02-evidence/02-base-red.log), [`02-evidence/02-audit-base-red.log`](02-evidence/02-audit-base-red.log), [`02-evidence/02-audit-spec.log`](02-evidence/02-audit-spec.log), [`02-evidence/02-test-docs.log`](02-evidence/02-test-docs.log).
+- Краснота базы и регрессия: [`02-evidence/02-base-red.log`](02-evidence/02-base-red.log), [`02-evidence/02-audit-base-red.log`](02-evidence/02-audit-base-red.log), [`02-evidence/02-audit-test-red.log`](02-evidence/02-audit-test-red.log), [`02-evidence/02-audit-spec.log`](02-evidence/02-audit-spec.log), [`02-evidence/02-test-docs.log`](02-evidence/02-test-docs.log).
 
 ### Проверки
 
 - `pnpm run fork:upgrade-audit --strict --base "$MB" --target dsh-v0.3.0-rc.2` — exit 0, 99 гайдов.
-- `pnpm exec vitest run scripts/fork-upgrade-audit.spec.ts` — exit 0, 12 тестов.
+- `pnpm exec vitest run scripts/fork-upgrade-audit.spec.ts` — exit 0, 14 тестов; против базовой версии скрипта та же спека падает (3 failed из 14), лог [`02-evidence/02-audit-test-red.log`](02-evidence/02-audit-test-red.log).
 - `pnpm run test:docs` — exit 0, 21 passed, 0 failed, 0 skipped.
 - Профиль и OntoShip не менялись; код форка не адаптировался — это задачи Г4/Г6.
 
@@ -57,4 +57,16 @@
 
 ### Ревью-панель
 
-Проводится один прогон; результаты и открытые зацепки будут названы после него.
+Один прогон 2026-12-14: роли `reviewer-spec`, `reviewer-tests`, `reviewer-code`, `reviewer-kb` стартовали одним сообщением на маршрутах активной раскладки `fresh`; рассрочки не было. Все четыре вернули «принять с находками». Находки и исходы:
+
+- P2 (kb, tests) — неэкранированные `|` в ячейках строк 20 и 43 рвали таблицу; заменены на `\|`.
+- P2 (code) — строки `cordis:group`/`cordis:include` давали ложный `MISS` пакета; встроенные имена `cordis:*` пропускаются, дети `cordis:group` обходятся.
+- P2 (tests) — краснота теста не была прогнана; добавлен `02-audit-test-red.log`: обновлённая спека против базовой версии скрипта даёт 3 failed из 14.
+- P3 (code) — ошибка разбора YAML не называла файл и теряла отчёт; теперь проблема с путём патча попадает в отчёт.
+- P3 (code) — не было кейса на `insert`/группу/preset; добавлен кейс в `scripts/fork-upgrade-audit.spec.ts`, спека 14/14.
+- P3 (tests) — `Display Name` не воспроизводил старый regex; фикстура заменена на однословный `GLM-5.4`, который старый regex ловит как живой профиль.
+- P3 (kb) — `02-audit-spec.log` без команды и кода выхода; лог перезаписан с командой и `exit=0`.
+- P3 (kb) — лог `02-test-docs.log` был старше правок; прогнан заново после всех правок.
+- P3 (spec) — проверка `make clean` приписана Г7 вопреки К5.1; строка 99 отнесена к Г4, упоминание Г7 убрано.
+
+Открытых зацепок нет; правки по зацепкам выполнены в этом проходе, отдельные ишью не заводятся. Повторный прогон панели не делался.

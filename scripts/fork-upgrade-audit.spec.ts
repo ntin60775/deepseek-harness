@@ -275,7 +275,7 @@ describe('renderAudit base range', () => {
       '  config:',
       '    models:',
       '      - id: model-1',
-      '        name: Display Name',
+      '        name: GLM-5.4',
       '    applications:',
       '      - name: web',
       '',
@@ -296,6 +296,64 @@ describe('renderAudit base range', () => {
     expect(caught).toBeInstanceOf(AuditProblemsError)
     expect((caught as AuditProblemsError).report).toContain('проблем: 1')
     expect((caught as AuditProblemsError).report).toContain('MISS')
+  })
+
+  it('checks insert, group and preset rows without reading nested config names', () => {
+    const root = repository()
+    write(join(root, 'packages/preset/agent-preset/package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-agent-preset' }))
+    write(join(home(root), '.dsh/profiles/web/cordis.patch.yml'), [
+      '- insert:',
+      '    - id: inserted',
+      '      name: ./.missing-inserted',
+      '- id: group',
+      '  name: cordis:group',
+      '  group: true',
+      '  config:',
+      '    - id: child',
+      '      name: ./.missing-group-child',
+      '- id: include',
+      '  name: cordis:include',
+      '  config: {}',
+      '- id: preset',
+      '  name: "@deepseek-ai/dsh-agent-preset"',
+      '  config:',
+      '    id: standard',
+      '    plugins:',
+      '      - id: preset-child',
+      '        name: ./.missing-preset-child',
+      '    models:',
+      '      - id: model-1',
+      '        name: GLM-5.4',
+      '    applications:',
+      '      - name: web',
+      '',
+    ].join('\n'))
+    git(root, ['checkout', '-b', 'upstream'])
+    commit(root, { 'upstream.txt': 'upstream\n' }, 'upstream work')
+    git(root, ['checkout', 'master'])
+    commit(root, { 'fork.txt': 'fork\n' }, 'fork work')
+
+    const report = audit(root, '--target', 'upstream')
+    expect(report).toContain('проблем: 3')
+    expect(report).toContain('путь «./.missing-inserted» не существует')
+    expect(report).toContain('путь «./.missing-group-child» не существует')
+    expect(report).toContain('путь «./.missing-preset-child» не существует')
+    expect(report).not.toContain('GLM-5.4')
+    expect(report).not.toContain('пакет «web»')
+    expect(report).not.toContain('пакет «cordis:group»')
+    expect(report).not.toContain('пакет «@deepseek-ai/dsh-agent-preset»')
+  })
+
+  it('names the patch file when its YAML does not parse', () => {
+    const root = repository()
+    write(join(home(root), '.dsh/profiles/web/cordis.patch.yml'), '- id: demo\n  name: [\n')
+    git(root, ['checkout', '-b', 'upstream'])
+    commit(root, { 'upstream.txt': 'upstream\n' }, 'upstream work')
+    git(root, ['checkout', 'master'])
+    commit(root, { 'fork.txt': 'fork\n' }, 'fork work')
+
+    const report = audit(root, '--target', 'upstream')
+    expect(report).toContain('~/.dsh/profiles/web/cordis.patch.yml: патч не разбирается')
   })
 
   it('rejects a --base that is not an ancestor of HEAD', () => {
