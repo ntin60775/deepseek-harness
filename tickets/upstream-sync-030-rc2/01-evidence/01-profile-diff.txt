@@ -1,0 +1,10 @@
+--- /tmp/profile-package.before.json	2026-12-14 22:41:06.031356224 +0200
++++ /home/prog7/.dsh/profiles/web/package.json	2026-12-14 22:41:07.683356116 +0200
+@@ -22,7 +22,6 @@
+         "@deepseek-ai/dsh-mission-bundle",
+         "@deepseek-ai/dsh-experimental-auto-review",
+         "@deepseek-ai/dsh-experimental-plugin-market-bundle",
+-        "@deepseek-ai/dsh-personalized-recommendations",
+         "@local/dsh-omp-theme",
+         "@local/dsh-omp-demo-panel",
+         "dsh-1c-contour",

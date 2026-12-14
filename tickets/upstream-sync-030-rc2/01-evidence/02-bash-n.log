@@ -1,0 +1,4 @@
+$ bash -n scripts/fork-merge-ritual.sh
+exit=0
+$ bash -n scripts/fork-premerge-probe.sh
+exit=0

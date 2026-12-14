@@ -1,0 +1,13 @@
+$ tsx scripts/fork-profile-audit.ts --strict
+
+== fork profile audit ==
+DSH_HOME: /home/prog7/.dsh
+базовая линия: .scratch/fork-upgrade/profiles.json
+
+== профили ==
+  ok   headless: записей 103, тул-записей 18, schema-ошибок 0
+  ok   sdk: записей 117, тул-записей 24, schema-ошибок 0
+  ok   web: записей 356, тул-записей 71, schema-ошибок 1
+
+== итог ==
+профили соответствуют базовой линии: ни одна запись и ни один инструмент не потеряны

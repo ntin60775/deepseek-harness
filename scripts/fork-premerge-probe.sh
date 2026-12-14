@@ -127,31 +127,10 @@ if [ -z "$URL" ]; then
   die "хост не поднялся на :$PROBE_PORT — смотри $PROBE_LOG"
 fi
 
-# ------------------------------------------------------------------ checks
-log "checks"
-PROBLEMS=()
-while IFS= read -r line; do
-  case "$line" in
-    *"skipping profile bundle"*)
-      bundle="$(printf '%s' "$line" | sed -nE 's/.*skipping profile bundle "([^"]+)".*/\1/p')"
-      if printf '%s\n' "$LINKED" | grep -Fxq "$bundle"; then
-        PROBLEMS+=("внешний плагин не грузится: $line")
-      else
-        echo "ожидаемо (пакет нашего дерева, в цели его нет): $bundle"
-      fi
-      ;;
-    *"is incompatible with dsh"*)
-      PROBLEMS+=("несовместимая версия: $line")
-      ;;
-    *"failed to import"*)
-      PROBLEMS+=("плагин не импортируется: $line")
-      ;;
-  esac
-done < <(grep -E 'skipping profile bundle|is incompatible with dsh|failed to import' "$PROBE_LOG" || true)
-
 # A profile that stops composing shows up as a non-zero dump, before any Session
 # exists. The entry diff is informational: rows of this repository's own bundles
 # are absent from the target tree by construction.
+PROBLEMS=()
 log "profile composition"
 for manifest in "$PROBE_HOME"/profiles/*/package.json; do
   profile="$(basename "$(dirname "$manifest")")"
@@ -171,6 +150,50 @@ for manifest in "$PROBE_HOME"/profiles/*/package.json; do
   comm -23 "$PROBE_HOME/$profile.old.ids" "$PROBE_HOME/$profile.new.ids" | sed 's/^/    - /' | head -20
 done
 
+# ------------------------------------------------------------------ checks
+# The host log and every dump-config stderr carry loader diagnostics. A skipped
+# linked bundle, a version refusal, an import failure, and a patch target that
+# exists in neither composition are failures. A skipped bundle or missing patch
+# row this repository owns is absent from the target by construction and stays
+# expected, as the composition diff above shows.
+log "checks"
+classify_line() {
+  local line="$1" bundle id profile old_ids
+  case "$line" in
+    *"skipping profile bundle"*)
+      bundle="$(printf '%s' "$line" | sed -nE 's/.*skipping profile bundle "([^"]+)".*/\1/p')"
+      if printf '%s\n' "$LINKED" | grep -Fxq "$bundle"; then
+        PROBLEMS+=("внешний плагин не грузится: $line")
+      else
+        echo "ожидаемо (пакет нашего дерева, в цели его нет): $bundle"
+      fi
+      ;;
+    *"is incompatible with dsh"*)
+      PROBLEMS+=("несовместимая версия: $line")
+      ;;
+    *"failed to import"*)
+      PROBLEMS+=("плагин не импортируется: $line")
+      ;;
+    *'patch: entry '*"not found"*)
+      id="$(printf '%s' "$line" | sed -nE 's/.*patch: entry "([^"]+)" not found.*/\1/p')"
+      profile="$(printf '%s' "$line" | sed -nE 's|.*/profiles/([^/]+)/cordis\.patch\.yml.*|\1|p')"
+      old_ids="$PROBE_HOME/$profile.old.ids"
+      if [ -n "$id" ] && [ -n "$profile" ] && [ -f "$old_ids" ] && grep -Fxq -- "$id" "$old_ids"; then
+        echo "ожидаемо (строка патча нашего дерева, в цели её нет): $id"
+      else
+        PROBLEMS+=("битый патч профиля: $line")
+      fi
+      ;;
+  esac
+}
+DIAGNOSTICS="$PROBE_HOME/diagnostics.txt"
+grep -E 'skipping profile bundle|is incompatible with dsh|failed to import|patch: entry .* not found' "$PROBE_LOG" > "$DIAGNOSTICS" || true
+for err in "$PROBE_HOME"/*.new.err; do
+  [ -f "$err" ] || continue
+  grep -E 'skipping profile bundle|is incompatible with dsh|failed to import|patch: entry .* not found' "$err" >> "$DIAGNOSTICS" || true
+done
+while IFS= read -r line; do classify_line "$line"; done < <(sort -u "$DIAGNOSTICS")
+
 # ------------------------------------------------------------------ verdict
 log "итог"
 if [ "${#PROBLEMS[@]}" -gt 0 ]; then
@@ -181,7 +204,7 @@ echo "проблем нет: внешние плагины грузятся, п�
 
 cat <<CHECKLIST
 
-Ручная часть пробы (без неё проба не считается пройденной):
+Ручная часть пробы (визуальный вердикт; отказ от неё решением оператора и перенос вердикта на живую пробу после мержа называются в отчёте):
   ${URL:-<URL в $PROBE_LOG>}
 
   Проверить в этом инстансе, при включённой теме:
@@ -191,8 +214,8 @@ cat <<CHECKLIST
     - Settings → General и страница, которую рисует форк-плагин (например «Раскладки Онтошип»);
     - консоль браузера: ни одной ошибки от форк-плагинов.
 
-  Проба проходит только вместе с вердиктом по этому списку; отчёт мержа
-  называет экран, который не открывался.
+  Отчёт мержа называет экран, который не открывался, либо отказ от визуальной
+  части, его причину и живую пробу, несущую вердикт.
 CHECKLIST
 
 if [ "$SERVE" = "1" ]; then

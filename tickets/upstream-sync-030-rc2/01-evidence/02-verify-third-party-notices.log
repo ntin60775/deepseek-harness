@@ -1,0 +1,4 @@
+$ tsx scripts/gen-third-party-notices.ts --check
+[33m[MIXED_EXPORTS] [0mEntry module "src/client/index.ts" is using named (including "ScriptRealmError", "ScriptRealmRegistry", "default") and default exports together. Consumers of your bundle will have to use `chunk.default` to access the default export, which may not be what you want. Use `output.exports: "named"` to disable this warning.
+
+gen-third-party-notices: THIRD_PARTY_NOTICES.md is up to date.

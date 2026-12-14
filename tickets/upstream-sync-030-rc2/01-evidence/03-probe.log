@@ -1,0 +1,84 @@
+$ env -u FORK_SKIP_PREMERGE_PROBE scripts/fork-premerge-probe.sh dsh-v0.3.0-rc.2
+
+== target dsh-v0.3.0-rc.2 ==
+<commit> Merge pull request #10504 from deepseek-harness/fix/cua-windows-toggle-mouse-up
+переиспользую пробное дерево /tmp/dsh-upstream-probe
+
+== install and build in the probe worktree ==
+цель уже собрана в этом worktree — сборку пропускаю
+
+== copy installed profiles into /tmp/dsh-upstream-probe-home ==
+
+== boot the probe host on port 3091 ==
+
+== profile composition ==
+headless: записей было 103, стало 106 (-2/+5)
+    - tool-executor-native
+    - tool-executor-ptc
+sdk: записей было 117, стало 126 (-3/+12)
+    - tool-executor-native
+    - tool-executor-ptc
+    - tool-office
+web: записей было 260, стало 290 (-7/+37)
+    - cordis-inspect-providers
+    - mission
+    - tool-executor-native
+    - tool-executor-ptc
+    - tool-office
+    - ui-mermaid
+    - ui-missions
+
+== checks ==
+ожидаемо (пакет нашего дерева, в цели его нет): @deepseek-ai/dsh-mission-bundle
+ожидаемо (строка патча нашего дерева, в цели её нет): mission
+ожидаемо (строка патча нашего дерева, в цели её нет): ui-mermaid
+ожидаемо (строка патча нашего дерева, в цели её нет): ui-missions
+
+== итог ==
+проблем нет: внешние плагины грузятся, профили собираются
+
+Ручная часть пробы (визуальный вердикт; отказ от неё решением оператора и перенос вердикта на живую пробу после мержа называются в отчёте):
+  http://127.0.0.1:3091/?token=[REDACTED]
+
+  Проверить в этом инстансе, при включённой теме:
+    - композер нового сеанса: ширина, кнопка отправки, выбор модели;
+    - шапка сеанса и тоггл панели сеанса;
+    - Plugins: ни одной красной строки у внешних плагинов;
+    - Settings → General и страница, которую рисует форк-плагин (например «Раскладки Онтошип»);
+    - консоль браузера: ни одной ошибки от форк-плагинов.
+
+  Отчёт мержа называет экран, который не открывался, либо отказ от визуальной
+  части, его причину и живую пробу, несущую вердикт.
+хост остановлен; дерево пробы оставлено в /tmp/dsh-upstream-probe для повторного прогона
+exit=0
+Завершено
+
+== evidence: probe profile dump-config (/tmp/dsh-upstream-probe-home/web.new.txt) ==
+-- dsh-ontoship
+1707:# == dsh-ontoship
+1708-- id: ontoship-layouts
+1709-  name: dsh-ontoship
+-- dsh-1c-contour
+1692:# == dsh-1c-contour
+1693-- id: 1c-contour
+1694-  name: dsh-1c-contour
+-- @ingvarconsulting/unica
+1695:# == @ingvarconsulting/unica
+1696-- id: unica-mcp
+1697-  name: '@ingvarconsulting/unica/dsh-tools'
+-- @local/dsh-omp-theme
+1686:# == @local/dsh-omp-theme
+1687-- id: omp-theme
+1688-  name: '@local/dsh-omp-theme'
+-- @local/dsh-omp-demo-panel
+1689:# == @local/dsh-omp-demo-panel
+1690-- id: omp-demo-panel
+1691-  name: '@local/dsh-omp-demo-panel'
+-- @local/dsh-balance-panel
+1711:# == @local/dsh-balance-panel
+1712-- id: balance-panel
+1713-  name: '@local/dsh-balance-panel'
+-- @local/dsh-img-guard
+1714:# == @local/dsh-img-guard
+1715-- id: img-guard
+1716-  name: '@local/dsh-img-guard'

@@ -1,0 +1,47 @@
+diff --git a/scripts/fork-merge-ritual.sh b/scripts/fork-merge-ritual.sh
+index 6882450330..699f11f1db 100755
+--- a/scripts/fork-merge-ritual.sh
++++ b/scripts/fork-merge-ritual.sh
+@@ -47,17 +47,18 @@ GENERATED_CONFLICTS=(
+   docs/config-catalog.md
+   docs/config-catalog.zh.md
+   docs/config-catalog.i18n.yaml
+-  docs/event-producer-consumer.md
+-  docs/event-producer-consumer.zh.md
+-  docs/event-producer-consumer.i18n.yaml
+   docs/persistence-catalog.md
+   docs/persistence-catalog.zh.md
+   docs/persistence-catalog.i18n.yaml
+   docs/persistence-schema.json
++  docs/persistence-changes/historical-formats/README.md
++  docs/persistence-changes/historical-formats/README.zh.md
++  docs/persistence-changes/historical-formats/README.i18n.yaml
++  docs/persistence-changes/README.i18n.yaml
+   docs/capability-seams.md
+   docs/agent-lifecycle.md
+   docs/tool-execution-pipeline.md
+-  docs/graph-atlas.md
++  THIRD_PARTY_NOTICES.md
+   tsconfig.base.json
+   packages/extensions/cordis-client-runner/src/client/slot-catalog.ts
+ )
+@@ -265,11 +266,17 @@ pnpm run gen-doc-graphs
+ pnpm run gen-config-catalog
+ pnpm run gen-persistence-catalog
+ pnpm run gen-client-catalog
++pnpm run gen-third-party-notices
++
++# The regenerated historical format references and their pairing records carry
++# stale schema facts until rewritten through the current writer.
++log "docs: refresh persistence format facts"
++pnpm run verify-persistence-formats --write
+
+ # The regenerated catalogs' recorded pairing hashes are stale until re-recorded.
+ log "docs: re-record pairing"
+-pnpm run verify-translation-pairing --write docs/config-catalog.md docs/event-producer-consumer.md
+-pnpm run verify-translation-pairing docs/config-catalog.md docs/event-producer-consumer.md
++pnpm run verify-translation-pairing --write docs/config-catalog.md docs/persistence-catalog.md docs/capability-seams.md docs/agent-lifecycle.md docs/tool-execution-pipeline.md
++pnpm run verify-translation-pairing docs/config-catalog.md docs/persistence-catalog.md docs/capability-seams.md docs/agent-lifecycle.md docs/tool-execution-pipeline.md
+
+ # ------------------------------------------------------------------- verify
+ log "verify: typecheck, constraints, static lane, doc gates, GUI units, snapshots"

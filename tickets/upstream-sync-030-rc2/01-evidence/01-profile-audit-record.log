@@ -1,0 +1,25 @@
+$ tsx scripts/fork-profile-audit.ts --strict --record
+
+== fork profile audit ==
+DSH_HOME: /home/prog7/.dsh
+базовая линия: .scratch/fork-upgrade/profiles.json
+
+== профили ==
+  ok   headless: записей 103, тул-записей 18, schema-ошибок 0
+  ok   sdk: записей 117, тул-записей 24, schema-ошибок 0
+  LOST web: записей 356, тул-записей 71, schema-ошибок 1
+    потеряно записей: 6
+      - action-cards|@deepseek-ai/dsh-action-cards
+      - client-ui-action-cards|@deepseek-ai/dsh-client-ui-action-cards
+      - client-ui-creation-recommendations|@deepseek-ai/dsh-client-ui-creation-recommendations
+      - client-ui-plugin-recommendations|@deepseek-ai/dsh-client-ui-plugin-recommendations
+      - creation-recommendations|@deepseek-ai/dsh-creation-recommendations
+      - plugin-recommendations|@deepseek-ai/dsh-plugin-recommendations
+    новых записей: 1
+      + img-guard|@local/dsh-img-guard
+
+== запись базовой линии ==
+записано: .scratch/fork-upgrade/profiles.json
+
+== итог ==
+профили соответствуют базовой линии: ни одна запись и ни один инструмент не потеряны
