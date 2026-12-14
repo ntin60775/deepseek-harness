@@ -39,10 +39,7 @@ Each page below carries a generator marker naming its command; English sources r
 
 - [agent-lifecycle.md](agent-lifecycle.md) — turn and step lifecycle of one agent run.
 - [capability-seams.md](capability-seams.md) — Service Definition, Service Provider, and Consumer roles for one capability.
-- [event-producer-consumer.md](event-producer-consumer.md) — which component emits and consumes each typed event.
 - [tool-execution-pipeline.md](tool-execution-pipeline.md) — the path a tool call travels from request to result.
-- [graph-atlas.md](graph-atlas.md) — documentation graph index.
-- [module-graph.md](module-graph.md) — shared-instance dependency graph.
 - [tool-catalog.md](tool-catalog.md) — tool schemas the harness exposes to models.
 - [config-catalog.md](config-catalog.md) — every plugin `Config` field and its default.
 - [persistence-catalog.md](persistence-catalog.md) — Session persistence event catalog.

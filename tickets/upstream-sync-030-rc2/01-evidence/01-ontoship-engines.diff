@@ -1,0 +1,11 @@
+--- /tmp/ontoship-package.before.json	2026-12-14 22:41:34.007354409 +0200
++++ plugins/dsh-ontoship/package.json	2026-12-14 22:41:35.623354304 +0200
+@@ -33,7 +33,7 @@
+     }
+   },
+   "engines": {
+-    "dsh": "^0.2.2-rc.5"
++    "dsh": "^0.2.2-rc.5 || ^0.3.0-0"
+   },
+   "scripts": {
+     "build": "node scripts/build-client.mjs",
