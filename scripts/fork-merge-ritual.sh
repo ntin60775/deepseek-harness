@@ -176,6 +176,17 @@ echo "база мерджа: $MERGE_BASE"
 if [[ "$MERGE_IN_PROGRESS" == 0 ]] && ! git merge-base --is-ancestor "$UPSTREAM_REMOTE/$UPSTREAM_BRANCH" HEAD; then
   log "profiles: record the baseline before the merge"
   pnpm run fork:profile-audit --strict --record
+
+  # Probe the target tree before the merge exists: the loader answers version
+  # and import questions on a tree nobody depends on, and a plugin the target
+  # refuses shows up here instead of as a red row after the merge. The visual
+  # half of the probe runs through the same script with --serve.
+  if [[ "${FORK_SKIP_PREMERGE_PROBE:-0}" == 1 ]]; then
+    echo "FORK_SKIP_PREMERGE_PROBE=1 — проба целевого дерева пропущена; адаптация идёт без неё, пробел называется в отчёте"
+  else
+    log "probe: target tree in a scratch worktree"
+    scripts/fork-premerge-probe.sh "$UPSTREAM_REMOTE/$UPSTREAM_BRANCH"
+  fi
 fi
 
 if [[ "$MERGE_IN_PROGRESS" == 1 ]]; then
