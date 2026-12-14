@@ -424,6 +424,16 @@ class Hmr extends Service {
 
     const match = picomatch(ignored)
     const watchBaseDir = realpathSync(this.baseDir)
+    const watchRoots = root.map(entry => resolve(watchBaseDir, entry))
+    // Chokidar reports absolute paths; a root outside the base directory yields
+    // `..`-prefixed relatives that picomatch never matches, so match those
+    // against the root containing the path.
+    const isIgnored = (path: string): boolean => {
+      const relativePath = relative(watchBaseDir, path)
+      if (match(relativePath)) return true
+      if (relativePath !== '..' && !relativePath.startsWith(`..${sep}`)) return false
+      return watchRoots.some(entry => match(relative(entry, path)))
+    }
 
     // Collect externals before opening the watcher so every post-ready change
     // is observed by listeners that already have their classification state.
@@ -436,7 +446,7 @@ class Hmr extends Service {
     this.watcher = watch(root, {
       ...this.config,
       cwd: watchBaseDir,
-      ignored: path => match(relative(watchBaseDir, path)),
+      ignored: isIgnored,
       ignoreInitial: true,
     })
 

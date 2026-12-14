@@ -7,7 +7,7 @@ import { Context } from '@deepseek-ai/cordis'
 import Loader, { ModuleLoader } from '@deepseek-ai/cordis-plugin-loader'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import Timer from '@deepseek-ai/cordis-plugin-timer'
-import { FSWatcher } from 'chokidar'
+import { FSWatcher, type ChokidarOptions } from 'chokidar'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import Hmr from '../src/index.ts'
 
@@ -15,8 +15,8 @@ const watchers = vi.hoisted(() => [] as FSWatcher[])
 const watchState = vi.hoisted(() => ({ error: undefined as Error | undefined }))
 vi.mock('chokidar', async (original) => {
   const native = await original<typeof import('chokidar')>()
-  return { ...native, watch: () => {
-    const watcher = new native.FSWatcher()
+  return { ...native, watch: (_paths: string | string[], options?: ChokidarOptions) => {
+    const watcher = new native.FSWatcher(options ?? {})
     watchers.push(watcher)
     queueMicrotask(() => watchState.error === undefined ? watcher.emit('ready') : watcher.emit('error', watchState.error))
     return watcher
@@ -251,4 +251,16 @@ it('rebinds configuration handlers when its provider is reconfigured within a re
   const current = watchers.at(-1)
   current?.emit('change', file)
   await vi.waitFor(() => { expect(refresh).toHaveBeenCalledOnce() })
+})
+
+it('target: ignored globs apply under an absolute root outside the base directory', async () => {
+  const watched = mkdtempSync(join(tmpdir(), 'dsh-hmr-outside-root-'))
+  onTestFinished(() => { rmSync(watched, { recursive: true, force: true }) })
+  await fixture({ root: [watched], ignored: ['**/node_modules', '**/.*', 'cache', 'data'] })
+  const [ignored] = watchers.at(-1)!.options.ignored
+  if (typeof ignored !== 'function') throw new Error('expected a function matcher')
+  expect(ignored(join(watched, 'node_modules'))).toBe(true)
+  expect(ignored(join(watched, '.git'))).toBe(true)
+  expect(ignored(join(watched, 'src'))).toBe(false)
+  expect(ignored(join(watched, 'src', 'index.ts'))).toBe(false)
 })
