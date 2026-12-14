@@ -41,7 +41,7 @@ kind: "package-reference"
 |---|---|---|
 | `base` | Context 的 base URL | 模块监听的基准目录。 |
 | `root` | `["."]` | 模块监听目录；`[]` 仅保留显式注册的配置监听。 |
-| `ignored` | `["**/node_modules", "**/.*", "cache", "data"]` | 排除的模块路径。 |
+| `ignored` | `["**/node_modules", "**/.*", "cache", "data"]` | 排除的模块路径，按相对 `base` 的路径匹配；位于 `base` 之外的监听根按其自身相对路径匹配。 |
 | `debounce` | `100` | 合并模块变化的毫秒数。 |
 
 Chokidar 选项（包括轮询）保持原有含义。精确配置监听同时观察新增、删除及初始不存在的父目录。它们默认使用 `awaitWriteFinish: true`：编辑后等待 Chokidar 的 2 秒写入稳定窗口，避免其变化事件节流丢失通知。可通过 `awaitWriteFinish` 调整窗口；禁用它可能漏掉快速连续编辑。直接通过 Plugin Manager 发起的操作无需等待文件事件即可应用。

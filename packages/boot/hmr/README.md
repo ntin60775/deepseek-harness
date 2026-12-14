@@ -41,7 +41,7 @@ Existing configurations replace the module name `@deepseek-ai/cordis-plugin-hmr`
 |---|---|---|
 | `base` | Context base URL | Base directory for module watching. |
 | `root` | `["."]` | Module watch roots; `[]` retains only explicit configuration watches. |
-| `ignored` | `["**/node_modules", "**/.*", "cache", "data"]` | Excluded module paths. |
+| `ignored` | `["**/node_modules", "**/.*", "cache", "data"]` | Excluded module paths, matched relative to `base`, or to the watch root outside `base`. |
 | `debounce` | `100` | Milliseconds for combining module changes. |
 
 Chokidar options, including polling, retain their existing meaning. Exact configuration watches also observe additions, removals and initially missing parent directories. They default to `awaitWriteFinish: true`: edits wait for Chokidar's 2-second write-stability window, avoiding its lossy change-event throttle. Configure `awaitWriteFinish` to adjust that window; disabling it can miss rapid consecutive edits. Direct Plugin Manager operations apply without waiting for file events.
