@@ -1,0 +1,92 @@
+$ tsx scripts/fork-profile-audit.ts --strict
+
+== fork profile audit ==
+DSH_HOME: /home/prog7/.dsh
+базовая линия: .scratch/fork-upgrade/profiles.json
+
+== профили ==
+  LOST headless: записей 106, тул-записей 18, schema-ошибок 0
+    потеряно записей: 3
+      - session|@deepseek-ai/dsh-session
+      - tool-executor-native|@deepseek-ai/dsh-tool-executor-native
+      - tool-executor-ptc|@deepseek-ai/dsh-tool-executor-ptc [disabled]
+    потеряно тул-записей: 1
+      - tool-executor-native|@deepseek-ai/dsh-tool-executor-native
+    новых записей: 6
+      + agent-preset-registry|@deepseek-ai/dsh-agent-preset-registry
+      + session-data-persisted|@deepseek-ai/dsh-session-data-persisted
+      + session|@deepseek-ai/dsh-session-store
+      + tool-registry-native|@deepseek-ai/dsh-tool-registry-native
+      + tool-registry-ptc|@deepseek-ai/dsh-tool-registry-ptc [disabled]
+      + working-directory-context|@deepseek-ai/dsh-working-directory-context
+  LOST sdk: записей 126, тул-записей 25, schema-ошибок 0
+    потеряно записей: 4
+      - session|@deepseek-ai/dsh-session
+      - tool-executor-native|@deepseek-ai/dsh-tool-executor-native
+      - tool-executor-ptc|@deepseek-ai/dsh-tool-executor-ptc [disabled]
+      - tool-office|@deepseek-ai/dsh-tool-office
+    потеряно тул-записей: 2
+      - tool-executor-native|@deepseek-ai/dsh-tool-executor-native
+      - tool-office|@deepseek-ai/dsh-tool-office
+    новых записей: 13
+      + action-cards|@deepseek-ai/dsh-action-cards
+      + agent-preset-registry|@deepseek-ai/dsh-agent-preset-registry [disabled]
+      + cordis-host-runner|@deepseek-ai/dsh-cordis-host-runner
+      + creation-recommendations|@deepseek-ai/dsh-creation-recommendations
+      + mcp-manager|@deepseek-ai/dsh-mcp-manager
+      + plugin-recommendations|@deepseek-ai/dsh-plugin-recommendations
+      + session-data-persisted|@deepseek-ai/dsh-session-data-persisted
+      + session|@deepseek-ai/dsh-session-store
+      + tool-cordis|@deepseek-ai/dsh-tool-cordis
+      + tool-document|@deepseek-ai/dsh-tool-document
+      + tool-registry-native|@deepseek-ai/dsh-tool-registry-native
+      + tool-registry-ptc|@deepseek-ai/dsh-tool-registry-ptc [disabled]
+      + working-directory-context|@deepseek-ai/dsh-working-directory-context
+  LOST web: записей 393, тул-записей 72, schema-ошибок 1
+    потеряно записей: 8
+      - cordis-inspect-providers|@deepseek-ai/dsh-tool-cordis/host
+      - session|@deepseek-ai/dsh-session
+      - tool-executor-native|@deepseek-ai/dsh-tool-executor-native
+      - tool-executor-ptc|@deepseek-ai/dsh-tool-executor-ptc
+      - tool-executor-ptc|@deepseek-ai/dsh-tool-executor-ptc [disabled]
+      - tool-office|@deepseek-ai/dsh-tool-office
+      - tool-office|@deepseek-ai/dsh-tool-office
+      - ui-missions|@deepseek-ai/dsh-client-ui-mission
+    потеряно тул-записей: 5
+      - cordis-inspect-providers|@deepseek-ai/dsh-tool-cordis/host
+      - tool-executor-native|@deepseek-ai/dsh-tool-executor-native
+      - tool-executor-ptc|@deepseek-ai/dsh-tool-executor-ptc
+      - tool-office|@deepseek-ai/dsh-tool-office
+      - tool-office|@deepseek-ai/dsh-tool-office
+    новых записей: 40
+      + action-cards|@deepseek-ai/dsh-action-cards
+      + app-cast|@deepseek-ai/dsh-app-cast
+      + client-ui-action-cards|@deepseek-ai/dsh-client-ui-action-cards
+      + client-ui-creation-recommendations|@deepseek-ai/dsh-client-ui-creation-recommendations
+      + client-ui-plugin-recommendations|@deepseek-ai/dsh-client-ui-plugin-recommendations
+      + creation-recommendations|@deepseek-ai/dsh-creation-recommendations
+      + cua-animations|@deepseek-ai/dsh-cua-animations
+      + cua-macos|@deepseek-ai/dsh-cua-macos
+      + cua-provider-registry|@deepseek-ai/dsh-computer-use
+      + cua-runtime|@deepseek-ai/dsh-cua/runtime-group
+      + cua-windows|@deepseek-ai/dsh-cua-windows
+      + deepseek-chat-import|@deepseek-ai/dsh-deepseek-chat-import
+      + device-hub|@deepseek-ai/dsh-device-hub
+      + frame-forwarding|@deepseek-ai/dsh-frame-forwarding
+      + latest-reminder|@deepseek-ai/dsh-latest-reminder
+      + plugin-recommendations|@deepseek-ai/dsh-plugin-recommendations
+      + preset-chat|@deepseek-ai/dsh-agent-preset
+      + remote-connection|@deepseek-ai/dsh-client-remote-connection
+      + script-realm-iframe|@deepseek-ai/dsh-client-script-realm-iframe
+      + script-realm|@deepseek-ai/dsh-client-script-realm
+
+== итог ==
+проблем: 6
+  - профиль headless: потеряно записей 3
+  - профиль headless: потеряны инструменты 1
+  - профиль sdk: потеряно записей 4
+  - профиль sdk: потеряны инструменты 2
+  - профиль web: потеряно записей 8
+  - профиль web: потеряны инструменты 5
+fork-profile-audit: потеряны записи или инструменты профилей — адаптируй профили и повтори
+[ELIFECYCLE] Command failed with exit code 1.

@@ -1,0 +1,3 @@
+build-client: wrote /home/prog7/home/dev/dsh-plugins/theme-omp/client.js
+build-client: 327 tokens, 76984 bytes of CSS and 9185 bytes of status band inlined, 173176 bytes, sha256 016a713cd490ed43
+build-client: contract checks, VM smoke check and syntax check passed

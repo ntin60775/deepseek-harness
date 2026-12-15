@@ -1,0 +1,608 @@
+diff --git a/verify/surfaces.json b/verify/surfaces.json
+index 39c5b3b..d847d19 100644
+--- a/verify/surfaces.json
++++ b/verify/surfaces.json
+@@ -9,9 +9,9 @@
+     "packages/client/ui-conversation/src/client/skeleton/InputBar.tsx",
+     "packages/client/ui-conversation/src/client/queue/QueueDock.tsx",
+     "packages/client/ui-tool/src/client/tool/ToolCallTree.tsx",
+-    "packages/client/ui-primitives/src/TerminalBlock.tsx",
+-    "packages/client/ui-dockkit/src/components/TabPanel.tsx",
+-    "packages/client/ui-dockkit/src/components/TabLayout.tsx",
++    "packages/client/ui-primitives/src/client/TerminalBlock.tsx",
++    "packages/client/ui-dockkit/src/client/components/TabPanel.tsx",
++    "packages/client/ui-dockkit/src/client/components/TabLayout.tsx",
+     "packages/client/ui-session-panel/src/client/SessionPanelToggle.tsx",
+     "packages/client/ui-session-panel/src/client/SessionPanel.tsx"
+   ],
+@@ -788,17 +788,6 @@
+       },
+       "decision": "inherits-dsh"
+     },
+-    {
+-      "id": "data-dockkit-strip-scroll",
+-      "carrier": {
+-        "kind": "data-hook",
+-        "value": "data-dockkit-strip-scroll"
+-      },
+-      "source": {
+-        "package": "packages/client/ui-dockkit"
+-      },
+-      "decision": "inherits-dsh"
+-    },
+     {
+       "id": "data-dockkit-strip-tabs",
+       "carrier": {
+@@ -909,17 +898,6 @@
+       },
+       "decision": "styled"
+     },
+-    {
+-      "id": "data-model-menu",
+-      "carrier": {
+-        "kind": "data-hook",
+-        "value": "data-model-menu"
+-      },
+-      "source": {
+-        "package": "packages/client/ui-agent-team"
+-      },
+-      "decision": "inherits-dsh"
+-    },
+     {
+       "id": "data-model-menu-pane",
+       "carrier": {
+@@ -1525,6 +1503,18 @@
+       "decision": "inherits-dsh",
+       "note": "forge diff line annotation"
+     },
++    {
++      "id": "slot.forge.review.conversation",
++      "carrier": {
++        "kind": "slot",
++        "value": "forge.review.conversation"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "conversation view hosted by the forge review page; the theme styles its chat surfaces through the conversation carriers"
++    },
+     {
+       "id": "data-reasoning-level",
+       "carrier": {
+@@ -2010,17 +2000,6 @@
+       },
+       "decision": "inherits-dsh"
+     },
+-    {
+-      "id": "conversation.session.panel.indicator",
+-      "carrier": {
+-        "kind": "slot",
+-        "value": "conversation.session.panel.indicator"
+-      },
+-      "source": {
+-        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
+-      },
+-      "decision": "inherits-dsh"
+-    },
+     {
+       "id": "conversation.session.panel.section",
+       "carrier": {
+@@ -2483,6 +2462,18 @@
+       },
+       "decision": "inherits-dsh"
+     },
++    {
++      "id": "sidebar.panellist.trailing",
++      "carrier": {
++        "kind": "slot",
++        "value": "sidebar.panellist.trailing"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "trailing list beside a sidebar panel row; inherits the row's DSH surface"
++    },
+     {
+       "id": "sidebar.right.pane.tab",
+       "carrier": {
+@@ -2801,6 +2792,498 @@
+         "package": "packages/client/ui-session-panel"
+       },
+       "decision": "out-of-theme"
++    },
++    {
++      "id": "connectors.actions",
++      "carrier": {
++        "kind": "slot",
++        "value": "connectors.actions"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "action seat on a connector row; inherits the row surface"
++    },
++    {
++      "id": "connectors.custom",
++      "carrier": {
++        "kind": "slot",
++        "value": "connectors.custom"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "custom connector entry; stock connector card"
++    },
++    {
++      "id": "conversation.chat.selection-actions",
++      "carrier": {
++        "kind": "slot",
++        "value": "conversation.chat.selection-actions"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "actions beside a chat selection; stock DSH tier"
++    },
++    {
++      "id": "conversation.chat.user-actions",
++      "carrier": {
++        "kind": "slot",
++        "value": "conversation.chat.user-actions"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "seat beside a user message; stock DSH tier"
++    },
++    {
++      "id": "conversation.input.placeholder",
++      "carrier": {
++        "kind": "slot",
++        "value": "conversation.input.placeholder"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "placeholder seat inside the composer card; stock composer surface"
++    },
++    {
++      "id": "conversation.session.panel.activity.icon",
++      "carrier": {
++        "kind": "slot",
++        "value": "conversation.session.panel.activity.icon"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "icon seat of a session panel activity row"
++    },
++    {
++      "id": "conversation.session.panel.activity.item.actions",
++      "carrier": {
++        "kind": "slot",
++        "value": "conversation.session.panel.activity.item.actions"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "actions of a session panel activity row"
++    },
++    {
++      "id": "conversation.session.panel.activity.item.content",
++      "carrier": {
++        "kind": "slot",
++        "value": "conversation.session.panel.activity.item.content"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "content of a session panel activity row"
++    },
++    {
++      "id": "conversation.session.panel.activity.item.details",
++      "carrier": {
++        "kind": "slot",
++        "value": "conversation.session.panel.activity.item.details"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "details of a session panel activity row"
++    },
++    {
++      "id": "conversation.session.panel.activity.item.status",
++      "carrier": {
++        "kind": "slot",
++        "value": "conversation.session.panel.activity.item.status"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "status of a session panel activity row"
++    },
++    {
++      "id": "devtools.bottom.tab",
++      "carrier": {
++        "kind": "slot",
++        "value": "devtools.bottom.tab"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "tab added to the devtools bottom strip"
++    },
++    {
++      "id": "plugins.item.control",
++      "carrier": {
++        "kind": "slot",
++        "value": "plugins.item.control"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "control seat on a plugin row; stock plugin card"
++    },
++    {
++      "id": "settings.general.group",
++      "carrier": {
++        "kind": "slot",
++        "value": "settings.general.group"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "settings group seat in General"
++    },
++    {
++      "id": "settings.general.group.data.item",
++      "carrier": {
++        "kind": "slot",
++        "value": "settings.general.group.data.item"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "row inside the General data group"
++    },
++    {
++      "id": "settings.general.group.display.item",
++      "carrier": {
++        "kind": "slot",
++        "value": "settings.general.group.display.item"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "row inside the General display group"
++    },
++    {
++      "id": "settings.general.group.interaction.item",
++      "carrier": {
++        "kind": "slot",
++        "value": "settings.general.group.interaction.item"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "row inside the General interaction group"
++    },
++    {
++      "id": "settings.general.group.notifications.item",
++      "carrier": {
++        "kind": "slot",
++        "value": "settings.general.group.notifications.item"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "row inside the General notifications group"
++    },
++    {
++      "id": "settings.general.group.updates.item",
++      "carrier": {
++        "kind": "slot",
++        "value": "settings.general.group.updates.item"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "row inside the General updates group"
++    },
++    {
++      "id": "settings.remoteConnection.content",
++      "carrier": {
++        "kind": "slot",
++        "value": "settings.remoteConnection.content"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "content of a remote connection settings entry"
++    },
++    {
++      "id": "settings.remoteConnection.extensions",
++      "carrier": {
++        "kind": "slot",
++        "value": "settings.remoteConnection.extensions"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "extension area of a remote connection entry"
++    },
++    {
++      "id": "sidebar.right.tab.document.office.native",
++      "carrier": {
++        "kind": "slot",
++        "value": "sidebar.right.tab.document.office.native"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "native office document tab in the right sidebar"
++    },
++    {
++      "id": "sidebar.right.tab.document.office.native.action",
++      "carrier": {
++        "kind": "slot",
++        "value": "sidebar.right.tab.document.office.native.action"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "action beside a native office document tab"
++    },
++    {
++      "id": "sidebar.right.tab.document.office.spreadsheet",
++      "carrier": {
++        "kind": "slot",
++        "value": "sidebar.right.tab.document.office.spreadsheet"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "spreadsheet document tab in the right sidebar"
++    },
++    {
++      "id": "sidechat.conversation",
++      "carrier": {
++        "kind": "slot",
++        "value": "sidechat.conversation"
++      },
++      "source": {
++        "file": "packages/extensions/cordis-client-runner/src/client/slot-catalog.ts"
++      },
++      "decision": "inherits-dsh",
++      "note": "conversation hosted beside the main chat; stock chat surfaces"
++    },
++    {
++      "id": "data-activity-badge",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-activity-badge"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "inherits-dsh",
++      "note": "activity badge inside a session panel row"
++    },
++    {
++      "id": "data-activity-badges",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-activity-badges"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "inherits-dsh",
++      "note": "badge row wrapper of a session panel section"
++    },
++    {
++      "id": "data-collapsed",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-collapsed"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "out-of-theme",
++      "note": "state echo on the panel toggle collapsed glyph"
++    },
++    {
++      "id": "data-dragging",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-dragging"
++      },
++      "source": {
++        "package": "packages/client/ui-conversation"
++      },
++      "decision": "out-of-theme",
++      "note": "pointer-capture state on a width handle"
++    },
++    {
++      "id": "data-drop-target",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-drop-target"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "out-of-theme",
++      "note": "reorder drop-target echo"
++    },
++    {
++      "id": "data-failed",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-failed"
++      },
++      "source": {
++        "package": "packages/client/ui-chat"
++      },
++      "decision": "out-of-theme",
++      "note": "retry state echo on the message group"
++    },
++    {
++      "id": "data-inspect-scope",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-inspect-scope"
++      },
++      "source": {
++        "package": "packages/client/ui-chat"
++      },
++      "decision": "out-of-theme",
++      "note": "inspector scoping marker; bookkeeping only"
++    },
++    {
++      "id": "data-retry-row",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-retry-row"
++      },
++      "source": {
++        "package": "packages/client/ui-chat"
++      },
++      "decision": "inherits-dsh",
++      "note": "retry row beside the message group; stock DSH tier"
++    },
++    {
++      "id": "data-section-collapse",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-section-collapse"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "inherits-dsh",
++      "note": "fold button of a session panel section"
++    },
++    {
++      "id": "data-section-collapsed",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-section-collapsed"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "out-of-theme",
++      "note": "collapsed state echo on the panel section"
++    },
++    {
++      "id": "data-section-fold-icon",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-section-fold-icon"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "inherits-dsh",
++      "note": "fold glyph in the panel section head"
++    },
++    {
++      "id": "data-session-panel-grip",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-session-panel-grip"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "inherits-dsh",
++      "note": "reorder grip in the panel section head"
++    },
++    {
++      "id": "data-session-panel-motion",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-session-panel-motion"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "out-of-theme",
++      "note": "entrance and exit motion phase echo"
++    },
++    {
++      "id": "data-session-panel-moving",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-session-panel-moving"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "out-of-theme",
++      "note": "motion marker the scrollport padding reads"
++    },
++    {
++      "id": "data-session-panel-reserve",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-session-panel-reserve"
++      },
++      "source": {
++        "package": "packages/client/ui-session-panel"
++      },
++      "decision": "out-of-theme",
++      "note": "end-reserve request marker; bookkeeping"
++    },
++    {
++      "id": "data-shimmer-decoration",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-shimmer-decoration"
++      },
++      "source": {
++        "package": "packages/client/ui-agent-team"
++      },
++      "decision": "inherits-dsh",
++      "note": "shimmer decorator separator; stock primitive"
++    },
++    {
++      "id": "data-subcalls-omitted",
++      "carrier": {
++        "kind": "data-hook",
++        "value": "data-subcalls-omitted"
++      },
++      "source": {
++        "package": "packages/client/ui-tool"
++      },
++      "decision": "out-of-theme",
++      "note": "omitted subcall count attribute"
+     }
+   ]
+ }

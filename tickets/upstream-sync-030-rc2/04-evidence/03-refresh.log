@@ -1,0 +1,595 @@
+$ DSH_SNAPSHOT=refresh vitest run --config vitest.snapshot.config.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/sync/rc2
+
+ ❯ snapshots/session/headless.snapshot.ts (262 tests | 9 failed | 3 skipped) 645229ms
+     ✓ bootstraps only live recordings with no Session files 4ms
+     ✓ gives every composition and header class exactly one current-writer pin 12ms
+     ✓ recognizes the supported OS-assigned listener forms 8ms
+     ✓ binds scenario HTTP fixtures only to OS-assigned ports 149ms
+     ✓ stores session-owned inputs with typed redaction and no ACP transcript  599ms
+     ✓ keeps packed chunk rows logically equal to their unpacked recording 35ms
+     ✓ replays original inbox mentions before normalized user messages 0ms
+     ✓ reconstructs reasoning stderr across packed output boundaries 0ms
+     ✓ reconstructs reasoning stderr from embedded current assistant/message streams 0ms
+     ✓ reconstructs reasoning stderr from embedded current assistant/attempt streams 0ms
+     ✓ closes reasoning between embedded Assistant settlements 0ms
+     ✓ assigns sibling roles by catalog order when the first child timestamp is 10 3ms
+     ✓ assigns sibling roles by catalog order when the first child timestamp is 20 1ms
+     ✓ writes header sidecars without replacing a retained Session generation 2ms
+     ✓ session-reference-spill validates captured generations before adapting its fresh source expectation 7ms
+     ✓ rejects a native writer that still emits the recorded tool-result wrapper 2ms
+     ✓ refreshs advanced-toolchain through dsh --profile headless  3086ms
+     ✓ refreshs advanced-toolchain-runtime through dsh --profile headless  2626ms
+     ✓ refreshs advanced-toolchain-scoped through dsh --profile headless  3177ms
+     ✓ refreshs agent-instructions through dsh --profile headless  2108ms
+     ✓ refreshs agent-instructions-budget through dsh --profile headless  2003ms
+     ✓ refreshs agent-instructions-budget-chains through dsh --profile headless  2036ms
+     ✓ refreshs agent-instructions-group-failure through dsh --profile headless  2055ms
+     ✓ refreshs apply-patch-partial through dsh --profile headless  2015ms
+     ✓ refreshs apply-patch-rejected through dsh --profile headless  1973ms
+     ✓ refreshs apply-patch-update through dsh --profile headless  2022ms
+     ✓ refreshs background-confinement-failure through dsh --profile headless  2019ms
+     ✓ refreshs background-job-admission through dsh --profile headless  2352ms
+     ✓ refreshs background-job-notice through dsh --profile headless  3420ms
+     ✓ refreshs bash-same-mode-empty-justification through dsh --profile headless  2194ms
+     ✓ refreshs bash-spill through dsh --profile headless  2256ms
+     ✓ refreshs bash-startup-timeout through dsh --profile headless  2079ms
+     ✓ refreshs bash-tool-turn through dsh --profile headless  2226ms
+     ✓ refreshs bash-weaker-mode through dsh --profile headless  2246ms
+     ✓ refreshs both-mode-turn through dsh --profile headless  2609ms
+     ✓ refreshs both-mode-turn-scoped through dsh --profile headless  2567ms
+     ✓ refreshs browser-use-chrome-devtools-mcp through dsh --profile headless  2274ms
+     ✓ refreshs browser-use-playwright-mcp through dsh --profile headless  2281ms
+     ✓ refreshs browser-use-stagehand-native through dsh --profile headless  3249ms
+     ✓ refreshs claude-code-mods through dsh --profile headless  2644ms
+     ✓ refreshs compaction-output-reserve through dsh --profile headless  2264ms
+     ✓ refreshs compaction-recovery through dsh --profile headless  2348ms
+     ✓ refreshs compaction-summary-headroom through dsh --profile headless  2378ms
+     ✓ refreshs complete-prompt-in-history through dsh --profile headless  2168ms
+     ✓ refreshs computer-use-cua-driver-mcp through dsh --profile headless  2156ms
+     ✓ refreshs computer-use-cua-driver-mcp-ptc through dsh --profile headless  2568ms
+     ✓ refreshs computer-use-cua-driver-mcp-ptc-scoped through dsh --profile headless  2651ms
+     ✓ refreshs computer-use-cua-driver-native through dsh --profile headless  2144ms
+     ✓ refreshs computer-use-skill through dsh --profile headless  2108ms
+     ✓ refreshs cordis-inspect-jsdoc through dsh --profile headless  2177ms
+     ✓ refreshs cordis-inspect-liveness through dsh --profile headless  2196ms
+     ✓ refreshs cordis-inspect-timeout through dsh --profile headless  2265ms
+     ✓ refreshs cua-native through dsh --profile headless  22150ms
+     ✓ refreshs cua-native-delegated through dsh --profile headless  3122ms
+     ✓ refreshs cua-native-scoped through dsh --profile headless  5733ms
+     ✓ refreshs cua-posttool-block through dsh --profile headless  3151ms
+     ✓ refreshs cua-ptc through dsh --profile headless  6215ms
+     ✓ refreshs cua-ptc-scoped through dsh --profile headless  3273ms
+     ✓ refreshs cua-run-code through dsh --profile headless  2733ms
+     ✓ refreshs cua-run-code-ptc through dsh --profile headless  3190ms
+     ✓ refreshs cua-run-code-ptc-scoped through dsh --profile headless  3057ms
+     ✓ refreshs cua-run-code-scoped through dsh --profile headless  2737ms
+     ✓ refreshs deepseek-all-deferred-tools through dsh --profile headless  1964ms
+     ✓ refreshs deepseek-content-refusal through dsh --profile headless  2100ms
+     ✓ refreshs deepseek-deferred-tools through dsh --profile headless  2030ms
+     ✓ refreshs deepseek-fetch through dsh --profile headless  1939ms
+     ✓ refreshs deepseek-messages-degraded-replay through dsh --profile headless  2239ms
+     ✓ refreshs deepseek-messages-empty-text-history through dsh --profile headless  2260ms
+     ✓ refreshs deepseek-messages-input-history through dsh --profile headless  1941ms
+     ✓ refreshs deepseek-messages-invalid-tool-history through dsh --profile headless  1903ms
+     ✓ refreshs deepseek-messages-replay through dsh --profile headless  2292ms
+     ✓ refreshs deepseek-messages-system-prompt through dsh --profile headless  1943ms
+     ✓ refreshs deepseek-protocol-system-prompt through dsh --profile headless  1926ms
+     ✓ refreshs dingtalk-skills through dsh --profile headless  2292ms
+     ✓ refreshs dsh-doc-load through dsh --profile headless  2036ms
+     ✓ refreshs dynamic-tool-prompt-updates through dsh --profile headless  2035ms
+     ✓ refreshs dynamic-tool-updates through dsh --profile headless  1993ms
+     ✓ refreshs empty-response-retry through dsh --profile headless  1902ms
+     ✓ refreshs empty-response-retry-current through dsh --profile headless  1871ms
+     ✓ refreshs error-finish through dsh --profile headless  1903ms
+     ✓ refreshs feishu-skills through dsh --profile headless  2387ms
+     ✓ refreshs foreground-confinement-timeout through dsh --profile headless  1950ms
+     ✓ refreshs fs-delete-recreate through dsh --profile headless  2356ms
+     ✓ refreshs fs-edit through dsh --profile headless  1916ms
+     ✓ refreshs fs-glob-sampling through dsh --profile headless  2185ms
+     ✓ refreshs fs-policy-reject through dsh --profile headless  1952ms
+     ✓ refreshs fs-read through dsh --profile headless  1951ms
+     ✓ refreshs fs-read-window through dsh --profile headless  1956ms
+     ✓ refreshs fs-same-mode-empty-justification through dsh --profile headless  1977ms
+     ✓ refreshs fs-weaker-mode through dsh --profile headless  2019ms
+     ✓ refreshs fs-write through dsh --profile headless  1956ms
+     ✓ refreshs fs-write-overwrite through dsh --profile headless  1925ms
+     ✓ refreshs fs-write-overwrite-bounded through dsh --profile headless  2053ms
+     ✓ refreshs headless-auto-review through dsh --profile headless  1984ms
+     ✓ refreshs headless-credentials through dsh --profile headless  2043ms
+     ✓ refreshs hook-cc-invalid-matcher through dsh --profile headless  2082ms
+     ✓ refreshs hook-cc-posttool-block through dsh --profile headless  2838ms
+     ✓ refreshs hook-cc-posttool-context through dsh --profile headless  2506ms
+     ✓ refreshs hook-cc-pretool-ask through dsh --profile headless  2255ms
+     ✓ refreshs hook-cc-pretool-deny through dsh --profile headless  2301ms
+     ✓ refreshs hook-cc-promptsubmit-block through dsh --profile headless  2153ms
+     ✓ refreshs hook-cc-promptsubmit-context through dsh --profile headless  2305ms
+     ✓ refreshs hook-cc-stop-continue through dsh --profile headless  2443ms
+     ✓ refreshs hook-codex-invalid-matcher through dsh --profile headless  1875ms
+     ✓ refreshs hook-codex-posttool-block through dsh --profile headless  2428ms
+     ✓ refreshs hook-codex-posttool-context through dsh --profile headless  2347ms
+     ✓ refreshs hook-codex-pretool-block through dsh --profile headless  2223ms
+     ✓ refreshs hook-codex-promptsubmit-block through dsh --profile headless  2101ms
+     ✓ refreshs hook-codex-promptsubmit-context through dsh --profile headless  2178ms
+     ✓ refreshs hook-codex-stop-continue through dsh --profile headless  2457ms
+     ✓ refreshs host-named-context through dsh --profile headless  1989ms
+     ✓ refreshs in-history-series-start through dsh --profile headless  1997ms
+     ✓ refreshs linear-plugin through dsh --profile headless  2052ms
+     ✓ refreshs list-host through dsh --profile headless  1926ms
+     ✓ refreshs lsp-definition through dsh --profile headless  2191ms
+     ✓ refreshs mcp-empty through dsh --profile headless  2189ms
+     ✓ refreshs mcp-empty-ptc through dsh --profile headless  2898ms
+     ✓ refreshs mcp-empty-ptc-scoped through dsh --profile headless  2858ms
+     ✓ refreshs mcp-oauth-error through dsh --profile headless  2375ms
+     ✓ refreshs mcp-resources through dsh --profile headless  2543ms
+     ✓ refreshs mcp-resources-ptc through dsh --profile headless  2766ms
+     ✓ refreshs mcp-resources-ptc-scoped through dsh --profile headless  2652ms
+     ✓ refreshs mcp-template-error through dsh --profile headless  2174ms
+     ✓ refreshs mcp-tool-loading through dsh --profile headless  2156ms
+     ✓ refreshs missing-sandbox-runner through dsh --profile headless  2262ms
+     ✓ refreshs mission-tools through dsh --profile headless  2066ms
+     × refreshs model-switch-compaction through dsh --profile headless 2231ms
+     ✓ refreshs model-switch-notice through dsh --profile headless  1966ms
+     ✓ refreshs model-switch-overflow-recovery through dsh --profile headless  2294ms
+     ✓ refreshs multimodal-spill-ends through dsh --profile headless  2111ms
+     ✓ refreshs multimodal-spill-middle through dsh --profile headless  2146ms
+     ✓ refreshs notion-plugin through dsh --profile headless  2022ms
+     × refreshs office-authoring-checker through dsh --profile headless 1925ms
+     × refreshs office-progressive-native through dsh --profile headless 1989ms
+     × refreshs office-progressive-ptc through dsh --profile headless 2722ms
+     ✓ refreshs office-progressive-ptc-scoped through dsh --profile headless  2397ms
+     × refreshs office-render-tools through dsh --profile headless 1994ms
+     × refreshs office-render-tools-ptc through dsh --profile headless 3592ms
+     ✓ refreshs office-render-tools-ptc-scoped through dsh --profile headless  2567ms
+     × refreshs office-skills through dsh --profile headless 1926ms
+     ✓ refreshs office-skills-no-renderer through dsh --profile headless  2075ms
+     ✓ refreshs packed-chunks through dsh --profile headless  2211ms
+     ✓ refreshs parallel-tool-calls through dsh --profile headless  1971ms
+     ✓ refreshs partial-landlock-child-failure through dsh --profile headless  2207ms
+     ✓ refreshs persistence-provider-unload through dsh --profile headless  2153ms
+     ↓ refreshs persistent-pwsh-padded-completion through dsh --profile headless
+     ↓ refreshs persistent-pwsh-tool-turn through dsh --profile headless
+     ✓ refreshs persona-section-overrides through dsh --profile headless  1988ms
+     ✓ refreshs pi-ai-conversation-updates through dsh --profile headless  2039ms
+     ✓ refreshs pi-ai-image-limits through dsh --profile headless  2240ms
+     ✓ refreshs pi-ai-malformed-tool-arguments through dsh --profile headless  1929ms
+     ✓ refreshs pi-ai-replay-metadata through dsh --profile headless  1916ms
+     ✓ refreshs plugin-manager through dsh --profile headless  2377ms
+     ✓ refreshs plugin-manager-mcp through dsh --profile headless  4694ms
+     ✓ refreshs product-subagent-both through dsh --profile headless  2294ms
+     ✓ refreshs product-subagent-codex through dsh --profile headless  1964ms
+     ✓ refreshs product-subagent-oar through dsh --profile headless  2883ms
+     ✓ refreshs product-subagent-result-diagnostic through dsh --profile headless  2068ms
+     ✓ refreshs provider-cwd through dsh --profile headless  5651ms
+     ✓ refreshs ptc-console-enabled through dsh --profile headless  2372ms
+     ✓ refreshs ptc-console-enabled-scoped through dsh --profile headless  2448ms
+     ✓ refreshs ptc-inspect-image-error through dsh --profile headless  2377ms
+     × refreshs ptc-inspect-image-error-scoped through dsh --profile headless 2472ms
+     ✓ refreshs ptc-inspect-output through dsh --profile headless  2399ms
+     ✓ refreshs ptc-inspect-output-scoped through dsh --profile headless  2358ms
+     ✓ refreshs ptc-node-read-only through dsh --profile headless  2634ms
+     ✓ refreshs ptc-node-read-only-scoped through dsh --profile headless  2673ms
+     ✓ refreshs ptc-node-workspace through dsh --profile headless  2585ms
+     ✓ refreshs ptc-node-workspace-scoped through dsh --profile headless  2701ms
+     ✓ refreshs ptc-persistent through dsh --profile headless  3216ms
+     ✓ refreshs ptc-persistent-scoped through dsh --profile headless  3077ms
+     ✓ refreshs ptc-policy-change through dsh --profile headless  2745ms
+     ✓ refreshs ptc-read-image through dsh --profile headless  2592ms
+     ✓ refreshs ptc-read-image-attachment-path through dsh --profile headless  2728ms
+     × refreshs ptc-read-image-attachment-path-scoped through dsh --profile headless 2519ms
+     ✓ refreshs ptc-read-image-scoped through dsh --profile headless  2601ms
+     ✓ refreshs ptc-reset through dsh --profile headless  3545ms
+     ✓ refreshs ptc-scoped-repl through dsh --profile headless  2519ms
+     ✓ refreshs ptc-script-fresh through dsh --profile headless  3725ms
+     ✓ refreshs ptc-script-imports through dsh --profile headless  2472ms
+     ✓ refreshs ptc-script-retained through dsh --profile headless  3592ms
+     ✓ refreshs ptc-timeout through dsh --profile headless  12395ms
+     ✓ refreshs ptc-timeout-fallback through dsh --profile headless  13864ms
+     ✓ refreshs ptc-tool-call-limit through dsh --profile headless  3321ms
+     ✓ refreshs ptc-tool-call-limit-scoped through dsh --profile headless  6286ms
+     ✓ refreshs ptc-turn through dsh --profile headless  2859ms
+     ✓ refreshs ptc-turn-scoped through dsh --profile headless  2783ms
+     ✓ refreshs ptc-workspace-context through dsh --profile headless  2419ms
+     ✓ refreshs ptc-workspace-context-scoped through dsh --profile headless  2380ms
+     ✓ refreshs ptc-worktree through dsh --profile headless  5122ms
+     ✓ refreshs pty-tools-sandbox-backend through dsh --profile headless  1967ms
+     ↓ refreshs pwsh-tool-turn through dsh --profile headless
+     ✓ refreshs ralph-loop through dsh --profile headless  2551ms
+     ✓ refreshs read-image through dsh --profile headless  1940ms
+     ✓ refreshs read-image-attachment-path through dsh --profile headless  1960ms
+     ✓ refreshs read-image-dimension through dsh --profile headless  1951ms
+     ✓ refreshs read-image-gif through dsh --profile headless  1936ms
+     ✓ refreshs read-image-reencode through dsh --profile headless  1948ms
+     ✓ refreshs read-image-text-route through dsh --profile headless  1924ms
+     ✓ refreshs repeat-tool-reminder through dsh --profile headless  1970ms
+     ✓ refreshs repeat-tool-reminder-ptc through dsh --profile headless  3889ms
+     ✓ refreshs repeat-tool-reminder-ptc-scoped through dsh --profile headless  2557ms
+     ✓ refreshs repeat-tool-reminder-wait through dsh --profile headless  2434ms
+     ✓ refreshs scoped-section-overrides through dsh --profile headless  1982ms
+     ✓ refreshs session-list-tools through dsh --profile headless  2064ms
+     ✓ refreshs session-query-spill through dsh --profile headless  2155ms
+     ✓ refreshs session-reference-spill through dsh --profile headless  1926ms
+     ✓ refreshs session-sandbox-root through dsh --profile headless  1941ms
+     ✓ refreshs skill-load through dsh --profile headless  1940ms
+     ✓ refreshs skill-root-isolation through dsh --profile headless  1929ms
+     ✓ refreshs source-task-input through dsh --profile headless  1887ms
+     ✓ refreshs subagent-acp-diagnostic through dsh --profile headless  2964ms
+     ✓ refreshs subagent-agent-preset through dsh --profile headless  2058ms
+     ✓ refreshs subagent-archive-lineage through dsh --profile headless  2205ms
+     ✓ refreshs subagent-child-question-rejection through dsh --profile headless  2025ms
+     ✓ refreshs subagent-depth-context-disabled through dsh --profile headless  1929ms
+     ✓ refreshs subagent-depth-two-rejection through dsh --profile headless  2084ms
+     ✓ refreshs subagent-durable-model-selection through dsh --profile headless  2134ms
+     ✓ refreshs subagent-max-tokens-partial through dsh --profile headless  2022ms
+     ✓ refreshs subagent-model-failure through dsh --profile headless  1979ms
+     ✓ refreshs subagent-multi through dsh --profile headless  2042ms
+     ✓ refreshs subagent-no-message-tool through dsh --profile headless  2065ms
+     ✓ refreshs subagent-parallel through dsh --profile headless  2171ms
+     ✓ refreshs subagent-published-run-failure through dsh --profile headless  1954ms
+     ✓ refreshs subagent-spawn-in-process through dsh --profile headless  1987ms
+     ✓ refreshs subagent-structured-parent through dsh --profile headless  1988ms
+     ✓ refreshs subagent-tool-filter through dsh --profile headless  2041ms
+     ✓ refreshs system-prompt-in-history through dsh --profile headless  1963ms
+     ✓ refreshs team-direct-inbox through dsh --profile headless  2246ms
+     ✓ refreshs team-historical-records through dsh --profile headless  1928ms
+     ✓ refreshs team-session-mode through dsh --profile headless  1948ms
+     ✓ refreshs team-targets through dsh --profile headless  1949ms
+     ✓ refreshs team-task-diagnostics through dsh --profile headless  2169ms
+     ✓ refreshs team-task-inbox through dsh --profile headless  22130ms
+     ✓ refreshs team-tree-messages through dsh --profile headless  3020ms
+     ✓ refreshs tencent-docs-plugin through dsh --profile headless  2025ms
+     ✓ refreshs tencent-meeting-skills through dsh --profile headless  2277ms
+     ✓ refreshs terminal-panel-tools through dsh --profile headless  1977ms
+     ✓ refreshs text-turn through dsh --profile headless  1890ms
+     ✓ refreshs timeline-follow-chat through dsh --profile headless  2223ms
+     ✓ refreshs timeline-plan through dsh --profile headless  2184ms
+     ✓ refreshs todo-update-reminder through dsh --profile headless  2241ms
+     ✓ refreshs todo-write through dsh --profile headless  1942ms
+     ✓ refreshs tool-call-turn through dsh --profile headless  2200ms
+     ✓ refreshs toolcall-unused-args through dsh --profile headless  2283ms
+     ✓ refreshs web-fetch through dsh --profile headless  2095ms
+     ✓ refreshs web-fetch-transport-failure through dsh --profile headless  2030ms
+     ✓ refreshs web-search-account-billing through dsh --profile headless  1931ms
+     ✓ refreshs web-search-account-signout through dsh --profile headless  1847ms
+     ✓ refreshs web-search-api-key-billing through dsh --profile headless  1837ms
+     ✓ refreshs web-search-endpoint-guidance through dsh --profile headless  1915ms
+     ✓ refreshs web-search-legacy-endpoint-guidance through dsh --profile headless  1964ms
+     ✓ refreshs web-search-unconfigured through dsh --profile headless  2150ms
+     ✓ refreshs wecom-skills through dsh --profile headless  2242ms
+     ✓ refreshs windows-acl-skill through dsh --profile headless  1907ms
+     ✓ refreshs workflow-confinement through dsh --profile headless  2465ms
+     ✓ refreshs workflow-run through dsh --profile headless  2506ms
+     ✓ refreshs working-directory-admission through dsh --profile headless  2411ms
+     ✓ refreshs workspace-dependencies through dsh --profile headless  2082ms
+     ✓ refreshs workspace-edit through dsh --profile headless  2580ms
+     ✓ refreshs worktree through dsh --profile headless  7402ms
+     ✓ refreshs worktree-commit through dsh --profile headless  4536ms
+ ✓ snapshots/sdk/sdk.snapshot.ts (49 tests) 93614ms
+     ✓ refreshs account-provider-signout through dsh --profile sdk  1539ms
+     ✓ refreshs approval through dsh --profile sdk  1551ms
+     ✓ refreshs background-wait-steer through dsh --profile sdk  1827ms
+     ✓ refreshs bash-tool through dsh --profile sdk  1669ms
+     ✓ refreshs command-attachments through dsh --profile sdk  1602ms
+     ✓ refreshs command-identity through dsh --profile sdk  1788ms
+     ✓ refreshs cua-run-code through dsh --profile sdk  2127ms
+     ✓ refreshs desktop-context through dsh --profile sdk  1614ms
+     ✓ refreshs desktop-ptc-context through dsh --profile sdk  1608ms
+     ✓ refreshs desktop-ptc-context-scoped through dsh --profile sdk  1618ms
+     ✓ refreshs dynamic-tool-updates through dsh --profile sdk  1635ms
+     ✓ refreshs goal-rounds through dsh --profile sdk  1790ms
+     ✓ refreshs inline-image-prompt through dsh --profile sdk  1574ms
+     ✓ refreshs manual-compact through dsh --profile sdk  1770ms
+     ✓ refreshs max-tokens-continue through dsh --profile sdk  1555ms
+     ✓ refreshs mcp-manager through dsh --profile sdk  1722ms
+     ✓ refreshs minimal-image-compaction through dsh --profile sdk-minimal  751ms
+     ✓ refreshs multi-turn through dsh --profile sdk  1590ms
+     ✓ refreshs permission-switch through dsh --profile sdk  1871ms
+     ✓ refreshs persistent-tools through dsh --profile sdk  2224ms
+     ✓ refreshs plan-review through dsh --profile sdk  1949ms
+     ✓ refreshs preset-session-resume through dsh --profile sdk-preset  4320ms
+     ✓ refreshs ptc-cancel through dsh --profile sdk  1801ms
+     ✓ refreshs ptc-cancel-scoped through dsh --profile sdk  1988ms
+     ✓ refreshs ptc-turn through dsh --profile sdk  2153ms
+     ✓ refreshs ptc-turn-scoped through dsh --profile sdk  2154ms
+     ✓ refreshs serial-created through dsh --profile sdk  1624ms
+     ✓ refreshs session-resume through dsh --profile sdk  3243ms
+     ✓ refreshs session-title-after-turn through dsh --profile sdk  1695ms
+     ✓ refreshs session-title-stability through dsh --profile sdk  1753ms
+     ✓ refreshs subagent-activation-limit through dsh --profile sdk  2008ms
+     ✓ refreshs subagent-continuable through dsh --profile sdk  1888ms
+     ✓ refreshs subagent-continuable-inheritance through dsh --profile sdk  1871ms
+     ✓ refreshs subagent-dsh-sdk-diagnostic through dsh --profile sdk  4683ms
+     ✓ refreshs subagent-dsh-sdk-dynamic-route through dsh --profile sdk  3173ms
+     ✓ refreshs subagent-dsh-sdk-empty-route through dsh --profile sdk  3156ms
+     ✓ refreshs subagent-fork-in-process through dsh --profile sdk  1709ms
+     ✓ refreshs subagent-list-agents through dsh --profile sdk  1677ms
+     ✓ refreshs subagent-mixed through dsh --profile sdk  1831ms
+     ✓ refreshs subagent-send-message through dsh --profile sdk  1722ms
+     ✓ refreshs subagent-spawn-in-process through dsh --profile sdk  1653ms
+     ✓ refreshs system-prompt-in-history through dsh --profile sdk  1834ms
+     ✓ refreshs team-default-enabled through dsh --profile sdk  1801ms
+     ✓ refreshs team-session-mode through dsh --profile sdk  1642ms
+     ✓ refreshs text-turn through dsh --profile sdk  1660ms
+     ✓ refreshs tool-error-details through dsh --profile sdk  1809ms
+     ✓ refreshs tool-error-details-scoped through dsh --profile sdk  1909ms
+     ✓ refreshs tool-scheduler-recovery through dsh --profile sdk  1451ms
+ ✓ snapshots/acp/acp.snapshot.ts (16 tests) 20108ms
+     ✓ snapshot: handshake matches the expected outputs  2001ms
+     ✓ snapshot: reject-extra-dirs matches the expected outputs  1966ms
+     ✓ snapshot: cancel matches the expected outputs  2119ms
+     ✓ snapshot: cancel-tool-calls matches the expected outputs  2422ms
+     ✓ snapshot: escalation-approved matches the expected outputs  2416ms
+     ✓ snapshot: escalation-rejected matches the expected outputs  2286ms
+     ✓ snapshot: fs-escalation-approved matches the expected outputs  2205ms
+     ✓ snapshot: fs-same-mode matches the expected outputs  2139ms
+     ✓ snapshot: image-compaction matches the expected outputs  2499ms
+ ❯ scripts/session-snapshot-corpus.corpus.ts (4 tests | 2 failed) 1453ms
+   ✓ reserves the snapshot test suffix for recorded-session adapters 116ms
+   ✓ keeps every recorded session owned, pinned, redacted, and header-scrubbed  1180ms
+   × keeps V3 replay input plus bounded declared historical migration coverage 69ms
+   × commits each distinct prompt and tool-schema sidecar once across the corpus 87ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  scripts/session-snapshot-corpus.corpus.ts > keeps V3 replay input plus bounded declared historical migration coverage
+Error: web/chat-preset: selected Session generation v4 must be retained baseline v3 or current v5
+ ❯ assertSnapshotCorpusPolicy scripts/session-snapshot-corpus-policy.ts:61:17
+     59|           currentRoles += 1
+     60|         } else {
+     61|           throw new Error(
+       |                 ^
+     62|             `${scenario.key}: selected Session generation v${version} …
+     63|           )
+ ❯ scripts/session-snapshot-corpus.corpus.ts:219:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  scripts/session-snapshot-corpus.corpus.ts > commits each distinct prompt and tool-schema sidecar once across the corpus
+Error: session-snapshot: identical tool-schemas.expected.json snapshots appear at multiple paths (reuse one source via header.toolSchemasSource):
+  session/office-skills/tool-schemas.expected.json, session/workspace-dependencies/tool-schemas.expected.json
+ ❯ assertUniqueSnapshotContents packages/test-support/session-snapshot/src/suite.ts:352:9
+    350|   const guidance = reuseHint === undefined ? 'reuse one source' : `reu…
+    351|   const details = groups.map(group => `  ${group}`).join('\n')
+    352|   throw new Error(
+       |         ^
+    353|     `session-snapshot: identical ${kind} snapshots appear at multiple …
+    354|   )
+ ❯ scripts/session-snapshot-corpus.corpus.ts:242:3
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > refreshs model-switch-compaction through dsh --profile headless
+AssertionError: model-switch-compaction: pin header count: expected [ { config: { …(3) }, …(2) } ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1087:56
+    1085|   const pinned = normalizedHeaders(fixture, fixtureContext(fixture))
+    1086|   const changes = pin.manifest.header.changes ?? 0
+    1087|   expect(pinned, `${scenario.name}: pin header count`).toHaveLength(1 …
+       |                                                        ^
+    1088|
+    1089|   const promptOwner = scenarioByName.get(pin.manifest.header.systemPro…
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > refreshs office-authoring-checker through dsh --profile headless
+AssertionError: office-authoring-checker: pin header count: expected [ { config: { …(2) }, …(1) } ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1087:56
+    1085|   const pinned = normalizedHeaders(fixture, fixtureContext(fixture))
+    1086|   const changes = pin.manifest.header.changes ?? 0
+    1087|   expect(pinned, `${scenario.name}: pin header count`).toHaveLength(1 …
+       |                                                        ^
+    1088|
+    1089|   const promptOwner = scenarioByName.get(pin.manifest.header.systemPro…
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > refreshs office-progressive-native through dsh --profile headless
+AssertionError: expected [ { type: 'text', …(1) } ] to deeply equal [ { type: 'text', …(1) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "text": StringMatching /^Error: cannot render ".+[\\/]report\.docx": model "deepseek-v4-flash" does not accept images$/u,
++     "text": "Error: unknown tool \"office_render\"",
+      "type": "text",
+    },
+  ]
+
+ ❯ Object.inspect snapshots/session/headless.snapshot.ts:1652:41
+    1650|                 const render = results.pop()
+    1651|                 expect(render?.isError).toBe(true)
+    1652|                 expect(render?.content).toEqual([{
+       |                                         ^
+    1653|                   type: 'text', text: expect.stringMatching(/^Error: c…
+    1654|                 }])
+ ❯ runLoaderSmoke packages/test-support/loader-smoke/src/index.ts:254:5
+ ❯ snapshots/session/headless.snapshot.ts:1496:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > refreshs office-progressive-ptc through dsh --profile headless
+AssertionError: expected [ { role: 'tool', …(5) }, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ Object.inspect snapshots/session/headless.snapshot.ts:1656:31
+    1654|                 }])
+    1655|               }
+    1656|               expect(results).toHaveLength(1)
+       |                               ^
+    1657|               expect(results.every(result => result.isError === false)…
+    1658|               expect(log).toContain('# Office tasks')
+ ❯ runLoaderSmoke packages/test-support/loader-smoke/src/index.ts:254:5
+ ❯ snapshots/session/headless.snapshot.ts:1496:18
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > refreshs office-render-tools through dsh --profile headless
+Error: acp-snapshot: pinned request header tools must equal {{tools}} or the ordered sidecar tool names
+ ❯ restorePinnedToolSchemas packages/test-support/session-snapshot/src/suite.ts:554:11
+    552|     })
+    553|   if (tools !== TOOLS_TOKEN && !namesMatch) {
+    554|     throw new Error(`acp-snapshot: pinned request header tools must eq…
+       |           ^
+    555|   }
+    556|   return { ...header, tools: schemas }
+ ❯ snapshots/session/headless.snapshot.ts:1098:55
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1098:32
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > refreshs office-render-tools-ptc through dsh --profile headless
+AssertionError: office-render-tools-ptc: pin header count: expected [ { config: { …(2) }, …(1) }, …(1) ] to have a length of 1 but got 2
+
+- Expected
++ Received
+
+- 1
++ 2
+
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1087:56
+    1085|   const pinned = normalizedHeaders(fixture, fixtureContext(fixture))
+    1086|   const changes = pin.manifest.header.changes ?? 0
+    1087|   expect(pinned, `${scenario.name}: pin header count`).toHaveLength(1 …
+       |                                                        ^
+    1088|
+    1089|   const promptOwner = scenarioByName.get(pin.manifest.header.systemPro…
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > refreshs office-skills through dsh --profile headless
+AssertionError: office-skills: pin header count: expected [ { config: { …(2) }, …(1) } ] to have a length of 2 but got 1
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1087:56
+    1085|   const pinned = normalizedHeaders(fixture, fixtureContext(fixture))
+    1086|   const changes = pin.manifest.header.changes ?? 0
+    1087|   expect(pinned, `${scenario.name}: pin header count`).toHaveLength(1 …
+       |                                                        ^
+    1088|
+    1089|   const promptOwner = scenarioByName.get(pin.manifest.header.systemPro…
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > refreshs ptc-inspect-image-error-scoped through dsh --profile headless
+AssertionError: ptc-inspect-image-error-scoped: system prompts: expected 'You are an AI agent powered by DeepSe…' to be 'You are an AI agent powered by DeepSe…' // Object.is equality
+
+- Expected
++ Received
+
+@@ -176,19 +176,23 @@
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The complete, self-contained task for the subagent. It does not share this conversation's context, so include everything it needs. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Delegate a task to a subagent that inherits this conversation: a child agent seeded with all completed turns so far (it does not see the current in-flight turn). Use this when the subtask builds on this conversation's context — a follow-up analysis, a review, a continuation — without consuming this conversation's context for the work itself. You receive its result, not its intermediate steps. This tool starts an independently managed subagent and immediately returns its name. If you are still online when it finishes, the runtime automatically delivers its completion notice. The notice includes the final answer unless the child sent you a message just before finishing. Use `send_message` to steer it while running or continue its conversation after it finishes. */
+    subagent_fork: {
+      /** A short (3-5 word) description of the delegated task, for display. Use the language of the user's current request. */
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The task for the subagent. It already sees this conversation's completed turns, so build on them freely and state only what is new. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Record and update a task list to plan multi-step work and show progress; skip it for trivial single-step tasks. Add one todo per concrete step before you start. While work remains, keep the todos being worked on `in_progress`, several only when work runs in parallel. Mark each todo `completed` as soon as it is done. */
+    todo_write: {
+      /** The COMPLETE task list, replacing any previous list. */
+      todos: ({
+
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+    1134|         formatSystemPromptSnapshot(prompts[0] as string, prompts.slice…
+    1135|         `${scenario.name}: system prompts`,
+    1136|       ).toBe(childPrompts.get(logIndex) ?? leadingPromptSections(promp…
+       |         ^
+    1137|     }
+    1138|   }
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > refreshs ptc-read-image-attachment-path-scoped through dsh --profile headless
+AssertionError: ptc-read-image-attachment-path-scoped: system prompts: expected 'You are an AI agent powered by DeepSe…' to be 'You are an AI agent powered by DeepSe…' // Object.is equality
+
+- Expected
++ Received
+
+@@ -176,19 +176,23 @@
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The complete, self-contained task for the subagent. It does not share this conversation's context, so include everything it needs. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Delegate a task to a subagent that inherits this conversation: a child agent seeded with all completed turns so far (it does not see the current in-flight turn). Use this when the subtask builds on this conversation's context — a follow-up analysis, a review, a continuation — without consuming this conversation's context for the work itself. You receive its result, not its intermediate steps. This tool starts an independently managed subagent and immediately returns its name. If you are still online when it finishes, the runtime automatically delivers its completion notice. The notice includes the final answer unless the child sent you a message just before finishing. Use `send_message` to steer it while running or continue its conversation after it finishes. */
+    subagent_fork: {
+      /** A short (3-5 word) description of the delegated task, for display. Use the language of the user's current request. */
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The task for the subagent. It already sees this conversation's completed turns, so build on them freely and state only what is new. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Record and update a task list to plan multi-step work and show progress; skip it for trivial single-step tasks. Add one todo per concrete step before you start. While work remains, keep the todos being worked on `in_progress`, several only when work runs in parallel. Mark each todo `completed` as soon as it is done. */
+    todo_write: {
+      /** The COMPLETE task list, replacing any previous list. */
+      todos: ({
+
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+    1134|         formatSystemPromptSnapshot(prompts[0] as string, prompts.slice…
+    1135|         `${scenario.name}: system prompts`,
+    1136|       ).toBe(childPrompts.get(logIndex) ?? leadingPromptSections(promp…
+       |         ^
+    1137|     }
+    1138|   }
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯
+
+
+ Test Files  2 failed | 2 passed (4)
+      Tests  11 failed | 317 passed | 3 skipped (331)
+   Start at  01:43:41
+   Duration  763.92s (transform 1.24s, setup 62ms, import 2.97s, tests 760.40s, environment 0ms)
+
+[ELIFECYCLE] Command failed with exit code 1.

@@ -1,0 +1,294 @@
+# Выдержка из pnpm run test:snapshot до лейна refresh (полный лог 1.9 МБ не приложен: только падения и итог)
+
+ ❯ scripts/session-snapshot-corpus.corpus.ts (4 tests | 1 failed) 4001ms
+   × keeps V3 replay input plus bounded declared historical migration coverage 240ms
+ ❯ snapshots/acp/acp.snapshot.ts (16 tests | 8 failed) 12717ms
+ ❯ snapshots/sdk/sdk.snapshot.ts (49 tests | 45 failed) 148663ms
+ ❯ snapshots/session/headless.snapshot.ts (263 tests | 204 failed | 3 skipped) 210931ms
+ ❯ assertSnapshotCorpusPolicy scripts/session-snapshot-corpus-policy.ts:61:17
+ ❯ scripts/session-snapshot-corpus.corpus.ts:219:19
+ ❯ packages/test-support/session-snapshot/src/suite.ts:1496:63
+ ❯ packages/test-support/session-snapshot/src/suite.ts:1496:63
+ ❯ packages/test-support/session-snapshot/src/suite.ts:1496:63
+ ❯ packages/test-support/session-snapshot/src/suite.ts:1496:63
+ ❯ packages/test-support/session-snapshot/src/suite.ts:1496:63
+ ❯ packages/test-support/session-snapshot/src/suite.ts:1496:63
+ ❯ packages/test-support/session-snapshot/src/suite.ts:1496:63
+ ❯ packages/test-support/session-snapshot/src/suite.ts:1715:12
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ verifyHeaders snapshots/sdk/sdk.snapshot.ts:1270:10
+ ❯ snapshots/sdk/sdk.snapshot.ts:1818:7
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ verifyHeaders snapshots/sdk/sdk.snapshot.ts:1266:83
+ ❯ snapshots/sdk/sdk.snapshot.ts:1818:7
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ verifyHeaders snapshots/sdk/sdk.snapshot.ts:1266:83
+ ❯ snapshots/sdk/sdk.snapshot.ts:1818:7
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ verifyHeaders snapshots/sdk/sdk.snapshot.ts:1266:83
+ ❯ snapshots/sdk/sdk.snapshot.ts:1818:7
+ ❯ snapshots/sdk/sdk.snapshot.ts:1817:74
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1130:71
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ runLoaderSmoke packages/test-support/loader-smoke/src/index.ts:248:13
+ ❯ snapshots/session/headless.snapshot.ts:1496:18
+ ❯ snapshots/session/headless.snapshot.ts:1763:29
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1763:29
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ Object.inspect snapshots/session/headless.snapshot.ts:1652:41
+ ❯ runLoaderSmoke packages/test-support/loader-smoke/src/index.ts:254:5
+ ❯ snapshots/session/headless.snapshot.ts:1496:18
+ ❯ Object.inspect snapshots/session/headless.snapshot.ts:1656:31
+ ❯ runLoaderSmoke packages/test-support/loader-smoke/src/index.ts:254:5
+ ❯ snapshots/session/headless.snapshot.ts:1496:18
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ restorePinnedToolSchemas packages/test-support/session-snapshot/src/suite.ts:554:11
+ ❯ snapshots/session/headless.snapshot.ts:1098:55
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1098:32
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1087:56
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ spillReferenceSource snapshots/session/headless.snapshot.ts:704:71
+ ❯ sessionReferenceSpillExpected snapshots/session/headless.snapshot.ts:713:29
+ ❯ snapshots/session/headless.snapshot.ts:1788:13
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+ Test Files  4 failed (4)
+      Tests  258 failed | 71 passed | 3 skipped (332)

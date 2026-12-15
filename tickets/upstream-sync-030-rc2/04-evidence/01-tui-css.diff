@@ -1,0 +1,26 @@
+diff --git a/styles/tui.css b/styles/tui.css
+index 9312752..599d70f 100644
+--- a/styles/tui.css
++++ b/styles/tui.css
+@@ -1264,10 +1264,18 @@ body {
+
+ /* ── 18. Reading column: the content column keeps its 1000px cap ────────── */
+ /* The operator fixed the chat at its current width: the column stays
+- * min(calc(100% - 64px), 1000px) and the transcript width handles may not narrow it
+- * below that floor (clamped by the client effect in client.template.js). */
++ * min(column - 64px, 1000px) and the transcript width handles may not narrow it
++ * below that floor (clamped by the client effect in client.template.js).
++ *
++ * DSH 0.3.0 evaluates this axis with registered `<length>` properties: the
++ * preference feeds `--dsh-chat-content-width-resolved` (`<length>`, initial
++ * 0px), so a percentage here is an invalid value, the alias falls back to 0,
++ * and the composer and transcript collapse to the 32px card border. The
++ * column length the same element publishes (`--dsh-conversation-column-width`,
++ * `<length>`, measured) carries the same intent without a percentage; the
++ * 680px floor keeps the first paint and a not-yet-measured column usable. */
+ [data-conversation-content] {
+-  --dsh-chat-user-width: min(calc(100% - 64px), 1000px);
++  --dsh-chat-user-width: clamp(680px, calc(var(--dsh-conversation-column-width, 0px) - 64px), 1000px);
+ }
+
+ /* ── 10. Prose fills the content column ─────────────────────────────────── */
