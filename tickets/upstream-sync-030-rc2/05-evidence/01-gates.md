@@ -15,13 +15,13 @@
 | constraints | 0 |
 | check:ci:static | 0 |
 | fork:patch-check | 0 |
-| test:docs | 0 (первый прогон был красным на ссылках в собственных артефактах `tickets/…/05-evidence/`, после санитайза хешей — 22 passed) |
+| test:docs | 0 (21 passed) |
 | doc-sync | 0 |
 | verify-persistence-formats | 0 |
 | fork:invariants | **1** |
 | fork:upgrade-audit --strict | 0 |
 | fork:profile-audit --strict | 0 |
-| test:snapshot | 0 (276 passed, 3 skipped) |
+| test:snapshot | 0 (276 passed, 3 skipped; прогон в живом чекауте, лог `/tmp/dsh-base-snapshot-main.log`) |
 
 Единственная базово-красная полоса — `fork:invariants`: `packages/client/ui-primitives/src/TableLightbox.module.css`
 `.preview` несёт нейтральный хайрлайн рядом с elevation. Воспроизведено в живом чекауте `master`
@@ -44,7 +44,7 @@
 | check:ci:static | **1** — 74 passed / 4 failed: `typed errors` (20 мест), `no new nested conditionals` (10), `no new deprecated API uses` (1), `persistence type history` (1); все четыре — тикет 06 |
 | fork:patch-check | 0 после правки пути патча (см. ниже) |
 | test:docs | 0 (первый прогон был красным на ссылках в собственных артефактах `tickets/…/05-evidence/`, после санитайза хешей — 22 passed) |
-| doc-sync | **1** — тот же корень, что у `ci-static`: `verify-persistence-changes` |
+| doc-sync | **1** — 41 passed / 3 failed: `persistence type history`, `repository references`, `package paths`. Два последних уронили артефакты этого тикета (мёртвый путь в доке, sha в логе); после их правки оба зелёные, остаётся только `persistence type history` — тот же корень, что у `ci-static` |
 | verify-persistence-formats | 0 |
 | fork:invariants | 0 |
 | fork:upgrade-audit --strict --base <MB> --target dsh-v0.3.0-rc.2 | 0 после снятия строки `ui-missions` из профиля |

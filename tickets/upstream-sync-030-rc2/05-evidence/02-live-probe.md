@@ -17,7 +17,7 @@
 
 ## HTTP
 
-`curl` по URL с токеном → 303 (переадресация на приложение), без токена → 401. Страница открывается.
+`curl` по URL с токеном → 303 (переадресация), с cookie-jar по переадресованному адресу → **200**; без токена → 401.
 
 ## Лог хоста
 
@@ -30,19 +30,24 @@
 |---|---|---|
 | композер нового сеанса | поле ввода на всю ширину, не сжато в полосу; селектор рабочей области, переключатель режима, выбор модели, кнопка отправки | `02-probe-composer.png` |
 | шапка сеанса и тоггл панели | кнопка `Open right sidebar` открывает правую панель с `Start`, `Workspace files`, `New terminal`, `Browser`, `Session log`, `More tools` | `02-probe-session-header.png` |
-| Plugins | 20 строк: 4 встроенных настройки, 9 экспериментальных, 7 установленных внешних — `1C contour`, `Account balance`, `Image budget guard`, `@local/dsh-omp-demo-panel`, `OMP TUI theme`, `OntoShip layouts`, `Unica`. Элементов с классами `error`/`danger`/`failed` — 0 | `02-probe-plugins.png` |
+| Plugins (список строк снят чтением DOM; снимок показывает верх страницы) | 20 строк: 4 встроенных настройки, 9 экспериментальных, 7 установленных внешних — `1C contour`, `Account balance`, `Image budget guard`, `@local/dsh-omp-demo-panel`, `OMP TUI theme`, `OntoShip layouts`, `Unica`. Элементов с классами `error`/`danger`/`failed` — 0 | `02-probe-plugins.png` |
 | Settings → General | диалог `Settings`, вкладки General / Models / Agent presets / Remote connection; на General — язык и тема | `02-probe-settings.png` |
 | Раскладки Онтошип | страница рисуется: 2 раскладки (`fresh`, `crisis`), 10 ролей (`chairman`, `critic`, `curator`, `mechanic`, `reviewer-code`, `reviewer-kb`, `reviewer-spec`, `reviewer-tests`, `scout`, `worker`), пул консилиума, 14 маршрутов (`q38`, `qmax`, `glm-high`, `cash-plan`, `ds-low` и остальные), окна пика | `02-probe-layouts.png` |
 
-Консоль браузера: два `400 Bad Request` от `/balance-panel/refresh` — ожидаемый ответ плагина баланса
-без credentials в пробном `DSH_HOME`. Других ошибок нет.
+Консоль браузера — ровно две одинаковые записи:
+
+```
+[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ http://127.0.0.1:3081/balance-panel/refresh:0
+```
+
+Это ожидаемый ответ плагина баланса без credentials в пробном `DSH_HOME`; других записей нет.
 
 ## Потребители
 
 - **1C-DSH 0.2.0** — копия репозитория в `/tmp/dsh-1c-check` (без `node_modules`, `lib`, `.git`), devDeps
   подняты до `@deepseek-ai/dsh-*` 0.3.0-rc.2 и `@deepseek-ai/cordis` 4.2.0, `pnpm install` — exit 0.
-  `pnpm run typecheck` (`tsc -p tsconfig.json --noEmit`) — exit 0, ошибок 0. Юнит-тесты чисто по
-  `tests/unit`: 20 файлов, 338 тестов passed, 0 failed. Первый прогон дал 676 тестов, потому что копия
+  `pnpm run typecheck` (`tsc -p tsconfig.json --noEmit`) — exit 0, ошибок 0 (лог `02-1c-dsh-typecheck.log`). Юнит-тесты чисто по
+  `tests/unit`: 20 файлов, 338 тестов passed, 0 failed (лог `02-1c-dsh-unit.log`). Первый прогон дал 676 тестов, потому что копия
   захватила вложенные worktree `.agents/worktrees/*` со своими спеками — цифра 338 снята прогоном
   `vitest run --dir tests/unit`. В пробном хосте строка `1C contour` стоит включённой и красной не стала.
 - **Unica 0.17.0** — плагин грузится: в Plugins строка без красноты, в пробном `DSH_HOME` создан

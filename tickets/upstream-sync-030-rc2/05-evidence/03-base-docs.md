@@ -26,6 +26,7 @@ sha в файле нет — так требует гейт `verify-repository-r
 | `docs/reference/fork-known-red-baseline.md` | базовая краснота названа: на домержном `master` красная `fork:invariants` (`TableLightbox.module.css .preview`), мерж снял правило; десять падений `test:snapshot` — не базовая краснота, а дефект адаптации (`issues/01`) |
 | `docs/ops/fork-upgrade.md` | порядок «база и fast-forward — разные шаги»; гейты не принимают разрешений, новый inventory-гейт закрывается правкой кода по правилу апстрима |
 | `docs/README.md` | строка индекса `core-guidelines/` — KB-lint краснел на пропавшей ссылке |
+| `docs/plans/README.md` | проверен: строка юнита `upstream-sync-030-rc2` на месте, правится только при конфликте |
 | `docs/plans/upstream-sync-030-rc2.md` | решения оператора 2026-12-15 (снапшоты и долг — в тикет 06; UI миссий снята; Unica — сторонний поставщик), новый пункт «Готово» Г10, порядок работ 7–9 |
 | `packages/fork/README.md` | правки не потребовались: пакетов в `packages/fork/` нет, миссии живут в `experimental/` |
 | `docs/reference/fork-merge-ritual.md` | проверен: описывает фазы ритуала и ручной мерж тегом; правок этот тикет не вносит |
@@ -38,13 +39,13 @@ sha в файле нет — так требует гейт `verify-repository-r
 
 ```
 python3 .agents/skills/kb-search/gitmark.py index
-✓ index: 1910 файлов · 31062 чанков · 10132 ссылок · trigram=on → .gitmark/index.db
+✓ index: 1911 файлов · 31074 чанков · 10132 ссылок · trigram=on → .gitmark/index.db
 
 python3 .agents/skills/kb-search/gitmark.py lint --strict
-0 ERR · 1 WARN  (1910 файлов · I8×1)
+0 ERR · 1 WARN  (1911 файлов · I8×1)
 
 python3 .agents/skills/kb-search/gitmark.py map -o docs-map.html
-✓ map: docs-map.html · 1910 файлов · 10131 ссылок · 0 вне индекса
+✓ map: docs-map.html · 1911 файлов · 10132 ссылок · 0 вне индекса
 ```
 
 `ERR` не осталось. Единственный `WARN` — `I8`: `docs/ontology.md` разошёлся с копией в паке OntoShip

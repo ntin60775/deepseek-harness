@@ -1,7 +1,7 @@
 build                    exit=0 secs=73
 typecheck                exit=0 secs=31
 constraints              exit=0 secs=5
-ci-static                exit=1 secs=290
+ci-static                exit=1 secs=203 (74 passed / 4 failed)
 patch-check              exit=0 secs=1
 test-docs                exit=1 secs=38
 doc-sync                 exit=1 secs=190
@@ -13,3 +13,4 @@ GATES DONE
 test-docs (повтор после санитайза ссылок)  exit=0 secs=41
 focused-gui                              exit=0 Tests 6993 passed (6993)
 focused-unit                             exit=0 Test Files 101 passed, Tests 2078 passed | 1 skipped
+test:snapshot            exit=1 — 10 failed / 319 passed / 3 skipped (issues/01, тикет 06)
