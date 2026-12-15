@@ -3,339 +3,339 @@ The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths r
 
  RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/sync/rc2
 
- ❯ scripts/session-snapshot-corpus.corpus.ts (4 tests | 1 failed) 4016ms
-   ✓ reserves the snapshot test suffix for recorded-session adapters 223ms
-   ✓ keeps every recorded session owned, pinned, redacted, and header-scrubbed  3112ms
-   × keeps V3 replay input plus bounded declared historical migration coverage 340ms
-   ✓ commits each distinct prompt and tool-schema sidecar once across the corpus  339ms
- ✓ snapshots/acp/acp.snapshot.ts (16 tests) 10143ms
-     ✓ snapshot: handshake matches the expected outputs  4143ms
-     ✓ snapshot: reject-extra-dirs matches the expected outputs  4384ms
-     ✓ snapshot: cancel matches the expected outputs  4530ms
-     ✓ snapshot: cancel-tool-calls matches the expected outputs  5765ms
-     ✓ snapshot: escalation-approved matches the expected outputs  5434ms
-     ✓ snapshot: escalation-rejected matches the expected outputs  5163ms
-     ✓ snapshot: fs-escalation-approved matches the expected outputs  4849ms
-     ✓ snapshot: fs-same-mode matches the expected outputs  4956ms
-     ✓ snapshot: image-compaction matches the expected outputs  4648ms
- ✓ snapshots/sdk/sdk.snapshot.ts (49 tests) 134948ms
-     ✓ replays account-provider-signout through dsh --profile sdk  2975ms
-     ✓ replays approval through dsh --profile sdk  4153ms
-     ✓ replays background-wait-steer through dsh --profile sdk  3319ms
-     ✓ replays bash-tool through dsh --profile sdk  2275ms
-     ✓ replays command-attachments through dsh --profile sdk  2544ms
-     ✓ replays command-identity through dsh --profile sdk  2660ms
-     ✓ replays cua-run-code through dsh --profile sdk  3261ms
-     ✓ replays desktop-context through dsh --profile sdk  2445ms
-     ✓ replays desktop-ptc-context through dsh --profile sdk  2376ms
-     ✓ replays desktop-ptc-context-scoped through dsh --profile sdk  2519ms
-     ✓ replays dynamic-tool-updates through dsh --profile sdk  2586ms
-     ✓ replays goal-rounds through dsh --profile sdk  2602ms
-     ✓ replays inline-image-prompt through dsh --profile sdk  2260ms
-     ✓ replays manual-compact through dsh --profile sdk  2352ms
-     ✓ replays max-tokens-continue through dsh --profile sdk  1948ms
-     ✓ replays mcp-manager through dsh --profile sdk  2515ms
-     ✓ replays minimal-image-compaction through dsh --profile sdk-minimal  969ms
-     ✓ replays multi-turn through dsh --profile sdk  2075ms
-     ✓ replays permission-switch through dsh --profile sdk  2389ms
-     ✓ replays persistent-tools through dsh --profile sdk  2649ms
-     ✓ replays plan-review through dsh --profile sdk  2553ms
-     ✓ replays preset-session-resume through dsh --profile sdk-preset  6131ms
-     ✓ replays ptc-cancel through dsh --profile sdk  2730ms
-     ✓ replays ptc-cancel-scoped through dsh --profile sdk  2635ms
-     ✓ replays ptc-turn through dsh --profile sdk  3081ms
-     ✓ replays ptc-turn-scoped through dsh --profile sdk  3210ms
-     ✓ replays serial-created through dsh --profile sdk  2308ms
-     ✓ replays session-resume through dsh --profile sdk  4824ms
-     ✓ replays session-title-after-turn through dsh --profile sdk  2397ms
-     ✓ replays session-title-stability through dsh --profile sdk  2490ms
-     ✓ replays subagent-activation-limit through dsh --profile sdk  2641ms
-     ✓ replays subagent-continuable through dsh --profile sdk  2640ms
-     ✓ replays subagent-continuable-inheritance through dsh --profile sdk  2544ms
-     ✓ replays subagent-dsh-sdk-diagnostic through dsh --profile sdk  7125ms
-     ✓ replays subagent-dsh-sdk-dynamic-route through dsh --profile sdk  3936ms
-     ✓ replays subagent-dsh-sdk-empty-route through dsh --profile sdk  4584ms
-     ✓ replays subagent-fork-in-process through dsh --profile sdk  2304ms
-     ✓ replays subagent-list-agents through dsh --profile sdk  2255ms
-     ✓ replays subagent-mixed through dsh --profile sdk  2531ms
-     ✓ replays subagent-send-message through dsh --profile sdk  2413ms
-     ✓ replays subagent-spawn-in-process through dsh --profile sdk  2386ms
-     ✓ replays system-prompt-in-history through dsh --profile sdk  2195ms
-     ✓ replays team-default-enabled through dsh --profile sdk  2714ms
-     ✓ replays team-session-mode through dsh --profile sdk  2525ms
-     ✓ replays text-turn through dsh --profile sdk  2270ms
-     ✓ replays tool-error-details through dsh --profile sdk  2611ms
-     ✓ replays tool-error-details-scoped through dsh --profile sdk  2266ms
-     ✓ replays tool-scheduler-recovery through dsh --profile sdk  1722ms
- ❯ snapshots/session/headless.snapshot.ts (263 tests | 7 failed | 3 skipped) 192561ms
-     ✓ bootstraps only live recordings with no Session files 6ms
-     ✓ gives every composition and header class exactly one current-writer pin 21ms
-     ✓ recognizes the supported OS-assigned listener forms 13ms
-     ✓ binds scenario HTTP fixtures only to OS-assigned ports  386ms
-     ✓ stores session-owned inputs with typed redaction and no ACP transcript  1241ms
-     ✓ keeps packed chunk rows logically equal to their unpacked recording 53ms
+ ❯ scripts/session-snapshot-corpus.corpus.ts (4 tests | 1 failed) 4226ms
+   ✓ reserves the snapshot test suffix for recorded-session adapters  309ms
+   ✓ keeps every recorded session owned, pinned, redacted, and header-scrubbed  2804ms
+   × keeps V3 replay input plus bounded declared historical migration coverage 461ms
+   ✓ commits each distinct prompt and tool-schema sidecar once across the corpus  650ms
+ ✓ snapshots/acp/acp.snapshot.ts (16 tests) 13042ms
+     ✓ snapshot: handshake matches the expected outputs  5456ms
+     ✓ snapshot: reject-extra-dirs matches the expected outputs  4763ms
+     ✓ snapshot: cancel matches the expected outputs  5293ms
+     ✓ snapshot: cancel-tool-calls matches the expected outputs  6491ms
+     ✓ snapshot: escalation-approved matches the expected outputs  6616ms
+     ✓ snapshot: escalation-rejected matches the expected outputs  5776ms
+     ✓ snapshot: fs-escalation-approved matches the expected outputs  6302ms
+     ✓ snapshot: fs-same-mode matches the expected outputs  6219ms
+     ✓ snapshot: image-compaction matches the expected outputs  6431ms
+ ✓ snapshots/sdk/sdk.snapshot.ts (49 tests) 141231ms
+     ✓ replays account-provider-signout through dsh --profile sdk  4313ms
+     ✓ replays approval through dsh --profile sdk  4609ms
+     ✓ replays background-wait-steer through dsh --profile sdk  5220ms
+     ✓ replays bash-tool through dsh --profile sdk  3353ms
+     ✓ replays command-attachments through dsh --profile sdk  2445ms
+     ✓ replays command-identity through dsh --profile sdk  2548ms
+     ✓ replays cua-run-code through dsh --profile sdk  3078ms
+     ✓ replays desktop-context through dsh --profile sdk  2322ms
+     ✓ replays desktop-ptc-context through dsh --profile sdk  2583ms
+     ✓ replays desktop-ptc-context-scoped through dsh --profile sdk  2365ms
+     ✓ replays dynamic-tool-updates through dsh --profile sdk  2415ms
+     ✓ replays goal-rounds through dsh --profile sdk  2754ms
+     ✓ replays inline-image-prompt through dsh --profile sdk  2166ms
+     ✓ replays manual-compact through dsh --profile sdk  2460ms
+     ✓ replays max-tokens-continue through dsh --profile sdk  2100ms
+     ✓ replays mcp-manager through dsh --profile sdk  2256ms
+     ✓ replays minimal-image-compaction through dsh --profile sdk-minimal  1001ms
+     ✓ replays multi-turn through dsh --profile sdk  2018ms
+     ✓ replays permission-switch through dsh --profile sdk  2445ms
+     ✓ replays persistent-tools through dsh --profile sdk  2582ms
+     ✓ replays plan-review through dsh --profile sdk  2654ms
+     ✓ replays preset-session-resume through dsh --profile sdk-preset  6370ms
+     ✓ replays ptc-cancel through dsh --profile sdk  2828ms
+     ✓ replays ptc-cancel-scoped through dsh --profile sdk  2692ms
+     ✓ replays ptc-turn through dsh --profile sdk  2994ms
+     ✓ replays ptc-turn-scoped through dsh --profile sdk  3098ms
+     ✓ replays serial-created through dsh --profile sdk  2285ms
+     ✓ replays session-resume through dsh --profile sdk  4457ms
+     ✓ replays session-title-after-turn through dsh --profile sdk  2396ms
+     ✓ replays session-title-stability through dsh --profile sdk  2570ms
+     ✓ replays subagent-activation-limit through dsh --profile sdk  2637ms
+     ✓ replays subagent-continuable through dsh --profile sdk  2636ms
+     ✓ replays subagent-continuable-inheritance through dsh --profile sdk  2547ms
+     ✓ replays subagent-dsh-sdk-diagnostic through dsh --profile sdk  7045ms
+     ✓ replays subagent-dsh-sdk-dynamic-route through dsh --profile sdk  3992ms
+     ✓ replays subagent-dsh-sdk-empty-route through dsh --profile sdk  4987ms
+     ✓ replays subagent-fork-in-process through dsh --profile sdk  2301ms
+     ✓ replays subagent-list-agents through dsh --profile sdk  2521ms
+     ✓ replays subagent-mixed through dsh --profile sdk  2815ms
+     ✓ replays subagent-send-message through dsh --profile sdk  2564ms
+     ✓ replays subagent-spawn-in-process through dsh --profile sdk  2503ms
+     ✓ replays system-prompt-in-history through dsh --profile sdk  2401ms
+     ✓ replays team-default-enabled through dsh --profile sdk  2756ms
+     ✓ replays team-session-mode through dsh --profile sdk  2503ms
+     ✓ replays text-turn through dsh --profile sdk  2452ms
+     ✓ replays tool-error-details through dsh --profile sdk  2743ms
+     ✓ replays tool-error-details-scoped through dsh --profile sdk  2402ms
+     ✓ replays tool-scheduler-recovery through dsh --profile sdk  1985ms
+ ❯ snapshots/session/headless.snapshot.ts (263 tests | 9 failed | 3 skipped) 200902ms
+     ✓ bootstraps only live recordings with no Session files 12ms
+     ✓ gives every composition and header class exactly one current-writer pin 29ms
+     ✓ recognizes the supported OS-assigned listener forms 20ms
+     ✓ binds scenario HTTP fixtures only to OS-assigned ports  429ms
+     ✓ stores session-owned inputs with typed redaction and no ACP transcript  1337ms
+     ✓ keeps packed chunk rows logically equal to their unpacked recording 69ms
      ✓ replays original inbox mentions before normalized user messages 1ms
      ✓ reconstructs reasoning stderr across packed output boundaries 1ms
-     ✓ reconstructs reasoning stderr from embedded current assistant/message streams 0ms
-     ✓ reconstructs reasoning stderr from embedded current assistant/attempt streams 0ms
+     ✓ reconstructs reasoning stderr from embedded current assistant/message streams 1ms
+     ✓ reconstructs reasoning stderr from embedded current assistant/attempt streams 1ms
      ✓ closes reasoning between embedded Assistant settlements 0ms
      ✓ assigns sibling roles by catalog order when the first child timestamp is 10 6ms
      ✓ assigns sibling roles by catalog order when the first child timestamp is 20 3ms
      ✓ writes header sidecars without replacing a retained Session generation 4ms
-     ✓ session-reference-spill validates captured generations before adapting its fresh source expectation 14ms
-     ✓ rejects a native writer that still emits the recorded tool-result wrapper 4ms
-     ✓ replays advanced-toolchain through dsh --profile headless  7323ms
-     ✓ replays advanced-toolchain-runtime through dsh --profile headless  6421ms
-     ✓ replays advanced-toolchain-scoped through dsh --profile headless  7529ms
-     ✓ replays agent-instructions through dsh --profile headless  5157ms
-     ✓ replays agent-instructions-budget through dsh --profile headless  4938ms
-     ✓ replays agent-instructions-budget-chains through dsh --profile headless  3732ms
-     ✓ replays agent-instructions-group-failure through dsh --profile headless  3830ms
-     ✓ replays apply-patch-partial through dsh --profile headless  3231ms
-     ✓ replays apply-patch-rejected through dsh --profile headless  2983ms
-     ✓ replays apply-patch-update through dsh --profile headless  3061ms
-     ✓ replays background-confinement-failure through dsh --profile headless  3030ms
-     ✓ replays background-job-admission through dsh --profile headless  3548ms
-     ✓ replays background-job-notice through dsh --profile headless  4392ms
-     ✓ replays bash-same-mode-empty-justification through dsh --profile headless  3381ms
-     ✓ replays bash-spill through dsh --profile headless  3589ms
-     ✓ replays bash-startup-timeout through dsh --profile headless  3211ms
-     ✓ replays bash-tool-turn through dsh --profile headless  3402ms
-     ✓ replays bash-weaker-mode through dsh --profile headless  3483ms
-     ✓ replays both-mode-turn through dsh --profile headless  4071ms
-     ✓ replays both-mode-turn-scoped through dsh --profile headless  3986ms
-     ✓ replays browser-use-chrome-devtools-mcp through dsh --profile headless  3598ms
-     ✓ replays browser-use-playwright-mcp through dsh --profile headless  3446ms
-     ✓ replays browser-use-stagehand-native through dsh --profile headless  5196ms
-     ✓ replays claude-code-mods through dsh --profile headless  3651ms
-     ✓ replays compaction-output-reserve through dsh --profile headless  3401ms
-     ✓ replays compaction-recovery through dsh --profile headless  3520ms
-     ✓ replays compaction-summary-headroom through dsh --profile headless  3474ms
-     ✓ replays complete-prompt-in-history through dsh --profile headless  3327ms
-     ✓ replays computer-use-cua-driver-mcp through dsh --profile headless  3537ms
-     ✓ replays computer-use-cua-driver-mcp-ptc through dsh --profile headless  3888ms
-     ✓ replays computer-use-cua-driver-mcp-ptc-scoped through dsh --profile headless  4153ms
-     ✓ replays computer-use-cua-driver-native through dsh --profile headless  3310ms
-     ✓ replays computer-use-skill through dsh --profile headless  3477ms
-     ✓ replays cordis-inspect-jsdoc through dsh --profile headless  3503ms
-     ✓ replays cordis-inspect-liveness through dsh --profile headless  3313ms
-     ✓ replays cordis-inspect-timeout through dsh --profile headless  3365ms
-     ✓ replays cua-native through dsh --profile headless  24817ms
-     ✓ replays cua-native-delegated through dsh --profile headless  4279ms
-     ✓ replays cua-native-scoped through dsh --profile headless  7482ms
-     ✓ replays cua-posttool-block through dsh --profile headless  4684ms
-     ✓ replays cua-ptc through dsh --profile headless  8298ms
-     ✓ replays cua-ptc-scoped through dsh --profile headless  4651ms
-     ✓ replays cua-run-code through dsh --profile headless  3776ms
-     ✓ replays cua-run-code-ptc through dsh --profile headless  4736ms
-     ✓ replays cua-run-code-ptc-scoped through dsh --profile headless  3947ms
-     ✓ replays cua-run-code-scoped through dsh --profile headless  3836ms
-     ✓ replays deepseek-all-deferred-tools through dsh --profile headless  2817ms
-     ✓ replays deepseek-content-refusal through dsh --profile headless  2698ms
-     ✓ replays deepseek-deferred-tools through dsh --profile headless  2876ms
-     ✓ replays deepseek-fetch through dsh --profile headless  2698ms
-     ✓ replays deepseek-messages-degraded-replay through dsh --profile headless  3139ms
-     ✓ replays deepseek-messages-empty-text-history through dsh --profile headless  3250ms
-     ✓ replays deepseek-messages-input-history through dsh --profile headless  2730ms
-     ✓ replays deepseek-messages-invalid-tool-history through dsh --profile headless  3101ms
-     ✓ replays deepseek-messages-replay through dsh --profile headless  2978ms
-     ✓ replays deepseek-messages-system-prompt through dsh --profile headless  2631ms
-     ✓ replays deepseek-protocol-system-prompt through dsh --profile headless  2554ms
-     ✓ replays dingtalk-skills through dsh --profile headless  3117ms
-     ✓ replays dsh-doc-load through dsh --profile headless  2848ms
-     ✓ replays dynamic-tool-prompt-updates through dsh --profile headless  3055ms
-     ✓ replays dynamic-tool-updates through dsh --profile headless  3082ms
-     ✓ replays empty-response-retry through dsh --profile headless  3008ms
-     ✓ replays empty-response-retry-current through dsh --profile headless  3086ms
-     ✓ replays error-finish through dsh --profile headless  2791ms
-     ✓ replays feishu-skills through dsh --profile headless  3237ms
-     ✓ replays foreground-confinement-timeout through dsh --profile headless  2906ms
-     ✓ replays fs-delete-recreate through dsh --profile headless  3158ms
-     ✓ replays fs-edit through dsh --profile headless  2969ms
-     ✓ replays fs-glob-sampling through dsh --profile headless  3302ms
-     ✓ replays fs-policy-reject through dsh --profile headless  3108ms
-     ✓ replays fs-read through dsh --profile headless  3055ms
-     ✓ replays fs-read-window through dsh --profile headless  3173ms
-     ✓ replays fs-same-mode-empty-justification through dsh --profile headless  3159ms
-     ✓ replays fs-weaker-mode through dsh --profile headless  3048ms
-     ✓ replays fs-write through dsh --profile headless  2824ms
-     ✓ replays fs-write-overwrite through dsh --profile headless  3059ms
-     ✓ replays fs-write-overwrite-bounded through dsh --profile headless  2984ms
-     ✓ replays headless-auto-review through dsh --profile headless  2939ms
-     ✓ replays headless-credentials through dsh --profile headless  3145ms
-     ✓ replays hook-cc-invalid-matcher through dsh --profile headless  3004ms
-     ✓ replays hook-cc-posttool-block through dsh --profile headless  4384ms
-     ✓ replays hook-cc-posttool-context through dsh --profile headless  3736ms
-     ✓ replays hook-cc-pretool-ask through dsh --profile headless  3393ms
-     ✓ replays hook-cc-pretool-deny through dsh --profile headless  3450ms
-     ✓ replays hook-cc-promptsubmit-block through dsh --profile headless  3315ms
-     ✓ replays hook-cc-promptsubmit-context through dsh --profile headless  3391ms
-     ✓ replays hook-cc-stop-continue through dsh --profile headless  3701ms
-     ✓ replays hook-codex-invalid-matcher through dsh --profile headless  2977ms
-     ✓ replays hook-codex-posttool-block through dsh --profile headless  3634ms
-     ✓ replays hook-codex-posttool-context through dsh --profile headless  3709ms
-     ✓ replays hook-codex-pretool-block through dsh --profile headless  3360ms
-     ✓ replays hook-codex-promptsubmit-block through dsh --profile headless  3499ms
-     ✓ replays hook-codex-promptsubmit-context through dsh --profile headless  3482ms
-     ✓ replays hook-codex-stop-continue through dsh --profile headless  3754ms
-     ✓ replays host-named-context through dsh --profile headless  3181ms
-     ✓ replays in-history-series-start through dsh --profile headless  3255ms
-     ✓ replays linear-plugin through dsh --profile headless  3376ms
-     ✓ replays list-host through dsh --profile headless  3199ms
-     ✓ replays lsp-definition through dsh --profile headless  3544ms
-     ✓ replays mcp-empty through dsh --profile headless  3398ms
-     ✓ replays mcp-empty-ptc through dsh --profile headless  4345ms
-     ✓ replays mcp-empty-ptc-scoped through dsh --profile headless  4472ms
-     ✓ replays mcp-oauth-error through dsh --profile headless  3446ms
-     ✓ replays mcp-resources through dsh --profile headless  3873ms
-     ✓ replays mcp-resources-ptc through dsh --profile headless  4123ms
-     ✓ replays mcp-resources-ptc-scoped through dsh --profile headless  4207ms
-     ✓ replays mcp-template-error through dsh --profile headless  3622ms
-     ✓ replays mcp-tool-loading through dsh --profile headless  3477ms
-     ✓ replays missing-sandbox-runner through dsh --profile headless  3484ms
-     ✓ replays mission-tools through dsh --profile headless  3467ms
-     × replays model-switch-compaction through dsh --profile headless 3334ms
-     ✓ replays model-switch-notice through dsh --profile headless  3136ms
-     ✓ replays model-switch-overflow-recovery through dsh --profile headless  3579ms
-     ✓ replays multimodal-spill-ends through dsh --profile headless  3248ms
-     ✓ replays multimodal-spill-middle through dsh --profile headless  3355ms
-     ✓ replays notion-plugin through dsh --profile headless  3368ms
-     × replays office-authoring-checker through dsh --profile headless 3237ms
-     × replays office-progressive-native through dsh --profile headless 2988ms
-     × replays office-progressive-ptc through dsh --profile headless 4389ms
-     ✓ replays office-progressive-ptc-scoped through dsh --profile headless  3998ms
-     × replays office-render-tools through dsh --profile headless 3243ms
-     × replays office-render-tools-ptc through dsh --profile headless 5413ms
-     ✓ replays office-render-tools-ptc-scoped through dsh --profile headless  3916ms
-     × replays office-skills through dsh --profile headless 3305ms
-     ✓ replays office-skills-no-renderer through dsh --profile headless  3259ms
-     ✓ replays packed-chunks through dsh --profile headless  3526ms
-     ✓ replays parallel-tool-calls through dsh --profile headless  2933ms
-     ✓ replays partial-landlock-child-failure through dsh --profile headless  2728ms
-     ✓ replays persistence-provider-unload through dsh --profile headless  2536ms
+     ✓ session-reference-spill validates captured generations before adapting its fresh source expectation 15ms
+     ✓ rejects a native writer that still emits the recorded tool-result wrapper 5ms
+     ✓ replays advanced-toolchain through dsh --profile headless  8961ms
+     ✓ replays advanced-toolchain-runtime through dsh --profile headless  9362ms
+     ✓ replays advanced-toolchain-scoped through dsh --profile headless  8506ms
+     ✓ replays agent-instructions through dsh --profile headless  6493ms
+     ✓ replays agent-instructions-budget through dsh --profile headless  5771ms
+     ✓ replays agent-instructions-budget-chains through dsh --profile headless  5407ms
+     ✓ replays agent-instructions-group-failure through dsh --profile headless  5824ms
+     ✓ replays apply-patch-partial through dsh --profile headless  4871ms
+     ✓ replays apply-patch-rejected through dsh --profile headless  4836ms
+     ✓ replays apply-patch-update through dsh --profile headless  4935ms
+     ✓ replays background-confinement-failure through dsh --profile headless  4355ms
+     ✓ replays background-job-admission through dsh --profile headless  4432ms
+     ✓ replays background-job-notice through dsh --profile headless  5029ms
+     ✓ replays bash-same-mode-empty-justification through dsh --profile headless  3852ms
+     ✓ replays bash-spill through dsh --profile headless  3663ms
+     ✓ replays bash-startup-timeout through dsh --profile headless  3325ms
+     ✓ replays bash-tool-turn through dsh --profile headless  3335ms
+     ✓ replays bash-weaker-mode through dsh --profile headless  3389ms
+     ✓ replays both-mode-turn through dsh --profile headless  3932ms
+     ✓ replays both-mode-turn-scoped through dsh --profile headless  4036ms
+     ✓ replays browser-use-chrome-devtools-mcp through dsh --profile headless  3334ms
+     ✓ replays browser-use-playwright-mcp through dsh --profile headless  3469ms
+     ✓ replays browser-use-stagehand-native through dsh --profile headless  5017ms
+     ✓ replays claude-code-mods through dsh --profile headless  3797ms
+     ✓ replays compaction-output-reserve through dsh --profile headless  3431ms
+     ✓ replays compaction-recovery through dsh --profile headless  3407ms
+     ✓ replays compaction-summary-headroom through dsh --profile headless  3397ms
+     ✓ replays complete-prompt-in-history through dsh --profile headless  3064ms
+     ✓ replays computer-use-cua-driver-mcp through dsh --profile headless  3407ms
+     ✓ replays computer-use-cua-driver-mcp-ptc through dsh --profile headless  4017ms
+     ✓ replays computer-use-cua-driver-mcp-ptc-scoped through dsh --profile headless  4054ms
+     ✓ replays computer-use-cua-driver-native through dsh --profile headless  3263ms
+     ✓ replays computer-use-skill through dsh --profile headless  3237ms
+     ✓ replays cordis-inspect-jsdoc through dsh --profile headless  3488ms
+     ✓ replays cordis-inspect-liveness through dsh --profile headless  3514ms
+     ✓ replays cordis-inspect-timeout through dsh --profile headless  3277ms
+     ✓ replays cua-native through dsh --profile headless  24972ms
+     ✓ replays cua-native-delegated through dsh --profile headless  4363ms
+     ✓ replays cua-native-scoped through dsh --profile headless  7211ms
+     ✓ replays cua-posttool-block through dsh --profile headless  4498ms
+     ✓ replays cua-ptc through dsh --profile headless  8091ms
+     ✓ replays cua-ptc-scoped through dsh --profile headless  4608ms
+     ✓ replays cua-run-code through dsh --profile headless  3785ms
+     ✓ replays cua-run-code-ptc through dsh --profile headless  4836ms
+     ✓ replays cua-run-code-ptc-scoped through dsh --profile headless  4126ms
+     ✓ replays cua-run-code-scoped through dsh --profile headless  3786ms
+     ✓ replays deepseek-all-deferred-tools through dsh --profile headless  2862ms
+     ✓ replays deepseek-content-refusal through dsh --profile headless  2802ms
+     ✓ replays deepseek-deferred-tools through dsh --profile headless  3036ms
+     ✓ replays deepseek-fetch through dsh --profile headless  2746ms
+     ✓ replays deepseek-messages-degraded-replay through dsh --profile headless  3035ms
+     ✓ replays deepseek-messages-empty-text-history through dsh --profile headless  3167ms
+     ✓ replays deepseek-messages-input-history through dsh --profile headless  2917ms
+     ✓ replays deepseek-messages-invalid-tool-history through dsh --profile headless  2792ms
+     ✓ replays deepseek-messages-replay through dsh --profile headless  3107ms
+     ✓ replays deepseek-messages-system-prompt through dsh --profile headless  2574ms
+     ✓ replays deepseek-protocol-system-prompt through dsh --profile headless  2891ms
+     ✓ replays dingtalk-skills through dsh --profile headless  3416ms
+     ✓ replays dsh-doc-load through dsh --profile headless  3022ms
+     ✓ replays dynamic-tool-prompt-updates through dsh --profile headless  3214ms
+     ✓ replays dynamic-tool-updates through dsh --profile headless  3095ms
+     ✓ replays empty-response-retry through dsh --profile headless  3160ms
+     ✓ replays empty-response-retry-current through dsh --profile headless  3030ms
+     ✓ replays error-finish through dsh --profile headless  3112ms
+     ✓ replays feishu-skills through dsh --profile headless  3592ms
+     ✓ replays foreground-confinement-timeout through dsh --profile headless  3084ms
+     ✓ replays fs-delete-recreate through dsh --profile headless  3579ms
+     ✓ replays fs-edit through dsh --profile headless  3120ms
+     ✓ replays fs-glob-sampling through dsh --profile headless  3331ms
+     ✓ replays fs-policy-reject through dsh --profile headless  3125ms
+     ✓ replays fs-read through dsh --profile headless  2980ms
+     ✓ replays fs-read-window through dsh --profile headless  3159ms
+     ✓ replays fs-same-mode-empty-justification through dsh --profile headless  3229ms
+     ✓ replays fs-weaker-mode through dsh --profile headless  3364ms
+     ✓ replays fs-write through dsh --profile headless  3187ms
+     ✓ replays fs-write-overwrite through dsh --profile headless  3280ms
+     ✓ replays fs-write-overwrite-bounded through dsh --profile headless  3244ms
+     ✓ replays headless-auto-review through dsh --profile headless  3213ms
+     ✓ replays headless-credentials through dsh --profile headless  3214ms
+     ✓ replays hook-cc-invalid-matcher through dsh --profile headless  2994ms
+     ✓ replays hook-cc-posttool-block through dsh --profile headless  4205ms
+     ✓ replays hook-cc-posttool-context through dsh --profile headless  3617ms
+     ✓ replays hook-cc-pretool-ask through dsh --profile headless  3463ms
+     ✓ replays hook-cc-pretool-deny through dsh --profile headless  3261ms
+     ✓ replays hook-cc-promptsubmit-block through dsh --profile headless  3272ms
+     ✓ replays hook-cc-promptsubmit-context through dsh --profile headless  3358ms
+     ✓ replays hook-cc-stop-continue through dsh --profile headless  3637ms
+     ✓ replays hook-codex-invalid-matcher through dsh --profile headless  3010ms
+     ✓ replays hook-codex-posttool-block through dsh --profile headless  3549ms
+     ✓ replays hook-codex-posttool-context through dsh --profile headless  3700ms
+     ✓ replays hook-codex-pretool-block through dsh --profile headless  3240ms
+     ✓ replays hook-codex-promptsubmit-block through dsh --profile headless  3222ms
+     ✓ replays hook-codex-promptsubmit-context through dsh --profile headless  3210ms
+     ✓ replays hook-codex-stop-continue through dsh --profile headless  3629ms
+     ✓ replays host-named-context through dsh --profile headless  3115ms
+     ✓ replays in-history-series-start through dsh --profile headless  3088ms
+     ✓ replays linear-plugin through dsh --profile headless  3332ms
+     ✓ replays list-host through dsh --profile headless  3129ms
+     ✓ replays lsp-definition through dsh --profile headless  3521ms
+     ✓ replays mcp-empty through dsh --profile headless  3446ms
+     ✓ replays mcp-empty-ptc through dsh --profile headless  4226ms
+     ✓ replays mcp-empty-ptc-scoped through dsh --profile headless  4164ms
+     ✓ replays mcp-oauth-error through dsh --profile headless  3445ms
+     ✓ replays mcp-resources through dsh --profile headless  3745ms
+     ✓ replays mcp-resources-ptc through dsh --profile headless  4251ms
+     ✓ replays mcp-resources-ptc-scoped through dsh --profile headless  4354ms
+     ✓ replays mcp-template-error through dsh --profile headless  3586ms
+     ✓ replays mcp-tool-loading through dsh --profile headless  3577ms
+     ✓ replays missing-sandbox-runner through dsh --profile headless  3447ms
+     ✓ replays mission-tools through dsh --profile headless  3361ms
+     × replays model-switch-compaction through dsh --profile headless 3556ms
+     ✓ replays model-switch-notice through dsh --profile headless  2908ms
+     ✓ replays model-switch-overflow-recovery through dsh --profile headless  3532ms
+     ✓ replays multimodal-spill-ends through dsh --profile headless  3406ms
+     ✓ replays multimodal-spill-middle through dsh --profile headless  3383ms
+     ✓ replays notion-plugin through dsh --profile headless  3519ms
+     × replays office-authoring-checker through dsh --profile headless 3136ms
+     × replays office-progressive-native through dsh --profile headless 2984ms
+     × replays office-progressive-ptc through dsh --profile headless 4356ms
+     × replays office-progressive-ptc-scoped through dsh --profile headless 3841ms
+     × replays office-render-tools through dsh --profile headless 3208ms
+     × replays office-render-tools-ptc through dsh --profile headless 5653ms
+     × replays office-render-tools-ptc-scoped through dsh --profile headless 3903ms
+     × replays office-skills through dsh --profile headless 3393ms
+     ✓ replays office-skills-no-renderer through dsh --profile headless  3330ms
+     ✓ replays packed-chunks through dsh --profile headless  3430ms
+     ✓ replays parallel-tool-calls through dsh --profile headless  3001ms
+     ✓ replays partial-landlock-child-failure through dsh --profile headless  2879ms
+     ✓ replays persistence-provider-unload through dsh --profile headless  2661ms
      ↓ replays persistent-pwsh-padded-completion through dsh --profile headless
      ↓ replays persistent-pwsh-tool-turn through dsh --profile headless
-     ✓ replays persona-section-overrides through dsh --profile headless  3027ms
-     ✓ replays pi-ai-conversation-updates through dsh --profile headless  3214ms
-     ✓ replays pi-ai-image-limits through dsh --profile headless  3465ms
-     ✓ replays pi-ai-malformed-tool-arguments through dsh --profile headless  2689ms
-     ✓ replays pi-ai-replay-metadata through dsh --profile headless  3111ms
-     ✓ replays plugin-manager through dsh --profile headless  3468ms
-     ✓ replays plugin-manager-mcp through dsh --profile headless  6084ms
-     ✓ replays product-subagent-both through dsh --profile headless  3339ms
-     ✓ replays product-subagent-codex through dsh --profile headless  2985ms
-     ✓ replays product-subagent-oar through dsh --profile headless  4564ms
-     ✓ replays product-subagent-result-diagnostic through dsh --profile headless  3021ms
-     ✓ replays provider-cwd through dsh --profile headless  8511ms
-     ✓ replays ptc-console-enabled through dsh --profile headless  3270ms
-     ✓ replays ptc-console-enabled-scoped through dsh --profile headless  3269ms
-     ✓ replays ptc-inspect-image-error through dsh --profile headless  3542ms
-     ✓ replays ptc-inspect-image-error-scoped through dsh --profile headless  3585ms
-     ✓ replays ptc-inspect-output through dsh --profile headless  3408ms
-     ✓ replays ptc-inspect-output-scoped through dsh --profile headless  3547ms
-     ✓ replays ptc-node-read-only through dsh --profile headless  3805ms
-     ✓ replays ptc-node-read-only-scoped through dsh --profile headless  3957ms
-     ✓ replays ptc-node-workspace through dsh --profile headless  4032ms
-     ✓ replays ptc-node-workspace-scoped through dsh --profile headless  3798ms
-     ✓ replays ptc-persistent through dsh --profile headless  4457ms
-     ✓ replays ptc-persistent-scoped through dsh --profile headless  4496ms
-     ✓ replays ptc-policy-change through dsh --profile headless  3860ms
-     ✓ replays ptc-read-image through dsh --profile headless  3986ms
-     ✓ replays ptc-read-image-attachment-path through dsh --profile headless  3913ms
-     ✓ replays ptc-read-image-attachment-path-scoped through dsh --profile headless  3690ms
-     ✓ replays ptc-read-image-scoped through dsh --profile headless  3877ms
-     ✓ replays ptc-reset through dsh --profile headless  5124ms
-     ✓ replays ptc-scoped-repl through dsh --profile headless  3856ms
-     ✓ replays ptc-script-fresh through dsh --profile headless  5489ms
-     ✓ replays ptc-script-imports through dsh --profile headless  3448ms
-     ✓ replays ptc-script-retained through dsh --profile headless  5280ms
-     ✓ replays ptc-timeout through dsh --profile headless  13491ms
-     ✓ replays ptc-timeout-fallback through dsh --profile headless  15080ms
-     ✓ replays ptc-tool-call-limit through dsh --profile headless  4713ms
-     ✓ replays ptc-tool-call-limit-scoped through dsh --profile headless  7552ms
-     ✓ replays ptc-turn through dsh --profile headless  3624ms
-     ✓ replays ptc-turn-scoped through dsh --profile headless  3776ms
-     ✓ replays ptc-workspace-context through dsh --profile headless  2883ms
-     ✓ replays ptc-workspace-context-scoped through dsh --profile headless  2889ms
-     ✓ replays ptc-worktree through dsh --profile headless  5675ms
-     ✓ replays pty-tools-sandbox-backend through dsh --profile headless  2523ms
+     ✓ replays persona-section-overrides through dsh --profile headless  3430ms
+     ✓ replays pi-ai-conversation-updates through dsh --profile headless  3483ms
+     ✓ replays pi-ai-image-limits through dsh --profile headless  3514ms
+     ✓ replays pi-ai-malformed-tool-arguments through dsh --profile headless  3231ms
+     ✓ replays pi-ai-replay-metadata through dsh --profile headless  3147ms
+     ✓ replays plugin-manager through dsh --profile headless  3869ms
+     ✓ replays plugin-manager-mcp through dsh --profile headless  6234ms
+     ✓ replays product-subagent-both through dsh --profile headless  3623ms
+     ✓ replays product-subagent-codex through dsh --profile headless  3185ms
+     ✓ replays product-subagent-oar through dsh --profile headless  5560ms
+     ✓ replays product-subagent-result-diagnostic through dsh --profile headless  3172ms
+     ✓ replays provider-cwd through dsh --profile headless  9178ms
+     ✓ replays ptc-console-enabled through dsh --profile headless  3530ms
+     ✓ replays ptc-console-enabled-scoped through dsh --profile headless  3757ms
+     ✓ replays ptc-inspect-image-error through dsh --profile headless  3923ms
+     ✓ replays ptc-inspect-image-error-scoped through dsh --profile headless  3979ms
+     ✓ replays ptc-inspect-output through dsh --profile headless  3836ms
+     ✓ replays ptc-inspect-output-scoped through dsh --profile headless  3828ms
+     ✓ replays ptc-node-read-only through dsh --profile headless  3968ms
+     ✓ replays ptc-node-read-only-scoped through dsh --profile headless  4178ms
+     ✓ replays ptc-node-workspace through dsh --profile headless  4111ms
+     ✓ replays ptc-node-workspace-scoped through dsh --profile headless  4113ms
+     ✓ replays ptc-persistent through dsh --profile headless  4835ms
+     ✓ replays ptc-persistent-scoped through dsh --profile headless  4818ms
+     ✓ replays ptc-policy-change through dsh --profile headless  4360ms
+     ✓ replays ptc-read-image through dsh --profile headless  4250ms
+     ✓ replays ptc-read-image-attachment-path through dsh --profile headless  4384ms
+     ✓ replays ptc-read-image-attachment-path-scoped through dsh --profile headless  3813ms
+     ✓ replays ptc-read-image-scoped through dsh --profile headless  4237ms
+     ✓ replays ptc-reset through dsh --profile headless  5394ms
+     ✓ replays ptc-scoped-repl through dsh --profile headless  3795ms
+     ✓ replays ptc-script-fresh through dsh --profile headless  5562ms
+     ✓ replays ptc-script-imports through dsh --profile headless  3728ms
+     ✓ replays ptc-script-retained through dsh --profile headless  5552ms
+     ✓ replays ptc-timeout through dsh --profile headless  13774ms
+     ✓ replays ptc-timeout-fallback through dsh --profile headless  15083ms
+     ✓ replays ptc-tool-call-limit through dsh --profile headless  4755ms
+     ✓ replays ptc-tool-call-limit-scoped through dsh --profile headless  7694ms
+     ✓ replays ptc-turn through dsh --profile headless  3771ms
+     ✓ replays ptc-turn-scoped through dsh --profile headless  3910ms
+     ✓ replays ptc-workspace-context through dsh --profile headless  3056ms
+     ✓ replays ptc-workspace-context-scoped through dsh --profile headless  3028ms
+     ✓ replays ptc-worktree through dsh --profile headless  5704ms
+     ✓ replays pty-tools-sandbox-backend through dsh --profile headless  2638ms
      ↓ replays pwsh-tool-turn through dsh --profile headless
-     ✓ replays ralph-loop through dsh --profile headless  3540ms
-     ✓ replays read-image through dsh --profile headless  3075ms
-     ✓ replays read-image-attachment-path through dsh --profile headless  3231ms
-     ✓ replays read-image-dimension through dsh --profile headless  3143ms
-     ✓ replays read-image-gif through dsh --profile headless  3031ms
-     ✓ replays read-image-reencode through dsh --profile headless  3005ms
-     ✓ replays read-image-text-route through dsh --profile headless  2995ms
-     ✓ replays repeat-tool-reminder through dsh --profile headless  3034ms
-     ✓ replays repeat-tool-reminder-ptc through dsh --profile headless  5349ms
-     ✓ replays repeat-tool-reminder-ptc-scoped through dsh --profile headless  3648ms
-     ✓ replays repeat-tool-reminder-wait through dsh --profile headless  3277ms
-     ✓ replays scoped-section-overrides through dsh --profile headless  3011ms
-     ✓ replays session-list-tools through dsh --profile headless  2984ms
-     ✓ replays session-query-spill through dsh --profile headless  3371ms
-     ✓ replays session-reference-spill through dsh --profile headless  2777ms
-     ✓ replays session-sandbox-root through dsh --profile headless  2861ms
-     ✓ replays skill-load through dsh --profile headless  2819ms
-     ✓ replays skill-root-isolation through dsh --profile headless  2892ms
-     ✓ replays source-task-input through dsh --profile headless  3061ms
-     ✓ replays subagent-acp-diagnostic through dsh --profile headless  4090ms
-     ✓ replays subagent-agent-preset through dsh --profile headless  2817ms
-     ✓ replays subagent-archive-lineage through dsh --profile headless  2928ms
-     ✓ replays subagent-child-question-rejection through dsh --profile headless  3137ms
-     ✓ replays subagent-depth-context-disabled through dsh --profile headless  2708ms
-     ✓ replays subagent-depth-two-rejection through dsh --profile headless  3161ms
-     ✓ replays subagent-durable-model-selection through dsh --profile headless  3140ms
-     ✓ replays subagent-max-tokens-partial through dsh --profile headless  3254ms
-     ✓ replays subagent-model-failure through dsh --profile headless  2865ms
-     ✓ replays subagent-multi through dsh --profile headless  3077ms
-     ✓ replays subagent-no-message-tool through dsh --profile headless  3029ms
-     ✓ replays subagent-parallel through dsh --profile headless  3093ms
-     ✓ replays subagent-published-run-failure through dsh --profile headless  2981ms
-     ✓ replays subagent-spawn-in-process through dsh --profile headless  3011ms
-     ✓ replays subagent-structured-parent through dsh --profile headless  2908ms
-     ✓ replays subagent-tool-filter through dsh --profile headless  2966ms
-     ✓ replays system-prompt-in-history through dsh --profile headless  2818ms
-     ✓ replays team-direct-inbox through dsh --profile headless  3113ms
-     ✓ replays team-historical-records through dsh --profile headless  2928ms
-     ✓ replays team-session-mode through dsh --profile headless  2888ms
-     ✓ replays team-targets through dsh --profile headless  2759ms
-     ✓ replays team-task-diagnostics through dsh --profile headless  3097ms
-     ✓ replays team-task-inbox through dsh --profile headless  23016ms
-     ✓ replays team-tree-messages through dsh --profile headless  4174ms
-     ✓ replays tencent-docs-plugin through dsh --profile headless  2665ms
-     ✓ replays tencent-meeting-skills through dsh --profile headless  2868ms
-     ✓ replays terminal-panel-tools through dsh --profile headless  2543ms
-     ✓ replays text-turn through dsh --profile headless  2612ms
-     ✓ replays timeline-follow-chat through dsh --profile headless  2932ms
-     ✓ replays timeline-plan through dsh --profile headless  2950ms
-     ✓ replays todo-update-reminder through dsh --profile headless  2790ms
-     ✓ replays todo-write through dsh --profile headless  2530ms
-     ✓ replays tool-call-turn through dsh --profile headless  2624ms
-     ✓ replays tool-call-turn from retained V3 input through dsh --profile headless  2750ms
-     ✓ replays toolcall-unused-args through dsh --profile headless  2778ms
-     ✓ replays web-fetch through dsh --profile headless  2557ms
-     ✓ replays web-fetch-transport-failure through dsh --profile headless  2529ms
-     ✓ replays web-search-account-billing through dsh --profile headless  2360ms
-     ✓ replays web-search-account-signout through dsh --profile headless  2350ms
-     ✓ replays web-search-api-key-billing through dsh --profile headless  2257ms
-     ✓ replays web-search-endpoint-guidance through dsh --profile headless  2409ms
-     ✓ replays web-search-legacy-endpoint-guidance through dsh --profile headless  2449ms
-     ✓ replays web-search-unconfigured through dsh --profile headless  2650ms
-     ✓ replays wecom-skills through dsh --profile headless  2662ms
-     ✓ replays windows-acl-skill through dsh --profile headless  2491ms
-     ✓ replays workflow-confinement through dsh --profile headless  2919ms
-     ✓ replays workflow-run through dsh --profile headless  3025ms
-     ✓ replays working-directory-admission through dsh --profile headless  2708ms
-     ✓ replays workspace-dependencies through dsh --profile headless  2376ms
-     ✓ replays workspace-edit through dsh --profile headless  2797ms
-     ✓ replays worktree through dsh --profile headless  7800ms
-     ✓ replays worktree-commit through dsh --profile headless  4866ms
+     ✓ replays ralph-loop through dsh --profile headless  3761ms
+     ✓ replays read-image through dsh --profile headless  2914ms
+     ✓ replays read-image-attachment-path through dsh --profile headless  2823ms
+     ✓ replays read-image-dimension through dsh --profile headless  2951ms
+     ✓ replays read-image-gif through dsh --profile headless  2873ms
+     ✓ replays read-image-reencode through dsh --profile headless  2761ms
+     ✓ replays read-image-text-route through dsh --profile headless  2866ms
+     ✓ replays repeat-tool-reminder through dsh --profile headless  2910ms
+     ✓ replays repeat-tool-reminder-ptc through dsh --profile headless  5417ms
+     ✓ replays repeat-tool-reminder-ptc-scoped through dsh --profile headless  3842ms
+     ✓ replays repeat-tool-reminder-wait through dsh --profile headless  3487ms
+     ✓ replays scoped-section-overrides through dsh --profile headless  2920ms
+     ✓ replays session-list-tools through dsh --profile headless  3145ms
+     ✓ replays session-query-spill through dsh --profile headless  3264ms
+     ✓ replays session-reference-spill through dsh --profile headless  2741ms
+     ✓ replays session-sandbox-root through dsh --profile headless  2767ms
+     ✓ replays skill-load through dsh --profile headless  2896ms
+     ✓ replays skill-root-isolation through dsh --profile headless  3069ms
+     ✓ replays source-task-input through dsh --profile headless  2888ms
+     ✓ replays subagent-acp-diagnostic through dsh --profile headless  4089ms
+     ✓ replays subagent-agent-preset through dsh --profile headless  3009ms
+     ✓ replays subagent-archive-lineage through dsh --profile headless  3138ms
+     ✓ replays subagent-child-question-rejection through dsh --profile headless  2936ms
+     ✓ replays subagent-depth-context-disabled through dsh --profile headless  2780ms
+     ✓ replays subagent-depth-two-rejection through dsh --profile headless  2950ms
+     ✓ replays subagent-durable-model-selection through dsh --profile headless  3079ms
+     ✓ replays subagent-max-tokens-partial through dsh --profile headless  2763ms
+     ✓ replays subagent-model-failure through dsh --profile headless  2851ms
+     ✓ replays subagent-multi through dsh --profile headless  3117ms
+     ✓ replays subagent-no-message-tool through dsh --profile headless  3127ms
+     ✓ replays subagent-parallel through dsh --profile headless  2934ms
+     ✓ replays subagent-published-run-failure through dsh --profile headless  3083ms
+     ✓ replays subagent-spawn-in-process through dsh --profile headless  2915ms
+     ✓ replays subagent-structured-parent through dsh --profile headless  3192ms
+     ✓ replays subagent-tool-filter through dsh --profile headless  2965ms
+     ✓ replays system-prompt-in-history through dsh --profile headless  2742ms
+     ✓ replays team-direct-inbox through dsh --profile headless  3300ms
+     ✓ replays team-historical-records through dsh --profile headless  2911ms
+     ✓ replays team-session-mode through dsh --profile headless  3058ms
+     ✓ replays team-targets through dsh --profile headless  2818ms
+     ✓ replays team-task-diagnostics through dsh --profile headless  3118ms
+     ✓ replays team-task-inbox through dsh --profile headless  23114ms
+     ✓ replays team-tree-messages through dsh --profile headless  4091ms
+     ✓ replays tencent-docs-plugin through dsh --profile headless  2889ms
+     ✓ replays tencent-meeting-skills through dsh --profile headless  3015ms
+     ✓ replays terminal-panel-tools through dsh --profile headless  2713ms
+     ✓ replays text-turn through dsh --profile headless  2533ms
+     ✓ replays timeline-follow-chat through dsh --profile headless  2891ms
+     ✓ replays timeline-plan through dsh --profile headless  3148ms
+     ✓ replays todo-update-reminder through dsh --profile headless  2831ms
+     ✓ replays todo-write through dsh --profile headless  2626ms
+     ✓ replays tool-call-turn through dsh --profile headless  2767ms
+     ✓ replays tool-call-turn from retained V3 input through dsh --profile headless  2872ms
+     ✓ replays toolcall-unused-args through dsh --profile headless  3014ms
+     ✓ replays web-fetch through dsh --profile headless  2821ms
+     ✓ replays web-fetch-transport-failure through dsh --profile headless  2693ms
+     ✓ replays web-search-account-billing through dsh --profile headless  2590ms
+     ✓ replays web-search-account-signout through dsh --profile headless  2564ms
+     ✓ replays web-search-api-key-billing through dsh --profile headless  2503ms
+     ✓ replays web-search-endpoint-guidance through dsh --profile headless  2722ms
+     ✓ replays web-search-legacy-endpoint-guidance through dsh --profile headless  2628ms
+     ✓ replays web-search-unconfigured through dsh --profile headless  2880ms
+     ✓ replays wecom-skills through dsh --profile headless  2778ms
+     ✓ replays windows-acl-skill through dsh --profile headless  2778ms
+     ✓ replays workflow-confinement through dsh --profile headless  3104ms
+     ✓ replays workflow-run through dsh --profile headless  3301ms
+     ✓ replays working-directory-admission through dsh --profile headless  2978ms
+     ✓ replays workspace-dependencies through dsh --profile headless  2633ms
+     ✓ replays workspace-edit through dsh --profile headless  3121ms
+     ✓ replays worktree through dsh --profile headless  7915ms
+     ✓ replays worktree-commit through dsh --profile headless  4889ms
 
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+⎯⎯⎯⎯⎯⎯ Failed Tests 10 ⎯⎯⎯⎯⎯⎯⎯
 
  FAIL  scripts/session-snapshot-corpus.corpus.ts > keeps V3 replay input plus bounded declared historical migration coverage
-Error: web/chat-preset: selected Session generation v4 must be retained baseline v3 or current v5
+Error: session/office-progressive-ptc-scoped: selected Session generation v4 must be retained baseline v3 or current v5
  ❯ assertSnapshotCorpusPolicy scripts/session-snapshot-corpus-policy.ts:61:17
      59|           currentRoles += 1
      60|         } else {
@@ -345,47 +345,699 @@ Error: web/chat-preset: selected Session generation v4 must be retained baseline
      63|           )
  ❯ scripts/session-snapshot-corpus.corpus.ts:219:19
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯
 
  FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays model-switch-compaction through dsh --profile headless
-AssertionError: model-switch-compaction: pin header count: expected [ { config: { …(3) }, …(2) } ] to have a length of 2 but got 1
+AssertionError: expected 'The request established a durable com…' to be 'PROACTIVE COMPACTION COMPLETE\n' // Object.is equality
 
 - Expected
 + Received
 
-- 2
-+ 1
+- PROACTIVE COMPACTION COMPLETE
++ The request established a durable compaction premise.
 
- ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1087:56
-    1085|   const pinned = normalizedHeaders(fixture, fixtureContext(fixture))
-    1086|   const changes = pin.manifest.header.changes ?? 0
-    1087|   expect(pinned, `${scenario.name}: pin header count`).toHaveLength(1 …
-       |                                                        ^
-    1088|
-    1089|   const promptOwner = scenarioByName.get(pin.manifest.header.systemPro…
- ❯ snapshots/session/headless.snapshot.ts:1797:7
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+ ❯ snapshots/session/headless.snapshot.ts:1763:29
+    1761|       if (mode !== 'replay') await writeHeaderSidecars(scenario, actua…
+    1762|
+    1763|       expect(result.stdout).toBe(`${finalTextFromSession(fixtures[0] a…
+       |                             ^
+    1764|       expect(result.stderr).toBe(expectedStderr)
+    1765|       expect(actualLogs, `${scenario.name}: persisted session count`).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯
 
  FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays office-authoring-checker through dsh --profile headless
-AssertionError: office-authoring-checker: pin header count: expected [ { config: { …(2) }, …(1) } ] to have a length of 2 but got 1
+AssertionError: office-authoring-checker: session 0: expected [ { type: 'session', …(5) }, …(32) ] to deeply equal [ { type: 'session', …(5) }, …(34) ]
 
 - Expected
 + Received
 
-- 2
-+ 1
+@@ -75,17 +75,155 @@
+          "content": [
+            {
+              "text": "{{system}}",
+              "type": "text",
+            },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
+          ],
+          "id": "{{message:2}}",
+          "role": "system",
+          "source": {
+            "kind": "system-prompt",
++           "sections": [
++             {
++               "contentIndex": 0,
++               "name": "harness:identity",
++               "order": -1000,
++               "state": "active",
+              },
++             {
++               "contentIndex": 1,
++               "name": "deployment:persona-prefix",
++               "order": 0,
++               "state": "active",
++             },
++             {
++               "contentIndex": 2,
++               "name": "tool:read",
++               "order": 1100,
++               "state": "active",
++             },
++             {
++               "contentIndex": 3,
++               "name": "tool:write",
++               "order": 1200,
++               "state": "active",
++             },
++             {
++               "contentIndex": 4,
++               "name": "tool:edit",
++               "order": 1300,
++               "state": "active",
++             },
++             {
++               "contentIndex": 5,
++               "name": "tool:apply_patch",
++               "order": 1350,
++               "state": "active",
++             },
++             {
++               "contentIndex": 6,
++               "name": "tool:glob",
++               "order": 1400,
++               "state": "active",
++             },
++             {
++               "contentIndex": 7,
++               "name": "tool:grep",
++               "order": 1500,
++               "state": "active",
++             },
++             {
++               "contentIndex": 8,
++               "name": "tool:jobs",
++               "order": 1600,
++               "state": "active",
+              },
++             {
++               "contentIndex": 9,
++               "name": "tool:web_search",
++               "order": 2000,
++               "state": "active",
++             },
++             {
++               "contentIndex": 10,
++               "name": "tool:web_fetch",
++               "order": 2100,
++               "state": "active",
++             },
++             {
++               "contentIndex": 11,
++               "name": "tool:goal",
++               "order": 2400,
++               "state": "active",
++             },
++             {
++               "contentIndex": 12,
++               "name": "tool:workflow",
++               "order": 2600,
++               "state": "active",
++             },
++             {
++               "contentIndex": 13,
++               "name": "tool:subagent",
++               "order": 2800,
++               "state": "active",
++             },
++           ],
++         },
++       },
+        "step": 1,
+        "turn": 1,
+      },
+      "surfaceOp": "append",
+      "type": "system/message",
+@@ -165,14 +303,11 @@
+          {
+            "text": "<system-reminder>
+  A skill is a reusable set of task-specific instructions. The following skills are available in this session:
 
- ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1087:56
-    1085|   const pinned = normalizedHeaders(fixture, fixtureContext(fixture))
-    1086|   const changes = pin.manifest.header.changes ?? 0
-    1087|   expect(pinned, `${scenario.name}: pin header count`).toHaveLength(1 …
-       |                                                        ^
-    1088|
-    1089|   const promptOwner = scenarioByName.get(pin.manifest.header.systemPro…
- ❯ snapshots/session/headless.snapshot.ts:1797:7
+  <available_skills>
+- - `office`: Create or edit Office files; inspect Office files and PDFs. Load before rendering, conversion, or recalculation to enable office_render, office_convert, and office_recalculate next step.
+- - `office-docx`: Create, read, edit, and validate Word documents (.docx).
+- - `office-pptx`: Create, read, edit, and validate PowerPoint presentations (.pptx).
+- - `office-xlsx`: Read, create, edit, and validate Excel workbooks, data, and formulas (.xlsx).
++ - `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+  </available_skills>
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+  If the user names a skill, or the task clearly matches a skill's description, call the `skill` tool with the exact skill name before taking task actions. Load all applicable skills, then follow their full instructions. This catalog contains summaries only; do not infer or follow a skill's instructions until it has been loaded.
+  A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.
+  </system-reminder>",
+@@ -182,25 +317,13 @@
+        "id": "{{message:4}}",
+        "role": "user",
+        "source": {
+          "entries": [
+            {
+-             "description": "Create or edit Office files; inspect Office files and PDFs. Load before rendering, conversion, or recalculation to enable office_render, office_convert, and office_recalculate next step.",
++             "description": "Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.",
+              "name": "office",
+-           },
+-           {
+-             "description": "Create, read, edit, and validate Word documents (.docx).",
+-             "name": "office-docx",
+-           },
+-           {
+-             "description": "Create, read, edit, and validate PowerPoint presentations (.pptx).",
+-             "name": "office-pptx",
+            },
+-           {
+-             "description": "Read, create, edit, and validate Excel workbooks, data, and formulas (.xlsx).",
+-             "name": "office-xlsx",
+-           },
+          ],
+          "form": "catalog",
+          "kind": "skill-catalog",
+        },
+      },
+@@ -212,35 +335,11 @@
+        "header": {
+          "config": {
+            "model": "deepseek-v4-flash",
+            "provider": "deepseek-official",
+          },
+-         "tools": [
+-           "apply_patch",
+-           "create_goal",
+-           "edit",
+-           "get_goal",
+-           "glob",
+-           "grep",
+-           "job_kill",
+-           "job_list",
+-           "job_output",
+-           "list_agents",
+-           "read",
+-           "read_image",
+-           "send_message",
+-           "skill",
+-           "subagent",
+-           "subagent_fork",
+-           "todo_write",
+-           "update_goal",
+-           "wait_agent",
+-           "web_fetch",
+-           "web_search",
+-           "workflow",
+-           "write",
+-         ],
++         "tools": "{{tools}}",
+        },
+        "reason": "initial",
+      },
+      "type": "request/header",
+    },
+@@ -344,72 +443,23 @@
+      },
+      "type": "tool/call",
+    },
+    {
+      "data": {
++       "error": {
++         "code": "SKILL_NOT_FOUND",
++         "name": "SkillError",
++       },
+        "message": {
+          "content": [
+            {
+-             "text": "<skill_content name=\"office-docx\">
+- <skill_resources>
+- Base directory for this skill: {{cwd}}/office-skills/office-docx
+- Resolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.
+- </skill_resources>
+-
+- <skill_instructions>
+- # Word documents
+-
+- Use `python-docx` for DOCX creation and ordinary edits unless an explicit user or applicable AGENTS.md requirement names another library. Run Python as described in the Python environment section below.
+-
+- Keep scripts, intermediate files, and final documents in the workspace; runtime and skill resources are read-only. Use the requested language and preserve the document's design unless a redesign is requested.
+-
+- Name Python scripts for their task, such as `edit_docx.py`; avoid module names such as `inspect.py`, `docx.py`, or `zipfile.py` that shadow imported libraries.
+-
+- ## Create and edit
+-
+- If `office_render`, `office_convert`, or `office_recalculate` is not in your tools, load `office` with `skill`; they appear next step.
+-
+- python-docx cannot read legacy `.doc` files. Use `office_convert` with `format: \"docx\"`, copy the result into the workspace, then edit the copy.
+-
+- For text edits, locate the target by its text or position and inspect only its runs and formatting. A title can be an ordinary paragraph without a Title style or document-property title. Update the relevant runs; assigning paragraph `.text` destroys run formatting. Save a new file unless an in-place edit is requested. For ordinary text edits, do not unzip the document, enumerate ZIP members, dump raw XML, or inspect core properties, headers, or footers unrelated to the target. Investigate these only for a concrete failure, an ambiguous target, an unsupported feature, or an explicit user requirement. Rebuilding a document can lose unsupported features.
+-
+- Use paragraph styles for headings and body text. Size tables for the section that contains them, and account for merged cells and nested tables. Chinese, Japanese, and Korean text may need an explicit `w:eastAsia` font assignment in addition to `run.font.name`; font names alone do not establish glyph availability or rendered appearance.
+-
+- For a new document, use the selected Python executable:
+-
+- ```python
+- from docx import Document
+-
+- document = Document()
+- document.add_heading(\"Project report\", level=0)
+- document.add_paragraph(\"Summary\", style=\"Heading 1\")
+- document.add_paragraph(\"The requested findings go here.\")
+- document.save(\"report.docx\")
+- ```
+-
+- python-docx does not paginate or render documents. Do not represent ordinary replacement, colored text, or comments as tracked changes. When real revisions or unsupported OOXML features matter, preserve their package parts and verify the requested operation rather than silently discarding them. When writing package parts directly, create a new ZIP and copy each unchanged member once; appending a replacement member duplicates its name and corrupts the package.
+-
+- ## Check and deliver
+-
+- Reopen the saved document with python-docx and verify the requested content, related formatting, and unchanged content that must be preserved. These checks complete routine validation; deliver the file once they pass. ZIP integrity, package inventories, and metadata matter only for a concrete failure.
+-
+- Call `office_render` on the changed page when the user asks for images or visual inspection, or when styling, font color, spacing, sizing, or text alignment is the requested edit; a request to skip rendering takes precedence. New documents and content edits, with incidental basic formatting, are checked with python-docx alone. For PDF output, call `office_convert` with `format: \"pdf\"`, then copy the returned temporary file to the destination.
+-
+- A fully transparent or uniformly blank image of populated content means the renderer failed, which ends visual checks for the task and leaves the source as it is. When content and structure checks pass, state the visual status only as \"Content and structure checks passed; visual inspection was not completed.\" or \"内容与结构检查通过；视觉检查未完成。\".
+-
+- Call `present({\"files\":[{\"path\":\"report.docx\"}]})` with the actual final DOCX path. It exposes the current file without copying or preserving its bytes; keep it in place and omit temporary QA reports unless requested. If `present` is unavailable, deliver the final workspace path with the session's supported method.
+-
+- ## Python environment
+-
+- Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise use the project's or user's existing Python, such as `python3` or `python` on PATH. Before the first script, check that this Python can import the libraries the workflow needs. If Python or a library is missing, tell the user which packages to install; do not install packages into a global environment without the user's agreement.
+- </skill_instructions>
+- </skill_content>",
++             "text": "Error: skill \"office-docx\" is unknown or no longer available",
+              "type": "text",
+            },
+          ],
+          "id": "{{message:6}}",
+-         "isError": false,
++         "isError": true,
+          "role": "tool",
+          "source": {
+            "callId": "call_office_skill",
+            "kind": "tool",
+          },
+@@ -438,90 +488,20 @@
+      },
+      "type": "step/start",
+    },
+    {
+      "data": {
+-       "header": {
+-         "config": {
+-           "model": "deepseek-v4-flash",
+-           "provider": "deepseek-official",
+-         },
+-         "tools": [
+-           "apply_patch",
+-           "create_goal",
+-           "edit",
+-           "get_goal",
+-           "glob",
+-           "grep",
+-           "job_kill",
+-           "job_list",
+-           "job_output",
+-           "list_agents",
+-           "office_convert",
+-           "office_recalculate",
+-           "office_render",
+-           "read",
+-           "read_image",
+-           "send_message",
+-           "skill",
+-           "subagent",
+-           "subagent_fork",
+-           "todo_write",
+-           "update_goal",
+-           "wait_agent",
+-           "web_fetch",
+-           "web_search",
+-           "workflow",
+-           "write",
+-         ],
+-       },
+-       "reason": "change",
+-     },
+-     "type": "request/header",
+-   },
+-   {
+-     "data": {
+-       "headerSeq": 19,
+        "message": {
+          "content": [
+-           {
+-             "toolName": "office_convert",
+-             "type": "tool-addition",
+-           },
+            {
+-             "toolName": "office_recalculate",
+-             "type": "tool-addition",
+-           },
+-           {
+-             "toolName": "office_render",
+-             "type": "tool-addition",
+-           },
+-         ],
+-         "id": "{{message:7}}",
+-         "role": "developer",
+-         "source": {
+-           "kind": "tool-registry",
+-         },
+-       },
+-       "step": 2,
+-       "turn": 1,
+-     },
+-     "surfaceOp": "append",
+-     "type": "developer/message",
+-   },
+-   {
+-     "data": {
+-       "message": {
+-         "content": [
+-           {
+              "arguments": "{\"name\":\"office-pptx\"}",
+              "id": "call_office_2",
+              "name": "skill",
+              "type": "tool-call",
+            },
+          ],
+-         "id": "{{message:8}}",
++         "id": "{{message:7}}",
+          "role": "assistant",
+          "source": {
+            "kind": "model",
+            "model": "deepseek-v4-flash",
+            "provider": "deepseek-official",
+@@ -589,96 +569,23 @@
+      },
+      "type": "tool/call",
+    },
+    {
+      "data": {
++       "error": {
++         "code": "SKILL_NOT_FOUND",
++         "name": "SkillError",
++       },
+        "message": {
+          "content": [
+            {
+-             "text": "<skill_content name=\"office-pptx\">
+- <skill_resources>
+- Base directory for this skill: {{cwd}}/office-skills/office-pptx
+- Resolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.
+- </skill_resources>
+-
+- <skill_instructions>
+- # PowerPoint presentations
+-
+- Use `python-pptx` unless an explicit user or applicable AGENTS.md requirement names another library. Run Python as described in the Python environment section below. Do not install npm packages for the default workflow.
+-
+- Keep scripts and output files in the task workspace. The runtime and skill directory contain shared read-only resources. Match the requested slide language and the supplied presentation's design when editing it.
+-
+- Name Python scripts for their task, such as `edit_pptx.py`; avoid module names such as `inspect.py`, `pptx.py`, or `zipfile.py` that shadow imported libraries.
+-
+- ## Create and edit
+-
+- If `office_render`, `office_convert`, or `office_recalculate` is not in your tools, load `office` with `skill`; they appear next step.
+-
+- python-pptx cannot read legacy `.ppt` files. Use `office_convert` with `format: \"pptx\"`, copy the result into the workspace, then edit the copy.
+-
+- Use `python-pptx` to inspect or modify an existing presentation. Inspect slide layouts, text runs, images, tables, and charts before editing. Change only the requested content, preserve mixed text formatting, and save to a new file unless the user requests an in-place edit. Rebuilding slides can discard unsupported animation, SmartArt, or other extension content.
+-
+- For a new deck, use `python-pptx` with editable text, tables, and charts. Use local image assets rather than network-dependent image URLs. Set slide dimensions, text sizes, and chart data explicitly.
+-
+- A minimal editable deck, run with the selected Python executable:
+-
+- ```python
+- from pptx import Presentation
+- from pptx.chart.data import CategoryChartData
+- from pptx.enum.chart import XL_CHART_TYPE
+- from pptx.util import Inches, Pt
+-
+- presentation = Presentation()
+- presentation.slide_width = Inches(13.333)
+- presentation.slide_height = Inches(7.5)
+- slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+- title = slide.shapes.add_textbox(Inches(0.6), Inches(0.4), Inches(12), Inches(0.8))
+- run = title.text_frame.paragraphs[0].add_run()
+- run.text = \"Quarterly report\"
+- run.font.size = Pt(30)
+- data = CategoryChartData()
+- data.categories = [\"Q1\", \"Q2\"]
+- data.add_series(\"Revenue\", [12, 18])
+- slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED,
+-                        Inches(0.8), Inches(1.6), Inches(11.5), Inches(4.8), data)
+- presentation.save(\"report.pptx\")
+- ```
+-
+- Use `Inches` or `Cm` for positions and sizes and `Pt` for font sizes. To edit a generated title while retaining its other slides and charts:
+-
+- ```python
+- from pptx import Presentation
+-
+- presentation = Presentation(\"report.pptx\")
+- for shape in presentation.slides[0].shapes:
+-     if shape.has_text_frame and shape.text == \"Quarterly report\":
+-         shape.text_frame.paragraphs[0].runs[0].text = \"Quarterly results\"
+- presentation.save(\"report-edited.pptx\")
+- ```
+-
+- Check that text and images fit the slide dimensions, titles form a useful sequence, and chart labels agree with source values. Paragraph alignment does not move a text box: when a title must be centered on the slide, center both its paragraph and the text box against `presentation.slide_width`, then reopen to verify both. A native chart's embedded workbook is part of the deliverable and must contain the intended data.
+-
+- ## Check and deliver
+-
+- Reopen the saved presentation with python-pptx to verify the requested slide count, content, formatting, chart data, and notes, including unchanged content that must be preserved. python-pptx reads text and properties but cannot measure layout: slide text sits in fixed-size boxes, so wrapping, overflow, overlap, and contrast appear only in a rendering.
+-
+- Call `office_render` once on the new or changed slides after any edit to what a slide shows, including its text, images, charts, sizes, positions, and styling; a request to skip rendering takes precedence. python-pptx checks alone cover speaker notes and document properties. Deliver after these checks. For PDF output, call `office_convert` with `format: \"pdf\"`, then copy the returned temporary file to the destination.
+-
+- A fully transparent or uniformly blank image of populated content means the renderer failed, which ends visual checks for the task and leaves the source as it is. When content and structure checks pass, state the visual status only as \"Content and structure checks passed; visual inspection was not completed.\" or \"内容与结构检查通过；视觉检查未完成。\".
+-
+- Call `present({\"files\":[{\"path\":\"report-edited.pptx\"}]})` with the actual final PPTX path. It exposes the current source file without copying or preserving its bytes, so keep that file in place and leave intermediate images and reports out of delivery unless requested. If `present` is unavailable, use the session's supported file delivery method.
+-
+- ## Python environment
+-
+- Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise use the project's or user's existing Python, such as `python3` or `python` on PATH. Before the first script, check that this Python can import the libraries the workflow needs. If Python or a library is missing, tell the user which packages to install; do not install packages into a global environment without the user's agreement.
+- </skill_instructions>
+- </skill_content>",
++             "text": "Error: skill \"office-pptx\" is unknown or no longer available",
+              "type": "text",
+            },
+          ],
+-         "id": "{{message:9}}",
+-         "isError": false,
++         "id": "{{message:8}}",
++         "isError": true,
+          "role": "tool",
+          "source": {
+            "callId": "call_office_2",
+            "kind": "tool",
+          },
+@@ -686,11 +593,11 @@
+        },
+        "step": 2,
+        "turn": 1,
+      },
+      "sourceEventSeqs": [
+-       22,
++       20,
+      ],
+      "surfaceOp": "append",
+      "type": "tool/result",
+    },
+    {
+@@ -716,11 +623,11 @@
+              "id": "call_office_3",
+              "name": "skill",
+              "type": "tool-call",
+            },
+          ],
+-         "id": "{{message:10}}",
++         "id": "{{message:9}}",
+          "role": "assistant",
+          "source": {
+            "kind": "model",
+            "model": "deepseek-v4-flash",
+            "provider": "deepseek-official",
+@@ -788,84 +695,23 @@
+      },
+      "type": "tool/call",
+    },
+    {
+      "data": {
++       "error": {
++         "code": "SKILL_NOT_FOUND",
++         "name": "SkillError",
++       },
+        "message": {
+          "content": [
+            {
+-             "text": "<skill_content name=\"office-xlsx\">
+- <skill_resources>
+- Base directory for this skill: {{cwd}}/office-skills/office-xlsx
+- Resolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.
+- </skill_resources>
+-
+- <skill_instructions>
+- # Excel workbooks
+-
+- Use `openpyxl` and `pandas` unless an explicit user or applicable AGENTS.md requirement names another library. Run Python as described in the Python environment section below.
+-
+- Keep scripts, working files, and outputs in the task workspace. The runtime and skill directory are shared read-only resources. Save to a new workbook unless the user requests an in-place edit.
+-
+- Name Python scripts for their task, such as `edit_xlsx.py`; avoid module names such as `inspect.py`, `openpyxl.py`, or `pandas.py` that shadow imported libraries.
+-
+- ## Read and modify
+-
+- If `office_render`, `office_convert`, or `office_recalculate` is not in your tools, load `office` with `skill`; they appear next step.
+-
+- openpyxl cannot read legacy `.xls` files. Use `office_convert` with `format: \"xlsx\"`, copy the result into the workspace, then edit the copy.
+-
+- Use `openpyxl` for existing XLSX workbooks and targeted cell or style changes. Load with `data_only=False` when formulas must survive. Inspect sheet names, the affected cell types, formulas, styles, merged ranges, and referenced ranges before editing. Check the saved file by reopening it, including unchanged content that the request requires preserving.
+-
+- Use pandas for data analysis and transformations. A DataFrame is not the workbook: exporting it over an existing file can lose sheets, formulas, charts, and formatting. Write analysis results back to the intended ranges with openpyxl. `XlsxWriter` can create new workbooks, but cannot read or modify existing ones.
+-
+- For a new workbook, the selected Python environment can write editable values, styles, and formulas directly:
+-
+- ```python
+- from openpyxl import Workbook
+- from openpyxl.styles import Font
+-
+- workbook = Workbook()
+- sheet = workbook.active
+- sheet.title = \"Revenue\"
+- for row in [(\"Quarter\", \"Revenue\"), (\"Q1\", 12), (\"Q2\", 18), (\"Total\", \"=SUM(B2:B3)\")]:
+-     sheet.append(row)
+- for cell in sheet[1]:
+-     cell.font = Font(bold=True)
+- sheet.column_dimensions[\"A\"].width = 18
+- sheet.column_dimensions[\"B\"].width = 18
+- workbook.save(\"report.xlsx\")
+- ```
+-
+- Preserve numbers, dates, booleans, and identifiers as the intended cell types; formatting is not a type conversion. For modifications, load the existing file with `openpyxl.load_workbook(\"input.xlsx\", data_only=False)`, change the requested ranges, and save a separate result. Avoid a DataFrame round trip when workbook features must survive.
+-
+- Writing a formula does not calculate its result. openpyxl and XlsxWriter do not evaluate formulas; `data_only=True` returns cached values that may be absent or stale. When calculated results must be refreshed, call `office_recalculate` with `format: \"xlsx\"`, and copy the returned temporary workbook to a new file in the workspace. Open the copy with openpyxl using both `data_only=False` and `data_only=True` to check that formulas survive and cached values match the expected results. If recalculation fails, preserve the original workbook and report that calculated values were not refreshed. Do not replace requested formulas with constants or report stale or absent cached values as newly calculated results.
+-
+- Do not rename `.xls`, `.xlsb`, encrypted files, or macro-enabled files to `.xlsx`. They need an appropriate supported operation. `keep_vba=True` can preserve VBA package content in an XLSM workflow, but does not execute or edit macros. Preserve the original and verify each workbook feature the task depends on.
+-
+- ## Check and deliver
+-
+- Reopen the saved workbook with openpyxl and verify the requested sheet names, values, types, formulas, styles, and totals against the source data, including unchanged content that must be preserved. These checks do not calculate formulas or judge workbook appearance.
+-
+- Call `office_render` when the user asks for images or visual inspection, or when the task targets appearance, such as cell fill colors, text alignment, spacing, or sizing; a request to skip rendering takes precedence. Do not render new workbooks or data or formula edits merely to verify accompanying bold headers or number formats; check these with openpyxl alone.
+-
+- Render worksheets by `sheet` and the affected `range`; worksheet numbers are not PDF page numbers. Earlier images of an unchanged source remain current. A fully transparent or uniformly blank image of populated content means the renderer failed, which ends visual checks for the task and leaves the source as it is. When content and structure checks pass, state the visual status only as \"Content and structure checks passed; visual inspection was not completed.\" or \"内容与结构检查通过；视觉检查未完成。\".
+-
+- Recalculate when refreshed calculated values are needed. For PDF output, call `office_convert` with `format: \"pdf\"`, then copy the returned temporary file to the destination. Deliver after the requested data checks pass and the required operations finish.
+-
+- Call `present({\"files\":[{\"path\":\"report.xlsx\"}]})` with the actual final workbook path. It exposes the current source file without copying or preserving its bytes, so keep that file in place and omit intermediate scripts and reports unless requested. If `present` is unavailable, use the session's supported file delivery method.
+-
+- ## Python environment
+-
+- Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise use the project's or user's existing Python, such as `python3` or `python` on PATH. Before the first script, check that this Python can import the libraries the workflow needs. If Python or a library is missing, tell the user which packages to install; do not install packages into a global environment without the user's agreement.
+- </skill_instructions>
+- </skill_content>",
++             "text": "Error: skill \"office-xlsx\" is unknown or no longer available",
+              "type": "text",
+            },
+          ],
+-         "id": "{{message:11}}",
+-         "isError": false,
++         "id": "{{message:10}}",
++         "isError": true,
+          "role": "tool",
+          "source": {
+            "callId": "call_office_3",
+            "kind": "tool",
+          },
+@@ -873,11 +719,11 @@
+        },
+        "step": 3,
+        "turn": 1,
+      },
+      "sourceEventSeqs": [
+-       27,
++       25,
+      ],
+      "surfaceOp": "append",
+      "type": "tool/result",
+    },
+    {
+@@ -901,11 +747,11 @@
+            {
+              "text": "DONE",
+              "type": "text",
+            },
+          ],
+-         "id": "{{message:12}}",
++         "id": "{{message:11}}",
+          "role": "assistant",
+          "source": {
+            "kind": "model",
+            "model": "deepseek-v4-flash",
+            "provider": "deepseek-official",
+
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+    1793|           )
+    1794|           : records(expectedSnapshots[index] as string)
+    1795|         expect(actualRecords, `${scenario.name}: session ${index}`).to…
+       |                                                                     ^
+    1796|       }
+    1797|       await verifyHeaders(scenario, actualLogs, actualContext, expecte…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯
 
  FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays office-progressive-native through dsh --profile headless
 AssertionError: expected [ { type: 'text', …(1) } ] to deeply equal [ { type: 'text', …(1) } ]
@@ -411,7 +1063,7 @@ AssertionError: expected [ { type: 'text', …(1) } ] to deeply equal [ { type: 
  ❯ runLoaderSmoke packages/test-support/loader-smoke/src/index.ts:254:5
  ❯ snapshots/session/headless.snapshot.ts:1496:18
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯
 
  FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays office-progressive-ptc through dsh --profile headless
 AssertionError: expected [ { role: 'tool', …(5) }, …(1) ] to have a length of 1 but got 2
@@ -432,7 +1084,73 @@ AssertionError: expected [ { role: 'tool', …(5) }, …(1) ] to have a length o
  ❯ runLoaderSmoke packages/test-support/loader-smoke/src/index.ts:254:5
  ❯ snapshots/session/headless.snapshot.ts:1496:18
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays office-progressive-ptc-scoped through dsh --profile headless
+AssertionError: office-progressive-ptc-scoped: system prompts: expected 'You are an AI agent powered by DeepSe…' to be 'You are an AI agent powered by DeepSe…' // Object.is equality
+
+- Expected
++ Received
+
+@@ -157,19 +157,23 @@
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The complete, self-contained task for the subagent. It does not share this conversation's context, so include everything it needs. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Delegate a task to a subagent that inherits this conversation: a child agent seeded with all completed turns so far (it does not see the current in-flight turn). Use this when the subtask builds on this conversation's context — a follow-up analysis, a review, a continuation — without consuming this conversation's context for the work itself. You receive its result, not its intermediate steps. This tool starts an independently managed subagent and immediately returns its name. If you are still online when it finishes, the runtime automatically delivers its completion notice. The notice includes the final answer unless the child sent you a message just before finishing. Use `send_message` to steer it while running or continue its conversation after it finishes. */
+    subagent_fork: {
+      /** A short (3-5 word) description of the delegated task, for display. Use the language of the user's current request. */
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The task for the subagent. It already sees this conversation's completed turns, so build on them freely and state only what is new. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Record and update a task list to plan multi-step work and show progress; skip it for trivial single-step tasks. Add one todo per concrete step before you start. While work remains, keep the todos being worked on `in_progress`, several only when work runs in parallel. Mark each todo `completed` as soon as it is done. */
+    todo_write: {
+      /** The COMPLETE task list, replacing any previous list. */
+      todos: ({
+@@ -665,19 +669,23 @@
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The complete, self-contained task for the subagent. It does not share this conversation's context, so include everything it needs. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Delegate a task to a subagent that inherits this conversation: a child agent seeded with all completed turns so far (it does not see the current in-flight turn). Use this when the subtask builds on this conversation's context — a follow-up analysis, a review, a continuation — without consuming this conversation's context for the work itself. You receive its result, not its intermediate steps. This tool starts an independently managed subagent and immediately returns its name. If you are still online when it finishes, the runtime automatically delivers its completion notice. The notice includes the final answer unless the child sent you a message just before finishing. Use `send_message` to steer it while running or continue its conversation after it finishes. */
+    subagent_fork: {
+      /** A short (3-5 word) description of the delegated task, for display. Use the language of the user's current request. */
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The task for the subagent. It already sees this conversation's completed turns, so build on them freely and state only what is new. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Record and update a task list to plan multi-step work and show progress; skip it for trivial single-step tasks. Add one todo per concrete step before you start. While work remains, keep the todos being worked on `in_progress`, several only when work runs in parallel. Mark each todo `completed` as soon as it is done. */
+    todo_write: {
+      /** The COMPLETE task list, replacing any previous list. */
+      todos: ({
+
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+    1134|         formatSystemPromptSnapshot(prompts[0] as string, prompts.slice…
+    1135|         `${scenario.name}: system prompts`,
+    1136|       ).toBe(childPrompts.get(logIndex) ?? leadingPromptSections(promp…
+       |         ^
+    1137|     }
+    1138|   }
+ ❯ snapshots/session/headless.snapshot.ts:1797:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯
 
  FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays office-render-tools through dsh --profile headless
 Error: acp-snapshot: pinned request header tools must equal {{tools}} or the ordered sidecar tool names
@@ -447,7 +1165,7 @@ Error: acp-snapshot: pinned request header tools must equal {{tools}} or the ord
  ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1098:32
  ❯ snapshots/session/headless.snapshot.ts:1797:7
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯
 
  FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays office-render-tools-ptc through dsh --profile headless
 AssertionError: office-render-tools-ptc: pin header count: expected [ { config: { …(2) }, …(1) }, …(1) ] to have a length of 1 but got 2
@@ -467,32 +1185,597 @@ AssertionError: office-render-tools-ptc: pin header count: expected [ { config: 
     1089|   const promptOwner = scenarioByName.get(pin.manifest.header.systemPro…
  ❯ snapshots/session/headless.snapshot.ts:1797:7
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/10]⎯
 
- FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays office-skills through dsh --profile headless
-AssertionError: office-skills: pin header count: expected [ { config: { …(2) }, …(1) } ] to have a length of 2 but got 1
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays office-render-tools-ptc-scoped through dsh --profile headless
+AssertionError: office-render-tools-ptc-scoped: system prompts: expected 'You are an AI agent powered by DeepSe…' to be 'You are an AI agent powered by DeepSe…' // Object.is equality
 
 - Expected
 + Received
 
-- 2
-+ 1
+@@ -157,19 +157,23 @@
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The complete, self-contained task for the subagent. It does not share this conversation's context, so include everything it needs. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Delegate a task to a subagent that inherits this conversation: a child agent seeded with all completed turns so far (it does not see the current in-flight turn). Use this when the subtask builds on this conversation's context — a follow-up analysis, a review, a continuation — without consuming this conversation's context for the work itself. You receive its result, not its intermediate steps. This tool starts an independently managed subagent and immediately returns its name. If you are still online when it finishes, the runtime automatically delivers its completion notice. The notice includes the final answer unless the child sent you a message just before finishing. Use `send_message` to steer it while running or continue its conversation after it finishes. */
+    subagent_fork: {
+      /** A short (3-5 word) description of the delegated task, for display. Use the language of the user's current request. */
+      description: string;
+      /** Optional short name for the subagent, unique among the subagents you create: lower-case letters, digits, and hyphens, starting with a letter, at most 32 characters; lead is reserved for the root agent. Omitted names default to agent-1, agent-2, and so on. */
+      name?: string;
+      /** The task for the subagent. It already sees this conversation's completed turns, so build on them freely and state only what is new. */
+      prompt: string;
++     /** Working directory for the subagent session: an absolute path, or a path relative to the parent session's directory. Omit to inherit the parent directory. Project-scoped tool and skill delivery resolves from this directory, so set it when the child works in a different project. */
++     cwd?: string;
+    } & Record<string, JsonValue>;
+    /** Record and update a task list to plan multi-step work and show progress; skip it for trivial single-step tasks. Add one todo per concrete step before you start. While work remains, keep the todos being worked on `in_progress`, several only when work runs in parallel. Mark each todo `completed` as soon as it is done. */
+    todo_write: {
+      /** The COMPLETE task list, replacing any previous list. */
+      todos: ({
 
- ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1087:56
-    1085|   const pinned = normalizedHeaders(fixture, fixtureContext(fixture))
-    1086|   const changes = pin.manifest.header.changes ?? 0
-    1087|   expect(pinned, `${scenario.name}: pin header count`).toHaveLength(1 …
-       |                                                        ^
-    1088|
-    1089|   const promptOwner = scenarioByName.get(pin.manifest.header.systemPro…
+ ❯ verifyHeaders snapshots/session/headless.snapshot.ts:1136:9
+    1134|         formatSystemPromptSnapshot(prompts[0] as string, prompts.slice…
+    1135|         `${scenario.name}: system prompts`,
+    1136|       ).toBe(childPrompts.get(logIndex) ?? leadingPromptSections(promp…
+       |         ^
+    1137|     }
+    1138|   }
  ❯ snapshots/session/headless.snapshot.ts:1797:7
 
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/10]⎯
+
+ FAIL  snapshots/session/headless.snapshot.ts > headless recorded-session snapshots > replays office-skills through dsh --profile headless
+AssertionError: office-skills: session 0: expected [ { type: 'session', …(5) }, …(24) ] to deeply equal [ { type: 'session', …(5) }, …(26) ]
+
+- Expected
++ Received
+
+@@ -75,17 +75,155 @@
+          "content": [
+            {
+              "text": "{{system}}",
+              "type": "text",
+            },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
++           {
++             "text": "{{system}}",
++             "type": "text",
++           },
+          ],
+          "id": "{{message:2}}",
+          "role": "system",
+          "source": {
+            "kind": "system-prompt",
++           "sections": [
++             {
++               "contentIndex": 0,
++               "name": "harness:identity",
++               "order": -1000,
++               "state": "active",
+              },
++             {
++               "contentIndex": 1,
++               "name": "deployment:persona-prefix",
++               "order": 0,
++               "state": "active",
+              },
++             {
++               "contentIndex": 2,
++               "name": "tool:read",
++               "order": 1100,
++               "state": "active",
++             },
++             {
++               "contentIndex": 3,
++               "name": "tool:write",
++               "order": 1200,
++               "state": "active",
++             },
++             {
++               "contentIndex": 4,
++               "name": "tool:edit",
++               "order": 1300,
++               "state": "active",
++             },
++             {
++               "contentIndex": 5,
++               "name": "tool:apply_patch",
++               "order": 1350,
++               "state": "active",
++             },
++             {
++               "contentIndex": 6,
++               "name": "tool:glob",
++               "order": 1400,
++               "state": "active",
++             },
++             {
++               "contentIndex": 7,
++               "name": "tool:grep",
++               "order": 1500,
++               "state": "active",
++             },
++             {
++               "contentIndex": 8,
++               "name": "tool:jobs",
++               "order": 1600,
++               "state": "active",
++             },
++             {
++               "contentIndex": 9,
++               "name": "tool:web_search",
++               "order": 2000,
++               "state": "active",
++             },
++             {
++               "contentIndex": 10,
++               "name": "tool:web_fetch",
++               "order": 2100,
++               "state": "active",
++             },
++             {
++               "contentIndex": 11,
++               "name": "tool:goal",
++               "order": 2400,
++               "state": "active",
++             },
++             {
++               "contentIndex": 12,
++               "name": "tool:workflow",
++               "order": 2600,
++               "state": "active",
++             },
++             {
++               "contentIndex": 13,
++               "name": "tool:subagent",
++               "order": 2800,
++               "state": "active",
++             },
++           ],
++         },
++       },
+        "step": 1,
+        "turn": 1,
+      },
+      "surfaceOp": "append",
+      "type": "system/message",
+@@ -165,14 +303,11 @@
+          {
+            "text": "<system-reminder>
+  A skill is a reusable set of task-specific instructions. The following skills are available in this session:
+
+  <available_skills>
+- - `office`: Create or edit Office files; inspect Office files and PDFs. Load before rendering, conversion, or recalculation to enable office_render, office_convert, and office_recalculate next step.
+- - `office-docx`: Create, read, edit, and validate Word documents (.docx).
+- - `office-pptx`: Create, read, edit, and validate PowerPoint presentations (.pptx).
+- - `office-xlsx`: Read, create, edit, and validate Excel workbooks, data, and formulas (.xlsx).
++ - `office`: Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.
+  </available_skills>
+
+  If the user names a skill, or the task clearly matches a skill's description, call the `skill` tool with the exact skill name before taking task actions. Load all applicable skills, then follow their full instructions. This catalog contains summaries only; do not infer or follow a skill's instructions until it has been loaded.
+  A user may also invoke a skill directly; its <skill_content> block then appears in this conversation. Follow it, and do not call the `skill` tool again for that skill.
+  </system-reminder>",
+@@ -182,25 +317,13 @@
+        "id": "{{message:4}}",
+        "role": "user",
+        "source": {
+          "entries": [
+            {
+-             "description": "Create or edit Office files; inspect Office files and PDFs. Load before rendering, conversion, or recalculation to enable office_render, office_convert, and office_recalculate next step.",
++             "description": "Create, read, edit, and validate Word, PowerPoint, and Excel files; render Office files and PDFs; convert or recalculate. Load first to enable document_render, document_convert, document_recalculate.",
+              "name": "office",
+-           },
+-           {
+-             "description": "Create, read, edit, and validate Word documents (.docx).",
+-             "name": "office-docx",
+-           },
+-           {
+-             "description": "Create, read, edit, and validate PowerPoint presentations (.pptx).",
+-             "name": "office-pptx",
+            },
+-           {
+-             "description": "Read, create, edit, and validate Excel workbooks, data, and formulas (.xlsx).",
+-             "name": "office-xlsx",
+-           },
+          ],
+          "form": "catalog",
+          "kind": "skill-catalog",
+        },
+      },
+@@ -212,36 +335,11 @@
+        "header": {
+          "config": {
+            "model": "deepseek-v4-flash",
+            "provider": "deepseek-official",
+          },
+-         "tools": [
+-           "apply_patch",
+-           "create_goal",
+-           "edit",
+-           "get_goal",
+-           "glob",
+-           "grep",
+-           "job_kill",
+-           "job_list",
+-           "job_output",
+-           "list_agents",
+-           "load_workspace_dependencies",
+-           "read",
+-           "read_image",
+-           "send_message",
+-           "skill",
+-           "subagent",
+-           "subagent_fork",
+-           "todo_write",
+-           "update_goal",
+-           "wait_agent",
+-           "web_fetch",
+-           "web_search",
+-           "workflow",
+-           "write",
+-         ],
++         "tools": "{{tools}}",
+        },
+        "reason": "initial",
+      },
+      "type": "request/header",
+    },
+@@ -438,96 +536,23 @@
+      },
+      "type": "tool/call",
+    },
+    {
+      "data": {
++       "error": {
++         "code": "SKILL_NOT_FOUND",
++         "name": "SkillError",
++       },
+        "message": {
+          "content": [
+            {
+-             "text": "<skill_content name=\"office-pptx\">
+- <skill_resources>
+- Base directory for this skill: {{cwd}}/office-skills/office-pptx
+- Resolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.
+- </skill_resources>
+-
+- <skill_instructions>
+- # PowerPoint presentations
+-
+- Use `python-pptx` unless an explicit user or applicable AGENTS.md requirement names another library. Run Python as described in the Python environment section below. Do not install npm packages for the default workflow.
+-
+- Keep scripts and output files in the task workspace. The runtime and skill directory contain shared read-only resources. Match the requested slide language and the supplied presentation's design when editing it.
+-
+- Name Python scripts for their task, such as `edit_pptx.py`; avoid module names such as `inspect.py`, `pptx.py`, or `zipfile.py` that shadow imported libraries.
+-
+- ## Create and edit
+-
+- If `office_render`, `office_convert`, or `office_recalculate` is not in your tools, load `office` with `skill`; they appear next step.
+-
+- python-pptx cannot read legacy `.ppt` files. Use `office_convert` with `format: \"pptx\"`, copy the result into the workspace, then edit the copy.
+-
+- Use `python-pptx` to inspect or modify an existing presentation. Inspect slide layouts, text runs, images, tables, and charts before editing. Change only the requested content, preserve mixed text formatting, and save to a new file unless the user requests an in-place edit. Rebuilding slides can discard unsupported animation, SmartArt, or other extension content.
+-
+- For a new deck, use `python-pptx` with editable text, tables, and charts. Use local image assets rather than network-dependent image URLs. Set slide dimensions, text sizes, and chart data explicitly.
+-
+- A minimal editable deck, run with the selected Python executable:
+-
+- ```python
+- from pptx import Presentation
+- from pptx.chart.data import CategoryChartData
+- from pptx.enum.chart import XL_CHART_TYPE
+- from pptx.util import Inches, Pt
+-
+- presentation = Presentation()
+- presentation.slide_width = Inches(13.333)
+- presentation.slide_height = Inches(7.5)
+- slide = presentation.slides.add_slide(presentation.slide_layouts[6])
+- title = slide.shapes.add_textbox(Inches(0.6), Inches(0.4), Inches(12), Inches(0.8))
+- run = title.text_frame.paragraphs[0].add_run()
+- run.text = \"Quarterly report\"
+- run.font.size = Pt(30)
+- data = CategoryChartData()
+- data.categories = [\"Q1\", \"Q2\"]
+- data.add_series(\"Revenue\", [12, 18])
+- slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED,
+-                        Inches(0.8), Inches(1.6), Inches(11.5), Inches(4.8), data)
+- presentation.save(\"report.pptx\")
+- ```
+-
+- Use `Inches` or `Cm` for positions and sizes and `Pt` for font sizes. To edit a generated title while retaining its other slides and charts:
+-
+- ```python
+- from pptx import Presentation
+-
+- presentation = Presentation(\"report.pptx\")
+- for shape in presentation.slides[0].shapes:
+-     if shape.has_text_frame and shape.text == \"Quarterly report\":
+-         shape.text_frame.paragraphs[0].runs[0].text = \"Quarterly results\"
+- presentation.save(\"report-edited.pptx\")
+- ```
+-
+- Check that text and images fit the slide dimensions, titles form a useful sequence, and chart labels agree with source values. Paragraph alignment does not move a text box: when a title must be centered on the slide, center both its paragraph and the text box against `presentation.slide_width`, then reopen to verify both. A native chart's embedded workbook is part of the deliverable and must contain the intended data.
+-
+- ## Check and deliver
+-
+- Reopen the saved presentation with python-pptx to verify the requested slide count, content, formatting, chart data, and notes, including unchanged content that must be preserved. python-pptx reads text and properties but cannot measure layout: slide text sits in fixed-size boxes, so wrapping, overflow, overlap, and contrast appear only in a rendering.
+-
+- Call `office_render` once on the new or changed slides after any edit to what a slide shows, including its text, images, charts, sizes, positions, and styling; a request to skip rendering takes precedence. python-pptx checks alone cover speaker notes and document properties. Deliver after these checks. For PDF output, call `office_convert` with `format: \"pdf\"`, then copy the returned temporary file to the destination.
+-
+- A fully transparent or uniformly blank image of populated content means the renderer failed, which ends visual checks for the task and leaves the source as it is. When content and structure checks pass, state the visual status only as \"Content and structure checks passed; visual inspection was not completed.\" or \"内容与结构检查通过；视觉检查未完成。\".
+-
+- Call `present({\"files\":[{\"path\":\"report-edited.pptx\"}]})` with the actual final PPTX path. It exposes the current source file without copying or preserving its bytes, so keep that file in place and leave intermediate images and reports out of delivery unless requested. If `present` is unavailable, use the session's supported file delivery method.
+-
+- ## Python environment
+-
+- Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise call `load_workspace_dependencies` and run scripts with its Python executable and bundled libraries. Do not install packages or search for a system Python for the default workflow. If the tool is unavailable, use an already configured environment and report a missing dependency only when it prevents the requested operation.
+- </skill_instructions>
+- </skill_content>",
++             "text": "Error: skill \"office-pptx\" is unknown or no longer available",
+              "type": "text",
+            },
+          ],
+          "id": "{{message:6}}",
+-         "isError": false,
++         "isError": true,
+          "role": "tool",
+          "source": {
+            "callId": "call_skill_load",
+            "kind": "tool",
+          },
+@@ -552,84 +577,23 @@
+      },
+      "type": "tool/call",
+    },
+    {
+      "data": {
++       "error": {
++         "code": "SKILL_NOT_FOUND",
++         "name": "SkillError",
++       },
+        "message": {
+          "content": [
+            {
+-             "text": "<skill_content name=\"office-xlsx\">
+- <skill_resources>
+- Base directory for this skill: {{cwd}}/office-skills/office-xlsx
+- Resolve relative paths mentioned by this skill against the base directory before using them. Load referenced resources only as needed.
+- </skill_resources>
+-
+- <skill_instructions>
+- # Excel workbooks
+-
+- Use `openpyxl` and `pandas` unless an explicit user or applicable AGENTS.md requirement names another library. Run Python as described in the Python environment section below.
+-
+- Keep scripts, working files, and outputs in the task workspace. The runtime and skill directory are shared read-only resources. Save to a new workbook unless the user requests an in-place edit.
+-
+- Name Python scripts for their task, such as `edit_xlsx.py`; avoid module names such as `inspect.py`, `openpyxl.py`, or `pandas.py` that shadow imported libraries.
+-
+- ## Read and modify
+-
+- If `office_render`, `office_convert`, or `office_recalculate` is not in your tools, load `office` with `skill`; they appear next step.
+-
+- openpyxl cannot read legacy `.xls` files. Use `office_convert` with `format: \"xlsx\"`, copy the result into the workspace, then edit the copy.
+-
+- Use `openpyxl` for existing XLSX workbooks and targeted cell or style changes. Load with `data_only=False` when formulas must survive. Inspect sheet names, the affected cell types, formulas, styles, merged ranges, and referenced ranges before editing. Check the saved file by reopening it, including unchanged content that the request requires preserving.
+-
+- Use pandas for data analysis and transformations. A DataFrame is not the workbook: exporting it over an existing file can lose sheets, formulas, charts, and formatting. Write analysis results back to the intended ranges with openpyxl. `XlsxWriter` can create new workbooks, but cannot read or modify existing ones.
+-
+- For a new workbook, the selected Python environment can write editable values, styles, and formulas directly:
+-
+- ```python
+- from openpyxl import Workbook
+- from openpyxl.styles import Font
+-
+- workbook = Workbook()
+- sheet = workbook.active
+- sheet.title = \"Revenue\"
+- for row in [(\"Quarter\", \"Revenue\"), (\"Q1\", 12), (\"Q2\", 18), (\"Total\", \"=SUM(B2:B3)\")]:
+-     sheet.append(row)
+- for cell in sheet[1]:
+-     cell.font = Font(bold=True)
+- sheet.column_dimensions[\"A\"].width = 18
+- sheet.column_dimensions[\"B\"].width = 18
+- workbook.save(\"report.xlsx\")
+- ```
+-
+- Preserve numbers, dates, booleans, and identifiers as the intended cell types; formatting is not a type conversion. For modifications, load the existing file with `openpyxl.load_workbook(\"input.xlsx\", data_only=False)`, change the requested ranges, and save a separate result. Avoid a DataFrame round trip when workbook features must survive.
+-
+- Writing a formula does not calculate its result. openpyxl and XlsxWriter do not evaluate formulas; `data_only=True` returns cached values that may be absent or stale. When calculated results must be refreshed, call `office_recalculate` with `format: \"xlsx\"`, and copy the returned temporary workbook to a new file in the workspace. Open the copy with openpyxl using both `data_only=False` and `data_only=True` to check that formulas survive and cached values match the expected results. If recalculation fails, preserve the original workbook and report that calculated values were not refreshed. Do not replace requested formulas with constants or report stale or absent cached values as newly calculated results.
+-
+- Do not rename `.xls`, `.xlsb`, encrypted files, or macro-enabled files to `.xlsx`. They need an appropriate supported operation. `keep_vba=True` can preserve VBA package content in an XLSM workflow, but does not execute or edit macros. Preserve the original and verify each workbook feature the task depends on.
+-
+- ## Check and deliver
+-
+- Reopen the saved workbook with openpyxl and verify the requested sheet names, values, types, formulas, styles, and totals against the source data, including unchanged content that must be preserved. These checks do not calculate formulas or judge workbook appearance.
+-
+- Call `office_render` when the user asks for images or visual inspection, or when the task targets appearance, such as cell fill colors, text alignment, spacing, or sizing; a request to skip rendering takes precedence. Do not render new workbooks or data or formula edits merely to verify accompanying bold headers or number formats; check these with openpyxl alone.
+-
+- Render worksheets by `sheet` and the affected `range`; worksheet numbers are not PDF page numbers. Earlier images of an unchanged source remain current. A fully transparent or uniformly blank image of populated content means the renderer failed, which ends visual checks for the task and leaves the source as it is. When content and structure checks pass, state the visual status only as \"Content and structure checks passed; visual inspection was not completed.\" or \"内容与结构检查通过；视觉检查未完成。\".
+-
+- Recalculate when refreshed calculated values are needed. For PDF output, call `office_convert` with `format: \"pdf\"`, then copy the returned temporary file to the destination. Deliver after the requested data checks pass and the required operations finish.
+-
+- Call `present({\"files\":[{\"path\":\"report.xlsx\"}]})` with the actual final workbook path. It exposes the current source file without copying or preserving its bytes, so keep that file in place and omit intermediate scripts and reports unless requested. If `present` is unavailable, use the session's supported file delivery method.
+-
+- ## Python environment
+-
+- Follow an explicit user or applicable AGENTS.md requirement for a Python environment. Otherwise call `load_workspace_dependencies` and run scripts with its Python executable and bundled libraries. Do not install packages or search for a system Python for the default workflow. If the tool is unavailable, use an already configured environment and report a missing dependency only when it prevents the requested operation.
+- </skill_instructions>
+- </skill_content>",
++             "text": "Error: skill \"office-xlsx\" is unknown or no longer available",
+              "type": "text",
+            },
+          ],
+          "id": "{{message:7}}",
+-         "isError": false,
++         "isError": true,
+          "role": "tool",
+          "source": {
+            "callId": "call_skill_xlsx",
+            "kind": "tool",
+          },
+@@ -658,93 +622,22 @@
+      },
+      "type": "step/start",
+    },
+    {
+      "data": {
+-       "header": {
+-         "config": {
+-           "model": "deepseek-v4-flash",
+-           "provider": "deepseek-official",
+-         },
+-         "tools": [
+-           "apply_patch",
+-           "create_goal",
+-           "edit",
+-           "get_goal",
+-           "glob",
+-           "grep",
+-           "job_kill",
+-           "job_list",
+-           "job_output",
+-           "list_agents",
+-           "load_workspace_dependencies",
+-           "office_convert",
+-           "office_recalculate",
+-           "office_render",
+-           "read",
+-           "read_image",
+-           "send_message",
+-           "skill",
+-           "subagent",
+-           "subagent_fork",
+-           "todo_write",
+-           "update_goal",
+-           "wait_agent",
+-           "web_fetch",
+-           "web_search",
+-           "workflow",
+-           "write",
+-         ],
+-       },
+-       "reason": "change",
+-     },
+-     "type": "request/header",
+-   },
+-   {
+-     "data": {
+-       "headerSeq": 21,
+        "message": {
+          "content": [
+            {
+-             "toolName": "office_convert",
+-             "type": "tool-addition",
+-           },
+-           {
+-             "toolName": "office_recalculate",
+-             "type": "tool-addition",
+-           },
+-           {
+-             "toolName": "office_render",
+-             "type": "tool-addition",
+-           },
+-         ],
+-         "id": "{{message:8}}",
+-         "role": "developer",
+-         "source": {
+-           "kind": "tool-registry",
+-         },
+-       },
+-       "step": 2,
+-       "turn": 1,
+-     },
+-     "surfaceOp": "append",
+-     "type": "developer/message",
+-   },
+-   {
+-     "data": {
+-       "message": {
+-         "content": [
+-           {
+              "text": "The skill is loaded.",
+              "type": "reasoning",
+            },
+            {
+              "text": "DONE",
+              "type": "text",
+            },
+          ],
+-         "id": "{{message:9}}",
++         "id": "{{message:8}}",
+          "role": "assistant",
+          "source": {
+            "kind": "model",
+            "model": "deepseek-v4-flash",
+            "provider": "deepseek-official",
+
+ ❯ snapshots/session/headless.snapshot.ts:1795:69
+    1793|           )
+    1794|           : records(expectedSnapshots[index] as string)
+    1795|         expect(actualRecords, `${scenario.name}: session ${index}`).to…
+       |                                                                     ^
+    1796|       }
+    1797|       await verifyHeaders(scenario, actualLogs, actualContext, expecte…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/10]⎯
 
 
  Test Files  2 failed | 2 passed (4)
-      Tests  8 failed | 321 passed | 3 skipped (332)
-   Start at  08:45:09
-   Duration  194.61s (transform 3.92s, setup 148ms, import 6.69s, tests 341.67s, environment 1ms)
+      Tests  10 failed | 319 passed | 3 skipped (332)
+   Start at  09:02:25
+   Duration  203.17s (transform 4.44s, setup 188ms, import 7.64s, tests 359.40s, environment 1ms)
 
 [ELIFECYCLE] Command failed with exit code 1.

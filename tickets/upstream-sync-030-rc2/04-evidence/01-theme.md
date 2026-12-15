@@ -12,7 +12,7 @@
 |---|---|---|
 | 1 мёртвый слот | `conversation.session.panel.indicator` | снят: цель 0.3.0 заменила его слотом `conversation.session.panel.activity.*`; клиент его больше не публикует |
 | 5 форк-хуков | `data-reply-card`, `data-final-answer`, `data-process-container`, `data-process-surface`, `data-dockkit-strip-scroll` | первые четыре цель сохранила и мерж вернул их публикацию — записи остаются; `data-dockkit-strip-scroll` мёртв (0 публикаций в слитом дереве) — снят |
-| 17 новых хуков | `data-activity-badge(s)`, `data-collapsed`, `data-dragging`, `data-drop-target`, `data-failed`, `data-inspect-scope`, `data-retry-row`, `data-section-collapse(d)`, `data-section-fold-icon`, `data-session-panel-grip`, `-motion`, `-moving`, `-reserve`, `data-shimmer-decoration`, `data-subcalls-omitted` | классифицированы: 8 `inherits-dsh` (элементы, которые рисует сам клиент), 9 `out-of-theme` (маркеры состояния и служебные атрибуты) |
+| 17 новых хуков | `data-activity-badge(s)`, `data-collapsed`, `data-dragging`, `data-drop-target`, `data-failed`, `data-inspect-scope`, `data-retry-row`, `data-section-collapse(d)`, `data-section-fold-icon`, `data-session-panel-grip`, `-motion`, `-moving`, `-reserve`, `data-shimmer-decoration`, `data-subcalls-omitted` | классифицированы: 7 `inherits-dsh` (элементы, которые рисует сам клиент) и 10 `out-of-theme` (маркеры состояния и служебные атрибуты) |
 | 24 каталожных слота | `connectors.*`, `conversation.chat.*-actions`, `conversation.input.placeholder`, `conversation.session.panel.activity.*`, `devtools.bottom.tab`, `plugins.item.control`, `settings.general.group.*`, `settings.remoteConnection.*`, `sidebar.right.tab.document.office.*`, `sidechat.conversation` | все `inherits-dsh`: слоты — точки врезки, свою поверхность им не рисуем |
 | чужой базово-красный | `data-model-menu` | мёртв и на `master` до мержа (0 публикаций; выжил только `data-model-menu-pane`) — запись снята, иначе `--strict` не может стать зелёным |
 
@@ -20,7 +20,8 @@
 (`docs/plans/upstream-sync-030-rc2.md`, «Контекст»): `MISSING` слот `conversation.session.panel.indicator` и пять форк-хуков.
 
 Сторожевые пути `watch` указывали на три файла, которые цель перенесла в `src/client/`; классификатор молча
-пропускает отсутствующий файл, поэтому путь поправлен (иначе часть поверхности выпадала из классификации):
+пропускает отсутствующий файл, поэтому путь поправлен (иначе часть поверхности выпадала из классификации).
+Все 13 путей `watch` проверены на существование в слитом дереве — отсутствующих нет:
 
 - `packages/client/ui-primitives/src/TerminalBlock.tsx` → `.../src/client/TerminalBlock.tsx`
 - `packages/client/ui-dockkit/src/components/{TabPanel,TabLayout}.tsx` → `.../src/client/components/…`
@@ -43,7 +44,8 @@
 - Тот же замер после правки: карточка 966×118px, `--dsh-chat-content-width` = 936px при столбце 1000px.
   A/B в одной странице (inline-переопределение старого значения): 32×162 ↔ 966×118.
 - Правило совместимо с 0.2.2, где ось читалась обычными custom properties: `min(100% - 64px, 1000px)` и новое
-  `clamp(680px, column - 64px, 1000px)` дают одно и то же при ненулевом столбце.
+  `clamp(680px, column - 64px, 1000px)` совпадают при столбце от 744 px; ниже работает пол 680 px, которого
+  у старого правила не было (это уже не «одно и то же», а деградация ниже 744).
 
 Диффы: `01-tui-css.diff`, `01-surfaces.diff`. Скриншоты: `01-composer-before.png` (старое правило, карточка-полоса),
 `01-composer-fixed.png` (после правки), `01-composer-0.3.0.png` (хост 0.3.0 с темой).
@@ -64,6 +66,6 @@
 
 - `node verify/classify.mjs --checkout $PWD --strict` — было `FAILED` (`01-classify-before.txt`: 3 `MISSING`,
   17 новых хуков, 24 новых слота), стало `classify: OK`, код 0 (`01-classify-strict.txt`, 292 записи).
-- Классификатор против старого чекаута `master` теперь красный (24 слота и 12 хуков цель ещё не публикует) —
+- Классификатор против старого чекаута `master` теперь красный: 24 слота и 13 хуков там ещё не опубликованы —
   это ожидаемое состояние до переключения `:3080` на 0.3.0: тема ведёт таблицу по дереву цели.
 - `scripts/build-client.mjs` — код 0.

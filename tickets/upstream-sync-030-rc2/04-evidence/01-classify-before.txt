@@ -1,3 +1,4 @@
+# node verify/classify.mjs --checkout $PWD --strict  (до переклассификации, exit 1)
 classify: 254 classified element(s) against /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/sync/rc2
 MISSING  data-dockkit-strip-scroll: hook "data-dockkit-strip-scroll" is not published by packages/client or apps/web
 MISSING  data-model-menu: hook "data-model-menu" is not published by packages/client or apps/web

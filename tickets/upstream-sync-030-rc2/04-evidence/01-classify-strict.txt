@@ -1,2 +1,3 @@
+# node verify/classify.mjs --checkout $PWD --strict  (в репозитории темы, exit 0)
 classify: 292 classified element(s) against /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/sync/rc2
 classify: OK
