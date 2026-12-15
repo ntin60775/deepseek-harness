@@ -1,0 +1,2 @@
+$ tsx scripts/check-fork-patches.ts
+fork-patch-check: 6 marker(s) present across 6 file(s)

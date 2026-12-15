@@ -1,0 +1,15 @@
+build                    exit=0 secs=73
+typecheck                exit=0 secs=31
+constraints              exit=0 secs=5
+ci-static                exit=1 secs=290
+patch-check              exit=0 secs=1
+test-docs                exit=1 secs=38
+doc-sync                 exit=1 secs=190
+persistence-formats      exit=0 secs=8
+fork-invariants          exit=0 secs=4
+upgrade-audit            exit=0 secs=4
+profile-audit            exit=0 secs=15
+GATES DONE
+test-docs (повтор после санитайза ссылок)  exit=0 secs=41
+focused-gui                              exit=0 Tests 6993 passed (6993)
+focused-unit                             exit=0 Test Files 101 passed, Tests 2078 passed | 1 skipped

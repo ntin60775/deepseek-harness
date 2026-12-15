@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-mission",
   "description": "Mission mode host half: the durable Mission domain, application registry Config, executor spawn, and the Typert Remote API behind the Missions page",
-  "version": "0.2.2-rc.5",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

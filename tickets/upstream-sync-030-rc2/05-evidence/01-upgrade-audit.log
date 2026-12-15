@@ -1,0 +1,249 @@
+$ tsx scripts/fork-upgrade-audit.ts --strict --base <sha> --target dsh-v0.3.0-rc.2
+
+== fork upgrade audit ==
+диапазон: <sha>..dsh-v0.3.0-rc.2
+база: <sha>
+записанный тег: dsh-v0.3.0-rc.2 = <sha>
+влит в HEAD: да
+новые теги: dsh-v0.2.3-alpha.1, dsh-v0.2.3-alpha.2, dsh-v0.2.3-alpha.3, dsh-v0.2.3-alpha.4, dsh-v0.3.0-alpha.1, dsh-v0.3.0-rc.1, dsh-v0.3.0-rc.2
+3428 коммитов (мерджей 713)
+
+== upgrade guides в диапазоне (читай до адаптации) ==
+гайдов 94 новых + 5 изменённых
+  - изменён: Authorize the Computer Use helper — Computer Use needs permission for its own helper application instead of the terminal that launches DSH.
+    v0.2.1-rc.3/computer-use-helper-permissions/guide.md
+  - изменён: Office operation skills are replaced by Office tools — The `office-render`, `office-recalculate`, and `office-export-pdf` skills, the skill-office `node` and `cli` keys, and …
+    v0.2.2-alpha.3/office-operation-tools/guide.md
+  - изменён: Native CUA application and window API — Migrate CUA scripts and custom native providers to scoped window input, string element IDs, and platform capabilities.
+    v0.2.2-rc.1/cua-native-platform/guide.md
+  - изменён: Action cards come from blocks in answers — Personalized recommendations cards come from action-card blocks in answers; the propose_action tool, the action-cards q…
+    v0.2.2-rc.3/action-card-blocks/guide.md
+  - изменён: The `workspace-write` boundary follows the Session's working directory — The workspace-write boundary follows the Session's working directory instead of its original project, so a Session in a…
+    v0.2.2-rc.4/workspace-write-boundary-follows-root/guide.md
+  - новый: Archive cleanup ignores the creator's sandbox policy — Archive cleanup removes a checkout whose creator's sandbox policy is read-only, and runs its Git commands outside the s…
+    v0.2.2-rc.5/archive-worktrees-without-sandbox-policy/guide.md
+  - новый: Compaction summary previews — Read a compaction summary from its Session event.
+    v0.2.2-rc.5/compaction-summary-preview/guide.md
+  - новый: Update an overridden macOS helper — Update overridden macOS Computer Use helpers for activity lookback configuration.
+    v0.2.2-rc.5/cua-activity-helper/guide.md
+  - новый: CUA reports held input after programs — Explicit CUA input on macOS and Windows persists across programs and turns, with system reminders after successful prog…
+    v0.2.2-rc.5/cua-held-inputs/guide.md
+  - новый: CUA system input — CUA system input replaces the system-pointer option and approval setting.
+    v0.2.2-rc.5/cua-system-input/guide.md
+  - новый: Action cards stay available across turns — Earlier action cards stay available when a later turn offers another card.
+    v0.2.2-rc.5/independent-action-cards/guide.md
+  - новый: Read list_agents members through agents — list_agents returns shared capacity and an agents array instead of a bare array.
+    v0.2.2-rc.5/list-agents-capacity/guide.md
+  - новый: One bundled `office` skill replaces the Office format skills — The bundled office-docx, office-pptx, and office-xlsx skills are removed; the office skill now carries concise inline W…
+    v0.2.2-rc.5/office-single-skill/guide.md
+  - новый: Personalized recommendations bundle removed — The Personalized recommendations optional bundle is removed; the Web composition mounts its rows, on by default, behind…
+    v0.2.2-rc.5/personalized-recommendations-bundle-retired/guide.md
+  - новый: Request-image byte limits — Request-image byte limits are enforced after encoding, and DeepSeek's soft target uses imageTargetBytes.
+    v0.2.2-rc.5/pi-image-resize-defaults/guide.md
+  - новый: Node PTC runs the scoped REPL by default — Node PTC defaults to persistent-in-memory execution with the scoped REPL instead of per-call function bodies.
+    v0.2.2-rc.5/ptc-default-scoped-repl/guide.md
+  - новый: SDK prompts report the process time zone by default — SDK prompts without a time zone now report the runtime process zone to the model instead of an unavailable zone.
+    v0.2.2-rc.5/sdk-prompt-time-zone/guide.md
+  - новый: `ctx.sessionQuery.inspectSession` is removed — ctx.sessionQuery.inspectSession is removed, so a plugin that reads a cold Session through a prepared Session object no …
+    v0.2.2-rc.5/session-query-inspect-session-removed/guide.md
+  - новый: System sections and custom integrations — System-message consumers must accumulate section updates and recognize source-specific notices.
+    v0.2.2-rc.5/system-prompt-integrations/guide.md
+  - новый: Node.js 24.22.3 or 26.13.1 is required — DSH requires Node.js 24.22.3 or newer in the 24.x line, or Node.js 26.13.1 or newer; earlier Node.js 24 and 26 releases…
+    v0.2.3-alpha.1/node-24-22-3/guide.md
+  - новый: `apply_patch` follows `edit` by default — tool-fs.applyPatch now defaults to the edit value, so every tool-fs row that keeps edit and states no applyPatch offers…
+    v0.2.3-alpha.2/apply-patch-default-on/guide.md
+  - новый: Bundle plugin rows load their bundle's package — A package installed into a profile no longer replaces the package of a plugin row that a bundle inserts under the same …
+    v0.2.3-alpha.2/bundle-row-package-selection/guide.md
+  - новый: Three Client packages become `immediately` dynamic plugin packages — ui-slots, ui-primitives, and ui-dockkit become dynamic plugin packages with immediately: true: `<package>/client` is th…
+    v0.2.3-alpha.2/client-packages-dynamic-plugins/guide.md
+  - новый: Conversation View focus values — Conversation View focus is now a value tagged by kind, and View Definitions list accepted kinds instead of translating …
+    v0.2.3-alpha.2/conversation-focus-kinds/guide.md
+  - новый: Host inspect providers move into `cordis-host-runner` — The @deepseek-ai/dsh-tool-cordis/host plugin entry is removed; cordis-host-runner registers the Host inspect providers.
+    v0.2.3-alpha.2/cordis-inspect-providers-host-runner/guide.md
+  - новый: Showing a macOS app or window — macOS CUA show() distinguishes displaying an application from restoring a specific window.
+    v0.2.3-alpha.2/cua-macos-show/guide.md
+  - новый: Windows accessibility reads can return partial trees — Windows getState returns a marked partial accessibility tree when a descendant disappears during a read.
+    v0.2.3-alpha.2/cua-windows-partial-observations/guide.md
+  - новый: Desktop update channels default to stable and require explicit unlock — Desktop upgrades migrate unversioned settings.json files to version 1, reset unversioned nightly preferences to stable …
+    v0.2.3-alpha.2/desktop-channel-convergence/guide.md
+  - новый: DOM roots for Component Factories — Component Factories now wrap their output and caller-selected local components in DOM elements, changing which nodes ma…
+    v0.2.3-alpha.2/factory-content-roots/guide.md
+  - новый: The local changes reads of the Forge panel name the branch they show — forgePanel.diffBases and forgePanel.localCommits take a head argument after the Session.
+    v0.2.3-alpha.2/forge-local-changes-head/guide.md
+  - новый: The review page's lists name a repository's host and a host's sign-in command — forgePanel.reviewLists takes the repository's host, and ForgeReviewHost gains the required signIn.
+    v0.2.3-alpha.2/forge-review-lists-host-scope/guide.md
+  - новый: Forge viewer list rows no longer carry closing issues — ChangeRequestSummary loses closingIssues and closingIssuesTruncated.
+    v0.2.3-alpha.2/forge-viewer-list-rows/guide.md
+  - новый: Built-in General Settings rows use group item slots — Third-party replacements of built-in General Settings rows must target the row’s group item slot instead of settings.ge…
+    v0.2.3-alpha.2/general-settings-group-slots/guide.md
+  - новый: Resuming a Session from a custom headless profile — Custom headless profiles need the agent preset registry to resume a Session by ID.
+    v0.2.3-alpha.2/headless-session-preset/guide.md
+  - новый: DOM selectors for hoc slot children — A Web Client hoc layer's forwarded children now sit inside a DOM element, which changes direct-child and sibling select…
+    v0.2.3-alpha.2/hoc-slot-children-outlet/guide.md
+  - новый: Invalid tool arguments error code — Invalid completed tool arguments from pi-ai and DeepSeek Messages routes fail with INVALID_TOOL_ARGUMENTS instead of MA…
+    v0.2.3-alpha.2/invalid-tool-arguments-code/guide.md
+  - новый: DOM selectors for list slot items — List slot output now sits inside item roots, changing direct-child selectors, sibling relationships, and empty-state ch…
+    v0.2.3-alpha.2/list-item-roots/guide.md
+  - новый: `dsh-tool-office` becomes `dsh-tool-document` with `document_*` tools — The dsh-tool-office package and its office_render, office_convert, and office_recalculate tools are renamed to dsh-tool…
+    v0.2.3-alpha.2/office-tools-renamed-document/guide.md
+  - новый: Client plugins run on React 19 — The Web and Desktop clients run React 19 instead of React 18, so client plugins receive React 19 from the browser modul…
+    v0.2.3-alpha.2/react-19-client-runtime/guide.md
+  - новый: Responsive and document standard props — Hand-built Web Client Slot props must supply the responsive and document hooks.
+    v0.2.3-alpha.2/responsive-standard-props/guide.md
+  - новый: SDK runtime inspection tool — The SDK profile adds the cordis_inspect runtime inspection tool.
+    v0.2.3-alpha.2/sdk-cordis-inspect/guide.md
+  - новый: Draw indicators on the Session panel toggle — Plugins that relied on the Session panel toggle to turn their output into a dot must now style the indicator themselves.
+    v0.2.3-alpha.2/session-panel-indicators/guide.md
+  - новый: Class names removed from the menu button and the hero brand mark — The contextMenu.button Factory and the conversation.hero.brand.mark slot no longer accept a className from the caller; …
+    v0.2.3-alpha.2/slot-class-name-props/guide.md
+  - новый: SQLite Session store with one row per event — The opt-in SQLite Session store now holds one row per event: the frameEvents setting is removed, and an existing databa…
+    v0.2.3-alpha.2/sqlite-event-rows/guide.md
+  - новый: `useTheme` standard prop — Every Slot component now receives a required useTheme standard prop, so hand-built complete props need it and plugins d…
+    v0.2.3-alpha.2/theme-standard-prop/guide.md
+  - новый: Time-context reminder records — Time-context log text gains a system-reminder frame.
+    v0.2.3-alpha.2/time-context-reminder/guide.md
+  - новый: Tool executors become root tool registries — Tool executor packages become root tool registries that ctx.tools routes to, and step-time tool conditions are replaced…
+    v0.2.3-alpha.2/tool-registry-roots/guide.md
+  - новый: Voice input recognizes in the cloud by default — The voice input bundle's recognizer default changes from local SenseVoice to Automatic, which uses DeepSeek cloud recog…
+    v0.2.3-alpha.2/voice-input-cloud-default/guide.md
+  - новый: Windows application permissions — Windows Computer Use shares application consent between selections that report a common AUMID or executable path, witho…
+    v0.2.3-alpha.2/windows-cua-identities/guide.md
+  - новый: Workspace changes give up a git command after 3 seconds — workspace-changes.timeoutMs now defaults to 3000 instead of 30000, so a turn whose git command runs longer than 3 secon…
+    v0.2.3-alpha.2/workspace-changes-timeout/guide.md
+  - новый: Chat node renderers receive `usePresentation` from the slot — Chat node renderers receive usePresentation from the node slot, and the exported PresentationInjected type is removed.
+    v0.2.3-alpha.3/chat-node-presentation-hook/guide.md
+  - новый: `ctx.emit()` isolates listener errors — `ctx.emit()` now runs every listener, throws their synchronous errors as one `AggregateError`, and logs a rejected list…
+    v0.2.3-alpha.3/cordis-emit-error-isolation/guide.md
+  - новый: A removed listener no longer runs in an active dispatch — A listener unregistered before its turn in an active dispatch no longer runs; every dispatch mode skips it and a `water…
+    v0.2.3-alpha.3/cordis-listener-removal-snapshot/guide.md
+  - новый: Computer Use application authorization — The macOS and Windows Computer Use helpers omit persistable from native getApp authorization records.
+    v0.2.3-alpha.3/cua-application-authorization/guide.md
+  - новый: macOS Computer Use handles windows on other Spaces — macOS Computer Use shows windows on other Spaces in place, reports activate dispatch only for a sent request, and rejec…
+    v0.2.3-alpha.3/cua-macos-other-spaces/guide.md
+  - новый: macOS Computer Use reports obscured pointer targets — macOS Computer Use reports system-pointer input over a covered point of the selected window as WINDOW_OBSCURED instead …
+    v0.2.3-alpha.3/cua-macos-window-obscured/guide.md
+  - новый: Explicit system input requires opt-in — Computer Use profiles must now opt in before requesting system mouse or keyboard input.
+    v0.2.3-alpha.3/cua-system-input-default/guide.md
+  - новый: Migrate native desktop file actions — Desktop file actions move to the desktopFiles Remote namespace under new method names, and the nativeOpen option moves …
+    v0.2.3-alpha.3/desktop-files-remote/guide.md
+  - новый: Desktop adds a public Development channel — Desktop exposes Development separately from hidden Nightly and limits website installers to Stable builds.
+    v0.2.3-alpha.3/desktop-three-channels/guide.md
+  - новый: Directory-picker surfaces are always-registered Factories — The adaptive directory picker mounts only a Host backend; both browser surfaces are always-registered Component Factori…
+    v0.2.3-alpha.3/directory-picker-composition/guide.md
+  - новый: Execution environment daemons speak protocol 1.0 — The execution environment speaks wire protocol 1.0 and installs its SSH daemon at a path named by the protocol major, s…
+    v0.2.3-alpha.3/environment-protocol-1/guide.md
+  - новый: LiveShare plugin methods wait for the plugin manager's bundle list — LiveShare offers share viewers no plugin method until the plugin manager reports its bundles, and never offers a compon…
+    v0.2.3-alpha.3/liveshare-plugin-offer-waits-for-bundles/guide.md
+  - новый: Handle user input during foreground actions on macOS — macOS Computer Use can refuse foreground actions during user input.
+    v0.2.3-alpha.3/macos-cua-foreground-input/guide.md
+  - новый: List, rate, and retract message feedback through live Sessions — Message feedback operations now need a live Session; cold feedback writes, cold reads, the feedback/committed event, an…
+    v0.2.3-alpha.3/message-feedback-live-sessions/guide.md
+  - новый: Update model catalog and default-model calls — Clients and access policies must use the models Remote namespace for the model catalog and login default.
+    v0.2.3-alpha.3/models-remote/guide.md
+  - новый: pi-ai 1.8.0 model catalog changes — The pi-ai 1.8.0 catalog removes 310 model IDs, lowers some model capacities, and moves the Qwen Token Plan endpoints.
+    v0.2.3-alpha.3/pi-ai-model-catalog/guide.md
+  - новый: pi-ai 1.8.0 request default changes — pi-ai 1.8.0 changes the default system role, the empty tool list, Anthropic message threads, and HTTP 413 classificatio…
+    v0.2.3-alpha.3/pi-ai-request-defaults/guide.md
+  - новый: State-loss notifications from persistent PTC providers — Custom persistent PTC providers must report state loss to preserve the model reminder after a host reset.
+    v0.2.3-alpha.3/ptc-state-loss/guide.md
+  - новый: Construct Sessions from Session data — Session construction consumes writable Session data; the legacy static factories and SessionStore creation/fork overloa…
+    v0.2.3-alpha.3/session-construction-data/guide.md
+  - новый: Agent sessions are created, opened, and forked through Session data — Session data moves into the new `@deepseek-ai/dsh-session-data` library; sessions are created, resumed, read, and forke…
+    v0.2.3-alpha.3/session-data-package/guide.md
+  - новый: An empty seed creates a fresh Session — Creating a Session with an explicitly empty seed and no fork lineage no longer appends `session/end-seed`; it creates t…
+    v0.2.3-alpha.3/session-empty-seed/guide.md
+  - новый: Report on the Session panel toggle without indicators — The `conversation.session.panel.indicator` slot is removed, so marks on the Session panel toggle no longer render.
+    v0.2.3-alpha.3/session-panel-indicator-removed/guide.md
+  - новый: Mount `@deepseek-ai/dsh-session-store` to provide `ctx.sessions` — `@deepseek-ai/dsh-session` is no longer a plugin: compositions mount `@deepseek-ai/dsh-session-store`, which also expor…
+    v0.2.3-alpha.3/session-store-package/guide.md
+  - новый: Read the enclosing execution's token from `parent.token` — ToolExecutionInput.parent is now an object holding the enclosing execution's token and target, not the token itself.
+    v0.2.3-alpha.3/tool-call-parent/guide.md
+  - новый: Agent creation and launcher identities move to `ctx.agents` — `@deepseek-ai/dsh-agent-loop` no longer exposes factory creation methods or the launcher-configured agent identity cont…
+    v0.2.3-alpha.4/agent-creation-registry/guide.md
+  - новый: Live app-cast previews refresh at 15 frames per second by default — The app-cast frameRate default drops from 30 to 15, so live window previews refresh at most half as often.
+    v0.2.3-alpha.4/app-cast-frame-rate/guide.md
+  - новый: macOS Computer Use window watches — macOS Computer Use applies recentActivityWindowMs to one-shot window watches.
+    v0.2.3-alpha.4/cua-macos-window-watches/guide.md
+  - новый: Windows desktop actions can return USER_ACTIVE — Windows Computer Use can skip a desktop action while someone is using the PC.
+    v0.2.3-alpha.4/cua-windows-user-active/guide.md
+  - новый: Declarative agent config is removed from `dsh-agent-loop` — `@deepseek-ai/dsh-agent-loop` no longer accepts `config.agents` or emits `agent-loop/config-start-failed`; create and r…
+    v0.2.3-alpha.4/declarative-agent-config/guide.md
+  - новый: DeepSeek chat import bundle removed — The DeepSeek chat import optional bundle is removed; the Web composition mounts its row, and the import opens from Sett…
+    v0.2.3-alpha.4/deepseek-chat-import-bundle-retired/guide.md
+  - новый: Tool execution environment renamed to execution host — The tool execution environment packages, Cordis services, persisted `workspace-root/change` field, and default remote S…
+    v0.2.3-alpha.4/exec-host-rename/guide.md
+  - новый: SSH ripgrep download settings move under `bootstrap` — The SSH execution host's top-level ripgrep download settings move under `bootstrap`.
+    v0.2.3-alpha.4/exec-host-ssh-bootstrap-settings/guide.md
+  - новый: SSH execution hosts provision Node by default — SSH execution hosts provision a managed Node executable unless a destination executable is configured.
+    v0.2.3-alpha.4/exec-host-ssh-node-runtime/guide.md
+  - новый: `ForgeFailure.code` and `ForgeReadiness.state` gain `tool-missing` — ForgeFailure.code and ForgeReadiness.state gain tool-missing, which forge-github and forge-gitlab return when gh or gla…
+    v0.2.3-alpha.4/forge-tool-missing-failure/guide.md
+  - новый: Forge viewer lists are read for one state, order, and author — ForgeViewerQuery requires state, order, and author, and ChangeRequestSummary requires state and createdAt, so a Forge p…
+    v0.2.3-alpha.4/forge-viewer-list-queries/guide.md
+  - новый: pi-ai 1.9.0 model catalog changes — The pi-ai 1.9.0 catalog removes 22 chat model IDs, including three on each Qwen Token Plan standard route, and lowers s…
+    v0.2.3-alpha.4/pi-ai-1-9-model-catalog/guide.md
+  - новый: `sessionProjections.getProjectionsFromCache` replaces `cachedPredecessorTitle` on the pro… — `ctx.sessionProjectionCache.cachedPredecessorTitle(header)` is removed; `ctx.sessionProjections.getProjectionsFromCache…
+    v0.2.3-alpha.4/projection-cache-cached-snapshot-options/guide.md
+  - новый: PTC bootstrap protocol 6 — Custom Node PTC bootstraps configured via launch.bootstrapPath must upgrade from protocol 5 to protocol 6.
+    v0.2.3-alpha.4/ptc-bootstrap-protocol/guide.md
+  - новый: Array Session data is constructed with the `sessionData` service it binds — `ArraySessionData` and `ReadonlyArraySessionData` take the `sessionData` service that creates them as a second construc…
+    v0.2.3-alpha.4/session-data-service-binding/guide.md
+  - новый: Update Session panel activity registrations and client type imports — The `sessionActivities` service is renamed to `sessionPanelActivities` with updated registration and item types, and cl…
+    v0.2.3-alpha.4/session-panel-activities-api/guide.md
+  - новый: Projection change feeds publish per driven event — Projection change feeds publish one frame per driven event, tag it with the log watermark its values reflect, and publi…
+    v0.2.3-alpha.4/session-projection-publication/guide.md
+  - новый: Projection reads report a stopped unit instead of throwing — A projection unit whose `apply` throws stops at the events it accepted instead of failing reads and drives; `Projection…
+    v0.2.3-alpha.4/session-projection-stopped-units/guide.md
+  - новый: Session state is registered and read through `ctx.sessionData` — Registered Session state moves from the projection registry into `ctx.sessionData`; `evaluateState`, the projection che…
+    v0.2.3-alpha.4/session-state-map/guide.md
+  - новый: Declare local subagent providers continuable — Local subagent providers declare continuable in place of prepareContinuable(), and the subagent manager selects the par…
+    v0.2.3-alpha.4/subagent-continuable-provider/guide.md
+  - новый: Sessions without a recorded preset record one on their first Web turn — A Session without a recorded agent preset now records one when it starts a turn in a Web or Desktop profile, and the he…
+    v0.2.3-alpha.4/unrecorded-session-preset/guide.md
+  - новый: `Current working directory` moves to `@deepseek-ai/dsh-working-directory-context` — @deepseek-ai/dsh-working-directory no longer adds the Current working directory line to model requests or checks the di…
+    v0.2.3-alpha.4/working-directory-context-plugin/guide.md
+  - новый: `@deepseek-ai/dsh-client-ui-rewind` removed — The experimental `@deepseek-ai/dsh-client-ui-rewind` bundle, its `ctx.rewind` service and `rewind` Remote, and its sent…
+    v0.3.0-alpha.1/client-ui-rewind-removed/guide.md
+  - новый: Computer use is a built-in plugin setting — Computer use moves from an optional bundle to a built-in profile setting.
+    v0.3.0-rc.1/cua-bundle-retired/guide.md
+  - новый: Remove old CUA build output when `make clean` stops — Old native build output can stop make clean after the Computer use packages move out of the experimental group.
+    v0.3.0-rc.2/cua-native-cleanup/guide.md
+
+== пересечение: файлы, которые менял и апстрим, и форк ==
+файлов пересечения 534; апстрим изменил 12616; полный список: .scratch/fork-upgrade/overlap.txt
+   25  packages/client/ui-workspace
+   17  apps/web/tests
+   17  packages/api/session-controller
+   15  .agents/notes/implemented
+   15  packages/client/ui-chat
+   14  packages/client/ui-primitives
+   12  packages/client/ui-sidebar
+   11  packages/client/ui-model-selection
+   10  packages/client/ui-conversation
+    9  packages/session/session-format-v3-to-v4
+    8  packages/client/ui-subagent
+    8  packages/client/ui-tool
+
+== форк-поверхности ==
+пакеты packages/fork: 0
+внешние плагины: 5
+  - ~/home/dev/dsh-plugins/dsh-balance-panel
+  - ~/home/dev/dsh-plugins/dsh-img-guard
+  - ~/home/dev/dsh-plugins/omp-demo-panel
+  - ~/home/dev/dsh-plugins/theme-omp
+  - ~/home/dev/dsh-plugins/ui-refinement
+патчи профилей: 4
+  - ~/.dsh/cordis.patch.yml
+  - ~/.dsh/profiles/headless/cordis.patch.yml
+  - ~/.dsh/profiles/sdk/cordis.patch.yml
+  - ~/.dsh/profiles/web/cordis.patch.yml
+
+== слоты форк-плагинов в смерженном дереве ==
+  ok   conversation.input.right (~/home/dev/dsh-plugins/dsh-balance-panel)
+  ok   conversation.composer.dock (~/home/dev/dsh-plugins/ui-refinement)
+
+== строки профилей на этой машине ==
+все строки разрешаются
+
+== итог ==
+проблем нет: форк-поверхности ложатся на смерженное дерево

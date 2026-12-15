@@ -60,6 +60,7 @@ Each page below carries a generator marker naming its command; English sources r
 - [cordis-api/README.md](cordis-api/README.md) — generated Cordis API reference pages for lookup.
 - [cordis-tutorial/README.md](cordis-tutorial/README.md) — the ordered path from a first plugin to a model-callable tool.
 - [defensive-patterns/README.md](defensive-patterns/README.md) — rules review enforces, split by artifact.
+- [core-guidelines/README.md](core-guidelines/README.md) — numbered design rules for writing code, one file per area.
 - [postmortem/README.md](postmortem/README.md) — incident-scoped references; the only tier where war-story narrative belongs.
 - [i18n/README.md](i18n/README.md) — the bilingual documentation contract and pairing workflow.
 - [persistence-changes/README.md](persistence-changes/README.md) — type-change acknowledgements and historical format schemas.

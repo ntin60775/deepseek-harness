@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-session-format-v4-to-v5",
   "description": "Identity V4-to-V5 Session migration adding the mission header origin",
-  "version": "0.2.2-rc.5",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },

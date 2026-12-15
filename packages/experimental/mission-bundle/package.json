@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-mission-bundle",
   "description": "Mission mode: design a task across applications, run one executor Session per application, and merge by mission",
-  "version": "0.2.2-rc.5",
+  "version": "0.3.0-rc.2",
   "icon": "./icon.svg",
   "publishConfig": {
     "access": "public"

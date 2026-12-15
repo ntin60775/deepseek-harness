@@ -30,7 +30,7 @@ const PATCHES: readonly ForkPatch[] = [
   },
   {
     id: 'composer-model-picker',
-    file: 'packages/client/ui-primitives/src/Modal.tsx',
+    file: 'packages/client/ui-primitives/src/client/Modal.tsx',
     marker: 'fork-patch: composer-model-picker',
   },
   {

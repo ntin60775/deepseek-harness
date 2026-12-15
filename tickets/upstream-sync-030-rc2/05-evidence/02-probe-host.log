@@ -1,0 +1,3 @@
+$ node --heapsnapshot-near-heap-limit=1 --report-on-fatalerror --import tsx/esm apps/cli/src/bin.ts web --port 3081 --no-open
+dsh inspector: devtools://devtools/bundled/devtools_app.html?ws=127.0.0.1:9231/devtools/page/ada33374-b9f7-4a66-bf1c-7a5c905e7bf1&panel=elements&noJavaScriptCompletion=true
+dsh web: http://127.0.0.1:3081/?token=<redacted>

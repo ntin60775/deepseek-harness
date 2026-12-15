@@ -8,8 +8,8 @@
  * `css-modules.d.ts`, stay legal, and so does a hand-written `.js` beside no
  * TypeScript source; neither can come from `tsc`.
  *
- * An ad-hoc `tsc <file>` invocation ignores `tsconfig` and emits next to its
- * input, which is how such files appear. A scan that finds no source directory
+ * An ad-hoc single-file `tsc` invocation ignores `tsconfig` and emits next to
+ * its input, which is how such files appear. A scan that finds no source directory
  * fails instead of passing, so a narrowed walk cannot hide the violation.
  */
 
@@ -146,7 +146,7 @@ if (import.meta.filename === resolve(process.argv[1] ?? '')) {
     console.error(`verify-src-artifacts: ${String(artifacts.length)} emitted ${noun} found inside source trees:\n`
       + artifacts.map(file => `  ${file}`).join('\n')
       + '\nBuild output belongs under lib/. Delete these and rebuild with `pnpm run build`;'
-      + ' an ad-hoc `tsc <file>` run emits next to its input instead.')
+      + ' an ad-hoc single-file compiler run emits next to its input instead.')
     process.exit(1)
   }
   console.log(`verify-src-artifacts: ${String(sourceDirectories)} source directories hold no emitted output.`)

@@ -1,4 +1,5 @@
 /* Mockup palette sampled from the operator's live GUI (dark) + shipped light tokens. */
+/* css-selector-gate: standalone mockup page, not a component rule; the universal reset applies to one static document. */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #161616; }
 body {

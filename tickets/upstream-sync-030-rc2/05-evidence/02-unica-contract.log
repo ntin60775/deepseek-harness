@@ -1,0 +1,6 @@
+# unica contract probe: serverCommand + MCP handshake + unica.view
+HANDSHAKE OK, tools: 11
+tool names: unica.view, unica.apply, unica.resolve, unica.search, unica.check, unica.diff, unica.run, unica.docs, unica.task.get, unica.task.result, unica.task.cancel
+CALL view -> ERROR bytes: 1547
+first line: {"summary":"No host workspace context for this call: no startup project was captured. This connection requires host context (UNICA_HOST_CONTEXT_REQUIRED=1 or packaged runtime); launch cwd is not an allowed fallback. No recognized request metadata (codex/sandbox-state-meta (sandboxCwd), pro.ingvar/un
+EXIT=0
