@@ -144,8 +144,9 @@
   border: 0.5px solid var(--dsw-alias-border-l1);
   border-radius: 6px;
   padding: 6px 10px;
-  background: transparent;
-  color: inherit;
+  /* The native dropdown paints its option list with this fill and ink. */
+  background: var(--dsw-alias-bg-base);
+  color: var(--dsw-alias-label-primary);
   font: inherit;
 }
 
