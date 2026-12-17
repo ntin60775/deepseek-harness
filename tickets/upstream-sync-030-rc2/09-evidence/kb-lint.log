@@ -1,0 +1,7 @@
+✓ index: 1920 файлов · 31153 чанков · 10155 ссылок · trigram=on → .gitmark/index.db
+[33mWARN[0m [90mI8[0m docs/ontology.md — модель онтологии разошлась с пакетной копией (/home/prog7/home/dev/contrib/forks/ontoship-ntin/skills/kb-curate/ontology.md) — синхронизируй тело от первого '## '
+
+scope: 1277 файлов исключено по 3 префиксам
+[31m0 ERR[0m · [33m1 WARN[0m  (1920 файлов · I8×1)
+✓ map: docs-map.html · 1920 файлов · 10155 ссылок · 0 вне индекса
+EXIT: index=0 lint=0 map=0

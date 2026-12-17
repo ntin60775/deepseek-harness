@@ -1,0 +1,61 @@
+native/system/packages/darwin-arm64      | [WARN] Unsupported platform: wanted: {"cpu":["arm64"],"os":["darwin"],"libc":["any"]} (current: {"os":"linux","cpu":"x64","libc":"glibc"})
+native/system/packages/darwin-x64        | [WARN] Unsupported platform: wanted: {"cpu":["x64"],"os":["darwin"],"libc":["any"]} (current: {"os":"linux","cpu":"x64","libc":"glibc"})
+native/system/packages/linux-arm64       | [WARN] Unsupported platform: wanted: {"cpu":["arm64"],"os":["linux"],"libc":["any"]} (current: {"os":"linux","cpu":"x64","libc":"glibc"})
+packages/computer-use/cua-macos          | [WARN] Unsupported platform: wanted: {"cpu":["any"],"os":["darwin"],"libc":["any"]} (current: {"os":"linux","cpu":"x64","libc":"glibc"})
+Scope: all 481 workspace projects
+[WARN] There are cyclic workspace dependencies: /home/prog7/home/dev/contrib/forks/deepseek-harness/apps/cli, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/sdk/client; /home/prog7/home/dev/contrib/forks/deepseek-harness/apps/web, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/test-support/client-runtime, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/bundle/web-app; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/account/deepseek-account, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/client/connection, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/host/authentication-token, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/host/device-hub, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/api/remotes, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/context/session-reference, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/fs/tool-fs, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/llm/llm-deepseek, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/llm/llm-deepseek-account; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/api/gateway, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/api/remote-access; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/boot/app-boot, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/core/system-prompt, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/test-support/agent-loop-testkit, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/core/agent-loop, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/llm/llm-pi-ai, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/settings/settings, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/boot/hmr; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/client/ui-approval, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/client/ui-conversation, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/session/message-quotes, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/client/ui-chat; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/client/ui-creation-recommendations, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/extensions/creation-recommendations; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/client/ui-plugin-recommendations, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/extensions/plugin-recommendations; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/client/ui-sidebar, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/client/ui-workspace; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/compaction/compaction, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/interaction/commands, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/core/agent, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/session/session-data-persisted, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/session/session-persistence-jsonl, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/session/session-format-catalog, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/compaction/compaction-image-offload, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/compaction/compaction-basic, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/compaction/compaction-tool-result-pruner; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/context/working-directory-context, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/experimental/tool-exec-host; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/core/session-data, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/core/session-store; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/core/tool-registry-native, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/core/tools; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/experimental/exec-host, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/experimental/exec-host-local; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/experimental/forge-github, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/experimental/forge-session; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/preset/agent-preset, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/preset/agent-preset-registry; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/sandbox/sandbox-local, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/sandbox/sandbox-windows-acl; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/ssh/fs-ssh, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/ssh/ssh; /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/subagent/subagent-spawn-in-process, /home/prog7/home/dev/contrib/forks/deepseek-harness/packages/subagent/tool-subagent; /home/prog7/home/dev/contrib/forks/deepseek-harness/vendor/cordis, /home/prog7/home/dev/contrib/forks/deepseek-harness/vendor/include
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +145 -62
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------------
+Progress: resolved 145, reused 142, downloaded 0, added 37
+Progress: resolved 145, reused 143, downloaded 0, added 133
+Progress: resolved 145, reused 143, downloaded 0, added 134
+Progress: resolved 145, reused 143, downloaded 0, added 141, done
+
+devDependencies:
+- @deepseek-ai/dsh-action-cards
++ @deepseek-ai/dsh-action-cards 0.3.0-rc.2 <- packages/interaction/action-cards
++ @deepseek-ai/dsh-agent-loop-testkit 0.3.0-rc.2 <- packages/test-support/agent-loop-testkit
+- @deepseek-ai/dsh-cua
++ @deepseek-ai/dsh-cua 0.3.0-rc.2 <- packages/computer-use/cua
+- @deepseek-ai/dsh-cua-bundle
+- @deepseek-ai/dsh-cua-macos
++ @deepseek-ai/dsh-cua-macos 0.3.0-rc.2 <- packages/computer-use/cua-macos
+- @deepseek-ai/dsh-cua-windows
++ @deepseek-ai/dsh-cua-windows 0.3.0-rc.2 <- packages/computer-use/cua-windows
++ @deepseek-ai/dsh-dingtalk 0.3.0-rc.2 <- packages/connector/dingtalk
++ @deepseek-ai/dsh-exec-host 0.3.0-rc.2 <- packages/experimental/exec-host
++ @deepseek-ai/dsh-exec-host-local 0.3.0-rc.2 <- packages/experimental/exec-host-local
++ @deepseek-ai/dsh-exec-host-ssh 0.3.0-rc.2 <- packages/experimental/exec-host-ssh
++ @deepseek-ai/dsh-exec-host-ssh-config 0.3.0-rc.2 <- packages/experimental/exec-host-ssh-config
++ @deepseek-ai/dsh-feishu 0.3.0-rc.2 <- packages/connector/feishu
++ @deepseek-ai/dsh-schedule 0.3.0-rc.2 <- packages/schedule/schedule
++ @deepseek-ai/dsh-session-data-persisted 0.3.0-rc.2 <- packages/session/session-data-persisted
++ @deepseek-ai/dsh-session-store 0.3.0-rc.2 <- packages/core/session-store
++ @deepseek-ai/dsh-tencent-docs 0.3.0-rc.2 <- packages/connector/tencent-docs
++ @deepseek-ai/dsh-tencent-meeting 0.3.0-rc.2 <- packages/connector/tencent-meeting
++ @deepseek-ai/dsh-tool-exec-host 0.3.0-rc.2 <- packages/experimental/tool-exec-host
+- @deepseek-ai/dsh-tool-executor-native
+- @deepseek-ai/dsh-tool-executor-ptc
++ @deepseek-ai/dsh-tool-registry-native 0.3.0-rc.2 <- packages/core/tool-registry-native
++ @deepseek-ai/dsh-tool-registry-ptc 0.3.0-rc.2 <- packages/core/tool-registry-ptc
++ @deepseek-ai/dsh-wecom 0.3.0-rc.2 <- packages/connector/wecom
+- @types/react 18.3.31
++ @types/react 19.3.2
+- @types/react-dom 18.3.7
++ @types/react-dom 19.3.0
++ @types/ws 8.18.1
++ protobufjs 8.8.1
++ tsc-compat 0.0.0 <- scripts/tsc-compat
++ tsrs 7.1.0-beta.tsrs5
++ typescript7 <- typescript 7.1.0-beta
++ ws 8.21.3
+
+packages/subprocess/subprocess-local postinstall$ node scripts/ensure-spawn-helper.mjs
+packages/subprocess/subprocess-local postinstall: Done
+. postinstall$ node scripts/install-lefthook.mjs
+. postinstall: sync hooks: ✔️(pre-commit, pre-merge-commit, pre-push)
+. postinstall: Done
+Done in 10.4s using pnpm v11.28.5

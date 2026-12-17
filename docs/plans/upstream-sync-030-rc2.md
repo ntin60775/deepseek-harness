@@ -3,7 +3,7 @@ node_type: plan
 title: Обновление форка до апстрима 0.3.0-rc.2
 service: _platform
 status: active
-unit: open
+unit: done
 updated: 2026-12-17
 tags: [fork, upstream-merge, ui, theme, plugins, ontoship]
 links:

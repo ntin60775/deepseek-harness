@@ -26,7 +26,7 @@
 
 ## Отчёт исполнения (2026-12-17)
 
-Критерий К8.1 закрыт: в `docs/upgrade-guide/v0.3.0-rc.2/mcp-client-reconnect-policy-export-removed/guide.md` описан снятый корневой экспорт `resolveReconnectPolicy` у `@deepseek-ai/dsh-mcp-client`, разделы `Change` и `Migration`; guide добавлен полной парой `guide.md` / `guide.zh.md` / `guide.i18n.yaml`: сборочный `stage-dsh-docs` строит индекс по обеим языкам, поэтому исключение из pairing не применялось; `docs/README.md` отражает добавленный форком guide. Проверка состояния ишью Unica, её пин и запись поставщику не правились — они перенесены в `ntin60775/1C-DSH#32`. Доказательства — [01-upgrade-guide.md](08-evidence/01-upgrade-guide.md), [test-docs.log](08-evidence/test-docs.log), [verify-docs.log](08-evidence/verify-docs.log).
+Критерий К8.1 закрыт: в `docs/upgrade-guide/v0.3.0-rc.2/mcp-client-reconnect-policy-export-removed/guide.md` описан снятый корневой экспорт `resolveReconnectPolicy` у `@deepseek-ai/dsh-mcp-client`, разделы `Change` и `Migration`; guide добавлен полной парой `guide.md` / `guide.zh.md` / `guide.i18n.yaml`: сборочный `stage-dsh-docs` строит индекс по обеим языкам, поэтому исключение из pairing не применялось; `docs/README.md` отражает добавленный форком guide; исключение из pairing не потребовалось (критерий перечисляет исключения по общему правилу docs). Проверка состояния ишью Unica, её пин и запись поставщику не правились — они перенесены в `ntin60775/1C-DSH#32`. Доказательства — [01-upgrade-guide.md](08-evidence/01-upgrade-guide.md), [test-docs.log](08-evidence/test-docs.log), [verify-docs.log](08-evidence/verify-docs.log).
 
 ### Проверки
 

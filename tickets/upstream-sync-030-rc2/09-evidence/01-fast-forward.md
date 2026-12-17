@@ -10,7 +10,7 @@
 
 `git -C /home/prog7/home/dev/contrib/forks/deepseek-harness merge --ff-only sync/rc2` — exit 0, `master` переведён на tip `sync/rc2` (детали — [fast-forward.log](fast-forward.log)). Записанная тикетом 05 база `packages/fork/upstream-base.json` осталась `tag: dsh-v0.3.0-rc.2`, `mergedAt: 2026-12-15` и не переписана. Перед приёмкой fast-forward повторён после закрывающего коммита тикета 09; итоговое равенство `master` и `sync/rc2` проверено.
 
-Перед рестартом в основном чекауте выполнены `pnpm install --frozen-lockfile` (exit 0) и `./scripts/web-launcher/rebuild-web.sh --check` — 10 passed / 0 failed, артефакты новее исходников, `mcp-client/lib` содержит проекцию `structuredContent` ([main-checkout-rebuild.log](main-checkout-rebuild.log)). По пути закрыта нехватка пары у guide тикета 08: `guide.zh.md` и `guide.i18n.yaml` добавлены, без них `stage-dsh-docs` падал; `master` догнан после этой правки.
+Перед рестартом в основном чекауте выполнены `pnpm install --frozen-lockfile` (exit 0 — [pnpm-install.log](pnpm-install.log)) и `./scripts/web-launcher/rebuild-web.sh --check` — 10 passed / 0 failed, артефакты новее исходников, `mcp-client/lib` содержит проекцию `structuredContent` ([main-checkout-rebuild.log](main-checkout-rebuild.log)). По пути закрыта нехватка пары у guide тикета 08: `guide.zh.md` и `guide.i18n.yaml` добавлены, без них `stage-dsh-docs` падал; `master` догнан после этой правки.
 
 ## Хост
 
