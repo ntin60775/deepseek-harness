@@ -1,7 +1,7 @@
 {
   "schema": "ontoship-upgrade-journal/1",
   "base0": "5487b622ac88362a7e750a42e6f0ad8ffb55260b",
-  "head": "5487b622ac88362a7e750a42e6f0ad8ffb55260b",
+  "head": "27400155a2e957c7d2bbaf2112349dc574b40502",
   "target": "v3.1.0",
   "packages": [
     {
@@ -43,19 +43,22 @@
       "package": "roles-layout",
       "index": 1,
       "type": "run",
-      "status": "pending"
+      "status": "done"
     },
     {
       "package": "roles-layout",
       "index": 2,
       "type": "run",
-      "status": "pending"
+      "status": "done",
+      "artifacts": [
+        "/home/prog7/.dsh/state/ontoship/layouts.20261217T130629Z.yaml"
+      ]
     },
     {
       "package": "roles-layout",
       "index": 3,
       "type": "run",
-      "status": "pending"
+      "status": "done"
     },
     {
       "package": "kb-dry-contract",
@@ -107,10 +110,5 @@
     }
   ],
   "supply_channel": "link",
-  "touched": [
-    ".agents/config.toml",
-    ".agents/ontoship.json",
-    "AGENTS.md"
-  ],
   "finished": false
 }
