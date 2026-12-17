@@ -4,7 +4,7 @@
  * factory. The controller path proves the same through `session.create` with
  * a preset the fake roster refuses to mount.
  *
- * spec: docs/plans/mission-harness-session-rollback.md#готово — Г1: откат фикстуры
+ * spec: docs/plans/mission-harness-session-rollback.md#Г1 — Г1: откат фикстуры
  * target: issue-18 — failed Agent preset mount leaves a live Session registered
  */
 import { afterEach, describe, expect, it } from 'vitest'
