@@ -3,7 +3,7 @@ node_type: index
 title: Knowledge base index
 service: _platform
 status: active
-updated: 2026-12-14
+updated: 2026-12-17
 tags: [kb, docs-tree, entry]
 links:
   relates_to: [AGENTS.md, ontology.md, ../AGENTS.md]
@@ -70,6 +70,6 @@ Each page below carries a generator marker naming its command; English sources r
 
 ## Upgrade guides
 
-Released upgrade guides live at `upgrade-guide/v<semver>/<item>/guide.md` with their Chinese and pairing-record siblings. `verify-upgrade-guides` admits no other file in that tree, so the folder carries no index README; the version list starts at `upgrade-guide/v0.1.7-rc.2/` and the newest prerelease record is `upgrade-guide/v0.2.2-alpha.3/`. The `dsh-create-upgrade-guide` skill writes a new record.
+Released upgrade guides live at `upgrade-guide/v<semver>/<item>/guide.md`. Upstream guides carry their Chinese and pairing-record siblings; the fork-local guide is English-only and listed in the pairing exclusions. `verify-upgrade-guides` admits no other file in that tree, so the folder carries no index README; the version list starts at `upgrade-guide/v0.1.7-rc.2/` and the newest prerelease record is `upgrade-guide/v0.3.0-rc.2/`. The `dsh-create-upgrade-guide` skill writes a new record.
 
-The tree is upstream-owned: all 357 files arrive from `upstream/master` through the [merge ritual](reference/fork-merge-ritual.md), and this fork adds no commits to it. Deleting it would not stop accumulation — every upstream release merge returns a new version directory, and a guide this fork deleted but upstream later edits produces a modify/delete conflict — so the tree stays as it is. KB lint excludes `docs/upgrade-guide/`, `snapshots/`, and `apps/web/tests/expected/` through `gitmark.scope.json` at the repository root, so none of those trees contribute findings; no `README.md` belongs under `upgrade-guide/`.
+The tree is upstream-owned except for the fork-local [MCP client reconnect-policy guide](upgrade-guide/v0.3.0-rc.2/mcp-client-reconnect-policy-export-removed/guide.md); upstream guides arrive from `upstream/master` through the [merge ritual](reference/fork-merge-ritual.md). Deleting it would not stop accumulation — every upstream release merge returns a new version directory, and a guide this fork deleted but upstream later edits produces a modify/delete conflict — so the tree stays as it is. KB lint excludes `docs/upgrade-guide/`, `snapshots/`, and `apps/web/tests/expected/` through `gitmark.scope.json` at the repository root, so none of those trees contribute findings; no `README.md` belongs under `upgrade-guide/`.
