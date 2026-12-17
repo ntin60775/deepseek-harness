@@ -5,8 +5,8 @@
 ## Что сделано
 
 - Создан `docs/upgrade-guide/v0.3.0-rc.2/mcp-client-reconnect-policy-export-removed/guide.md`: описывает снятие корневого экспорта `resolveReconnectPolicy` у `@deepseek-ai/dsh-mcp-client`. Раздел «Change» называет старое и новое поведение и затронутых потребителей; «Migration» — удаление value-импорта, замена старых дефолтов явным объектом `{ enabled: true, initialDelayMs: 500, maxDelayMs: 30_000, maxAttempts: 10 }`, передачу сырого `reconnect` в `ctx.mcpClientHost` для валидации через `McpClientHost.validate` и проверку типом и загрузкой.
-- Guide — fork-local документ: по `docs/AGENTS.md` китайская пара для новых fork-local документов не создаётся, документ остаётся английским и исключается из pairing. Поэтому `guide.zh.md` и `guide.i18n.yaml` не создавались, а `docs/upgrade-guide/v0.3.0-rc.2/mcp-client-reconnect-policy-export-removed/guide.md` добавлен в `excluded` файла `scripts/translation-pairing.manifest.json`.
-- `docs/README.md`: раздел «Upgrade guides» отражает fork-local guide, его pairing-исключение и новейший каталог `upgrade-guide/v0.3.0-rc.2/`.
+- Guide добавлен полной парой `guide.md` / `guide.zh.md` / `guide.i18n.yaml`: сборочный `stage-dsh-docs` строит индекс по обеим языкам, поэтому исключение из pairing не применялось, записи в `scripts/translation-pairing.manifest.json` нет.
+- `docs/README.md`: раздел «Upgrade guides» отражает добавленный форком guide и новейший каталог `upgrade-guide/v0.3.0-rc.2/`.
 - Проверка состояния ишью Unica, её пин и запись поставщику не правились — они перенесены в `ntin60775/1C-DSH#32`. На базе guide отсутствует.
 
 ## Проверки
@@ -14,8 +14,8 @@
 | команда | итог |
 |---|---|
 | `pnpm run verify-upgrade-guides` | exit 0, upgrade guides conform — [verify-docs.log](verify-docs.log) |
-| `pnpm run verify-md-links` | exit 0, 2517 files checked, all links resolve — [verify-docs.log](verify-docs.log) |
-| `pnpm run verify-translation-pairing` | exit 0, 1220 pairs consistent — [verify-docs.log](verify-docs.log) |
+| `pnpm run verify-md-links` | exit 0, 2518 files checked, all links resolve — [verify-docs.log](verify-docs.log) |
+| `pnpm run verify-translation-pairing` | exit 0, 1221 pairs consistent — [verify-docs.log](verify-docs.log) |
 | `pnpm run test:docs` | exit 0, 22 passed / 0 failed / 0 skipped — [test-docs.log](test-docs.log) |
 
 ## Пробелы

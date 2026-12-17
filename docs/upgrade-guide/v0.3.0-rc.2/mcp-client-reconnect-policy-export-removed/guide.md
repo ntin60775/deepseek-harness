@@ -5,6 +5,8 @@ description: "`resolveReconnectPolicy` is removed from the `@deepseek-ai/dsh-mcp
 
 # `resolveReconnectPolicy` is removed from the `@deepseek-ai/dsh-mcp-client` root
 
+English | [中文](guide.zh.md)
+
 ## Change
 
 `@deepseek-ai/dsh-mcp-client` no longer exports `resolveReconnectPolicy` from its package root. A plugin that imports `resolveReconnectPolicy` from `@deepseek-ai/dsh-mcp-client` fails to compile or load because the export is missing. The function remains internal to the package: the plugin entry and the client host resolve and validate a server's `reconnect` configuration; `ReconnectConfig` and `ResolvedReconnectPolicy` remain exported as types.

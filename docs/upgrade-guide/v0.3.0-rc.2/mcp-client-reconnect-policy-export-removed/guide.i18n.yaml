@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for guide.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/upgrade-guide/v0.3.0-rc.2/mcp-client-reconnect-policy-export-removed/guide.md
+/:
+  en: dcbb03bad1602658
+  zh: 77be26a4deadf6a8
+/resolvereconnectpolicy-is-removed-from-the-deepseek-ai-dsh-mcp-client-root:
+  en: 6724488d5b112a0f
+  zh: 3ad140be7d5e9a5e
+/resolvereconnectpolicy-is-removed-from-the-deepseek-ai-dsh-mcp-client-root/change:
+  en: 2a4d66a2f9fa670b
+  zh: c17369bf75a69862
+/resolvereconnectpolicy-is-removed-from-the-deepseek-ai-dsh-mcp-client-root/migration:
+  en: 1930ec4050b2214e
+  zh: 892f8320eccf639f

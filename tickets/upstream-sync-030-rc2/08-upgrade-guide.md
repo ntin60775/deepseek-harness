@@ -26,15 +26,15 @@
 
 ## Отчёт исполнения (2026-12-17)
 
-Критерий К8.1 закрыт: в `docs/upgrade-guide/v0.3.0-rc.2/mcp-client-reconnect-policy-export-removed/guide.md` описан снятый корневой экспорт `resolveReconnectPolicy` у `@deepseek-ai/dsh-mcp-client`, разделы `Change` и `Migration`; guide — fork-local, поэтому по правилам docs он остаётся английским и добавлен в pairing-исключения `scripts/translation-pairing.manifest.json`, без `guide.zh.md` и `guide.i18n.yaml`; `docs/README.md` отражает fork-local guide и его исключение. Проверка состояния ишью Unica, её пин и запись поставщику не правились — они перенесены в `ntin60775/1C-DSH#32`. Доказательства — [01-upgrade-guide.md](08-evidence/01-upgrade-guide.md), [test-docs.log](08-evidence/test-docs.log), [verify-docs.log](08-evidence/verify-docs.log).
+Критерий К8.1 закрыт: в `docs/upgrade-guide/v0.3.0-rc.2/mcp-client-reconnect-policy-export-removed/guide.md` описан снятый корневой экспорт `resolveReconnectPolicy` у `@deepseek-ai/dsh-mcp-client`, разделы `Change` и `Migration`; guide добавлен полной парой `guide.md` / `guide.zh.md` / `guide.i18n.yaml`: сборочный `stage-dsh-docs` строит индекс по обеим языкам, поэтому исключение из pairing не применялось; `docs/README.md` отражает добавленный форком guide. Проверка состояния ишью Unica, её пин и запись поставщику не правились — они перенесены в `ntin60775/1C-DSH#32`. Доказательства — [01-upgrade-guide.md](08-evidence/01-upgrade-guide.md), [test-docs.log](08-evidence/test-docs.log), [verify-docs.log](08-evidence/verify-docs.log).
 
 ### Проверки
 
 | команда | итог |
 |---|---|
 | `pnpm run verify-upgrade-guides` | exit 0, upgrade guides conform — [verify-docs.log](08-evidence/verify-docs.log) |
-| `pnpm run verify-md-links` | exit 0, 2517 files checked — [verify-docs.log](08-evidence/verify-docs.log) |
-| `pnpm run verify-translation-pairing` | exit 0, 1220 pairs consistent — [verify-docs.log](08-evidence/verify-docs.log) |
+| `pnpm run verify-md-links` | exit 0, 2518 files checked — [verify-docs.log](08-evidence/verify-docs.log) |
+| `pnpm run verify-translation-pairing` | exit 0, 1221 pairs consistent — [verify-docs.log](08-evidence/verify-docs.log) |
 | `pnpm run test:docs` | exit 0, 22 passed / 0 failed / 0 skipped — [test-docs.log](08-evidence/test-docs.log) |
 
 ### Ревью-панель
