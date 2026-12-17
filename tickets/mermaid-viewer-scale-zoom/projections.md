@@ -9,7 +9,7 @@
 - `slice-risk` — deepseek-account/deepseek-flash @ max: риски поведения chrome/зума и оверинжиниринг; цель — риск.
 - `slice-terms` — qwen-token-plan/qwen3.8-flash @ xhigh: связность разделов, точность фактов/якорей, термины и каталог контролов; цель — термины и связность.
 
-Маршруты сверены с живым list_subagent_models 2026-11-18; раскладка пула — [.agents/config.toml](../../.agents/config.toml) `[[validation.pool]]`.
+Маршруты сверены с живым list_subagent_models 2026-11-18; раскладка пула — `.agents/config.toml` `[[validation.pool]]`.
 
 ## Находки и вердикты триажа
 
