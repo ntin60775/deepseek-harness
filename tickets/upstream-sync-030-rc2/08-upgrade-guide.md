@@ -23,3 +23,34 @@
 
 - В `docs/upgrade-guide/v0.3.0-rc.2/` guide регистрируется по правилам docs: парные файлы, исключения; проверка `pnpm run test:docs`.
 - Доказательства — в `tickets/upstream-sync-030-rc2/08-evidence/`, отметка в этом файле.
+
+## Отчёт исполнения (2026-12-17)
+
+Критерий К8.1 закрыт: в `docs/upgrade-guide/v0.3.0-rc.2/mcp-client-reconnect-policy-export-removed/guide.md` описан снятый корневой экспорт `resolveReconnectPolicy` у `@deepseek-ai/dsh-mcp-client`, разделы `Change` и `Migration`; guide — fork-local, поэтому по правилам docs он остаётся английским и добавлен в pairing-исключения `scripts/translation-pairing.manifest.json`, без `guide.zh.md` и `guide.i18n.yaml`; `docs/README.md` отражает fork-local guide и его исключение. Проверка состояния ишью Unica, её пин и запись поставщику не правились — они перенесены в `ntin60775/1C-DSH#32`. Доказательства — [01-upgrade-guide.md](08-evidence/01-upgrade-guide.md), [test-docs.log](08-evidence/test-docs.log), [verify-docs.log](08-evidence/verify-docs.log).
+
+### Проверки
+
+| команда | итог |
+|---|---|
+| `pnpm run verify-upgrade-guides` | exit 0, upgrade guides conform — [verify-docs.log](08-evidence/verify-docs.log) |
+| `pnpm run verify-md-links` | exit 0, 2517 files checked — [verify-docs.log](08-evidence/verify-docs.log) |
+| `pnpm run verify-translation-pairing` | exit 0, 1220 pairs consistent — [verify-docs.log](08-evidence/verify-docs.log) |
+| `pnpm run test:docs` | exit 0, 22 passed / 0 failed / 0 skipped — [test-docs.log](08-evidence/test-docs.log) |
+
+### Ревью-панель
+
+Один прогон, сокращённая панель на раскладке OntoShip `fresh` по решению оператора 2026-12-17: `reviewer-spec` — принять с находками (P3: нет отметки исполнения и статуса в тикете), `reviewer-kb` — принять с находками (P3: `resolveReconnectPolicy` используется и plugin entry, не только host; P3: нет отметки исполнения и статуса в тикете). Оба P3 исправлены в этом проходе: формулировка guide уточнена про plugin entry и host, отчёт и статус добавлены в тикет.
+
+Панель: reviewer-spec → cash-latest-high, high; reviewer-kb → cash-latest-high, high; reviewer-code и reviewer-tests не запускались по решению оператора — названный пробел.
+
+### Пробелы
+
+- `reviewer-code` и `reviewer-tests` не запускались по решению оператора 2026-12-17; код и тесты отдельной ролью не ревьюились.
+- Полный `test:gui`, replay-лайн `test:web` и unit-лайн целиком не гонялись — рамки юнита.
+- Механические гейты паков не запускались: паков нет (`.agents/packs` отсутствует).
+- `:3080` не перезапускался; значения commit id в отчёт не переносились.
+- Push не делался — вне рамок тикета; коммиты остаются на `sync/rc2`.
+
+Статус: влит 2026-12-17
+
+sync: `origin` настроен, push вне рамок тикета по спеке; коммиты остаются на `sync/rc2`.
