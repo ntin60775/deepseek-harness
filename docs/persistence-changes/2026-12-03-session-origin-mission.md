@@ -39,7 +39,7 @@ changes:
 <a id="compatibility"></a>
 ## Compatibility
 
-The [V4-to-V5 edge](../../packages/session/session-format-v4-to-v5/README.md#v4-to-v5-specification) admits the new literal and converts no body record. V4 readers keep rejecting it before execution: the released V4 header validator and the JSONL header guard admit only `subagent`, so a stored V5 log refuses with the generation message instead of being misread. Current readers accept all four origin literals and read every stored V4 Session unchanged: the edge converts only the header version, emits every event, run, and reference coordinate unchanged, and treats a V4 delivery watermark as historical. A V4 source that already claims generation 5 is refused before publication. SQLite decodes a stored V4 logical row as V5 metadata and refuses the impossible V4-plus-mission combination.
+The [V4-to-V5 edge](../../packages/session/session-format-v4-to-v5/README.md#v4-to-v5-specification) admits the new literal and converts no body record. V4 readers keep rejecting it before execution: the released V4 header validator and the JSONL header guard admit `subagent`, `side`, and `rewind`, so a stored V5 log refuses with the generation message instead of being misread. Current readers accept all four origin literals and read every stored V4 Session unchanged: the edge converts only the header version, emits every event, run, and reference coordinate unchanged, and treats a V4 delivery watermark as historical. A V4 source that already claims generation 5 is refused before publication. SQLite decodes a stored V4 logical row as V5 metadata and refuses the impossible V4-plus-mission combination.
 
 <a id="verification"></a>
 ## Verification
