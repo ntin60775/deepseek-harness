@@ -1,7 +1,7 @@
 {
   "schema": "ontoship-upgrade-journal/1",
   "base0": "5487b622ac88362a7e750a42e6f0ad8ffb55260b",
-  "head": "620a74146ac0a1a6db793784a2a35e5892d517a0",
+  "head": "0beeceb7d1735f84ad37791099e108255d14f78e",
   "target": "v3.1.0",
   "packages": [
     {
@@ -82,19 +82,19 @@
       "package": "kb-plan-format",
       "index": 1,
       "type": "run",
-      "status": "pending"
+      "status": "done"
     },
     {
       "package": "kb-plan-format",
       "index": 2,
       "type": "run",
-      "status": "pending"
+      "status": "done"
     },
     {
       "package": "kb-plan-format",
       "index": 3,
       "type": "check",
-      "status": "pending"
+      "status": "done"
     },
     {
       "package": "operator-text-rule",
@@ -111,21 +111,17 @@
   ],
   "supply_channel": "link",
   "touched": [
-    "docs/plans/doc-budgets-ontoship-region.md",
     "docs/plans/gui-test-loop-policy.md",
     "docs/plans/mermaid-fence-render.md",
     "docs/plans/mermaid-shipped-default.md",
     "docs/plans/mermaid-viewer-scale-zoom.md",
     "docs/plans/mission-harness-session-rollback.md",
-    "docs/plans/mission-mode-promote.md",
     "docs/plans/mission-mode.md",
     "docs/plans/subagent-route-visibility.md",
     "docs/plans/transcript-readability.md",
     "docs/plans/upstream-sync-030-rc2.md",
     "docs/plans/upstream-sync-rc3.md",
-    "docs/plans/upstream-sync-rc5.md",
-    "docs/plans/verify-md-wrap-kb-scope.md",
-    "packages/experimental/mission/tests/harness.spec.ts"
+    "docs/plans/upstream-sync-rc5.md"
   ],
   "finished": false
 }

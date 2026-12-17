@@ -22,7 +22,7 @@ links:
 
 Строка `ui-mermaid` включена в shipped-ростере web-app: ` ```mermaid `-блоки в чате рендерятся диаграммами из коробки, без opt-in деплоймента. Решение оператора («shipped-default для всех нужно»), оформлено отдельным юнитом после закрытия юнита mermaid-fence-render (тикет 03 слит). Desktop-обёртка монтирует web-app-бандл и получает поведение тем же изменением.
 
-## Готово
+## Критерии готовности
 
 - **Г1 — Ростер.** Строка `ui-mermaid` в [web-app/cordis.patch.yml](../../packages/bundle/web-app/cordis.patch.yml) без `disabled: true`, комментарий строки обновлён (enabled by default, disable через profile patch). Носители: `verify-cordis-config`, `verify-client-packages`, composition-спека Г2.
 - **Г2 — Composition-спека.** [mermaid-fence.spec.ts](../../packages/bundle/web-app/tests/mermaid-fence.spec.ts) пинит включённое состояние строки (имя теста и ассерт обновлены). Носители: вывод vitest; base-proof — на базовом коммите спека красная (строка ещё выключена).

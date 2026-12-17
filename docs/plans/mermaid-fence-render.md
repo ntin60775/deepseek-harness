@@ -27,7 +27,7 @@ links:
 
 Огороженный блок ` ```mermaid ` в транскрипте чата рендерится в SVG-диаграмму вместо код-блока ([ишью форка #9](https://github.com/ntin60775/deepseek-harness/issues/9)). Один тип карточки для всех размеров и тем: диаграмма по умолчанию, исходник по кнопке. Пакет `packages/client/ui-mermaid` подключается строкой shipped-ростера web-app; юнит [mermaid-shipped-default](mermaid-shipped-default.md) включает её по умолчанию (решение оператора). Спека утверждена на план-гейте и обновлена пакетом правок гейта проекций решением оператора ([отчёт](../../tickets/mermaid-fence-render/projections.md)).
 
-## Готово
+## Критерии готовности
 
 Каждый пункт назван с носителем доказательства. Термин: settled fence = `fence.streaming === false` (уровень fence, не turn).
 
