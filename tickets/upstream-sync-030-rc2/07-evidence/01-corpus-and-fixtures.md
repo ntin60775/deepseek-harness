@@ -4,7 +4,7 @@
 
 ## База
 
-До правок корпусная политика отвергала выбранное поколение v4: `scripts/session-snapshot-corpus.corpus.ts` падал с `session/office-progressive-ptc-scoped: selected Session generation v4 must be retained baseline v3 or current v5`, spec-тест `scripts/session-snapshot-corpus-policy.spec.ts` — 6 failed / 13 passed из-за отсутствия покрытия v4 в синтетических фикстурах, а фокусный прогон `office-|model-switch-compaction` — 9 failed / 1 passed / 253 skipped. Прежний полный лог девяти падений — [05-evidence/02-snapshot-current.log](../05-evidence/02-snapshot-current.log): 10 failed / 319 passed / 3 skipped, сценарии `office-*` и `model-switch-compaction` падали на устаревших fork-only v5-входах, `office-progressive-ptc-scoped` и `office-render-tools-ptc-scoped` — на устаревшем `system-prompt.expected.md`, `office-render-tools` и `office-render-tools-ptc` — на общем pin-заголовке.
+До правок корпусная политика отвергала выбранное поколение v4: `scripts/session-snapshot-corpus.corpus.ts` падал с `session/office-progressive-ptc-scoped: selected Session generation v4 must be retained baseline v3 or current v5`, spec-тест `scripts/session-snapshot-corpus-policy.spec.ts` — 6 failed / 13 passed из-за отсутствия покрытия v4 в синтетических фикстурах, а фокусный прогон `office-|model-switch-compaction` — 9 failed / 1 passed / 253 skipped. Прежний полный лог базового прогона — [05-evidence/02-snapshot-current.log](../05-evidence/02-snapshot-current.log): 10 failed / 319 passed / 3 skipped (девять сценариев `office-*` и `model-switch-compaction` плюс падение корпусного теста), сценарии `office-*` и `model-switch-compaction` падали на устаревших fork-only v5-входах, `office-progressive-ptc-scoped` и `office-render-tools-ptc-scoped` — на устаревшем `system-prompt.expected.md`, `office-render-tools` и `office-render-tools-ptc` — на общем pin-заголовке.
 
 ## Политика корпуса
 
@@ -13,6 +13,7 @@
 - `scripts/session-snapshot-corpus.corpus.ts`: имя теста корпуса называет «V3 and V4 replay input»; прогон — 4 passed — [corpus.corpus.log](corpus.corpus.log).
 - `snapshots/AGENTS.md`: правило говорит о выборе retained V3 или V4 baseline и о требовании V3/V4-входов для прямого покрытия миграции.
 - `packages/test-support/session-snapshot/README.md`, `README.zh.md`: формулировка о «retained V3 or V4 baseline»; пара переснята в `README.i18n.yaml`, проверка `pnpm run verify-translation-pairing packages/test-support/session-snapshot/README.md` — 1 named pair consistent.
+- `docs/reference/fork-known-red-baseline.md`: базовая таблица known-red приведена к зелёному `test:snapshot` (329 passed / 3 skipped из 332) и закрытому `issues/01`.
 
 ## Фикстуры
 

@@ -32,3 +32,36 @@
 - `master` fast-forward — конец тикета 09, не начало: до зелёного К7.2 ветка `sync/rc2` остаётся единственным носителем мержа.
 - `issues/01` закрывается с причиной «устаревшие v5-фикстуры и политика корпуса», а не с рантайм-дефектами; живая проверка резюма моделью для закрытия не требуется.
 - Доказательства — в `tickets/upstream-sync-030-rc2/07-evidence/`, отметка в этом файле.
+
+## Отчёт исполнения (2026-12-17)
+
+Критерии К7.1 и К7.2 закрыты. Политика корпуса допускает v4 рядом с baseline v3 и текущим v5, spec-тест покрывает v4, `snapshots/AGENTS.md` и README пакета отражают правило. Пять устаревших fork-only v5-фикстур пересняты из апстримных v4-входов после удаления; у `office-progressive-ptc-scoped` появился новый v5 и обновлён `system-prompt.expected.md`; ни один v4-вход, историческая генерация и `writer.expected.jsonl` не изменены. `pnpm run test:snapshot` на Node 24 зелёный: 329 passed / 3 skipped из 332, exit 0; [issues/01](../../issues/01-session-resume-v4-and-model-switch.md) закрыт с причиной «устаревшие v5-фикстуры и политика корпуса, рантайм-дефектов не найдено». Рантайм не менялся: `restore()` и смена модели с компакцией уже покрыты тестами, оба дефекта не воспроизводятся. Доказательства — [01-corpus-and-fixtures.md](07-evidence/01-corpus-and-fixtures.md), [02-snapshot-green.md](07-evidence/02-snapshot-green.md), логи в той же папке.
+
+### Проверки
+
+| команда | итог |
+|---|---|
+| `pnpm exec vitest run scripts/session-snapshot-corpus-policy.spec.ts` | exit 0, 22 passed — [corpus-policy.log](07-evidence/corpus-policy.log) |
+| `pnpm exec vitest run --config vitest.snapshot.config.ts scripts/session-snapshot-corpus.corpus.ts` | exit 0, 4 passed — [corpus.corpus.log](07-evidence/corpus.corpus.log) |
+| `pnpm exec vitest run --config vitest.snapshot.config.ts snapshots/session/headless.snapshot.ts -t 'office-|model-switch-compaction'` | exit 0, 10 passed / 253 skipped — [focused-nine.log](07-evidence/focused-nine.log) |
+| `pnpm exec vitest run packages/document/tool-document/tests/activation.spec.ts` | exit 0, 26 passed — [activation.log](07-evidence/activation.log) |
+| `pnpm run test:snapshot` | exit 0, 329 passed / 3 skipped из 332 — [snapshot-full.log](07-evidence/snapshot-full.log) |
+| `pnpm run test:docs` | exit 0, 22 passed, 0 failed |
+
+### Ревью-панель
+
+Один прогон, сокращённая панель на раскладке OntoShip `fresh` по решению оператора 2026-12-17: `reviewer-spec` — принять с находками (P3: «девять падений» при 10 failed в логе; P3: нет отметки исполнения и статуса в тикете), `reviewer-kb` — принять с находками (P2: `docs/reference/fork-known-red-baseline.md` утверждает десять красных snapshot и открытый `issues/01`; P3: тот же счёт падений). P2 и оба P3 исправлены в этом проходе: базовая таблица known-red приведена к зелёному прогону и закрытому ишью, формулировка лога исправлена, отчёт и статус добавлены в тикет.
+
+Панель: reviewer-spec → cash-latest-high, high; reviewer-kb → cash-latest-high, high; reviewer-code и reviewer-tests не запускались по решению оператора — названный пробел.
+
+### Пробелы
+
+- `reviewer-code` и `reviewer-tests` не запускались по решению оператора 2026-12-17; код и тесты отдельной ролью не ревьюились.
+- Полный `test:gui`, replay-лайн `test:web` и unit-лайн целиком не гонялись — рамки юнита.
+- Механические гейты паков не запускались: паков нет (`.agents/packs` отсутствует).
+- `:3080` не перезапускался; значения commit id в отчёт не переносились.
+- Push не делался — вне рамок тикета; коммиты остаются на `sync/rc2`.
+
+Статус: влит 2026-12-17
+
+sync: `origin` настроен, push вне рамок тикета по спеке; коммиты остаются на `sync/rc2`.

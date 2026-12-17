@@ -3,7 +3,7 @@ node_type: reference
 title: Known-red baseline in the fork's test lanes
 service: _platform
 status: active
-updated: 2026-12-15
+updated: 2026-12-17
 tags: [testing, fork, baseline, lanes]
 links:
   part_of: [README.md]
@@ -19,7 +19,7 @@ A baseline red is a failure that already exists on the untouched base commit, so
 
 ## Current baseline
 
-The tree after the `dsh-v0.3.0-rc.2` merge (base record in [packages/fork/upstream-base.json](../../packages/fork/upstream-base.json)) carries no baseline red: the pre-merge `master` was red in `pnpm run fork:invariants` on the table-lightbox `.preview` rule in the client primitives (a neutral hairline beside elevation); the merge dropped that border from the rule, which is what closes the red, and moved the stylesheet under the package's client face. Ten `test:snapshot` scenarios stay red on the merge branch; the base commit runs that lane green (276 passed, 3 skipped), so they are a merge adaptation defect tracked in [issues/01](../../issues/01-session-resume-v4-and-model-switch.md), not baseline reds. The `dsh-v0.2.2-rc.5` tree had no known-red tests. The last full-lane checkpoint, 2026-11-22, ran `test:web:ci` in CI order: a clean serial stage, then 253 passed / 3 skipped across 256 files (1101 passed / 26 skipped), no failures; the same change set kept `test:docs` at 21/21 and `rescope-vendor:check` verified. The most recent full `test:gui` evidence, a 2026-11-19 run on a merged tree, finished 14,327 passed / 2 skipped with no failures. `test:gui`, the replay web lane, and the full unit lane stay opt-in per the loop page: a unit that skips one names the gap in its report, and skipping is not a baseline exemption.
+The tree after the `dsh-v0.3.0-rc.2` merge (base record in [packages/fork/upstream-base.json](../../packages/fork/upstream-base.json)) carries no baseline red: the pre-merge `master` was red in `pnpm run fork:invariants` on the table-lightbox `.preview` rule in the client primitives (a neutral hairline beside elevation); the merge dropped that border from the rule, which is what closes the red, and moved the stylesheet under the package's client face. `test:snapshot` on the merge branch is green (329 passed, 3 skipped of 332) after the v4 corpus policy and refreshed fixtures; [issues/01](../../issues/01-session-resume-v4-and-model-switch.md) is closed. The base commit runs that lane green (276 passed, 3 skipped), so a merge-time failure here is an adaptation defect, not a baseline red. The `dsh-v0.2.2-rc.5` tree had no known-red tests. The last full-lane checkpoint, 2026-11-22, ran `test:web:ci` in CI order: a clean serial stage, then 253 passed / 3 skipped across 256 files (1101 passed / 26 skipped), no failures; the same change set kept `test:docs` at 21/21 and `rescope-vendor:check` verified. The most recent full `test:gui` evidence, a 2026-11-19 run on a merged tree, finished 14,327 passed / 2 skipped with no failures. `test:gui`, the replay web lane, and the full unit lane stay opt-in per the loop page: a unit that skips one names the gap in its report, and skipping is not a baseline exemption.
 
 ## Closed reds
 
