@@ -1,0 +1,6 @@
+repo=/home/prog7/home/dev/contrib/forks/ontoship-ntin
+file=plugins/dsh-ontoship/package.json
+before=^0.2.2-rc.5 || ^0.3.0-0
+after=^0.3.0-0
+commit=chore(dsh-ontoship): сузить engines.dsh до ^0.3.0-0
+roles_check_after_gaps=none

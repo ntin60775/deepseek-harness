@@ -1,0 +1,15 @@
+profile: web
+layout: fresh
+pool: q38, cash-latest-high
+roles:
+  chairman -> cash-latest-high (deepseek-account/deepseek-flash, high)
+  critic -> qmax (qwen-token-plan-max/qwen4-max, medium)
+  curator -> q38 (qwen-token-plan/qwen3.8-flash, medium)
+  mechanic -> cash-low (deepseek-account/deepseek-flash, low)
+  reviewer-code -> cash-latest-high (deepseek-account/deepseek-flash, high)
+  reviewer-kb -> cash-latest-high (deepseek-account/deepseek-flash, high)
+  reviewer-spec -> cash-latest-high (deepseek-account/deepseek-flash, high)
+  reviewer-tests -> cash-latest-high (deepseek-account/deepseek-flash, high)
+  scout -> cash-off (deepseek-account/deepseek-flash, off)
+  worker -> cash-latest-high (deepseek-account/deepseek-flash, high)
+gaps: none

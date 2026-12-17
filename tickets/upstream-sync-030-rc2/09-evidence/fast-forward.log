@@ -1,0 +1,7 @@
+command=git -C <main-checkout> merge --ff-only sync/rc2
+exit=0
+mode=fast-forward
+master_worktree_clean=yes
+upstream_base_tag=dsh-v0.3.0-rc.2
+upstream_base_mergedAt=2026-12-15
+note=fast-forward repeated after the ticket 09 closing commit; final equality checked in the report

@@ -1,0 +1,5 @@
+target=/home/prog7/.dsh-probe-rc2
+home=/home/prog7
+real=/home/prog7/.dsh-probe-rc2
+removed=yes
+live_intact=yes

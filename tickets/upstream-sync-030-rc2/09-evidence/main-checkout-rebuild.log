@@ -1,0 +1,44 @@
+Репозиторий: /home/prog7/home/dev/contrib/forks/deepseek-harness
+Node:        v24.22.3
+pnpm:        /home/prog7/.bun/bin/pnpm
+
+до: apps/web/dist от 2026-12-17 14:20:38 · lib/client.js плагинов: 122
+  все артефакты новее своих исходников
+
+== сборка артефактов ==
++ /home/prog7/.bun/bin/pnpm run build
+$ tsx scripts/build.ts --stage-dsh-docs
+build: TypeScript compiler typescript6 6.0.3
+run-gates: build running 10 gate(s) with 6 worker(s) from 6 local default worker(s) of 12 CPU(s).
+run-gates: start native addon
+run-gates: start Host Typert
+run-gates: PASS native addon (0.70s)
+run-gates: PASS Host Typert (10.37s)
+run-gates: start host compiler
+run-gates: PASS host compiler (1.45s)
+run-gates: start Host bundle
+run-gates: start host aggregate check
+run-gates: PASS Host bundle (8.73s)
+run-gates: start Desktop bundle
+run-gates: PASS Desktop bundle (2.63s)
+run-gates: start client compiler
+run-gates: PASS client compiler (0.73s)
+run-gates: start Client bundle
+run-gates: start client aggregate check
+run-gates: PASS host aggregate check (17.70s)
+run-gates: PASS client aggregate check (8.20s)
+run-gates: PASS Client bundle (11.36s)
+run-gates: start Web build
+run-gates: PASS Web build (3.91s)
+
+run-gates: 10 passed, 0 failed, 0 skipped in 39.20s.
+build: staged published docs into apps/cli/docs in 0.5s
+build: recorded 475 client artifact(s) with 2 public value(s)
+
+== проверка ==
+после: apps/web/dist от 2026-12-17 14:26:24 · lib/client.js плагинов: 122
+  все артефакты новее своих исходников
+  mcp-client/lib: проекция structuredContent на месте
+
+Сервер не перезапускался. Хост-плагины грузятся из src — для них нужен рестарт;
+browser-бандлы обновляются refresh-ом страницы после этой сборки.

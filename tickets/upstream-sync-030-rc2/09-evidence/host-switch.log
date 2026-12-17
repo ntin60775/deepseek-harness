@@ -1,0 +1,12 @@
+operator_restart_confirmed=yes
+main_checkout=/home/prog7/home/dev/contrib/forks/deepseek-harness
+main_checkout_version=0.3.0-rc.2
+process=node --import tsx/esm apps/cli/src/bin.ts web --no-open
+process_start=2026-12-17T14:29:42+02:00
+port=127.0.0.1:3080
+startup_log=/run/user/1000/dsh-web.log
+startup_markers=absent: skipping profile bundle; patch not found; is incompatible; failed to import
+roles_check_profile=web
+roles_check_layout=fresh
+roles_check_gaps=none
+spawn_role_check=started spawn-check-t9 as scout (role slot) on route cash-off; reply=OK
