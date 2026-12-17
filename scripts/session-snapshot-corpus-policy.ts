@@ -1,4 +1,4 @@
-/** Retained V3 replay inputs, current-writer fixtures, and bounded older migration coverage. */
+/** Retained V3/V4 replay inputs, current-writer fixtures, and bounded older migration coverage. */
 
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import type { SnapshotSessionFormatManifest } from '@deepseek-ai/dsh-session-snapshot'
@@ -21,7 +21,8 @@ export interface SnapshotCorpusGenerationSummary {
   readonly retainedScenarios: number
 }
 
-const RETAINED_BASELINE_VERSION = 3
+const RETAINED_BASELINE_VERSIONS = new Set([3, 4])
+const RETAINED_BASELINE_LABEL = [...RETAINED_BASELINE_VERSIONS].map(version => `v${version}`).join('/')
 // Includes native and PTC Office recordings that retain removed tools.
 const MAX_RETAINED_ROLES = 14
 const REQUIRED_V0_COVERAGE = new Set([
@@ -46,6 +47,7 @@ export function assertSnapshotCorpusPolicy(
   let retainedRoles = 0
   let retainedScenarios = 0
   const coverageByVersion = new Map<number, Set<string>>()
+  const baselineVersions = new Set<number>()
 
   for (const scenario of scenarios) {
     if (scenario.selectedVersions.length === 0) {
@@ -53,13 +55,14 @@ export function assertSnapshotCorpusPolicy(
     }
     if (scenario.retained === undefined) {
       for (const version of scenario.selectedVersions) {
-        if (version === RETAINED_BASELINE_VERSION) {
+        if (RETAINED_BASELINE_VERSIONS.has(version)) {
           baselineRoles += 1
+          baselineVersions.add(version)
         } else if (version === SESSION_FORMAT_VERSION) {
           currentRoles += 1
         } else {
           throw new Error(
-            `${scenario.key}: selected Session generation v${version} must be retained baseline v${RETAINED_BASELINE_VERSION} or current v${SESSION_FORMAT_VERSION}`,
+            `${scenario.key}: selected Session generation v${version} must be retained baseline ${RETAINED_BASELINE_LABEL} or current v${SESSION_FORMAT_VERSION}`,
           )
         }
       }
@@ -93,7 +96,7 @@ export function assertSnapshotCorpusPolicy(
     for (const item of scenario.retained.coverage) coverage.add(item)
   }
 
-  if (baselineRoles > 0) coverageByVersion.set(RETAINED_BASELINE_VERSION, new Set(REQUIRED_ADJACENT_COVERAGE))
+  for (const version of baselineVersions) coverageByVersion.set(version, new Set(REQUIRED_ADJACENT_COVERAGE))
   for (let version = 0; version < SESSION_FORMAT_VERSION; version += 1) {
     const required = version === 0 ? REQUIRED_V0_COVERAGE : REQUIRED_ADJACENT_COVERAGE
     const coverage = coverageByVersion.get(version)
