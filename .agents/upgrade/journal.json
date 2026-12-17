@@ -1,0 +1,116 @@
+{
+  "schema": "ontoship-upgrade-journal/1",
+  "base0": "5487b622ac88362a7e750a42e6f0ad8ffb55260b",
+  "head": "5487b622ac88362a7e750a42e6f0ad8ffb55260b",
+  "target": "v3.1.0",
+  "packages": [
+    {
+      "id": "continue-state",
+      "verdict": "skip",
+      "reason": "предикат не выполнен: test -f docs/ops/continue.md"
+    },
+    {
+      "id": "roles-layout",
+      "verdict": "applicable"
+    },
+    {
+      "id": "kb-dry-contract",
+      "verdict": "applicable"
+    },
+    {
+      "id": "kb-plan-format",
+      "verdict": "applicable"
+    },
+    {
+      "id": "operator-text-rule",
+      "verdict": "applicable"
+    }
+  ],
+  "steps": [
+    {
+      "package": "supply",
+      "index": 1,
+      "type": "run",
+      "status": "done"
+    },
+    {
+      "package": "supply",
+      "index": 2,
+      "type": "agent",
+      "status": "done"
+    },
+    {
+      "package": "roles-layout",
+      "index": 1,
+      "type": "run",
+      "status": "pending"
+    },
+    {
+      "package": "roles-layout",
+      "index": 2,
+      "type": "run",
+      "status": "pending"
+    },
+    {
+      "package": "roles-layout",
+      "index": 3,
+      "type": "run",
+      "status": "pending"
+    },
+    {
+      "package": "kb-dry-contract",
+      "index": 1,
+      "type": "run",
+      "status": "pending"
+    },
+    {
+      "package": "kb-dry-contract",
+      "index": 2,
+      "type": "agent",
+      "status": "pending"
+    },
+    {
+      "package": "kb-dry-contract",
+      "index": 3,
+      "type": "check",
+      "status": "pending"
+    },
+    {
+      "package": "kb-plan-format",
+      "index": 1,
+      "type": "run",
+      "status": "pending"
+    },
+    {
+      "package": "kb-plan-format",
+      "index": 2,
+      "type": "run",
+      "status": "pending"
+    },
+    {
+      "package": "kb-plan-format",
+      "index": 3,
+      "type": "check",
+      "status": "pending"
+    },
+    {
+      "package": "operator-text-rule",
+      "index": 1,
+      "type": "run",
+      "status": "pending"
+    },
+    {
+      "package": "operator-text-rule",
+      "index": 2,
+      "type": "check",
+      "status": "pending"
+    }
+  ],
+  "supply_channel": "link",
+  "touched": [
+    ".agents/config.toml",
+    ".agents/ontoship.json",
+    "AGENTS.md"
+  ],
+  "finished": false
+}
