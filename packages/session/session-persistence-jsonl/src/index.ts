@@ -36,6 +36,7 @@ import {
 import { JsonlBackendTracker, JsonlSessionHandle, type StorageHandleState } from './storage.ts'
 import { SessionWriteLease } from './lease.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
+import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionId, SessionHeader, SessionOrigin, SessionLogOffset as SessionLogOffsetType } from '@deepseek-ai/dsh-session'
 import {
@@ -1763,7 +1764,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
       }
     }
     if (matches.length > 1) {
-      throw new Error(`duplicate JSONL session id "${id}" appears in multiple project directories`)
+      throw new HarnessError(`duplicate JSONL session id "${id}" appears in multiple project directories`, 'SESSION_STORAGE_CORRUPT')
     }
     signal?.throwIfAborted()
     return matches[0]

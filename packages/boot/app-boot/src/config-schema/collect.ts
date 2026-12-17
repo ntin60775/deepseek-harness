@@ -108,7 +108,7 @@ function validateConfig(
   try {
     (schema as CallableConfigSchema)(structuredClone(row.config))
   } catch (error) {
-    report(path, new Error(`invalid config: ${error instanceof Error ? error.message : String(error)}`))
+    report(path, /* plain-error: diagnostic wrapper for an invalid plugin config; report carries the message. */ new Error(`invalid config: ${error instanceof Error ? error.message : String(error)}`))
   }
 }
 

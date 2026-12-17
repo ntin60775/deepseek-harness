@@ -209,12 +209,12 @@ function resolveModels(models: readonly DeepSeekCatalogModel[] | undefined): Dee
       const seenLevels = new Set<string>()
       for (const level of reasoningLevels) {
         if (!REASONING_LEVELS.includes(level)) {
-          throw new Error(
+          throw /* plain-error: load-time config validation matching the sibling catalog checks. */ new Error(
             `llm-deepseek: catalog model "${model.id}" reasoningLevels must contain only "off", "low", "high", and "max"`,
           )
         }
         if (seenLevels.has(level)) {
-          throw new Error(`llm-deepseek: catalog model "${model.id}" reasoningLevels must not contain duplicates`)
+          throw /* plain-error: load-time config validation matching the sibling catalog checks. */ new Error(`llm-deepseek: catalog model "${model.id}" reasoningLevels must not contain duplicates`)
         }
         seenLevels.add(level)
       }
@@ -268,7 +268,7 @@ export function resolveAdapterOptions(config: Options, environment?: LaunchEnvir
   if (config.thinking === 'disabled') {
     const declared = models.find(model => model.reasoningLevels !== undefined)
     if (declared !== undefined) {
-      throw new Error(
+      throw /* plain-error: load-time config validation matching the sibling catalog checks. */ new Error(
         `llm-deepseek: catalog model "${declared.id}" declares reasoningLevels while thinking is disabled; `
         + 'remove the list or enable thinking',
       )

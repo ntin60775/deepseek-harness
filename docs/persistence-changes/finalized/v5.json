@@ -4,7 +4,7 @@
   "roots": {
     "JsonlHeaderLine": {
       "kind": "header",
-      "digest": "7b65ade0f41251a35bcd0c41d3271919b9023ab9bb10a99d25181a6ed8213ae1"
+      "digest": "6e1b3794a59181f306a478a41875213247cb05a2ad59aaa52376e42e99bafe6c"
     },
     "SessionEventEnvelope": {
       "kind": "envelope",
@@ -12,7 +12,13 @@
     },
     "SessionHeader": {
       "kind": "header",
-      "digest": "20f759eac3440e144f734f4cfdc0b23f523df791c74b3804b81ab16134926b7f"
+      "digest": "1a3e7c1109c7af2061ba239d5b8c1524bda41dc77b0f156cb163c6fef1f7b786"
+    },
+    "event:action-cards/decision": {
+      "kind": "event",
+      "digest": "492fa1aa4c50b0476e236570fe9865de7959d2a4eeffc044ec47dcedf02909ec",
+      "event": "action-cards/decision",
+      "surface": false
     },
     "event:agent-preset/selected": {
       "kind": "event",
@@ -22,7 +28,7 @@
     },
     "event:agent/inbox/spliced": {
       "kind": "event",
-      "digest": "f5d843edb0eeef61c9f5328599d5f92b61112b7710b0310b043196b15b390d64",
+      "digest": "bbaf3b547acc57b787877577452902595597d28b2ca824c5efdbe2a3378143ce",
       "event": "agent/inbox/spliced",
       "surface": false
     },
@@ -100,7 +106,7 @@
     },
     "event:developer/message": {
       "kind": "event",
-      "digest": "7ee5a828196d9e4b1672f94f977e68f37125da4297c23029dd682823c09e12fd",
+      "digest": "25e87e1ff1fa7068e6cee2eeb4ad2ed7b11d3b3b6dd37995642069e7118c5905",
       "event": "developer/message",
       "surface": true
     },
@@ -232,7 +238,7 @@
     },
     "event:session/title-llm-request": {
       "kind": "event",
-      "digest": "4ee17e4219bd5fab6148ec0a8b3ec0fb939edb8f211374cf779bc8135ef9bed2",
+      "digest": "72bf31bd7313c210b3a33cfcb67eaebc912d6657c828adf841a8e3d5bdb3f825",
       "event": "session/title-llm-request",
       "surface": false
     },
@@ -268,7 +274,7 @@
     },
     "event:system/message": {
       "kind": "event",
-      "digest": "69081694be231d56fd9580ba14645fd5e35373202605d5c5c841a9435b5fa3b1",
+      "digest": "ed3b0ee800e0ef9ab6ddd10cb18ac8ea2e866f624e599a5201ff7ddc74780c5d",
       "event": "system/message",
       "surface": true
     },
@@ -370,7 +376,7 @@
     },
     "event:user/message": {
       "kind": "event",
-      "digest": "fb6a6e338625067ac582f55dde412a583040cd738bb8fc6820cb0b941c59f05a",
+      "digest": "a0a395e3c04af9f7587cfeb37edfaa8a3ec83fd8d61b16b23adaf066557d9409",
       "event": "user/message",
       "surface": true
     },
@@ -388,7 +394,7 @@
     },
     "event:workspace-root/change": {
       "kind": "event",
-      "digest": "025f11632cd02aaecc23a46c3b5bf43b9009d88293ed9b35ccbc1139d73334dc",
+      "digest": "69b86a5b3408653d362631ec0e491e4047e8021d15725144721be907e8c320c2",
       "event": "workspace-root/change",
       "surface": false
     },
@@ -417,15 +423,29 @@
     "2026-10-13-deepseek-search-thinking": "e0791bf6971b49fa138493d75067b5c8fc13e81b29b75f42b48a691229cf409d",
     "2026-10-13-liveshare-share-viewer-principal": "1d48865d2d14df9a4cc69c1c1e1545f2339af1a44a387cfa63b8ea2dc60f8362",
     "2026-10-13-user-rpc-principal": "7c0e8e5fe8883dce9899face14f8f78a9465f778225c010cd510b818a925501f",
+    "2026-10-19-plugin-reference-source": "e2ac829cd1c6e02baf25ba7f2b4f19c4b74aff9f4512a076f6f743df1dc4c574",
     "2026-10-19-session-team-mode": "9944efa287283fd1b61860b828c82691140f12b72481f550beb2f5dc3fc665c4",
+    "2026-10-21-system-section-admissions": "63b497cfe39b32f89c3dffb4de9b1fa1c6086733d87662a44a00eb90a4ca5032",
     "2026-10-22-action-card-status": "60f2dcd97c5dfbc73a231b1a4d18719de972650c40a1c9c43ad42f0d507793c3",
     "2026-10-25-skill-catalog-incomplete": "aa0a1e92e6d32e45c45a27ba6e3a6d387295f4aa0dfcc35ecf969bc5fbaf1b81",
     "2026-10-27-retry-control-input": "a15095e9cddeea827bfde1ce99a2a23acb9bc20ba21c684199497d1ebb17e7a8",
     "2026-10-27-subagent-settlement-attribution": "838dc335996ca0730169bffe547eddb6b2f4c070536fecb248c50e7282d63796",
+    "2026-10-28-im-message-source": "f8533fc0c0881efd2a136275ca3d2811a7a5022239671288d02152a951154927",
     "2026-11-02-subagent-catalog-names": "35090bba319a69080c3d0a2a809f3a1d4c9187dec107bad44012ce4a822daddb",
     "2026-11-02-team-task-owner-names": "883effdbad5c22ba3c7e265fec2eb1a592d824431b9e7ec75d02b3fba30ed17b",
     "2026-11-05-timeline-priority-notice": "904cda3cefd878177bff6bbe27b7c7d83cb4021833a405010a6e7712137c5b1c",
+    "2026-11-09-sdk-prompt-time-zone": "212d200f54891f6e7abce8bd33fa08c0014f3f8cf849c175458b709feff2142c",
     "2026-11-13-workspace-root-change": "28688b08cdc5a26f7a8ce357e025e42c5375a651eb5270705531f0dbc36cf59d",
-    "2026-12-03-session-origin-mission": "e9d7f5e5f46d0053a7d79f4fe53de08e2500395141041724ea94837782f7bba5"
+    "2026-11-17-action-card-decision-event": "ae927cedfb706bb5560fae669f793c07e3a3119344e33ff0eff176756e34f1fe",
+    "2026-11-18-cua-activity-context": "ddbdb7a6274a185706d0802eec2aa84c412f990498b0d6532e008f631df8dcab",
+    "2026-11-19-cua-input-notices": "f9ef1d7401aa51eba7ded18b8577833a6a873a3e1cbb3743e9e6c05198fa210c",
+    "2026-11-20-side-session-origin": "4e6260844bd37cccaa570057b15edfefe6d32dc6d9ac7790cebe72f18be4c2a2",
+    "2026-11-24-session-auto-resume-source": "1f0418ea57fd55087de1d7a250bbe0bbc87be7a9e106ad458a8dee5cc36cf40a",
+    "2026-11-24-todo-reminder-source": "d92e2432bd32f7aee2d7e2036f8a39935f6bc8536072c30483aa73eaa10b6257",
+    "2026-11-25-latest-reminder-source": "4cc4adf99295f4cdbe04c42b36dc8548c0e696509ba984ff7b3968e04f3374f5",
+    "2026-11-27-workspace-root-change-environment": "cd2178b57dc79ad49b1a59bf3590f15351608b8f6c371543608c3b6995095bb4",
+    "2026-12-03-session-origin-mission": "aaf823c82f0c7baca272178e80ec1e8d6e6a6c2e170a8bb191517f4a98923bd1",
+    "2026-12-03-session-origin-rewind": "f2ed2e8c663f0a6102ab74726e9841e5fda578820d5dd843270cc669226157c4",
+    "2026-12-07-workspace-root-change-host": "0eff5db065d8a26757afa7b273d18eaf19ed7c9c4602109a9216d73e2bb292ae"
   }
 }

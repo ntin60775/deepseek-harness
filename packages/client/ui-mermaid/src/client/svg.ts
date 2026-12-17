@@ -45,7 +45,7 @@ export function prepareViewerSvg(svg: string, scale: number): string {
   const document = new DOMParser().parseFromString(svg, 'image/svg+xml')
   const root = document.documentElement
   const size = viewBoxSize(root)
-  if (size === undefined) throw new Error('mermaid diagram svg lacks a usable viewBox')
+  if (size === undefined) throw /* plain-error: mermaid always emits a viewBox; its absence means a broken invariant. */ new Error('mermaid diagram svg lacks a usable viewBox')
   project(root)
   root.style.removeProperty('max-width')
   root.style.removeProperty('width')

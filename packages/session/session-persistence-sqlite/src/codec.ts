@@ -1,6 +1,7 @@
 /** SQLite stores logical Session headers and events without JSONL row encoding. @module */
 import { isAbsolute } from 'node:path'
 import { z } from 'zod'
+import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, SessionId, KNOWN_SESSION_EVENT_TYPES, SessionLogOffset } from '@deepseek-ai/dsh-session'
 import type { SessionEvent, SessionHeader } from '@deepseek-ai/dsh-session'
 import type { SessionFormatEvent } from '@deepseek-ai/dsh-session-format'
@@ -61,7 +62,7 @@ export function decodeHeader(value: unknown): SessionHeader {
   const { version, cwd, parentSession, origin, agentPreset, ...metadata } = header.parse(value)
   // No V4 writer emitted the mission origin, so that combination was never stored.
   if (version !== SQLITE_SESSION_FORMAT_VERSION && origin === 'mission') {
-    throw new Error('stored v4 Session header cannot carry the mission origin')
+    throw new HarnessError('stored v4 Session header cannot carry the mission origin', 'SESSION_STORAGE_CORRUPT')
   }
   return { ...metadata, version: SQLITE_SESSION_FORMAT_VERSION,
     ...cwd === undefined ? {} : { cwd },

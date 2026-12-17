@@ -1,0 +1,24 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/sync/rc2
+
+ ✓ |thread-safe| packages/client/ui-mermaid/tests/svg.client.spec.ts (5 tests) 156ms
+ ✓ |thread-safe| packages/client/ui-mermaid/tests/sanitize.client.spec.ts (12 tests) 2247ms
+     ✓ flowchart-html-label keeps visible text and root attributes  718ms
+     ✓ click-href-javascript keeps visible text and root attributes  444ms
+     ✓ wide-cyrillic keeps visible text and root attributes  305ms
+ ✓ |thread-safe| packages/client/ui-mermaid/tests/skill-provider.host.spec.ts (3 tests) 118ms
+ ✓ |thread-safe| packages/client/ui-settings-account/tests/formatBalance.client.spec.ts (12 tests) 16ms
+ ✓ |thread-safe| packages/client/ui-chat/tests/assistant-markdown-path-images.client.spec.tsx (8 tests) 249ms
+ ✓ |thread-safe| packages/client/ui-chat/tests/final-answer-card.client.spec.tsx (6 tests) 318ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/session-actions.client.spec.tsx (58 tests) 2294ms
+     ✓ row button toggles the pin  350ms
+ ✓ |thread-safe| packages/client/ui-model-selection/tests/model-select.client.spec.tsx (45 tests) 3385ms
+     ✓ names the current model and its level, and opens the picker dialog from the chip  501ms
+
+ Test Files  8 passed (8)
+      Tests  149 passed (149)
+   Start at  12:28:53
+   Duration  20.99s (transform 30.60s, setup 2.92s, import 58.49s, tests 8.78s, environment 14.79s)

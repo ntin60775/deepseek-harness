@@ -20,11 +20,12 @@ import { assertV4ToolResultMessage } from './tool-role.ts'
  */
 export function headerOriginRequirement(version: number, origins: readonly string[]): string {
   const quoted = origins.map(origin => `"${origin}"`)
-  const listed = quoted.length < 2
-    ? quoted.join('')
-    : quoted.length === 2
-      ? `${quoted[0]} or ${quoted[1]}`
-      : `${quoted.slice(0, -1).join(', ')}, or ${quoted[quoted.length - 1]}`
+  let listed = quoted.join('')
+  if (quoted.length === 2) {
+    listed = quoted.join(' or ')
+  } else if (quoted.length > 2) {
+    listed = `${quoted.slice(0, -1).join(', ')}, or ${quoted[quoted.length - 1]}`
+  }
   return `format v${version} header origin must be ${listed}`
 }
 

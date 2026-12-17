@@ -485,7 +485,7 @@ export class ApiSessionAgentController {
     try {
       await mkdir(request.cwd, { recursive: true })
     } catch (error: unknown) {
-      throw new Error(`failed to ensure project directory "${request.cwd}": ${String(error)}`, { cause: error })
+      throw /* plain-error: the session create RPC reports this failure as gateway/internal. */ new Error(`failed to ensure project directory "${request.cwd}": ${String(error)}`, { cause: error })
     }
     return this.track(await this.ctx.agents.create({
       sessionId,

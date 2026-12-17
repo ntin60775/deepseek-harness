@@ -33,5 +33,7 @@ const INSPECTION_OUTPUT = /\boutput\b[^.\n]{0,40}\binappropriate content\b/i
 export function contentInspectionSide(detail: string): 'input' | 'output' | undefined {
   const input = INSPECTION_INPUT.test(detail)
   const output = INSPECTION_OUTPUT.test(detail)
-  return input === output ? undefined : input ? 'input' : 'output'
+  if (input === output) return undefined
+  if (input) return 'input'
+  return 'output'
 }

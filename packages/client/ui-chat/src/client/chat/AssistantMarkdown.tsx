@@ -165,8 +165,13 @@ export const AssistantMarkdown = memo(function AssistantMarkdown({
   // modifier, so it never stands on an uncarded seat.
   const card = groupPart !== 'reasoning'
   const lift = card && finalAnswer
+  let rootClassName = css.root
+  if (card) {
+    rootClassName = `${css.root} ${css.card}`
+    if (lift) rootClassName += ` ${css.finalAnswer}`
+  }
   return (
-    <div className={card ? `${css.root} ${css.card}${lift ? ` ${css.finalAnswer}` : ''}` : css.root}
+    <div className={rootClassName}
       data-streaming={streaming || undefined} data-reply-card={card || undefined} data-final-answer={lift || undefined}>
       {body}
     </div>

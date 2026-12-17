@@ -84,7 +84,7 @@ export function MermaidFenceLayer(
   // recomputes it, and a missing publication is a broken invariant, not a default.
   const openViewer = useCallback(() => {
     const published = cardRef.current?.dataset.fitScale
-    if (published === undefined) throw new Error('mermaid card missing data-fit-scale')
+    if (published === undefined) throw /* plain-error: a missing published fit scale means the card invariant is broken. */ new Error('mermaid card missing data-fit-scale')
     setViewer({ scale: Number(published) })
   }, [])
   const onDiagramKeyDown = useCallback((event: KeyboardEvent<HTMLDivElement>) => {

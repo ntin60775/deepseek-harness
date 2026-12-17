@@ -865,17 +865,24 @@ export class MissionService extends TypertRemoteService {
           ? { application: request.application, decision: 'accepted', at: now }
           : { application: request.application, decision: 'returned', remark, at: now },
       ]
-      const mergeSteps = (current.mergeSteps ?? []).map(step => step.application === request.application
-        ? { ...step, state: request.decision === 'accepted' ? 'accepted' as const : 'ready' as const }
-        : step)
+      const mergeSteps = (current.mergeSteps ?? []).map((step) => {
+        if (step.application !== request.application) return step
+        let state: 'accepted' | 'ready' = 'ready'
+        if (request.decision === 'accepted') state = 'accepted'
+        return { ...step, state }
+      })
       const accepted = mergeSteps.every(step => step.state === 'accepted' || step.state === 'merged')
+      let phase = current.phase
+      if (request.decision === 'accepted') {
+        if (accepted && current.phase === 'execution') phase = 'merge'
+      } else if (current.phase === 'merge') {
+        phase = 'execution'
+      }
       return {
         ...current,
         reviews,
         mergeSteps,
-        phase: request.decision === 'accepted'
-          ? (accepted && current.phase === 'execution' ? 'merge' : current.phase)
-          : (current.phase === 'merge' ? 'execution' : current.phase),
+        phase,
         executors: request.decision === 'accepted'
           ? current.executors
           : (current.executors ?? []).map(row => row.application === request.application && row.status === 'ready'
@@ -1254,7 +1261,7 @@ export class MissionService extends TypertRemoteService {
     const maxSteps = this.resolved.executor.maxSteps
     /* v8 ignore next -- a Session that is not an executor is skipped for every event. */
     if (maxSteps === undefined || !this.executorMissions.has(session.id)) return
-    const stats = this.ctx.sessionProjections.snapshot(session, ['sessionStats']).values.sessionStats
+    const stats = this.ctx.sessionProjections.getProjections(session, ['sessionStats']).values.sessionStats
     if (stats === undefined || stats.steps < maxSteps) return
     /* v8 ignore next -- the stall reports its own failure; no caller surfaces a rejected limit. */
     void this.stall(session.id, `step limit of ${maxSteps}`).catch((error: unknown) => {
@@ -1406,9 +1413,9 @@ export class MissionService extends TypertRemoteService {
         content: [{ type: 'text', text }],
       }, new AbortController().signal)
       const session = this.ctx.sessions.get(sessionId)
-      if (session === undefined) throw new Error(`Session ${sessionId} is not registered in the Session store`)
+      if (session === undefined) throw /* plain-error: caught below and reported as RemoteError mission/session-failed. */ new Error(`Session ${sessionId} is not registered in the Session store`)
       if (!await this.ctx.sessions.flush(session)) {
-        throw new Error(`Session ${sessionId} did not acknowledge the durable flush`)
+        throw /* plain-error: caught below and reported as RemoteError mission/session-failed. */ new Error(`Session ${sessionId} did not acknowledge the durable flush`)
       }
     } catch (error: unknown) {
       const reason = messageOf(error)

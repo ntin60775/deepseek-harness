@@ -438,9 +438,10 @@ describe('ModelSelect search', () => {
   })
 
   it.each([0, 1, 4, 5])('shows search only above four models (%i models)', (count) => {
-    const current = count > 1
-      ? { provider: 'deepseek-official', model: 'model-2' }
-      : count === 1 ? { provider: 'deepseek-official', model: 'model-1' } : null
+    let current: { provider: string; model: string } | null
+    if (count > 1) current = { provider: 'deepseek-official', model: 'model-2' }
+    else if (count === 1) current = { provider: 'deepseek-official', model: 'model-1' }
+    else current = null
     mountSeat({ state: { groups: modelGroups(count), current } })
     const trigger = screen.getByRole('button', { name: /选择模型/ })
     fireEvent.click(trigger)

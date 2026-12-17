@@ -27,12 +27,12 @@ const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u
  */
 export function parseSkill(raw: string, path: string): PackagedSkill {
   const frontmatter = FRONTMATTER.exec(raw)
-  if (frontmatter?.[1] === undefined) throw new Error(`ui-mermaid: ${path} has no YAML frontmatter`)
+  if (frontmatter?.[1] === undefined) throw /* plain-error: the packaged skill build always emits YAML frontmatter. */ new Error(`ui-mermaid: ${path} has no YAML frontmatter`)
   const metadata: unknown = parseYaml(frontmatter[1])
-  if (typeof metadata !== 'object' || metadata === null) throw new Error(`ui-mermaid: ${path} frontmatter is not a mapping`)
+  if (typeof metadata !== 'object' || metadata === null) throw /* plain-error: the packaged skill frontmatter is authored as a mapping. */ new Error(`ui-mermaid: ${path} frontmatter is not a mapping`)
   const { name, description } = metadata as { name?: unknown; description?: unknown }
-  if (typeof name !== 'string' || name.length === 0) throw new Error(`ui-mermaid: ${path} declares no skill name`)
-  if (!isSkillName(name)) throw new Error(`ui-mermaid: ${path} declares the invalid skill name ${name}`)
-  if (typeof description !== 'string' || description.length === 0) throw new Error(`ui-mermaid: ${path} declares no description`)
+  if (typeof name !== 'string' || name.length === 0) throw /* plain-error: the packaged skill frontmatter always declares a name. */ new Error(`ui-mermaid: ${path} declares no skill name`)
+  if (!isSkillName(name)) throw /* plain-error: authored skill names are kebab-case; an invalid name is a build defect. */ new Error(`ui-mermaid: ${path} declares the invalid skill name ${name}`)
+  if (typeof description !== 'string' || description.length === 0) throw /* plain-error: the packaged skill frontmatter always declares a description. */ new Error(`ui-mermaid: ${path} declares no description`)
   return { name, description, content: raw.slice(frontmatter[0].length).trim() }
 }

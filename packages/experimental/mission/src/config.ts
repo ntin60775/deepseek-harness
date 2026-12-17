@@ -9,6 +9,7 @@
 import { existsSync, statSync } from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
 import type { Volatile } from '@deepseek-ai/cordis'
+import { HarnessError } from '@deepseek-ai/dsh-error'
 import type { SandboxMode } from '@deepseek-ai/dsh-sandbox'
 import z from '@deepseek-ai/schemastery'
 
@@ -128,15 +129,16 @@ export type MissionConfigErrorCode =
   | 'mission/config/writable-root-invalid'
 
 /** Rejection of a Mission configuration the mode cannot run under. */
-export class MissionConfigError extends Error {
-  override name = 'MissionConfigError'
+export class MissionConfigError extends HarnessError {
+  override readonly code: MissionConfigErrorCode
 
   /**
    * @param code - stable failure kind the loader report names.
    * @param message - complete, actionable description of the rejected value.
    */
-  constructor(readonly code: MissionConfigErrorCode, message: string) {
-    super(`[${code}] ${message}`)
+  constructor(code: MissionConfigErrorCode, message: string) {
+    super(`[${code}] ${message}`, code)
+    this.code = code
   }
 }
 

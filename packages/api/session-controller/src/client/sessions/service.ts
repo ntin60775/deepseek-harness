@@ -107,7 +107,7 @@ export class SessionForkError extends Error {
  * means a live Agent still holds the Session, whose details name the work it
  * still runs; `session/not-found` means the log was already gone.
  */
-export class SessionDeleteError extends Error {
+export class SessionDeleteError extends /* plain-error: the stable code is in rpcError. */ Error {
   override readonly name = 'SessionDeleteError'
 
   /**

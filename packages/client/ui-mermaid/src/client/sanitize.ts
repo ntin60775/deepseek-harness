@@ -21,7 +21,7 @@ export function sanitizeMermaidSvg(svg: string): string {
   // prose must not satisfy the invariant for a diagram with no visible labels.
   for (const hidden of visible.querySelectorAll('style, title, desc, metadata')) hidden.remove()
   if (visible.textContent.trim() === '') {
-    throw new Error('mermaid render produced no visible text')
+    throw /* plain-error: a render with no visible text violates the viewer invariant. */ new Error('mermaid render produced no visible text')
   }
   return clean
 }

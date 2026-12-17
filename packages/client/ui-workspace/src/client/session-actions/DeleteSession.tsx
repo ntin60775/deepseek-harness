@@ -99,6 +99,8 @@ function DeleteConfirmForm({ request, deleteSession, stopAndDeleteSession, onSet
       ? () => stopAndDeleteSession(request.sessionId)
       : () => deleteSession(request.sessionId))
   }, [run, stopping, stopAndDeleteSession, deleteSession, request.sessionId])
+  const canStop = busy?.canStop !== false
+  const actionLabel = stopping ? 'delete.confirm.stopAction' : 'delete.confirm.action'
   return (
     <Modal
       open
@@ -109,14 +111,14 @@ function DeleteConfirmForm({ request, deleteSession, stopAndDeleteSession, onSet
       footer={(
         <>
           <Button variant="outline" disabled={pending} onClick={close}>{t('cancel')}</Button>
-          {busy?.canStop === false ? null : (
+          {canStop && (
             <Button
               variant="outline"
               className={browserCss.deleteAction}
               disabled={pending}
               onClick={confirm}
             >
-              {t(stopping ? 'delete.confirm.stopAction' : 'delete.confirm.action')}
+              {t(actionLabel)}
             </Button>
           )}
         </>

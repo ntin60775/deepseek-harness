@@ -19,7 +19,7 @@ function addCommas(value: string): string {
   const [integer, fraction] = value.split('.')
   if (integer === undefined || fraction === undefined) {
     /* v8 ignore next -- toFixed(2) always carries a decimal point; the guard satisfies noUncheckedIndexedAccess. */
-    throw new Error(`formatBalance: expected a two-decimal string, got ${value}`)
+    throw /* plain-error: toFixed(2) always carries a decimal point; the guard satisfies noUncheckedIndexedAccess. */ new Error(`formatBalance: expected a two-decimal string, got ${value}`)
   }
   return `${integer.replace(/\B(?=(\d{3})+(?!\d))/gu, ',')}.${fraction}`
 }

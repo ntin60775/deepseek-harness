@@ -29,7 +29,7 @@ import {
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   useLayoutEffect, useId, useMemo, useRef, useState, useSyncExternalStore,
-  type CSSProperties, type KeyboardEvent,
+  type CSSProperties, type KeyboardEvent, type ReactNode,
 } from 'react'
 import clsx from 'clsx'
 import type { ModelSelection } from '@deepseek-ai/dsh-api-remotes/client'
@@ -306,7 +306,11 @@ export function ModelSelect({
 
   const moveHighlight = (offset: number): void => {
     if (visibleModels.length === 0) return
-    const at = highlightedIndex < 0 ? (offset > 0 ? 0 : visibleModels.length - 1) : highlightedIndex
+    let at = highlightedIndex
+    if (at < 0) {
+      if (offset > 0) at = 0
+      else at = visibleModels.length - 1
+    }
     const next = (at + offset + visibleModels.length) % visibleModels.length
     setHighlighted(next)
     setDraft(null)
@@ -517,18 +521,21 @@ export function ModelSelect({
                   const index = visibleModels.findIndex(row => row.key === rowKey)
                   const selected = rowKey === currentKey
                   const shownEffort = rowEffort(rowKey, model)
-                  const levels: EffortChoice[] = model.reasoning === undefined
-                    ? []
-                    : [
-                      ...model.reasoning.defaultEffort === undefined
-                        ? [{ key: 'provider-default', effort: undefined, label: t('effort.providerDefault') }]
-                        : [],
-                      ...model.reasoning.efforts.map((effort: ModelReasoningEffort) => ({
-                        key: `effort:${effort.id}`,
-                        effort: effort.id as string | undefined,
-                        label: effort.name,
-                      })),
-                    ]
+                  const levels: EffortChoice[] = []
+                  if (model.reasoning !== undefined) {
+                    if (model.reasoning.defaultEffort === undefined) {
+                      levels.push({ key: 'provider-default', effort: undefined, label: t('effort.providerDefault') })
+                    }
+                    levels.push(...model.reasoning.efforts.map((effort: ModelReasoningEffort) => ({
+                      key: `effort:${effort.id}`,
+                      effort: effort.id as string | undefined,
+                      label: effort.name,
+                    })))
+                  }
+                  const pendingRow = pending?.provider === group.provider.id && pending.model === model.id
+                  let rowCheck: ReactNode = null
+                  if (pendingRow) rowCheck = <StateDot state="ongoing" />
+                  else if (selected) rowCheck = <IconCheckOutlineRegular />
                   return (
                     <div
                       key={rowKey}
@@ -569,9 +576,7 @@ export function ModelSelect({
                         </span>
                       )}
                       <span className={css.check}>
-                        {pending?.provider === group.provider.id && pending.model === model.id
-                          ? <StateDot state="ongoing" />
-                          : selected ? <IconCheckOutlineRegular /> : null}
+                        {rowCheck}
                       </span>
                     </div>
                   )
