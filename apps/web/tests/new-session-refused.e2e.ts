@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import { compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { saveFailureShot } from './support.ts'
+import { saveFailureShot, openWorkspaceSessions } from './support.ts'
 
 const NOTICE_EXPECTED = fileURLToPath(new URL('./expected/new-session-refused/notice.expected.md', import.meta.url))
 const MODE = webSnapshotMode()
@@ -41,8 +41,8 @@ describe.skipIf(MODE === 'record')('web e2e: refused New Session', () => {
         expect(scaffold.ctx.sessions.list()).toEqual([])
         expect(await page.getByRole('alert').count()).toBe(0)
 
-        await page.getByRole('treeitem').filter({ hasText: '默认工作区' }).hover()
-        await page.getByRole('button', { name: '在“默认工作区”中新建会话', exact: true }).click()
+        const panel = await openWorkspaceSessions(page)
+        await panel.getByRole('button', { name: '在“默认工作区”中新建会话', exact: true }).click()
         const notice = page.getByRole('alert').filter({ hasText: '新建会话失败' })
         await notice.waitFor()
         await compareOrRefreshGolden(NOTICE_EXPECTED, await notice.ariaSnapshot(), MODE)

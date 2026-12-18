@@ -7,7 +7,7 @@ import {
   assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode,
 } from './scaffold.ts'
 import { createChatScrollFixture } from './chat-scroll-fixture.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, sidebarSearchResults } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/composer-focus', import.meta.url))
 const EXPECTED = join(SNAPSHOT_DIR, 'focus.expected.md')
@@ -193,7 +193,7 @@ it('restores the previous caret or selection in fresh and existing sessions', as
 
   await page.getByRole('button', { name: 'Search sessions' }).click()
   await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(fixture.markers.user(1))
-  const result = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+  const result = sidebarSearchResults(page)
   await expect.poll(() => result.count(), { timeout: 60_000 }).toBe(1)
   await result.click()
   await page.getByText(fixture.markers.assistant(1), { exact: false }).last().waitFor()

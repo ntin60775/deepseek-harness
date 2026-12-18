@@ -9,7 +9,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold,
   seedSession, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, openWorkspaceTopSession } from './support.ts'
 
 const directory = fileURLToPath(new URL('../../../snapshots/web/session-inspector', import.meta.url))
 const fixture = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url))
@@ -114,8 +114,7 @@ it.skipIf(webSnapshotMode() === 'record')('highlights nearby Chat content when t
   const page = await newEnglishPage(browser)
   const tripwire = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await page.getByRole('treeitem').first().click()
-  await page.getByRole('treeitem').nth(1).click()
+  await openWorkspaceTopSession(page)
   await page.getByText('DONE', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
   await page.locator('[data-sidebar-right-guide-entry="session-inspector-log"]').click()

@@ -9,8 +9,11 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
 import { initialShortcutConfig, parseShortcutDefinitions, parseShortcutEdit } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import type { DesktopShortcutInput, DesktopShortcutsApi, ShortcutCommandId, ShortcutRevision } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import { desktopKeybindings } from '../../desktop/src/keybindings.ts'
-import { acknowledgeReloadConnectionLoss, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { startWithComposerPresetNoticeDismissed, writeComposerDraft } from './support.ts'
+import {
+  acknowledgeReloadConnectionLoss, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
+  webSnapshotMode,
+} from './scaffold.ts'
+import { startWithComposerPresetNoticeDismissed, writeComposerDraft, openSessionByTitle, openWorkspaceTopSession } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 declare global {
@@ -79,16 +82,13 @@ it.each([
           control: platform === 'windows', meta: platform === 'macos', alt, shift: false, repeat: false,
         } satisfies DesktopShortcutInput)
         const openReference = () => deliverPrimary('Slash')
-        const group = page.getByRole('treeitem').first()
-        await group.waitFor()
-        if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
-        await page.getByRole('treeitem').nth(1).click()
+        await openWorkspaceTopSession(page)
         await page.getByText('DONE', { exact: true }).waitFor()
-        const renameDialog = page.getByRole('dialog', { name: 'Rename session', exact: true })
+        const renameInput = page.getByRole('textbox', { name: 'Session name', exact: true })
         await deliverPrimary('KeyG', true)
-        await renameDialog.getByLabel('Session name').waitFor()
+        await renameInput.waitFor()
         await page.keyboard.press('Escape')
-        await renameDialog.waitFor({ state: 'hidden' })
+        await renameInput.waitFor({ state: 'detached' })
         const composer = page.locator('[data-composer-input]').first()
         await composer.focus()
         await page.keyboard.insertText('Desktop focus draft')
@@ -338,10 +338,9 @@ it.each([
           control: platform === 'windows', meta: platform === 'macos', alt: false, shift: false, repeat: false,
         } satisfies DesktopShortcutInput)
         await page.getByText('DONE', { exact: true }).waitFor({ state: 'hidden' })
-        await expect.poll(() => page.getByRole('treeitem', { selected: true }).count()).toBe(0)
         await deliverPrimary('KeyG', true)
-        expect(await renameDialog.count()).toBe(0)
-        await page.getByRole('treeitem').nth(1).click()
+        expect(await page.getByRole('textbox', { name: 'Session name', exact: true }).count()).toBe(0)
+        await openSessionByTitle(page, 'Use the read tool twice')
         await page.getByText('DONE', { exact: true }).waitFor()
         await openReference()
         await dialog.getByRole('searchbox').fill('New Session')
@@ -424,8 +423,7 @@ it.each([
         } satisfies DesktopShortcutInput)
         await page.keyboard.up('a')
         await page.getByText('DONE', { exact: true }).waitFor({ state: 'hidden' })
-        await expect.poll(() => page.getByRole('treeitem', { selected: true }).count()).toBe(0)
-        await page.getByRole('treeitem').nth(1).click()
+        await openSessionByTitle(page, 'Use the read tool twice')
         await page.getByText('DONE', { exact: true }).waitFor()
         await openReference()
         await dialog.waitFor()
@@ -435,7 +433,6 @@ it.each([
           control: platform === 'windows', meta: platform === 'macos', alt: false, shift: true, repeat: false,
         } satisfies DesktopShortcutInput)
         await page.getByText('DONE', { exact: true }).waitFor({ state: 'hidden' })
-        await expect.poll(() => page.getByRole('treeitem', { selected: true }).count()).toBe(0)
         expect(await dialog.isVisible()).toBe(true)
         expect(console.pageErrors).toEqual([])
         expect(console.warnings).toEqual([])

@@ -12,7 +12,9 @@ import {
   acknowledgeReloadConnectionLoss, captureExpandedTurnProcessAria, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
   launchWebScaffold, recordFixture, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, expandOwningTurnProcess, expandProgramCalls, newEnglishPage, openSettings, saveFailureShot } from './support.ts'
+import {
+  connectFreshWorkspace, expandOwningTurnProcess, expandProgramCalls, newEnglishPage, openSettings, saveFailureShot,
+} from './support.ts'
 
 const MODE = webSnapshotMode()
 

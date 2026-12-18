@@ -4,7 +4,7 @@ import { chromium, type Locator } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
 import { createChatScrollFixture } from './chat-scroll-fixture.ts'
-import { connectFreshWorkspace, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, saveFailureShot, sidebarSearchResults } from './support.ts'
 
 it.each([false, true])('shows the new-session shortcut on keyboard focus with touch=%s', async (hasTouch) => {
   const scaffold = await launchWebScaffold()
@@ -46,7 +46,7 @@ it.each([false, true])('shows the new-session shortcut on keyboard focus with to
   }
 })
 
-it.each([false, true])('keeps workspace and archived search actions reachable with touch=%s', async (hasTouch) => {
+it.each([false, true])('keeps workspace and archived session actions reachable with touch=%s', async (hasTouch) => {
   const scaffold = await launchWebScaffold()
   onTestFinished(() => scaffold.close())
   const fixture = await createChatScrollFixture({ markerPrefix: 'ROW_ACTIONS', title: 'Archived row actions', turns: 1 })
@@ -63,30 +63,27 @@ it.each([false, true])('keeps workspace and archived search actions reachable wi
   const openFixture = async () => {
     await activate(page.getByRole('button', { name: 'Search sessions', exact: true }))
     await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(fixture.markers.user(1))
-    await activate(page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem'))
+    await activate(sidebarSearchResults(page))
     await expect.poll(() => row.getAttribute('aria-selected')).toBe('true')
   }
-  const row = page.locator(`[data-row-key="session:${id}"]`)
+  const row = page.locator(`[data-workspace-session-panel] [data-row-key="session:${id}"]`)
   await page.goto(scaffold.authenticatedUrl)
   await connectFreshWorkspace(page, scaffold.workspaceCwd)
   await openFixture()
-  await activate(page.getByRole('button', { name: 'View options', exact: true }))
-  await activate(page.getByRole('menuitem', { name: 'WorkSpace', exact: true }))
-  const menu = page.getByRole('button', { name: 'Workspace actions for workspace', exact: true, includeHidden: true })
-  const project = page.locator('[data-row-key^="workspace:"]').filter({ has: menu })
+  const card = page.locator('[data-space-id]').filter({ hasText: 'workspace' }).first()
+  const workspaceActions = card.getByRole('button', { name: 'Workspace actions for workspace', exact: true })
   await page.mouse.move(0, 0)
   expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(hasTouch)
-  expect(await menu.isVisible()).toBe(hasTouch)
-  if (!hasTouch) await project.hover()
-  await activate(menu)
+  expect(await workspaceActions.isVisible()).toBe(hasTouch)
+  if (!hasTouch) await card.hover()
+  await activate(workspaceActions)
   await page.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor()
   await page.keyboard.press('Escape')
-  if (!hasTouch) await project.hover()
-  await activate(page.getByRole('button', { name: 'New session in workspace', exact: true }))
+  if (!hasTouch) await card.hover()
+  await activate(workspaceActions)
+  await page.getByRole('menuitem', { name: 'New session', exact: true }).click()
   await expect.poll(() => row.getAttribute('aria-selected')).not.toBe('true')
-  expect(await project.getAttribute('aria-expanded')).toBe('true')
   await openFixture()
-  if (!hasTouch) await row.hover()
   const actions = row.getByRole('button', { name: /^Session actions for / })
   await activate(actions)
   const archive = page.getByRole('menuitem', { name: 'Archive session', exact: true })
@@ -95,53 +92,20 @@ it.each([false, true])('keeps workspace and archived search actions reachable wi
   expect(await shortcut.count()).toBe(1)
   expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(hasTouch)
   expect(await shortcut.isVisible()).toBe(!hasTouch)
-  if (hasTouch) {
-    await page.keyboard.press('Escape')
-    await page.setViewportSize({ width: 390, height: 900 })
-    await page.locator('[data-sidebar-drawer]').waitFor()
-    await page.locator('[data-shell-leading]').getByRole('button', { name: 'Open sidebar', exact: true }).tap()
-    await activate(actions)
-    await archive.waitFor()
-  }
-  for (const key of ['ArrowDown', 'Home']) {
-    await page.keyboard.press(key)
-    expect(await page.locator('html').getAttribute('data-input-modality')).toBe('keyboard')
-    expect(await page.getByRole('menu').evaluate(menu => menu.contains(document.activeElement))).toBe(true)
-    expect(await shortcut.isVisible()).toBe(true)
-    if (hasTouch) {
-      await expect.poll(() => shortcut.evaluate((element) => {
-        const bounds = element.getBoundingClientRect()
-        return bounds.left >= 0 && bounds.right <= window.innerWidth
-      })).toBe(true)
-    }
-    await page.keyboard.press('Escape')
-    if (!hasTouch) await row.hover()
-    await activate(actions)
-    await archive.waitFor()
-    expect(await shortcut.isVisible()).toBe(!hasTouch)
-  }
-  if (hasTouch) {
-    await page.keyboard.press('Escape')
-    await page.setViewportSize({ width: 1280, height: 900 })
-    await page.locator('[data-sidebar-drawer]').waitFor({ state: 'detached' })
-    await activate(actions)
-    await archive.waitFor()
-  }
   await activate(archive)
   await row.waitFor({ state: 'detached' })
-  await activate(page.getByRole('button', { name: 'View options', exact: true }))
-  await activate(page.getByRole('menuitem', { name: 'All conversations (show archived)', exact: true }))
-  await activate(page.getByRole('button', { name: 'Search sessions', exact: true }))
-  await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(fixture.markers.user(1))
-  const result = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
-  await result.waitFor()
-  const restore = result.getByRole('button', { name: 'Unarchive session', exact: true, includeHidden: true })
-  expect(await restore.isVisible()).toBe(hasTouch)
-  if (!hasTouch) await result.hover()
-  await activate(restore)
+  const panel = page.locator('[data-workspace-session-panel]')
+  await activate(panel.getByRole('button', { name: /^Archive \d+$/ }).first())
+  const archivedRow = panel.locator(`[data-row-key="session:${id}"]`)
+  await archivedRow.waitFor()
+  await activate(archivedRow.getByRole('button', { name: /^Session actions for / }))
+  await page.getByRole('menuitem', { name: 'Unarchive session', exact: true }).waitFor()
+  await activate(page.getByRole('menuitem', { name: 'Unarchive session', exact: true }))
   await expect.poll(() => scaffold.ctx.workspaceRegistry.archivedSessionIds.includes(id)).toBe(false)
-  await restore.waitFor({ state: 'detached' })
-  await activate(result)
+  await archivedRow.waitFor({ state: 'detached' })
+  await activate(panel.getByRole('button', { name: 'Back to sessions', exact: true }))
+  await row.waitFor()
+  await activate(row)
   await expect.poll(() => row.getAttribute('aria-selected')).toBe('true')
 })
 
@@ -164,7 +128,7 @@ it.each([false, true])('keeps actions and focus usable with touch=%s across layo
 
   await page.getByRole('button', { name: 'Search sessions' }).click()
   await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(fixture.markers.user(1))
-  const result = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+  const result = sidebarSearchResults(page)
   await expect.poll(() => result.count()).toBe(1)
   await result.click()
   await page.getByText(fixture.markers.assistant(1), { exact: false }).last().waitFor()

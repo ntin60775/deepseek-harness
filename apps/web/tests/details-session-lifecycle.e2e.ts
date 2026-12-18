@@ -10,7 +10,9 @@ import {
   fixtureUserPrompts, launchWebScaffold, seedSession, watchConsole, webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, fullscreenBox, newEnglishPage, saveFailureShot } from './support.ts'
+import {
+  connectFreshWorkspace, fullscreenBox, newEnglishPage, openUngroupedSessions, openWorkspaceSessions, saveFailureShot,
+} from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/details-session-lifecycle', import.meta.url))
 const HANDLES_EXPECTED = join(SNAPSHOT_DIR, 'handles.expected.md')
@@ -288,18 +290,16 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
     await expect.poll(() => detailsTrack(page), { timeout: 5_000 }).toBe(0)
     expect(await page.getByText('Details', { exact: true }).isVisible()).toBe(false)
 
-    const original = page.locator('[role="treeitem"][aria-selected]').filter({ hasText: 'Reply with the single word' }).first()
+    const workspacePanel = await openWorkspaceSessions(page)
+    const original = workspacePanel.locator('[role="treeitem"]').filter({ hasText: 'Reply with the single word' }).first()
     await original.click()
     await page.getByText('LIGHTHOUSE', { exact: true }).waitFor({ timeout: 15_000 })
     await expect.poll(() => detailsTrack(page), { timeout: 5_000 }).toBe(0)
     expect(await page.getByText('Details', { exact: true }).isVisible()).toBe(false)
 
-    const ungrouped = page.getByText('Ungrouped', { exact: true })
-    const ungroupedRow = ungrouped.locator('..').locator('..')
-    if (await ungroupedRow.getAttribute('aria-expanded') !== 'true') await ungrouped.click()
-    await expect.poll(() => ungroupedRow.getAttribute('aria-expanded')).toBe('true')
+    const loosePanel = await openUngroupedSessions(page)
     // A cold Session's row may still show its cwd until its history loads.
-    const seeded = ungroupedRow.locator('..').locator('[role="treeitem"][aria-selected]')
+    const seeded = loosePanel.locator('[role="treeitem"][aria-selected]')
     await expect.poll(() => seeded.count()).toBe(1)
     await seeded.click()
     await page.getByText('DONE', { exact: true }).waitFor({ timeout: 15_000 })

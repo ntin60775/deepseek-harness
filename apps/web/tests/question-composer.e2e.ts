@@ -17,11 +17,12 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { TIMED_WAIT_PARAMETER } from '@deepseek-ai/dsh-user-questions'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold,
+  recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot, WEB_FIXTURE_TIME,
+  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot,
+  WEB_FIXTURE_TIME, openWorkspaceSessions, openWorkspaceTopSession,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/question-composer', import.meta.url))
@@ -287,12 +288,7 @@ async function openSeededTranscript(fixtureText: string, seedId: string): Promis
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
 
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await openWorkspaceTopSession(page)
     return { scaffold, browser, page, tripwire }
   } catch (error) {
     await Promise.allSettled([browser?.close(), scaffold.close()])
@@ -321,6 +317,7 @@ describe('web e2e: resident question composer round trip', () => {
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
     // Fresh world: connect a Workspace so the composer scenarios start live.
     await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    await openWorkspaceSessions(page)
   }, 120_000)
 
   afterAll(async () => {
@@ -473,16 +470,10 @@ describe('web e2e: resident question composer round trip', () => {
       // A strict Session-slot switch remounts the composer. Open a fresh blank
       // Session, then return to the still-waiting request and require its
       // Session-scoped store to restore both option and free-text drafts.
-      const originalRow = page.locator('[role="treeitem"]')
-        .filter({ hasText: 'Use the ask_user_question tool' }).first()
       await page.getByRole('button', { name: 'New session', exact: true }).last().click()
-      // Scope to the tree: the wide sidebar's New Session button carries the
-      // same visible label, and an unscoped match would either settle on the
-      // button before the row exists or trip strict mode once it does.
-      await page.getByRole('tree', { name: 'Sessions' })
-        .getByText('New Session', { exact: true }).waitFor({ timeout: 15_000 })
+      await page.getByText('Into the Unknown', { exact: true }).waitFor({ timeout: 15_000 })
       await expect.poll(() => composer.count(), { timeout: 10_000 }).toBe(0)
-      await originalRow.click()
+      await openWorkspaceSessions(page)
       await composer.waitFor({ timeout: 15_000 })
       expect(await blue.getAttribute('aria-checked')).toBe('true')
       expect(await custom.inputValue()).toBe('Include accessibility notes')

@@ -20,10 +20,10 @@ import { defineTool } from '@deepseek-ai/dsh-tools'
 import { parseSessionLog } from '@deepseek-ai/dsh-llm-replay'
 import { SESSION_FORMAT_VERSION, type SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
 import {
-  acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+  acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
+  fixtureUserPrompts, launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, saveFailureShot } from './support.ts'
+import { expandOwningTurnProcess, newEnglishPage, saveFailureShot, sidebarSearchResults } from './support.ts'
 import { expectWrappedTerminalCommand } from './terminal-command-browser.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/navigation-panes', import.meta.url))
@@ -78,7 +78,7 @@ async function ensureSeedOpen(page: Page): Promise<void> {
   const search = page.getByPlaceholder('Search session names', { exact: false })
   if (await chat.count() === 0) {
     await search.fill('WATERFALL')
-    const result = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+    const result = sidebarSearchResults(page)
     await expect.poll(() => result.count(), { timeout: 15_000 }).toBe(1)
     await result.click()
     await chat.waitFor({ timeout: 15_000 })
@@ -207,12 +207,11 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     await search.fill('zzzqx-no-such-session')
     await page.getByText('No matching sessions').waitFor({ timeout: 30_000 })
     await expect.poll(
-      () => page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem').count(),
+      () => sidebarSearchResults(page).count(),
       { timeout: 10_000 },
     ).toBe(0)
 
-    const resultTree = page.getByRole('tree', { name: 'Search results' })
-    const result = resultTree.getByRole('treeitem')
+    const result = sidebarSearchResults(page)
     // The seed log carries its id only in the header, so this mid-id,
     // differently cased fragment can match only through local id matching.
     await search.fill('PANES-WEB')
@@ -236,7 +235,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     await result.click()
     // Search navigation returns to the browser with the opened Session row exposed.
     await expect.poll(() => search.inputValue(), { timeout: 5_000 }).toBe('')
-    const selectedRow = page.locator('[role="tree"][aria-label="Sessions"] [role="treeitem"][aria-selected="true"]')
+    const selectedRow = page.locator('[data-workspace-session-panel] [role="treeitem"][aria-selected="true"]')
     await expect.poll(() => selectedRow.count(), { timeout: 10_000 }).toBe(1)
     await expect.poll(() => page.getByText('FIRST_DONE', { exact: true }).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(1)
     await expect.poll(() => page.getByRole('heading', { name: 'Navigation Summary' }).count(), { timeout: 15_000 }).toBe(1)

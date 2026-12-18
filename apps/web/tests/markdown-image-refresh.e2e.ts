@@ -10,7 +10,7 @@ import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
 import type {} from '@deepseek-ai/dsh-session-title'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, WEB_FIXTURE_TIME } from './support.ts'
+import { newEnglishPage, saveFailureShot, WEB_FIXTURE_TIME, openUngroupedSessions } from './support.ts'
 
 const ALT = 'Rewritten chart'
 const chart = (width: number, color: string): string =>
@@ -78,14 +78,13 @@ describe('web e2e: rewritten Markdown image files', () => {
   it('loads the current file for an image mounted after the file changes', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-markdown-image-refresh'))
     const width = () => page.getByRole('img', { name: ALT }).evaluate(element => (element as HTMLImageElement).naturalWidth)
-    await page.getByRole('treeitem').first().click()
-    // Seeded sessions list newest first under the expanded workspace.
-    await page.getByRole('treeitem').nth(2).click()
+    const panel = await openUngroupedSessions(page)
+    await panel.getByText('First chart', { exact: true }).click()
     await page.getByText('First chart', { exact: true }).last().waitFor()
     await expect.poll(width, { timeout: 10_000 }).toBe(120)
 
     await writeFile(join(scaffold.workspaceCwd, 'chart.svg'), chart(240, 'blue'))
-    await page.getByRole('treeitem').nth(1).click()
+    await panel.getByText('Second chart', { exact: true }).click()
     await page.getByText('Second chart', { exact: true }).last().waitFor()
     await expect.poll(width, { timeout: 10_000 }).toBe(240)
     await page.getByRole('img', { name: ALT }).click({ button: 'right' })

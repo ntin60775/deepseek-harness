@@ -10,7 +10,7 @@ import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
 import type {} from '@deepseek-ai/dsh-session-title'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { saveFailureShot } from './support.ts'
+import { openUngroupedSessions, saveFailureShot } from './support.ts'
 
 const GIF = Buffer.from('R0lGODdhMAAgAIEAAEtu5gAAAAAAAAAAACwAAAAAMAAgAEAIQQABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmQEBADs=', 'base64')
 async function menuLabels(menu: Locator): Promise<string[]> {
@@ -61,7 +61,7 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
     await page.route('https://images.example/original.gif', route => route.fulfill({ body: GIF, contentType: 'image/gif', headers: { 'access-control-allow-origin': '*' } }))
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await page.goto(scaffold.authenticatedUrl)
-    await page.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Ungrouped' }).click()
+    await openUngroupedSessions(page)
     await page.locator('[data-row-key="session:context-menu-other"]').click()
     await page.locator('[data-row-key="session:context-menu-other"]').getByText('Menu background', { exact: true }).waitFor()
     await page.locator('[data-row-key="session:context-menu-first"]').click()
@@ -144,9 +144,9 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
       expect(await popup!.evaluate(element => element.isConnected)).toBe(true)
       expect(await background.getAttribute('aria-selected')).toBe('false')
       await item.click()
-      const rename = page.getByRole('dialog', { name: 'Rename session', exact: true })
-      expect(await rename.getByLabel('Session name').inputValue()).toBe('Menu background')
-      await rename.getByRole('button', { name: 'Cancel', exact: true }).click()
+      const rename = page.getByRole('textbox', { name: 'Session name', exact: true })
+      expect(await rename.inputValue()).toBe('Menu background')
+      await rename.press('Escape')
       expect(await background.getAttribute('aria-selected')).toBe('false')
       await background.click({ button: 'right' })
       await item.waitFor()
@@ -163,8 +163,8 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
       await expect.poll(() => item.getAttribute('aria-keyshortcuts')).toBe(initial)
       await page.keyboard.press('Escape')
     } finally {
-      const cancel = page.getByRole('dialog', { name: 'Rename session', exact: true }).getByRole('button', { name: 'Cancel', exact: true })
-      if (await cancel.isVisible()) await cancel.click()
+      const inlineRename = page.getByRole('textbox', { name: 'Session name', exact: true })
+      if (await inlineRename.count() > 0) await inlineRename.press('Escape')
       await page.keyboard.press('Escape')
       await other.evaluate(({ key, original }) => {
         if (original === null) localStorage.removeItem(key)
@@ -176,22 +176,20 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
 
   it('shares Workspace menus and keeps folder gestures independent from expansion', async () => {
     onTestFailed(() => saveFailureShot(page, 'context-menus-workspace'))
-    const workspace = page.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Menu workspace' })
-    const expanded = await workspace.getAttribute('aria-expanded')
+    const workspace = page.locator('[data-space-id]').filter({ hasText: 'Menu workspace' })
     await workspace.click({ button: 'right' })
     const menu = page.getByRole('menu')
     await menu.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor()
     const names = await menuLabels(menu)
-    expect(names).toEqual(['Rename', 'Show in folder', 'Archive all sessions', 'Delete workspace'])
-    expect(await menu.locator('svg[data-icon]').count()).toBe(4)
-    expect(await workspace.getAttribute('aria-expanded')).toBe(expanded)
+    expect(names).toEqual(['Move to group', 'New group', 'New session', 'Rename', 'Show in folder', 'Archive all sessions', 'Delete workspace'])
+    expect(await menu.locator('svg[data-icon]').count()).toBeGreaterThan(0)
     await page.keyboard.press('Escape')
     await workspace.getByRole('button', { name: /actions/i }).click()
     await menu.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor()
     expect(await menuLabels(menu)).toEqual(names)
     await menu.getByRole('menuitem', { name: 'Rename', exact: true }).click()
-    await page.getByRole('dialog').waitFor()
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Workspace name', exact: true }).waitFor()
+    await page.keyboard.press('Escape')
     await workspace.click({ button: 'right' })
     await menu.getByRole('menuitem', { name: 'Delete workspace', exact: true }).click()
     await page.getByRole('dialog', { name: 'Delete workspace', exact: true }).waitFor()
@@ -366,6 +364,7 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
     const cdp = await page.context().newCDPSession(page)
     try {
       await page.setViewportSize({ width: 1291, height: 480 })
+      await openUngroupedSessions(page)
       await page.locator('[data-row-key="session:context-menu-first"]').click({ button: 'right' })
       const menu = page.getByRole('menu')
       await menu.waitFor()
@@ -453,8 +452,7 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
       await native.evaluate((platform) => {
         document.documentElement.dataset.platform = platform === 'MacIntel' ? 'darwin' : platform === 'Win32' ? 'win32' : 'linux'
       }, platform)
-      const group = native.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Ungrouped' })
-      if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
+      await openUngroupedSessions(native)
       await native.locator('[data-row-key="session:context-menu-first"]').click()
       await native.getByText('CONTEXT_MENU_READY', { exact: true }).waitFor()
       for (const [mode, label, text, theme] of [

@@ -24,11 +24,11 @@ import { SUBAGENT_DESCRIPTOR_VERSION } from '@deepseek-ai/dsh-subagent'
 import { createSystemMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ReplayOverrideDoc } from '@deepseek-ai/dsh-llm-replay'
 import {
-  captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
-  webSnapshotMode, type WebScaffold,
+  captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { openSettings,
-  COMPOSER_PRESET_NOTICE_DISMISSED_KEY, connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft,
+import {
+  openSettings, COMPOSER_PRESET_NOTICE_DISMISSED_KEY, connectFreshWorkspace, newEnglishPage, saveFailureShot,
+  writeComposerDraft, openUngroupedSessions,
 } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -426,7 +426,7 @@ describe('web e2e: agent-preset selection', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-header'))
     // The seeded session's cwd is the scaffold root rather than the connected
     // workspace, so it lists under Ungrouped; the group collapses by default.
-    await page.getByRole('treeitem', { name: /^Ungrouped/ }).click()
+    await openUngroupedSessions(page)
     await page.locator('[role="treeitem"]').last().click()
     await page.getByText('Seeded turn.').waitFor({ timeout: 15_000 })
 
@@ -462,7 +462,7 @@ it('shows the composer preset notice in each Session that can still choose, unti
     const tripwire = watchConsole(page)
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-composer-notice'))
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.getByRole('treeitem', { name: /^Ungrouped/ }).click({ timeout: 30_000 })
+    await openUngroupedSessions(page)
     // Seeded rows carry no title until their Session opens, so the two rows are told apart by position and message.
     const rows = page.locator('[role="treeitem"]')
     const chip = page.getByRole('button', { name: 'Agent preset: Standard mode', exact: true })
@@ -529,7 +529,7 @@ it('offers a started Session that records no preset its choice in the composer u
     const tripwire = watchConsole(page)
     onTestFailed(() => saveFailureShot(page, 'web-e2e-agent-preset-composer'))
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.getByRole('treeitem', { name: /^Ungrouped/ }).click({ timeout: 30_000 })
+    await openUngroupedSessions(page)
     await page.locator('[role="treeitem"]').last().click()
     await page.getByText('Seeded turn.').waitFor({ timeout: 15_000 })
 

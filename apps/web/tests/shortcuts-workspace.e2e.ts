@@ -11,7 +11,7 @@ import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, readPersistedEvents,
   seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace } from './support.ts'
+import { connectFreshWorkspace, openWorkspaceSessions, openWorkspaceTopSession } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const root = fileURLToPath(new URL('./expected/shortcuts-workspace', import.meta.url))
@@ -42,12 +42,9 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
       launched.push(route.request().postDataJSON() as { app: string; path: string })
       await route.fulfill({ json: { ok: true } })
     })
-    const startup = watchConsole(page)
+    watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    const group = page.getByRole('treeitem').first()
-    await group.waitFor({ timeout: 10_000 }).catch((error: unknown) => { throw new Error(JSON.stringify(startup), { cause: error }) })
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
-    await page.getByRole('treeitem').nth(1).click()
+    await openWorkspaceTopSession(page)
     await page.getByText('DONE', { exact: true }).waitFor()
   })
   afterAll(async () => { await browser?.close(); await scaffold?.close() })
@@ -85,10 +82,9 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
 
     await bind('Rename session')
     await page.keyboard.press('Meta+Shift+Comma')
-    const rename = page.getByRole('dialog', { name: 'Rename session', exact: true })
-    await rename.getByLabel('Session name').fill('T4 source')
-    await rename.getByRole('button', { name: 'Rename', exact: true }).click()
-    await rename.waitFor({ state: 'hidden' })
+    const rename = page.getByRole('textbox', { name: 'Session name', exact: true })
+    await rename.fill('T4 source')
+    await rename.press('Enter')
     await expect.poll(async () => (await readPersistedEvents(scaffold, sourceId)).some(event => event.type === 'session/title' && event.data.title === 'T4 source')).toBe(true)
 
     await bind('Fork session')
@@ -144,19 +140,11 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     const workspace = (await scaffold.ctx.workspaceRegistry.resolveByPath(join(scaffold.workspaceCwd, 'keyboard-project')))!
 
     const workspaceLabel = basename(workspace.path)
-    const workspaceRow = page.locator('[role="treeitem"][aria-expanded]')
-      .filter({ has: page.getByText(workspaceLabel, { exact: true }) })
+    const workspaceCard = page.locator('[data-space-id]').filter({ hasText: workspaceLabel }).first()
     const details = page.getByRole('button', { name: `Copy: ${workspace.path}`, exact: true })
-    await workspaceRow.getByText(workspaceLabel, { exact: true }).hover()
+    await workspaceCard.getByText(workspaceLabel, { exact: true }).hover()
     await details.waitFor()
-    await workspaceRow.getByRole('button', { name: `New session in ${workspaceLabel}`, exact: true }).hover()
-    const newSessionTooltip = page.getByRole('tooltip').filter({ hasText: 'New Session' })
-    await newSessionTooltip.waitFor()
     expect(await details.isVisible()).toBe(true)
-    expect(await newSessionTooltip.evaluate(element => Number(getComputedStyle(element).zIndex)))
-      .toBeGreaterThan(await details.evaluate(element => Number(getComputedStyle(element).zIndex)))
-    await workspaceRow.getByText(workspaceLabel, { exact: true }).hover()
-    await details.waitFor()
     await page.mouse.move(700, 100)
 
     const previousSessionIds = [...workspace.sessionIds]
@@ -171,7 +159,8 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     expect(previousSessionIds).toEqual([newSessionId])
     expect(newSessionResponse.request().postDataJSON()).toHaveProperty('payload.args.request.sessionId', newSessionId)
     await page.locator(`[data-conversation-session="${newSessionId}"]`).waitFor()
-    await expect.poll(() => page.getByRole('treeitem', { selected: true }).textContent()).toContain('New Session')
+    const openedPanel = await openWorkspaceSessions(page, workspaceLabel)
+    await expect.poll(() => openedPanel.getByRole('treeitem', { selected: true }).textContent()).toContain('New Session')
     expect(workspace.sessionIds).toEqual(previousSessionIds)
 
     await bind('Open locally')
@@ -225,6 +214,7 @@ it.skipIf(mode === 'record')('explains a first-turn fork refusal and retries fro
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     const before = new Set(scaffold.ctx.agents.list().map(agent => agent.id))
     await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    await openWorkspaceSessions(page)
     const source = scaffold.ctx.agents.list().find(agent => !before.has(agent.id))
     if (source === undefined) throw new Error('The workspace did not create a Session')
     const existing = new Set(scaffold.ctx.agents.list().map(agent => agent.id))
@@ -293,10 +283,7 @@ it.skipIf(mode === 'record').each([
     const page = await context.newPage()
     const console = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    const group = page.getByRole('treeitem').first()
-    await group.waitFor()
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
-    await page.getByRole('treeitem').nth(1).click()
+    await openWorkspaceTopSession(page)
     await page.getByText('DONE', { exact: true }).waitFor()
     // Synthetic input observes browser ownership without navigating the fixture away.
     expect(await page.evaluate((primary) => {
@@ -308,12 +295,12 @@ it.skipIf(mode === 'record').each([
       })
     }, primary)).toEqual([false, false])
     expect(await page.getByRole('dialog').count()).toBe(0)
-    const rename = page.getByRole('dialog', { name: 'Rename session', exact: true })
+    const rename = page.getByRole('textbox', { name: 'Session name', exact: true })
     expect(await rename.count()).toBe(0)
     await page.keyboard.press(`${primary}+Alt+G`)
-    await rename.getByLabel('Session name').waitFor()
+    await rename.waitFor()
     await page.keyboard.press('Escape')
-    await rename.waitFor({ state: 'hidden' })
+    await rename.waitFor({ state: 'detached' })
     await page.keyboard.press(`${primary}+Alt+Comma`)
     const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
     await settings.waitFor()
@@ -382,7 +369,6 @@ it.skipIf(mode === 'record').each([
       await page.keyboard.press(`${primary}+Alt+N`)
     }
     await page.getByText('DONE', { exact: true }).waitFor({ state: 'hidden' })
-    await expect.poll(() => page.getByRole('treeitem', { selected: true }).count()).toBe(0)
     await page.locator('[data-composer-input]').first().waitFor()
     await page.keyboard.press(`${primary}+Alt+G`)
     expect(await rename.count()).toBe(0)

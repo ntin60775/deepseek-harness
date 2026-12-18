@@ -12,10 +12,10 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
 import type { JobId } from '@deepseek-ai/dsh-jobs'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import {
-  assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession,
-  watchConsole, webSnapshotMode, type WebScaffold,
+  assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode,
+  type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, sessionPanelToggle, showSessionPanel } from './support.ts'
+import { newEnglishPage, saveFailureShot, sessionPanelToggle, showSessionPanel, openWorkspaceSessions } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
 const EXPECTED_DIR = fileURLToPath(new URL('./expected/jobs-panel-layering', import.meta.url))
@@ -102,13 +102,9 @@ describe.skipIf(MODE === 'record')('web e2e: jobs panel layering', () => {
   it('keeps the section and its live output in the conversation body beside the Browser dock and dismissable', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-jobs-panel-layering'))
     const initialViewport = page.viewportSize()!
-    const session = page.locator(`[data-row-key="session:${SEED_ID}"]`)
-    await expect.poll(async () => {
-      if (await session.isVisible()) return true
-      const group = page.locator('[role="treeitem"][aria-expanded]').first()
-      if (await group.count() > 0 && await group.getAttribute('aria-expanded') === 'false') await group.click()
-      return session.isVisible()
-    }, { timeout: 15_000 }).toBe(true)
+    const workspacePanel = await openWorkspaceSessions(page)
+    const session = workspacePanel.locator(`[data-row-key="session:${SEED_ID}"]`)
+    await session.waitFor({ timeout: 15_000 })
     await session.click()
     await expect.poll(() => scaffold.ctx.agents.get(SEED_ID), { timeout: 30_000 }).toBeDefined()
     const opened = scaffold.ctx.agents.get(SEED_ID)

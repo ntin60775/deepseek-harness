@@ -338,9 +338,15 @@ export function mountAssembledApp(options: AssembledBootOptions = {}): Assembled
  * @returns composer inside the Session named by this creation's reply.
  */
 export async function createAssembledSessionComposer(remote: AssembledRemote): Promise<HTMLElement> {
-  const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
-  const start = tree.querySelector<HTMLButtonElement>('button[aria-label="New session in fixture"]')
-  if (start === null) throw new Error('fixture Workspace new-session action missing')
+  const card = await screen.findByRole('button', { name: 'fixture', exact: true }, { timeout: 10_000 })
+  fireEvent.click(card)
+  const start = await waitFor(() => {
+    const panel = document.querySelector<HTMLElement>('[data-workspace-session-panel]')
+    if (panel === null) throw new Error('fixture Session panel has not opened')
+    const button = panel.querySelector<HTMLButtonElement>('button[aria-label="New session in fixture"]')
+    if (button === null) throw new Error('fixture Workspace new-session action missing')
+    return button
+  }, { timeout: 10_000 })
   const previousCalls = remote.mock.log.calls('session/create').length
   fireEvent.click(start)
   return await waitFor(() => {

@@ -4,7 +4,7 @@
 // `~/Documents/project` while copy still writes the full path.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { installAssembledBootEnv, mountAssembledApp, REFRESHING_GOLDEN } from './assembled-boot.client.ts'
 
@@ -16,13 +16,10 @@ describe('assembled POSIX home-path display', () => {
   it('shows the home-descendant Workspace path as ~ and copies the full path', async () => {
     mountAssembledApp()
 
-    const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
-    const group = (await within(tree).findAllByText('project'))
-      .map(el => el.closest<HTMLElement>('[role="treeitem"]'))
-      .find(el => el?.getAttribute('aria-expanded') !== null)
-    if (group == null) throw new Error('home-descendant Workspace group missing')
+    const card = await screen.findByRole('button', { name: 'project', exact: true }, { timeout: 10_000 })
+    const anchor = card.parentElement ?? card
 
-    fireEvent.pointerEnter(group.parentElement as HTMLElement)
+    fireEvent.pointerEnter(anchor)
     const hoverPath = await waitFor(() => {
       const found = screen.getByText('~/Documents/project')
       expect(found).toBeTruthy()
@@ -40,6 +37,6 @@ describe('assembled POSIX home-path display', () => {
       writeFileSync(EXPECTED, shape)
     }
     await expect(shape).toMatchFileSnapshot(EXPECTED)
-    act(() => { fireEvent.pointerLeave(group.parentElement as HTMLElement) })
+    act(() => { fireEvent.pointerLeave(anchor) })
   })
 })

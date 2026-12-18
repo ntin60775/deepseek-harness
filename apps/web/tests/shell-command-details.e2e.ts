@@ -6,10 +6,9 @@ import { type ToolCallId, createAssistantMessage, createToolResultMessage, creat
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
 import {
-  captureStableAria, compareOrRefreshGolden, launchWebScaffold,
-  seedSession, watchConsole, webSnapshotMode,
+  captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage } from './support.ts'
+import { expandOwningTurnProcess, newEnglishPage, openWorkspaceTopSession } from './support.ts'
 import { expectFirstLineTerminalState, expectWrappedCommandText } from './terminal-command-browser.ts'
 
 const COMMAND = 'node ./scripts/start-worker.mjs --workspace=/tmp/diagnostics/long-workspace-name-for-background-command-details --log-level=debug --trace-tag=background-shell-full-command-selection --include=worker,lifecycle,transport,subscriptions --output=/tmp/diagnostics/background-worker.log'
@@ -78,10 +77,7 @@ it.each([
       const tripwire = watchConsole(page)
       await page.goto(scaffold.authenticatedUrl)
       await page.locator('[class*="frame"]').waitFor()
-      const group = page.getByRole('treeitem').first()
-      await group.waitFor()
-      await group.click()
-      await page.getByRole('treeitem').nth(1).click()
+      await openWorkspaceTopSession(page)
       const card = page.locator('[data-sample="bash"]').first()
       const row = card.locator('[data-disclosure-row]')
       await expandOwningTurnProcess(page, row)
@@ -175,8 +171,7 @@ it.each([
       const page = await newEnglishPage(browser)
       const tripwire = watchConsole(page)
       await page.goto(scaffold.authenticatedUrl)
-      await page.getByRole('treeitem').first().click()
-      await page.getByRole('treeitem').nth(1).click()
+      await openWorkspaceTopSession(page)
       await page.locator('[data-sample="bash"]').waitFor({ state: 'attached' })
       const resolved = await scaffold.ctx.sessionController.resolveAgent(id)
       if ('error' in resolved) throw resolved.error

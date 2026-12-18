@@ -7,10 +7,10 @@ import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
-  launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
+  webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openUngroupedSessions } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/open-in-app-ssh', import.meta.url))
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
@@ -51,10 +51,8 @@ describe.skipIf(MODE === 'record')('web e2e: Open In under SSH', () => {
       page.waitForResponse(response => new URL(response.url()).pathname === '/open-in-app/apps'),
       (async () => {
         await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-        const group = page.getByRole('treeitem').first()
-        await group.waitFor()
-        if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
-        await page.getByRole('treeitem').nth(1).click()
+        const panel = await openUngroupedSessions(page)
+        await panel.locator('[role="treeitem"]').first().click()
         await page.getByText('DONE', { exact: true }).waitFor()
       })(),
     ])

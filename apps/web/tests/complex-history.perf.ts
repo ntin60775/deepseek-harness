@@ -12,30 +12,20 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { StreamChunk } from '@deepseek-ai/dsh-llm'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import {
-  type ToolCallId,
-  createAssistantMessage,
-  createSystemMessage,
-  createToolResultMessage,
-  createUserMessage,
-  expandAssistantStream,
+  type ToolCallId, createAssistantMessage, createSystemMessage, createToolResultMessage, createUserMessage, expandAssistantStream,
 } from '@deepseek-ai/dsh-llm'
 import type { ReplayEntry, ReplayOverrideDoc } from '@deepseek-ai/dsh-llm-replay'
 import type { SessionEvent, SessionSeq } from '@deepseek-ai/dsh-session'
 import {
-  SESSION_FORMAT_VERSION,
-  type SessionId,
+  SESSION_FORMAT_VERSION, type SessionId,
 } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession, type SyntheticHistorySession } from './synthetic-session.ts'
 // Carries the session/title event declaration into the fixture builder.
 import type {} from '@deepseek-ai/dsh-session-title'
 import {
-  launchWebScaffold,
-  seedSession,
-  watchConsole,
-  webSnapshotMode,
-  type WebScaffold,
+  launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, openUngroupedSessions, sidebarSearchResults } from './support.ts'
 
 const SIDEBAR_SESSION_COUNT = 1_000
 const LONG_SESSION_ID = 'perf-long-history'
@@ -927,16 +917,15 @@ async function openPerformancePage(
 ): Promise<Locator> {
   await world.page.goto(world.scaffold.authenticatedUrl, { waitUntil: 'load' })
   await world.page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-  const group = world.page.getByRole('treeitem').first()
-  await expect.poll(() => group.textContent(), { timeout: 30_000 })
-    .toContain(`${String(expectedSessions)} ${expectedSessions === 1 ? 'session' : 'sessions'}`)
-  return group
+  const panel = await openUngroupedSessions(world.page)
+  await expect.poll(() => panel.getByRole('treeitem').count(), { timeout: 60_000 }).toBe(expectedSessions)
+  return panel
 }
 
 async function openLongHistory(page: Page): Promise<number> {
-  await page.getByRole('textbox', { name: 'Search name, keywords...', exact: true })
+  await page.getByRole('textbox', { name: 'Search sessions', exact: true }).first()
     .fill('LONG_PERF_SENTINEL')
-  const results = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+  const results = sidebarSearchResults(page)
   await expect.poll(() => results.count(), { timeout: 60_000 }).toBe(1)
   await results.first().click()
   await page.getByRole('tab', { name: 'Chat', exact: true }).waitFor({ timeout: 30_000 })
@@ -1217,7 +1206,7 @@ describe('manual web performance: complex workspace and history', () => {
     })
     try {
       const bootStarted = performance.now()
-      const group = await openPerformancePage(world, SIDEBAR_SESSION_COUNT + 1)
+      await openPerformancePage(world, SIDEBAR_SESSION_COUNT + 1)
       const bootReadyMs = performance.now() - bootStarted
       const page = world.page
       const cdp = await page.context().newCDPSession(page)
@@ -1226,21 +1215,10 @@ describe('manual web performance: complex workspace and history', () => {
         () => globalThis.performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
       )
 
-      const sidebar = await measure(cdp, async () => {
-        await group.click()
-        return stableCount(
-          page.getByRole('treeitem'),
-          count => count === SIDEBAR_SESSION_COUNT + 2,
-        )
-      })
-      expect(sidebar.value).toBe(SIDEBAR_SESSION_COUNT + 2)
-      await group.click()
-      await expect.poll(() => page.getByRole('treeitem').count()).toBe(1)
-
       const contentSearch = await measure(cdp, async () => {
-        await page.getByRole('textbox', { name: 'Search name, keywords...', exact: true })
+        await page.getByRole('textbox', { name: 'Search sessions', exact: true }).first()
           .fill('LONG_PERF_SENTINEL')
-        const results = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+        const results = sidebarSearchResults(page)
         await expect.poll(() => results.count(), { timeout: 60_000 }).toBe(1)
         await results.first().waitFor({ timeout: 60_000 })
         return results.first()
@@ -1312,7 +1290,6 @@ describe('manual web performance: complex workspace and history', () => {
             ? null
             : rounded(firstContentfulPaintMs),
         },
-        sidebarExpand: sidebar.measurement,
         contentSearch: contentSearch.measurement,
         openLongHistory: { initialTurns: opened.value, ...opened.measurement },
         coldTrajectory: { rows: coldTrajectory.value, ...coldTrajectory.measurement },

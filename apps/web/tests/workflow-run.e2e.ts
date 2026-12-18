@@ -10,13 +10,12 @@ import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished } from 'vitest'
 import type { Session, SessionEvent, SessionId } from '@deepseek-ai/dsh-session'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
-  fixtureUserPrompts, launchWebScaffold, watchConsole, webSnapshotMode,
-  type WebScaffold,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold,
+  watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, expandOwningTurnProcess, expandTurnProcesses, newEnglishPage,
-  REPO_ROOT, saveFailureShot, showSessionPanel,
+  connectFreshWorkspace, expandOwningTurnProcess, expandTurnProcesses, newEnglishPage, REPO_ROOT, saveFailureShot,
+  showSessionPanel, openWorkspaceSessions,
 } from './support.ts'
 
 const MODE = webSnapshotMode()
@@ -176,7 +175,7 @@ describe.skipIf(MODE === 'record')('web e2e: durable workflow run in Chat', () =
     await page.getByRole('button', { name: /^Task message received/ }).click()
     await page.getByText(`Agent lead sent a message: ${CHILD_PROMPT}`, { exact: true }).waitFor({ timeout: 15_000 })
 
-    const sessions = page.getByRole('tree', { name: 'Sessions' })
+    const sessions = await openWorkspaceSessions(page)
     await sessions.getByRole('treeitem', { name: /Use the workflow tool exactly/ }).click()
     releaseChild.resolve(undefined)
     await settled

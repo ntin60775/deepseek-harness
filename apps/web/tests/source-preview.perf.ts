@@ -42,6 +42,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode } from './scaffold.ts'
+import { openUngroupedSessions } from './support.ts'
 import { openSyntheticSession } from './synthetic-session.ts'
 import { newEnglishPage, REPO_ROOT } from './support.ts'
 
@@ -344,10 +345,8 @@ async function runSample(variant: Variant, workload: typeof CASES[number], sampl
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin })
       stage('select seeded session and open Files')
-      const workspace = page.locator('[data-row-key^="workspace:"]').first()
-      await workspace.waitFor({ state: 'visible' })
-      if (await workspace.getAttribute('aria-expanded') === 'false') await workspace.click()
-      await page.locator('[data-row-key="session:source-preview-performance"]').click()
+      const panel = await openUngroupedSessions(page)
+      await panel.locator('[data-row-key="session:source-preview-performance"]').click()
       await page.getByText('Synthetic source is ready in Files.', { exact: true }).waitFor()
       await page.locator('[data-sidebar-right-expand]').click()
       await page.locator('[data-sidebar-right-guide-entry="files"]').click()

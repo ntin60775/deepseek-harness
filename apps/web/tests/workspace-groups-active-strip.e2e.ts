@@ -60,8 +60,8 @@ describe('web e2e: active-session strip across main pages', () => {
         above: stripElement.getBoundingClientRect().bottom <= conversation.getBoundingClientRect().top + 1,
       }
     })
-    expect(aboveConversation).toEqual({ stripHeight: expect.any(Number), above: true })
-    expect((aboveConversation?.stripHeight ?? 0)).toBeGreaterThan(0)
+    expect(aboveConversation?.above).toBe(true)
+    expect(aboveConversation?.stripHeight ?? 0).toBeGreaterThan(0)
 
     // Host status events make the two seeded Sessions active tabs.
     scaffold.ctx.emit('api-session/status', FIRST, true)
@@ -88,7 +88,7 @@ describe('web e2e: active-session strip across main pages', () => {
     await page.locator(`[data-conversation-session="${SECOND}"]`).waitFor({ timeout: 15_000 })
     await expect.poll(() => page.locator(`[data-active-tab][data-session-id="${SECOND}"]`).getAttribute('aria-current'))
       .toBe('page')
-    expect(await page.locator('[data-session-panel=""]').count()).toBe(0)
+    expect(await page.locator('[data-workspace-session-panel]').count()).toBe(0)
     expect(await strip.isVisible()).toBe(true)
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)

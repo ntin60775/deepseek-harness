@@ -22,7 +22,7 @@ import type { ReplayEntry } from '@deepseek-ai/dsh-llm-replay'
 import type { SessionId, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createChatScrollFixture } from './chat-scroll-fixture.ts'
 import { launchWebScaffold, parseSeedFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, openSettings } from './support.ts'
+import { newEnglishPage, openSettings, sidebarSearchResults } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 declare global {
@@ -130,7 +130,7 @@ async function openSessionBySearch(page: Page, query: string): Promise<void> {
   const searchButton = page.getByRole('button', { name: 'Search sessions' })
   if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
   await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(query)
-  const results = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+  const results = sidebarSearchResults(page)
   await expect.poll(() => results.count(), { timeout: 60_000 }).toBe(1)
   await results.click()
 }

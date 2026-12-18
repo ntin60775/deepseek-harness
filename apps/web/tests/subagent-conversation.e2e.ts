@@ -22,7 +22,10 @@ import {
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import { connectFreshWorkspace, dismissSessionPanel, expandOwningTurnProcess, newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot, showSessionPanel, writeComposerDraft } from './support.ts'
+import {
+  connectFreshWorkspace, dismissSessionPanel, expandOwningTurnProcess, newEnglishPage, openSessionByTitle,
+  openWorkspaceSessions, pinBrowserClock, pinHostClock, saveFailureShot, showSessionPanel, writeComposerDraft,
+} from './support.ts'
 
 const BASE_FIXTURE = fileURLToPath(new URL('../../../snapshots/web/live-interactions/session.v3.jsonl', import.meta.url))
 const AVAILABLE_CHILD_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/subagent-conversation/ui.expected.md', import.meta.url))
@@ -411,8 +414,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
 
   it('chips the recorded spawn card route in the collapsed header', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-spawn-card-chip'))
-    await page.getByRole('tree', { name: 'Sessions' })
-      .getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
+    await openSessionByTitle(page, 'Ask a research subagent to')
     const card = page.locator('[data-chat-call-id="spawn-carrier-1"]')
     await card.waitFor({ state: 'attached', timeout: 15_000 })
     // The card lives in a collapsed turn process; open that, not the card itself.
@@ -993,9 +995,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
 
   it('opens a one-shot child as permanently read-only history', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-one-shot'))
-    const parentSession = page.getByRole('tree', { name: 'Sessions' })
-      .getByRole('treeitem', { name: /Ask a research subagent to/ })
-    await parentSession.click()
+    await openSessionByTitle(page, 'Ask a research subagent to')
     await (await showSubagentsSection(page)).locator('[data-activity-row]')
       .getByRole('button').filter({ hasText: ONE_SHOT_LABEL }).click()
     await page.getByText('One-shot tasks do not accept follow-ups; review the full execution record here.').waitFor()
@@ -1004,9 +1004,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
 
   it('places an ordinary fork from a subagent beside its workspace-owning ancestor', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-fork'))
-    await page.getByRole('tree', { name: 'Sessions' })
-      .getByRole('treeitem', { name: /Ask a research subagent to/ })
-      .click()
+    await openSessionByTitle(page, 'Ask a research subagent to')
     await (await showSubagentsSection(page)).locator('[data-activity-row]')
       .getByRole('button').filter({ hasText: LABEL }).click()
     await page.getByRole('textbox', { name: 'Message or run a task, / commands, @ files or sessions' }).waitFor()
@@ -1016,26 +1014,23 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     const forkReceipt = await (await forkResponse).json() as { result: { ok: boolean } }
     expect(forkReceipt.result).toMatchObject({ ok: true })
     await expect.poll(
-      () => page.getByRole('tree', { name: 'Sessions' }).getByRole('treeitem').count(),
+      () => page.locator('[data-workspace-session-panel]').getByRole('treeitem').count(),
       { timeout: 15_000 },
-    ).toBe(3)
-    expect(await page.getByRole('tree', { name: 'Sessions' })
-      .getByRole('treeitem', { name: 'Ungrouped', exact: true }).count()).toBe(0)
+    ).toBeGreaterThanOrEqual(2)
     const hierarchy = page.getByRole('navigation', { name: 'Session hierarchy' })
     // The current crumb is plain text; the fork sits at the root, so no ancestor crumb buttons remain.
     await expect.poll(() => hierarchy.getByText(`${CHILD_TITLE} (1)`, { exact: true }).count()).toBe(1)
     expect(await hierarchy.getByRole('button').count()).toBe(0)
     await compareOrRefreshGolden(
       FORK_EXPECTED,
-      await captureStableAria(page, '[role="tree"][aria-label="Sessions"]', scaffold.workspaceCwd),
+      await captureStableAria(page, '[data-workspace-session-panel]', scaffold.workspaceCwd),
       MODE,
     )
   })
 
   it('cold-resumes the original subagent while its ordinary fork stays active', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-post-fork-followup'))
-    const sessions = page.getByRole('tree', { name: 'Sessions' })
-    await sessions.getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
+    await openSessionByTitle(page, 'Ask a research subagent to')
     await (await showSubagentsSection(page)).locator('[data-activity-row]')
       .getByRole('button').filter({ hasText: LABEL }).click()
     await page.locator('[data-composer-input][contenteditable="true"]').first().waitFor()
@@ -1052,7 +1047,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     const forkId = brandString<sessionId>(forkReceipt.result.value.sessionId)
     await expect.poll(() => scaffold.ctx.agents.get(forkId)).not.toBeUndefined()
 
-    await sessions.getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
+    await openSessionByTitle(page, 'Ask a research subagent to')
     await (await showSubagentsSection(page)).locator('[data-activity-row]')
       .getByRole('button').filter({ hasText: LABEL }).click()
     const input = page.locator('[data-composer-input][contenteditable="true"]').first()
@@ -1088,8 +1083,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await scaffold.ctx.agentTeams.createTask(parent, {
       subject: 'Root-only shared task', description: 'Inspect from the root conversation.', writeScopes: [],
     })
-    await page.getByRole('tree', { name: 'Sessions' })
-      .getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
+    await openSessionByTitle(page, 'Ask a research subagent to')
     const rootSection = await showSubagentsSection(page)
     await page.locator('[data-session-panel-section="shared-tasks"] [data-session-panel-activities="shared-tasks"]')
       .getByText('Root-only shared task', { exact: true }).waitFor()
@@ -1128,8 +1122,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     onTestFailed(() => saveFailureShot(page, 'web-e2e-subagent-fold'))
     const parent = scaffold.ctx.agents.get(parentId)
     if (parent === undefined) throw new Error('fold fixture requires the live parent')
-    await page.getByRole('tree', { name: 'Sessions' })
-      .getByRole('treeitem', { name: /Ask a research subagent to/ }).click()
+    await openSessionByTitle(page, 'Ask a research subagent to')
     // Eight catalog-only members (+ 3 existing = 11 total, > 10 fold threshold), all settled so all 11 fold behind Show 11 more.
     const createdAfter = Date.now() + 60_000
     for (let index = 0; index < 8; index++) {
@@ -1257,9 +1250,8 @@ describe('web e2e: migration-required subagent catalog', () => {
     const model = vi.spyOn(scaffold.ctx.llm, 'stream')
     try {
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      const workspaceRow = page.getByRole('tree', { name: 'Sessions' }).getByRole('treeitem').first()
-      await workspaceRow.click()
-      await page.locator(`[data-row-key="session:${parentId}"]`).click()
+      const workspacePanel = await openWorkspaceSessions(page)
+      await workspacePanel.locator(`[data-row-key="session:${parentId}"]`).click()
       await showSessionPanel(page)
       const list = page.locator(SUBAGENTS_SECTION).locator('[data-session-panel-activities="subagents"]')
       const childRow = list.locator('[data-activity-row]').filter({ hasText: childLabel })

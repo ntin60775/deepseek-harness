@@ -8,7 +8,7 @@ import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
 import type { JsonValue } from '@deepseek-ai/dsh-util-values'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { expandTurnProcesses, newEnglishPage, saveFailureShot } from './support.ts'
+import { expandTurnProcesses, newEnglishPage, saveFailureShot, openWorkspaceTopSession } from './support.ts'
 
 const LONG_LINE = 'source_columns_'.repeat(80)
 const OFFSETS = [999, 99_999]
@@ -81,8 +81,7 @@ describe('web e2e: code-card layout', () => {
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     await page.getByText('CODE_LAYOUT_DONE', { exact: true }).waitFor()
     await expandTurnProcesses(page)
     for (const row of await page.locator('[data-variant="read"], [data-variant="edit"]').all()) {

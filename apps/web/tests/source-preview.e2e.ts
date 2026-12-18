@@ -8,7 +8,7 @@ import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
 import { openSyntheticSession } from './synthetic-session.ts'
-import { newEnglishPage } from './support.ts'
+import { newEnglishPage, openWorkspaceTopSession } from './support.ts'
 
 /** File links use the same scoped delegate as ordinary assistant Markdown. */
 async function navigationFixture(): Promise<string> {
@@ -50,8 +50,7 @@ it('reveals unloaded source lines and restores their virtual viewport without st
     const page = await newEnglishPage(browser)
     const tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     await page.locator('[data-sidebar-right-expand]').click()
     await page.locator('[data-sidebar-right-guide-entry="files"]').click()
     const jump = page.getByRole('button', { name: 'SOURCE_TAIL', exact: true })

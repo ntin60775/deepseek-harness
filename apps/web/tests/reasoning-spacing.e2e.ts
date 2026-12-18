@@ -3,7 +3,7 @@ import { chromium } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
-import { newEnglishPage } from './support.ts'
+import { newEnglishPage, openWorkspaceTopSession } from './support.ts'
 
 type Block = readonly ['reasoning' | 'signature' | 'text' | 'bash', string]
 
@@ -96,8 +96,7 @@ it('keeps 4px between reasoning and tool rows around display-empty reasoning blo
   const page = await newEnglishPage(browser)
   const console = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await page.locator('[role="treeitem"]').first().click()
-  await page.locator('[role="treeitem"]').nth(1).click()
+  await openWorkspaceTopSession(page)
   await page.getByText('Answer two', { exact: true }).waitFor()
 
   // Rows in reading order; signature-only reasoning renders no row of its own.

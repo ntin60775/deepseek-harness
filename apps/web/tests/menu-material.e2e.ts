@@ -6,20 +6,22 @@ import { chromium, webkit, type Locator } from 'playwright'
 import sharp from 'sharp'
 import { expect, it, onTestFinished } from 'vitest'
 import { captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, webSnapshotMode } from './scaffold.ts'
+import { openUngroupedSessions } from './support.ts'
 
 const expected = fileURLToPath(new URL('./expected/menu-material', import.meta.url))
 const seed = new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url)
 
-it('keeps the view options menu anchored and dismissible through WebKit window resizing', async () => {
+it('keeps a workspace actions menu anchored and dismissible through WebKit window resizing', async () => {
   const scaffold = await launchWebScaffold({})
   onTestFinished(() => scaffold.close())
+  await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'workspace')
   const browser = await webkit.launch()
   onTestFinished(() => browser.close())
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'en-US' })
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  const anchor = page.getByRole('button', { name: 'View options', exact: true })
+  const anchor = page.getByRole('button', { name: 'Workspace actions for workspace', exact: true })
   await anchor.click()
-  const menu = page.getByRole('menu').filter({ has: page.getByRole('menuitem', { name: 'Workspace Tree', exact: true }) })
+  const menu = page.getByRole('menu').filter({ has: page.getByRole('menuitem', { name: 'Rename', exact: true }) })
   await menu.waitFor()
   for (const viewport of [{ width: 1440, height: 1000 }, { width: 1200, height: 700 }]) {
     await page.setViewportSize(viewport)
@@ -42,9 +44,6 @@ it('keeps the view options menu anchored and dismissible through WebKit window r
   await anchor.click()
   await menu.waitFor()
   await page.mouse.click(800, 500)
-  await menu.waitFor({ state: 'hidden' })
-  await anchor.click()
-  await page.getByRole('menuitem', { name: 'In one list', exact: true }).click()
   await menu.waitFor({ state: 'hidden' })
 })
 
@@ -134,11 +133,8 @@ it('shares menu transparency and blur across palettes and follows native menu bo
   await compareOrRefreshGolden(join(expected, 'materials.expected.json'), JSON.stringify(results, null, 2), webSnapshotMode())
   await compareOrRefreshGolden(join(expected, 'modal-masks.expected.json'), JSON.stringify(masks, null, 2), webSnapshotMode())
 
-  const ungrouped = page.getByText('Ungrouped', { exact: true })
-  const group = ungrouped.locator('xpath=ancestor::*[@aria-expanded][1]')
-  await group.waitFor()
-  if (await group.getAttribute('aria-expanded') !== 'true') await ungrouped.click()
-  const action = page.locator('button[aria-label^="Session actions for "]').first()
+  const panel = await openUngroupedSessions(page)
+  const action = panel.locator('button[aria-label^="Session actions for "]').first()
   await action.locator('xpath=ancestor::*[@role="treeitem"][1]').hover()
   await action.click()
   const sessionMenu = page.getByRole('menu').filter({ has: page.getByRole('menuitem', { name: 'Rename', exact: true }) })

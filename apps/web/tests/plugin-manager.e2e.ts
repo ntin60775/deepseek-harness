@@ -13,12 +13,12 @@ import { HIDDEN_BUNDLES } from '@deepseek-ai/dsh-official-bundles'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed, onTestFinished, vi } from 'vitest'
 import { join } from 'node:path'
 import {
-  SCAFFOLD_DEFAULTS_BUNDLE, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
-  launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+  SCAFFOLD_DEFAULTS_BUNDLE, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold,
+  seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
   ZH_BROWSER_LOCALE, connectFreshWorkspaceZh, experimentalBundleDescription, newEnglishPage, openSettings,
-  PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot,
+  PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot, openWorkspaceSessions,
 } from './support.ts'
 
 const cuaSupported = process.platform === 'darwin' || process.platform === 'win32'
@@ -1006,10 +1006,9 @@ describe('web e2e: plugin manager', () => {
       const forkPage = await newEnglishPage(browser)
       try {
         await forkPage.goto(timeline.authenticatedUrl)
-        const row = forkPage.locator(`[data-row-key="session:${source}"]`)
-        const workspace = forkPage.getByRole('treeitem').first()
-        await workspace.waitFor()
-        if (await workspace.getAttribute('aria-expanded') === 'false') await workspace.click()
+        const panel = await openWorkspaceSessions(forkPage)
+        const row = panel.locator(`[data-row-key="session:${source}"]`)
+        await row.waitFor()
         await row.hover()
         await row.locator('button[aria-label^="Session actions for "]').click()
         await forkPage.getByRole('menuitem', { name: 'Fork session', exact: true }).click()

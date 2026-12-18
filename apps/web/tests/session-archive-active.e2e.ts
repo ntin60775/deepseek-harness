@@ -21,7 +21,7 @@ import {
   assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, readPersistedEvents,
   watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, writeComposerDraft, openWorkspaceSessions } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/session-archive-active', import.meta.url))
 const DIALOG_EXPECTED = join(SNAPSHOT_DIR, 'dialog.expected.md')
@@ -128,6 +128,7 @@ describe.skipIf(MODE === 'record')('web e2e: archiving a running Session stops i
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
     await connectFreshWorkspace(page, scaffold.workspaceCwd)
+    await openWorkspaceSessions(page)
   }, 120_000)
 
   afterAll(async () => {
@@ -181,6 +182,7 @@ describe.skipIf(MODE === 'record')('web e2e: archiving a running Session stops i
 
   it('confirming stops the turn like the stop button, then hides the row', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-archive-active-confirm'))
+    await openWorkspaceSessions(page)
     const agent = scaffold.ctx.agents.get(sessionId)
     if (agent === undefined) throw new Error('the running Session lost its Agent')
     const settled = scaffold.whenTurnSettled(30_000)
@@ -217,12 +219,13 @@ describe.skipIf(MODE === 'record')('web e2e: archiving a running Session stops i
 
   it('the restored Session continues the conversation from a regular log', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-archive-active-restore'))
-    await page.getByRole('button', { name: 'View options' }).click()
-    await page.getByRole('menuitem', { name: 'All conversations (show archived)', exact: true }).click()
+    const panel = await openWorkspaceSessions(page)
+    await panel.getByRole('button', { name: 'Archive 1', exact: true }).click()
     await expect.poll(() => sessionRow().count(), { timeout: 10_000 }).toBe(1)
     await clickHoverAction(sessionRow(), 'Session actions for ')
     await page.getByRole('menuitem', { name: 'Unarchive session' }).click()
     await expect.poll(() => [...scaffold.ctx.workspaceRegistry.archivedSessionIds], { timeout: 10_000 }).toEqual([])
+    await panel.getByRole('button', { name: 'Back to sessions', exact: true }).click()
     await sessionRow().click()
     await expect.poll(() => sessionRow().getAttribute('aria-selected'), { timeout: 10_000 }).toBe('true')
 

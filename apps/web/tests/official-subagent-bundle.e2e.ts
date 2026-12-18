@@ -13,9 +13,10 @@ import type {} from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-subagent'
 import {
   assertFinalWorkspaceSnapshot, assertFixtureInventory, captureExpandedTurnProcessAria, compareOrRefreshGolden,
-  fixtureUserPrompts, launchWebScaffold, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
+  fixtureUserPrompts, launchWebScaffold, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode,
+  type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, openUngroupedSessions } from './support.ts'
 
 const DIR = fileURLToPath(new URL('../../../snapshots/web/official-subagent-bundle', import.meta.url))
 const FIXTURE = join(DIR, 'session.v4.jsonl')
@@ -197,10 +198,8 @@ it.skipIf(MODE === 'record')('renders recorded official notice titles after reop
     await page.clock.setFixedTime(parseSessionHeader(fixture).createdAt)
     const tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    const workspace = page.locator('[role="treeitem"]').first()
-    await workspace.waitFor()
-    await workspace.click()
-    const session = page.locator('[role="treeitem"]').nth(1)
+    const panel = await openUngroupedSessions(page)
+    const session = panel.locator('[role="treeitem"]').first()
     await session.waitFor()
     await session.click()
     const heading = page.locator('[data-turn-trigger] > button > span').nth(1)
