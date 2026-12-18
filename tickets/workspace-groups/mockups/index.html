@@ -1119,6 +1119,88 @@
       height: 600px;
     }
   }
+
+  /* ===== Контракт API для бэкенда ===== */
+  .contract {
+    max-width: 1320px;
+    margin: 42px auto 0;
+    color: var(--text);
+  }
+  .contract details {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .contract summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    user-select: none;
+  }
+  .contract details[open] summary {
+    margin-bottom: 10px;
+  }
+  .contract-note {
+    max-width: 980px;
+    margin: 0 0 10px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .contract h3 {
+    margin: 16px 0 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .contract code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+  .contract pre {
+    margin: 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    background: var(--bg-input);
+    border: 1px solid var(--border-soft);
+    border-radius: 7px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .contract-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .contract-table th,
+  .contract-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border-soft);
+    text-align: left;
+    vertical-align: top;
+  }
+  .contract-table th {
+    color: var(--text-dim);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .contract-table td:first-child {
+    white-space: nowrap;
+  }
+  .contract ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .contract li + li {
+    margin-top: 4px;
+  }
 </style>
 </head>
 <body>
@@ -1250,111 +1332,618 @@
 
 </div>
 
+<!-- ================= Контракт API для бэкенда ================= -->
+<section class="contract" id="api-contract" aria-label="Контракт API для бэкенда">
+  <details>
+    <summary>Контракт API для бэкенда</summary>
+    <p class="contract-note">
+      Макет меняет и читает данные только через мок-хост в скрипте ниже; он реализует этот контракт.
+      Новое для бэкенда — Remote-пространство имён <code>workspaceGroups</code>. Остальные данные
+      экран берёт из существующих <code>workspace</code> и <code>session</code> API.
+    </p>
+
+    <h3>workspaceGroups (новый Remote namespace)</h3>
+    <table class="contract-table">
+      <thead>
+        <tr><th>Метод</th><th>Запрос</th><th>Ответ</th><th>Семантика</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>follow</code> (stream)</td>
+          <td>—</td>
+          <td><code>WorkspaceGroupsFollowFrame</code></td>
+          <td>Новое поколение начинается ровно одним <code>baseline</code>. Каждое изменение состояния
+            присылает один полный <code>layout</code>. Курсора нет: переподключение начинает новое поколение
+            с <code>baseline</code>, клиент заменяет раскладку целиком.</td>
+        </tr>
+        <tr>
+          <td><code>create</code></td>
+          <td><code>{ title: string }</code></td>
+          <td><code>{ group, layout }</code></td>
+          <td>Добавляет группу в конец <code>groups</code>; <code>groupId</code> и <code>color</code> назначает
+            хост. Ошибки: <code>invalid-title</code>, <code>name-conflict</code>.</td>
+        </tr>
+        <tr>
+          <td><code>rename</code></td>
+          <td><code>{ groupId, title }</code></td>
+          <td><code>{ group, layout }</code></td>
+          <td>Меняет только <code>title</code>; порядок, цвет и состав группы не меняются.
+            Ошибки: <code>not-found</code>, <code>invalid-title</code>, <code>name-conflict</code>.</td>
+        </tr>
+        <tr>
+          <td><code>delete</code></td>
+          <td><code>{ groupId }</code></td>
+          <td><code>{ layout }</code></td>
+          <td>Удаляет группу; её пространства дописываются в конец <code>ungroupedWorkspaceIds</code>
+            в прежнем порядке. Ошибка: <code>not-found</code>.</td>
+        </tr>
+        <tr>
+          <td><code>moveWorkspace</code></td>
+          <td><code>{ workspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId }</code></td>
+          <td><code>{ layout }</code></td>
+          <td>Вынимает пространство из текущего списка и вставляет в целевой перед
+            <code>beforeWorkspaceId</code>; без якоря — в конец. <code>groupId: null</code> — «Без группы».
+            Ошибка: <code>move-invalid</code>.</td>
+        </tr>
+        <tr>
+          <td><code>moveGroup</code></td>
+          <td><code>{ groupId, beforeGroupId?: GroupId }</code></td>
+          <td><code>{ layout }</code></td>
+          <td>Переставляет группу перед якорем; без якоря — в конец списка групп.
+            Ошибки: <code>not-found</code>, <code>group-move-invalid</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Типы</h3>
+    <pre>type WorkspaceId = string   // opaque; from the existing workspace API
+type GroupId = string       // opaque; assigned by the host
+type GroupColor = '#e08b46' | '#4fb3a5' | '#6b9ff0' | '#b07cf0'
+                | '#4ea86b' | '#e0729a' | '#e6c15a' | '#52b8d8'
+
+interface WorkspaceGroupView {
+  groupId: GroupId
+  title: string               // trimmed, 1..40 Unicode code points, unique among groups
+  color: GroupColor           // fixed at creation
+  workspaceIds: WorkspaceId[] // ordered members
+}
+
+interface WorkspaceGroupsLayout {
+  groups: WorkspaceGroupView[]         // display order
+  ungroupedWorkspaceIds: WorkspaceId[] // display order; rendered after the groups
+}
+
+type WorkspaceGroupsFollowFrame =
+  | { type: 'baseline'; value: WorkspaceGroupsLayout }
+  | { type: 'layout'; value: WorkspaceGroupsLayout }</pre>
+
+    <h3>Инварианты</h3>
+    <ul>
+      <li>Каждое зарегистрированное пространство ровно один раз встречается либо в одной группе, либо в
+        <code>ungroupedWorkspaceIds</code>; чужих и неизвестных id в раскладке нет. Новое пространство из
+        существующего Workspace API попадает в конец <code>ungroupedWorkspaceIds</code>, удалённое исчезает из
+        своего списка; оба случая присылают <code>layout</code>.</li>
+      <li>Порядок — это порядок массивов: <code>groups</code> в порядке отображения, <code>workspaceIds</code>
+        и <code>ungroupedWorkspaceIds</code> — порядок карточек. Пустая группа существует до явного удаления.</li>
+      <li><code>title</code> обрезается по краям, содержит 1..40 кодовых точек Unicode и уникален по точному
+        совпадению обрезанных названий среди групп. Невалидный запрос ничего не меняет и кадр не присылает.</li>
+      <li>Цвет назначает хост: первый цвет палитры, которого нет ни у одной группы; если заняты все восемь —
+        <code>palette[groupCount % 8]</code>, где <code>groupCount</code> — число групп до создания. Позже цвет
+        не меняется.</li>
+      <li>Мутации на хосте выполняются последовательно. Ответ мутации возвращает тот же <code>layout</code>,
+        что уходит в кадре этого изменения. Невалидный вызов кадр не присылает.</li>
+      <li><code>moveWorkspace</code>: неизвестное пространство, неизвестная группа, якорь не из целевого
+        списка или якорь, равный перемещаемому, — ошибка. Перемещение на текущее место — успешный no-op.
+        <code>moveGroup</code>: <code>beforeGroupId</code>, равный <code>groupId</code>, — ошибка.</li>
+      <li>Ошибки приходят как типизированные <code>RemoteError</code> с кодами:
+        <code>'workspace-group/not-found' { groupId }</code>,
+        <code>'workspace-group/invalid-title' { title, maxLength: 40 }</code>,
+        <code>'workspace-group/name-conflict' { title }</code>,
+        <code>'workspace-group/move-invalid' { workspaceId, groupId, beforeWorkspaceId? }</code>,
+        <code>'workspace-group/group-move-invalid' { groupId, beforeGroupId? }</code>.</li>
+    </ul>
+
+    <h3>Существующие API, которые читает экран</h3>
+    <table class="contract-table">
+      <thead>
+        <tr><th>Данные экрана</th><th>Источник</th><th>Нужные поля и правила</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Пространства</td>
+          <td><code>workspace/follow</code> (<code>baseline.items</code>, <code>upsert</code>)</td>
+          <td><code>workspaceId</code>, <code>title</code>, <code>sessionIds</code> — упорядоченный состав сессий
+            пространства; по нему сессия привязывается к пространству.</td>
+        </tr>
+        <tr>
+          <td>Строка сессии</td>
+          <td>Каталог и статусы сессий: <code>session/list</code>, поток статусов, pending-взаимодействия</td>
+          <td>Собирается в <code>{ sessionId, title, blank, updatedAt, running, pendingInteraction }</code>.
+            <code>title</code> — сохранённое название (пусто у пустой сессии); <code>updatedAt</code> — миллисекунды
+            эпохи последнего сообщения или steer пользователя; <code>pendingInteraction</code> — только
+            <code>approval</code>, <code>plan-review</code>, <code>question</code>, иначе <code>null</code>.
+            Пустые сессии показываются локализованной подписью и не попадают в поиск.</td>
+        </tr>
+        <tr>
+          <td>Поиск по тексту сессий</td>
+          <td><code>session/search({ query }, signal)</code></td>
+          <td><code>{ items: [{ sessionId, snippet }], hasMore }</code>; не более 20 результатов, сниппет до
+            240 кодовых точек. Клиент ждёт 250 мс после ввода, отменяет предыдущий запрос, объединяет ответ
+            с локальными совпадениями по названию; при ошибке оставляет совпадения по названию.</td>
+        </tr>
+        <tr>
+          <td>Новая сессия</td>
+          <td><code>session/create({ workspaceId })</code></td>
+          <td>Возвращает <code>{ sessionId }</code>; пустая строка сессии появляется из потока каталога/статусов
+            и затем выбирается.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Только во фронте</h3>
+    <ul>
+      <li>Выбранные пространство и сессия, открытие панели сессий, свёрнутость групп и «Без группы», строки
+        поиска, inline-переименование группы, drag, контекстное меню и прокрутка не уходят на бэкенд.</li>
+      <li>Статус выводится из строки сессии: <code>pendingInteraction !== null</code> → «Ждёт ввода»,
+        иначе <code>running</code> → «Работает», иначе сессия простоя; активны первые два случая.</li>
+      <li>Полоса активных вкладок сортируется по <code>updatedAt</code> по убыванию, при равенстве — по порядку
+        раскладки (группы, пространства, <code>sessionIds</code>). Список сессий пространства — активные первыми,
+        затем <code>updatedAt</code> по убыванию.</li>
+      <li>Подписи времени, названия «Новая сессия» и «Без названия», цвет и название синтетического блока
+        «Без группы» (<code>#6e6e76</code>) — представление во фронте. Временное имя новой группы («Новая
+        группа N») генерирует клиент и передаёт в <code>create</code> как <code>title</code>.</li>
+      <li>Совпадения по названию показываются в порядке раскладки, затем результаты <code>session/search</code>
+        в порядке хоста; дубликаты получают сниппет хоста; всего не больше 20.</li>
+    </ul>
+  </details>
+</section>
+
 <script>
 (function () {
   'use strict';
 
-  const PALETTE = ['#e08b46','#4fb3a5','#6b9ff0','#b07cf0','#4ea86b','#e0729a','#e6c15a','#52b8d8'];
-  const UNGROUPED_ID = '__ungrouped';
-  const ACTIVE_ORDER = ['1c-update', 'ds-check', 'erp-pub'];
+  /* ============================================================
+   * Контракт API — раздел «Контракт API для бэкенда» внизу страницы.
+   * Мок-хост ниже реализует workspaceGroups и отдаёт те поля
+   * существующих workspace/session API, которые читает экран.
+   * ============================================================ */
+
+  const GROUP_COLORS = ['#e08b46', '#4fb3a5', '#6b9ff0', '#b07cf0', '#4ea86b', '#e0729a', '#e6c15a', '#52b8d8'];
+  const GROUP_TITLE_MAX = 40;
+  const UNGROUPED_COLOR = '#6e6e76';
+  const UNGROUPED_KEY = '__ungrouped'; // UI-only key; the API uses groupId: null
+  const SEARCH_DEBOUNCE_MS = 250;
+  const SEARCH_RESULT_LIMIT = 20;
   const PENDING_LABELS = {
     approval: 'Ждёт подтверждения',
     'plan-review': 'Ждёт проверки плана',
     question: 'Ждёт ответа'
   };
+  const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
 
-  const state = {
-    groups: [
-      { id: 'g-dsh', name: 'DeepSeek / DSH', color: '#4fb3a5', collapsed: false, spaces: ['deepseek-harness'] },
-      { id: 'g-erp', name: 'ERP и 1С', color: '#e08b46', collapsed: false, spaces: ['erp-mini', '1C-DSH'] },
-      { id: 'g-market', name: 'Маркетплейсы', color: '#6b9ff0', collapsed: true, spaces: ['dealer-network-orders', 'sot-market'] },
-      { id: UNGROUPED_ID, name: 'Без группы', color: '#6e6e76', collapsed: false, spaces: ['zupupg', 'px-test', 'rh_torg', 'ontoship', 'tg-game', 'subvost'] }
-    ],
-    spaces: [
+  /* ===== Мок-хост =====================================================
+   * Реализует контракт из раздела «Контракт API для бэкенда» и
+   * подставляет данные существующих workspace/session API.
+   * ================================================================== */
+  function createMockHost() {
+    const now = Date.now();
+    let sessionSeq = 0;
+    let groupSeq = 0;
+
+    function fixtureTime(label, nowMs) {
+      const text = String(label || '').trim().toLowerCase();
+      if (!text) return nowMs - 30 * 86400000;
+      if (text === 'сейчас' || text === 'только что') return nowMs;
+      if (text === 'вчера') return nowMs - 86400000;
+
+      const clock = /^(\d{1,2}):(\d{2})$/.exec(text);
+      if (clock) {
+        const date = new Date(nowMs);
+        date.setHours(Number(clock[1]), Number(clock[2]), 0, 0);
+        if (date.getTime() > nowMs) date.setDate(date.getDate() - 1);
+        return date.getTime();
+      }
+
+      const weekdays = { 'вс': 0, 'пн': 1, 'вт': 2, 'ср': 3, 'чт': 4, 'пт': 5, 'сб': 6 };
+      if (Object.prototype.hasOwnProperty.call(weekdays, text)) {
+        const date = new Date(nowMs);
+        date.setHours(12, 0, 0, 0);
+        const back = (date.getDay() - weekdays[text] + 7) % 7 || 7;
+        date.setDate(date.getDate() - back);
+        return date.getTime();
+      }
+
+      return nowMs - 30 * 86400000;
+    }
+
+    const workspaceSeed = [
       {
-        id: 'erp-mini', name: 'erp-mini',
-        sessions: [
-          { id: 'erp-pub', title: 'Публикация базы 1С через ibcmd', text: 'Публикация базы 1С через ibcmd, подтверждение операции', status: 'waiting', pending: 'approval' },
-          { id: 'erp-exchange', title: 'Обмен с сайтом новый', text: 'Обмен с сайтом: новые заказы и статусы', time: 'вчера' }
+        workspaceId: 'erp-mini', title: 'erp-mini', sessions: [
+          { sessionId: 'erp-pub', title: 'Публикация базы 1С через ibcmd', text: 'Публикация базы 1С через ibcmd, подтверждение операции', pendingInteraction: 'approval', updatedAt: now - 2000 },
+          { sessionId: 'erp-exchange', title: 'Обмен с сайтом новый', text: 'Обмен с сайтом: новые заказы и статусы', updatedAt: fixtureTime('вчера', now) }
         ]
       },
       {
-        id: 'dealer-network-orders', name: 'dealer-network-orders',
-        sessions: [
-          { id: 'dno-orders', title: 'Синхронизация заказов', text: 'Синхронизация заказов с маркетплейсами', time: 'пн' },
-          { id: 'dno-report', title: 'Отчёт по дилерам', text: 'Отчёт по дилерам за неделю', time: 'вс' },
-          { id: 'dno-import', title: 'Импорт номенклатуры', text: 'Импорт номенклатуры из таблицы', time: 'сб' }
+        workspaceId: 'dealer-network-orders', title: 'dealer-network-orders', sessions: [
+          { sessionId: 'dno-orders', title: 'Синхронизация заказов', text: 'Синхронизация заказов с маркетплейсами', updatedAt: fixtureTime('пн', now) },
+          { sessionId: 'dno-report', title: 'Отчёт по дилерам', text: 'Отчёт по дилерам за неделю', updatedAt: fixtureTime('вс', now) },
+          { sessionId: 'dno-import', title: 'Импорт номенклатуры', text: 'Импорт номенклатуры из таблицы', updatedAt: fixtureTime('сб', now) }
         ]
       },
       {
-        id: 'zupupg', name: 'zupupg',
-        sessions: [
-          { id: 'zup-1', title: 'Импорт справочника', text: 'Импорт справочника сотрудников', time: 'пн' }
+        workspaceId: 'zupupg', title: 'zupupg', sessions: [
+          { sessionId: 'zup-1', title: 'Импорт справочника', text: 'Импорт справочника сотрудников', updatedAt: fixtureTime('пн', now) }
         ]
       },
       {
-        id: 'px-test', name: 'Сайт PX, тестовый',
-        sessions: [
-          { id: 'px-1', title: 'Вёрстка главной', text: 'Вёрстка главной страницы тестового сайта', time: 'вс' }
+        workspaceId: 'px-test', title: 'Сайт PX, тестовый', sessions: [
+          { sessionId: 'px-1', title: 'Вёрстка главной', text: 'Вёрстка главной страницы тестового сайта', updatedAt: fixtureTime('вс', now) }
         ]
       },
       {
-        id: 'rh_torg', name: 'rh_torg',
-        sessions: [
-          { id: 'rh-1', title: 'Парсер цен', text: 'Парсер цен конкурентов', time: 'сб' }
+        workspaceId: 'rh_torg', title: 'rh_torg', sessions: [
+          { sessionId: 'rh-1', title: 'Парсер цен', text: 'Парсер цен конкурентов', updatedAt: fixtureTime('сб', now) }
         ]
       },
       {
-        id: 'sot-market', name: 'sot-zcode-marketplace',
-        sessions: [
-          { id: 'sot-1', title: 'Карточка товара', text: 'Карточка товара для маркетплейса', time: 'пт' }
+        workspaceId: 'sot-market', title: 'sot-zcode-marketplace', sessions: [
+          { sessionId: 'sot-1', title: 'Карточка товара', text: 'Карточка товара для маркетплейса', updatedAt: fixtureTime('пт', now) }
         ]
       },
       {
-        id: 'ontoship', name: 'ontoship-ntin',
-        sessions: [
-          { id: 'ont-1', title: 'Интеграция Ntin', text: 'Интеграция Ntin с внешней системой', time: 'чт' }
+        workspaceId: 'ontoship', title: 'ontoship-ntin', sessions: [
+          { sessionId: 'ont-1', title: 'Интеграция Ntin', text: 'Интеграция Ntin с внешней системой', updatedAt: fixtureTime('чт', now) }
         ]
       },
       {
-        id: '1C-DSH', name: '1C-DSH',
-        sessions: [
-          { id: '1c-update', title: 'Обновление плагина Unica и загрузка…', text: 'Обновление плагина Unica, загрузка ассетов', status: 'running', remaining: 72 },
-          { id: '1c-pub', title: 'Публикация базы 1С через ibcmd', text: 'Публикация базы 1С через ibcmd', time: 'вчера' }
+        workspaceId: '1C-DSH', title: '1C-DSH', sessions: [
+          { sessionId: '1c-update', title: 'Обновление плагина Unica и загрузка…', text: 'Обновление плагина Unica, загрузка ассетов', running: true, updatedAt: now - 1000 },
+          { sessionId: '1c-pub', title: 'Публикация базы 1С через ibcmd', text: 'Публикация базы 1С через ibcmd', updatedAt: fixtureTime('вчера', now) }
         ]
       },
       {
-        id: 'tg-game', name: 'tg-game',
-        sessions: [
-          { id: 'tg-1', title: 'Черновик бота', text: 'Черновик Telegram-бота', time: 'пн' }
+        workspaceId: 'tg-game', title: 'tg-game', sessions: [
+          { sessionId: 'tg-1', title: 'Черновик бота', text: 'Черновик Telegram-бота', updatedAt: fixtureTime('пн', now) }
         ]
       },
       {
-        id: 'subvost', name: 'subvost-xray-tun',
-        sessions: [
-          { id: 'sub-1', title: 'Настройка туннеля', text: 'Настройка Xray-туннеля', time: 'вс' }
+        workspaceId: 'subvost', title: 'subvost-xray-tun', sessions: [
+          { sessionId: 'sub-1', title: 'Настройка туннеля', text: 'Настройка Xray-туннеля', updatedAt: fixtureTime('вс', now) }
         ]
       },
       {
-        id: 'deepseek-harness', name: 'deepseek-harness',
-        sessions: [
-          { id: 'ds-new', title: 'Новая сессия', text: 'Новая пустая сессия', time: '12:40' },
-          { id: 'ds-check', title: 'Проверка обновлений DSH', text: 'Проверка обновлений DSH, сборка индекса', status: 'running', remaining: 124 },
-          { id: 'ds-bugs', title: 'Баги UI и выбор ASR для русского', text: 'Баги интерфейса и выбор ASR для русского языка', time: 'вчера' },
-          { id: 'ds-roy', title: 'рой по типу кодди', text: 'Рой агентов по типу Кодди', time: 'пн' },
-          { id: 'ds-feat', title: 'анализ новых фич', text: 'Анализ новых фич', time: 'вс' },
-          { id: 'ds-move', title: 'Перенос dsh и сборки на другой ПК', text: 'Перенос DSH и сборки на другой компьютер', time: 'вс' }
+        workspaceId: 'deepseek-harness', title: 'deepseek-harness', sessions: [
+          { sessionId: 'ds-new', blank: true, text: 'Новая пустая сессия', updatedAt: fixtureTime('12:40', now) },
+          { sessionId: 'ds-check', title: 'Проверка обновлений DSH', text: 'Проверка обновлений DSH, сборка индекса', running: true, updatedAt: now },
+          { sessionId: 'ds-bugs', title: 'Баги UI и выбор ASR для русского', text: 'Баги интерфейса и выбор ASR для русского языка', updatedAt: fixtureTime('вчера', now) },
+          { sessionId: 'ds-roy', title: 'рой по типу кодди', text: 'Рой агентов по типу Кодди', updatedAt: fixtureTime('пн', now) },
+          { sessionId: 'ds-feat', title: 'анализ новых фич', text: 'Анализ новых фич', updatedAt: fixtureTime('вс', now) },
+          { sessionId: 'ds-move', title: 'Перенос dsh и сборки на другой ПК', text: 'Перенос DSH и сборки на другой компьютер', updatedAt: fixtureTime('вс', now) }
         ]
       }
-    ],
-    selectedSpaceId: 'deepseek-harness',
-    selectedSessionId: 'ds-new',
-    detailOpen: true,
-    editingGroupId: null,
-    spaceQuery: '',
-    detailQuery: ''
-  };
+    ];
 
+    const workspaces = new Map();
+    const sessions = new Map();
+    const searchTexts = new Map();
+
+    for (const seed of workspaceSeed) {
+      const sessionIds = [];
+      for (const def of seed.sessions) {
+        const row = {
+          sessionId: def.sessionId,
+          title: def.title || '',
+          blank: def.blank === true,
+          updatedAt: def.updatedAt,
+          running: def.running === true,
+          pendingInteraction: def.pendingInteraction || null
+        };
+        sessions.set(row.sessionId, row);
+        searchTexts.set(row.sessionId, def.text || '');
+        sessionIds.push(row.sessionId);
+      }
+      workspaces.set(seed.workspaceId, { workspaceId: seed.workspaceId, title: seed.title, sessionIds: sessionIds });
+    }
+
+    let groups = [
+      { groupId: 'g-dsh', title: 'DeepSeek / DSH', color: '#4fb3a5', workspaceIds: ['deepseek-harness'] },
+      { groupId: 'g-erp', title: 'ERP и 1С', color: '#e08b46', workspaceIds: ['erp-mini', '1C-DSH'] },
+      { groupId: 'g-market', title: 'Маркетплейсы', color: '#6b9ff0', workspaceIds: ['dealer-network-orders', 'sot-market'] }
+    ];
+    let ungroupedWorkspaceIds = ['zupupg', 'px-test', 'rh_torg', 'ontoship', 'tg-game', 'subvost'];
+
+    const workspaceListeners = new Set();
+    const layoutListeners = new Set();
+    const sessionListeners = new Set();
+
+    function groupError(code, details) {
+      const error = new Error(code);
+      error.code = code;
+      error.details = details;
+      return error;
+    }
+
+    function workspaceView(workspace) {
+      return {
+        workspaceId: workspace.workspaceId,
+        title: workspace.title,
+        sessionIds: workspace.sessionIds.slice()
+      };
+    }
+
+    function layoutSnapshot() {
+      return {
+        groups: groups.map(function (group) {
+          return {
+            groupId: group.groupId,
+            title: group.title,
+            color: group.color,
+            workspaceIds: group.workspaceIds.slice()
+          };
+        }),
+        ungroupedWorkspaceIds: ungroupedWorkspaceIds.slice()
+      };
+    }
+
+    function sessionSnapshot() {
+      return Array.from(sessions.values(), function (row) { return Object.assign({}, row); });
+    }
+
+    function publishLayout() {
+      layoutListeners.forEach(function (listener) {
+        listener({ type: 'layout', value: layoutSnapshot() });
+      });
+    }
+
+    function publishWorkspace(workspace) {
+      workspaceListeners.forEach(function (listener) {
+        listener({ type: 'upsert', workspace: workspaceView(workspace) });
+      });
+    }
+
+    function publishSession(row) {
+      sessionListeners.forEach(function (listener) {
+        listener({ type: 'upsert', row: Object.assign({}, row) });
+      });
+    }
+
+    function followWorkspace(listener) {
+      listener({
+        type: 'baseline',
+        value: {
+          items: Array.from(workspaces.values(), workspaceView),
+          archivedSessionIds: [],
+          pinnedSessionIds: []
+        }
+      });
+      workspaceListeners.add(listener);
+      return function () { workspaceListeners.delete(listener); };
+    }
+
+    function followGroups(listener) {
+      listener({ type: 'baseline', value: layoutSnapshot() });
+      layoutListeners.add(listener);
+      return function () { layoutListeners.delete(listener); };
+    }
+
+    // Mock-only aggregate of the existing session catalog and status streams; it is not a new wire method.
+    function followSessions(listener) {
+      listener({ type: 'baseline', value: { items: sessionSnapshot() } });
+      sessionListeners.add(listener);
+      return function () { sessionListeners.delete(listener); };
+    }
+
+    function cloneGroup(group) {
+      return {
+        groupId: group.groupId,
+        title: group.title,
+        color: group.color,
+        workspaceIds: group.workspaceIds.slice()
+      };
+    }
+
+    function nextGroupId() {
+      let id;
+      do {
+        groupSeq += 1;
+        id = 'g-' + groupSeq.toString(36);
+      } while (groups.some(function (group) { return group.groupId === id; }));
+      return id;
+    }
+
+    function normalizeTitle(raw) {
+      const rawTitle = typeof raw === 'string' ? raw : '';
+      const title = rawTitle.trim();
+      if (title.length === 0 || Array.from(title).length > GROUP_TITLE_MAX) {
+        throw groupError('workspace-group/invalid-title', { title: rawTitle, maxLength: GROUP_TITLE_MAX });
+      }
+      return title;
+    }
+
+    function assertUniqueTitle(title, exceptGroupId) {
+      const conflict = groups.find(function (group) {
+        return group.title === title && group.groupId !== exceptGroupId;
+      });
+      if (conflict) throw groupError('workspace-group/name-conflict', { title: title });
+    }
+
+    function requireGroup(groupId) {
+      const group = groups.find(function (candidate) { return candidate.groupId === groupId; });
+      if (!group) throw groupError('workspace-group/not-found', { groupId: groupId });
+      return group;
+    }
+
+    function pickColor() {
+      const used = new Set(groups.map(function (group) { return group.color; }));
+      const free = GROUP_COLORS.find(function (color) { return !used.has(color); });
+      if (free) return free;
+      return GROUP_COLORS[groups.length % GROUP_COLORS.length];
+    }
+
+    function currentListOf(workspaceId) {
+      for (const group of groups) {
+        if (group.workspaceIds.indexOf(workspaceId) !== -1) return group.workspaceIds;
+      }
+      if (ungroupedWorkspaceIds.indexOf(workspaceId) !== -1) return ungroupedWorkspaceIds;
+      return null;
+    }
+
+    async function createGroup(request) {
+      const title = normalizeTitle(request && request.title);
+      assertUniqueTitle(title, null);
+      const group = { groupId: nextGroupId(), title: title, color: pickColor(), workspaceIds: [] };
+      groups.push(group);
+      publishLayout();
+      return { group: cloneGroup(group), layout: layoutSnapshot() };
+    }
+
+    async function renameGroup(request) {
+      const group = requireGroup(request && request.groupId);
+      const title = normalizeTitle(request && request.title);
+      assertUniqueTitle(title, group.groupId);
+      group.title = title;
+      publishLayout();
+      return { group: cloneGroup(group), layout: layoutSnapshot() };
+    }
+
+    async function deleteGroup(request) {
+      const group = requireGroup(request && request.groupId);
+      groups.splice(groups.indexOf(group), 1);
+      ungroupedWorkspaceIds.push.apply(ungroupedWorkspaceIds, group.workspaceIds);
+      publishLayout();
+      return { layout: layoutSnapshot() };
+    }
+
+    async function moveWorkspace(request) {
+      const body = request || {};
+      const workspaceId = body.workspaceId;
+      const groupId = body.groupId;
+      const beforeWorkspaceId = body.beforeWorkspaceId;
+      const invalid = function () {
+        return groupError('workspace-group/move-invalid', {
+          workspaceId: workspaceId,
+          groupId: groupId,
+          ...(beforeWorkspaceId === undefined ? {} : { beforeWorkspaceId: beforeWorkspaceId })
+        });
+      };
+      if (groupId === undefined) throw invalid();
+      if (!workspaces.has(workspaceId)) throw invalid();
+      if (groupId !== null && !groups.some(function (group) { return group.groupId === groupId; })) throw invalid();
+      if (beforeWorkspaceId !== undefined && (beforeWorkspaceId === workspaceId || !workspaces.has(beforeWorkspaceId))) {
+        throw invalid();
+      }
+      const target = groupId === null
+        ? ungroupedWorkspaceIds
+        : groups.find(function (group) { return group.groupId === groupId; }).workspaceIds;
+      const targetWithoutMoved = target.filter(function (id) { return id !== workspaceId; });
+      if (beforeWorkspaceId !== undefined && targetWithoutMoved.indexOf(beforeWorkspaceId) === -1) throw invalid();
+      const source = currentListOf(workspaceId);
+      if (!source) throw invalid();
+      source.splice(source.indexOf(workspaceId), 1);
+      if (beforeWorkspaceId === undefined) target.push(workspaceId);
+      else target.splice(target.indexOf(beforeWorkspaceId), 0, workspaceId);
+      publishLayout();
+      return { layout: layoutSnapshot() };
+    }
+
+    async function moveGroup(request) {
+      const body = request || {};
+      const group = requireGroup(body.groupId);
+      const beforeGroupId = body.beforeGroupId;
+      if (beforeGroupId !== undefined && (beforeGroupId === group.groupId || !groups.some(function (candidate) {
+        return candidate.groupId === beforeGroupId;
+      }))) {
+        throw groupError('workspace-group/group-move-invalid', {
+          groupId: group.groupId,
+          beforeGroupId: beforeGroupId
+        });
+      }
+      groups.splice(groups.indexOf(group), 1);
+      if (beforeGroupId === undefined) groups.push(group);
+      else groups.splice(groups.findIndex(function (candidate) { return candidate.groupId === beforeGroupId; }), 0, group);
+      publishLayout();
+      return { layout: layoutSnapshot() };
+    }
+
+    function makeSnippet(text, query) {
+      const at = text.toLowerCase().indexOf(query.toLowerCase());
+      if (at === -1) return '';
+      const start = Math.max(0, at - 28);
+      const end = Math.min(text.length, at + query.length + 48);
+      return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+    }
+
+    function abortError() {
+      return new DOMException('Aborted', 'AbortError');
+    }
+
+    async function searchSessions(request, options) {
+      const query = typeof (request && request.query) === 'string' ? request.query.trim() : '';
+      if (!query) return { items: [], hasMore: false };
+      const signal = options && options.signal;
+      await new Promise(function (resolve, reject) {
+        const timer = setTimeout(resolve, 60);
+        if (!signal) return;
+        if (signal.aborted) {
+          clearTimeout(timer);
+          reject(abortError());
+          return;
+        }
+        signal.addEventListener('abort', function () {
+          clearTimeout(timer);
+          reject(abortError());
+        }, { once: true });
+      });
+      const lower = query.toLowerCase();
+      const hits = [];
+      sessions.forEach(function (row) {
+        if (row.blank) return;
+        const text = searchTexts.get(row.sessionId) || '';
+        if (text.toLowerCase().indexOf(lower) === -1) return;
+        hits.push({ sessionId: row.sessionId, snippet: makeSnippet(text, query) });
+      });
+      return {
+        items: hits.slice(0, SEARCH_RESULT_LIMIT),
+        hasMore: hits.length > SEARCH_RESULT_LIMIT
+      };
+    }
+
+    async function createSession(request) {
+      const workspaceId = request && request.workspaceId;
+      const workspace = workspaces.get(workspaceId);
+      if (!workspace) throw new Error('session/create: workspace not found: ' + String(workspaceId));
+      sessionSeq += 1;
+      const row = {
+        sessionId: 's-' + sessionSeq.toString(36),
+        title: '',
+        blank: true,
+        updatedAt: Date.now(),
+        running: false,
+        pendingInteraction: null
+      };
+      sessions.set(row.sessionId, row);
+      searchTexts.set(row.sessionId, '');
+      workspace.sessionIds.unshift(row.sessionId);
+      publishWorkspace(workspace);
+      publishSession(row);
+      return { sessionId: row.sessionId };
+    }
+
+    return {
+      workspace: { follow: followWorkspace },
+      workspaceGroups: {
+        follow: followGroups,
+        create: createGroup,
+        rename: renameGroup,
+        delete: deleteGroup,
+        moveWorkspace: moveWorkspace,
+        moveGroup: moveGroup
+      },
+      session: { follow: followSessions, search: searchSessions, create: createSession }
+    };
+  }
+
+  /* ===== Элементы ===== */
   const activeTabsEl = document.getElementById('activeTabs');
   const activeStripEl = document.getElementById('activeStrip');
   const mainTitleEl = document.querySelector('.js-main-title');
@@ -1370,12 +1959,33 @@
   const spaceSearchInput = document.querySelector('.js-space-search');
   const spaceSearchRow = document.querySelector('.js-space-search-row');
 
+  const api = createMockHost();
+
+  const data = {
+    workspaces: new Map(),
+    sessions: new Map(),
+    layout: { groups: [], ungroupedWorkspaceIds: [] },
+    sessionSpace: new Map()
+  };
+
+  const ui = {
+    selectedSpaceId: 'deepseek-harness',
+    selectedSessionId: 'ds-new',
+    detailOpen: true,
+    editingGroupId: null,
+    spaceQuery: '',
+    detailQuery: '',
+    collapsed: new Set(['g-market']),
+    search: { contentItems: [], contentQuery: '', hasMore: false, controller: null, timer: null }
+  };
+
   const spaceMenu = document.createElement('div');
   spaceMenu.className = 'ctx-menu';
   document.body.appendChild(spaceMenu);
 
   let dragState = null;
   let headClickTimer = null;
+  let started = false;
 
   /* ===== Утилиты ===== */
   function esc(s) {
@@ -1393,8 +2003,13 @@
     return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
   }
 
+  function pad2(number) {
+    return (number < 10 ? '0' : '') + number;
+  }
+
   function formatAgo(ms) {
-    const diff = Math.max(0, Date.now() - (ms || 0));
+    if (!ms) return '';
+    const diff = Math.max(0, Date.now() - ms);
     if (diff < 60000) return 'сейчас';
     const minutes = Math.floor(diff / 60000);
     if (minutes < 60) return minutes + ' мин назад';
@@ -1403,122 +2018,213 @@
     return Math.floor(hours / 24) + ' дн назад';
   }
 
-  function parseActivity(label, now) {
-    const text = String(label || '').trim().toLowerCase();
-    if (!text) return now - 30 * 86400000;
-    if (text === 'сейчас' || text === 'только что') return now;
-    if (text === 'вчера') return now - 86400000;
-
-    const clock = /^(\d{1,2}):(\d{2})$/.exec(text);
-    if (clock) {
-      const date = new Date(now);
-      date.setHours(Number(clock[1]), Number(clock[2]), 0, 0);
-      if (date.getTime() > now) date.setDate(date.getDate() - 1);
-      return date.getTime();
-    }
-
-    const weekdays = { 'вс': 0, 'пн': 1, 'вт': 2, 'ср': 3, 'чт': 4, 'пт': 5, 'сб': 6 };
-    if (Object.prototype.hasOwnProperty.call(weekdays, text)) {
-      const date = new Date(now);
-      date.setHours(12, 0, 0, 0);
-      const back = (date.getDay() - weekdays[text] + 7) % 7 || 7;
-      date.setDate(date.getDate() - back);
-      return date.getTime();
-    }
-
-    return now - 30 * 86400000;
+  function formatSessionTime(ms) {
+    if (!ms) return '';
+    const now = Date.now();
+    const diff = Math.max(0, now - ms);
+    if (diff < 60000) return 'сейчас';
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' мин назад';
+    const date = new Date(ms);
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const day = new Date(ms);
+    day.setHours(0, 0, 0, 0);
+    const dayDiff = Math.round((today.getTime() - day.getTime()) / 86400000);
+    if (dayDiff === 0) return pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+    if (dayDiff === 1) return 'вчера';
+    if (dayDiff > 1 && dayDiff < 7) return WEEKDAYS[date.getDay()];
+    return pad2(date.getDate()) + '.' + pad2(date.getMonth() + 1) + '.' + date.getFullYear();
   }
 
-  function isActiveStatus(s) {
-    return s && ['running', 'waiting'].indexOf(s.status) !== -1;
+  /* ===== Чтение данных ===== */
+  function getSpace(workspaceId) {
+    return data.workspaces.get(workspaceId);
   }
 
-  function statusLabel(st) {
-    if (st === 'running') return 'Работает';
-    if (st === 'waiting') return 'Ждёт ввода';
-    return 'Готово';
+  function getSession(sessionId) {
+    return data.sessions.get(sessionId);
   }
 
-  function pendingLabel(s) {
-    return s && s.pending ? (PENDING_LABELS[s.pending] || '') : '';
-  }
-
-  function getSpace(id) {
-    return state.spaces.find(function (sp) { return sp.id === id; });
-  }
-
-  function getGroup(id) {
-    return state.groups.find(function (g) { return g.id === id; });
+  function getGroup(groupId) {
+    return data.layout.groups.find(function (group) { return group.groupId === groupId; });
   }
 
   function findGroupOfSpace(spaceId) {
-    return state.groups.find(function (g) { return g.spaces.indexOf(spaceId) !== -1; });
+    return data.layout.groups.find(function (group) {
+      return group.workspaceIds.indexOf(spaceId) !== -1;
+    }) || null;
   }
 
-  function getSpaceActiveCount(sp) {
-    return sp.sessions.filter(isActiveStatus).length;
+  function groupKeyOfSpace(spaceId) {
+    const group = findGroupOfSpace(spaceId);
+    return group ? group.groupId : UNGROUPED_KEY;
   }
 
-  function findSessionById(id) {
-    for (let i = 0; i < state.spaces.length; i++) {
-      const sp = state.spaces[i];
-      const s = sp.sessions.find(function (x) { return x.id === id; });
-      if (s) return { space: sp, session: s };
+  function groupIdToKey(groupId) {
+    return groupId === null || groupId === undefined ? UNGROUPED_KEY : groupId;
+  }
+
+  function sessionsOfSpace(spaceId) {
+    const space = getSpace(spaceId);
+    if (!space) return [];
+    const result = [];
+    for (const sessionId of space.sessionIds) {
+      const session = getSession(sessionId);
+      if (session) result.push(session);
     }
-    return null;
+    return result;
   }
 
-  function getActiveEntries() {
-    const entries = [];
-    state.spaces.forEach(function (sp) {
-      sp.sessions.forEach(function (s) {
-        if (isActiveStatus(s)) entries.push({ space: sp, session: s });
-      });
-    });
-    entries.sort(function (a, b) {
-      const groupA = findGroupOfSpace(a.space.id);
-      const groupB = findGroupOfSpace(b.space.id);
-      const byGroup = (groupA ? groupA.name : '').localeCompare(
-        groupB ? groupB.name : '',
-        'ru',
-        { sensitivity: 'base' }
-      );
-      if (byGroup !== 0) return byGroup;
+  function orderedSpaceIds() {
+    const ids = [];
+    const seen = new Set();
+    const add = function (id) {
+      if (!seen.has(id) && data.workspaces.has(id)) {
+        seen.add(id);
+        ids.push(id);
+      }
+    };
+    for (const group of data.layout.groups) for (const id of group.workspaceIds) add(id);
+    for (const id of data.layout.ungroupedWorkspaceIds) add(id);
+    return ids;
+  }
 
-      const ia = ACTIVE_ORDER.indexOf(a.session.id);
-      const ib = ACTIVE_ORDER.indexOf(b.session.id);
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-    });
-    return entries;
+  function displayTitle(session) {
+    if (!session) return '';
+    if (session.blank) return 'Новая сессия';
+    return session.title || 'Без названия';
+  }
+
+  function derivedStatus(session) {
+    if (!session) return 'idle';
+    if (session.pendingInteraction) return 'waiting';
+    if (session.running) return 'running';
+    return 'idle';
+  }
+
+  function isActiveSession(session) {
+    return derivedStatus(session) !== 'idle';
+  }
+
+  function statusLabel(status) {
+    if (status === 'running') return 'Работает';
+    if (status === 'waiting') return 'Ждёт ввода';
+    return 'Готово';
+  }
+
+  function pendingLabel(session) {
+    return session && session.pendingInteraction ? (PENDING_LABELS[session.pendingInteraction] || '') : '';
   }
 
   function sortSessions(sessions) {
     return sessions.slice().sort(function (a, b) {
-      const activeA = isActiveStatus(a) ? 1 : 0;
-      const activeB = isActiveStatus(b) ? 1 : 0;
+      const activeA = isActiveSession(a) ? 1 : 0;
+      const activeB = isActiveSession(b) ? 1 : 0;
       if (activeA !== activeB) return activeB - activeA;
-      return (b.lastActiveAt || 0) - (a.lastActiveAt || 0);
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
     });
   }
 
-  function getFirstSpaceId() {
-    for (let i = 0; i < state.groups.length; i++) {
-      const group = state.groups[i];
-      for (let j = 0; j < group.spaces.length; j++) {
-        if (getSpace(group.spaces[j])) return group.spaces[j];
+  /* ===== Состояние сервера ===== */
+  function rebuildSessionSpace() {
+    data.sessionSpace = new Map();
+    data.workspaces.forEach(function (space) {
+      for (const sessionId of space.sessionIds) {
+        if (!data.sessionSpace.has(sessionId)) data.sessionSpace.set(sessionId, space.workspaceId);
       }
-    }
-    return null;
+    });
   }
 
-  const START_AT = Date.now();
-  state.spaces.forEach(function (sp) {
-    sp.sessions.forEach(function (s) {
-      s.lastActiveAt = isActiveStatus(s) ? START_AT : parseActivity(s.time, START_AT);
+  function applyWorkspaceBaseline(value) {
+    data.workspaces = new Map();
+    for (const item of value.items || []) {
+      data.workspaces.set(item.workspaceId, {
+        workspaceId: item.workspaceId,
+        title: item.title,
+        sessionIds: (item.sessionIds || []).slice()
+      });
+    }
+    rebuildSessionSpace();
+  }
+
+  function applyWorkspaceUpsert(workspace) {
+    data.workspaces.set(workspace.workspaceId, {
+      workspaceId: workspace.workspaceId,
+      title: workspace.title,
+      sessionIds: (workspace.sessionIds || []).slice()
     });
-  });
+    rebuildSessionSpace();
+  }
+
+  function applyLayout(layout) {
+    data.layout = {
+      groups: (layout.groups || []).map(function (group) {
+        return {
+          groupId: group.groupId,
+          title: group.title,
+          color: group.color,
+          workspaceIds: (group.workspaceIds || []).slice()
+        };
+      }),
+      ungroupedWorkspaceIds: (layout.ungroupedWorkspaceIds || []).slice()
+    };
+  }
+
+  function applySessionBaseline(items) {
+    data.sessions = new Map();
+    for (const row of items) data.sessions.set(row.sessionId, Object.assign({}, row));
+  }
+
+  function applySessionUpsert(row) {
+    data.sessions.set(row.sessionId, Object.assign({}, row));
+  }
+
+  function normalizeSelection() {
+    const spaces = orderedSpaceIds();
+    if (!data.workspaces.has(ui.selectedSpaceId)) {
+      ui.selectedSpaceId = spaces.length ? spaces[0] : null;
+      ui.selectedSessionId = null;
+    }
+    const space = getSpace(ui.selectedSpaceId);
+    if (!space) {
+      ui.selectedSessionId = null;
+      return;
+    }
+    const sessionIds = space.sessionIds.filter(function (id) { return data.sessions.has(id); });
+    if (ui.selectedSessionId && sessionIds.indexOf(ui.selectedSessionId) !== -1) return;
+    const first = sortSessions(sessionsOfSpace(space.workspaceId))[0];
+    ui.selectedSessionId = first ? first.sessionId : null;
+  }
+
+  function handleServerChange() {
+    if (!started) return;
+    normalizeSelection();
+    refreshAfterStateChange();
+  }
 
   /* ===== Активно сейчас ===== */
+  function getActiveEntries() {
+    const entries = [];
+    const seen = new Set();
+    const addSpace = function (spaceId) {
+      const space = getSpace(spaceId);
+      if (!space) return;
+      for (const sessionId of space.sessionIds) {
+        if (seen.has(sessionId)) continue;
+        const session = getSession(sessionId);
+        if (!session || !isActiveSession(session)) continue;
+        seen.add(sessionId);
+        entries.push({ space: space, session: session });
+      }
+    };
+    for (const group of data.layout.groups) for (const id of group.workspaceIds) addSpace(id);
+    for (const id of data.layout.ungroupedWorkspaceIds) addSpace(id);
+    entries.sort(function (a, b) {
+      return (b.session.updatedAt || 0) - (a.session.updatedAt || 0);
+    });
+    return entries;
+  }
+
   function renderActiveTabs() {
     const left = activeTabsEl.scrollLeft;
     const entries = getActiveEntries();
@@ -1531,34 +2237,34 @@
     }
 
     activeTabsEl.innerHTML = entries.map(function (entry) {
-      const sp = entry.space;
-      const s = entry.session;
-      const selected = state.selectedSessionId === s.id;
-      const group = findGroupOfSpace(sp.id);
-      const groupColor = group ? group.color : '#e08b46';
+      const space = entry.space;
+      const session = entry.session;
+      const selected = ui.selectedSessionId === session.sessionId;
+      const group = findGroupOfSpace(space.workspaceId);
+      const groupColor = group ? group.color : GROUP_COLORS[0];
+      const status = derivedStatus(session);
+      const title = displayTitle(session);
 
       let icon = '<span class="spinner"></span>';
-      if (s.status === 'waiting') {
-        icon = '<span class="wait-ico" title="Ожидает действия">⏳</span>';
-      }
+      if (status === 'waiting') icon = '<span class="wait-ico" title="Ожидает действия">⏳</span>';
 
-      const pending = pendingLabel(s);
-      const updated = 'обновлено ' + formatAgo(s.lastActiveAt);
-      const tooltip = [s.title, sp.name, statusLabel(s.status), pending, updated]
+      const pending = pendingLabel(session);
+      const updated = 'обновлено ' + formatAgo(session.updatedAt);
+      const tooltip = [title, space.title, statusLabel(status), pending, updated]
         .filter(Boolean)
         .join(' · ');
 
       return (
-        '<button class="active-tab status-' + s.status + (selected ? ' selected' : '') + '" ' +
-          'type="button" data-session-id="' + s.id + '" data-space-id="' + sp.id + '" ' +
+        '<button class="active-tab status-' + status + (selected ? ' selected' : '') + '" ' +
+          'type="button" data-session-id="' + esc(session.sessionId) + '" data-space-id="' + esc(space.workspaceId) + '" ' +
           'title="' + esc(tooltip) + '" style="--gc:' + esc(groupColor) + '">' +
           '<span class="active-tab-head">' +
             icon +
-            '<span class="active-title">' + esc(s.title) + '</span>' +
-            '<span class="status-pill pill-' + s.status + '">' + statusLabel(s.status) + '</span>' +
+            '<span class="active-title">' + esc(title) + '</span>' +
+            '<span class="status-pill pill-' + status + '">' + statusLabel(status) + '</span>' +
           '</span>' +
           '<span class="active-meta">' +
-            '<span class="active-space">' + esc(sp.name) + '</span>' +
+            '<span class="active-space">' + esc(space.title) + '</span>' +
             (pending
               ? '<span class="meta-sep">·</span><span class="active-pending">' + esc(pending) + '</span>'
               : '') +
@@ -1579,51 +2285,67 @@
   }
 
   /* ===== Группы и пространства ===== */
-  function spaceCardHtml(sp) {
-    const activeCount = getSpaceActiveCount(sp);
-    const selected = sp.id === state.selectedSpaceId;
+  function spaceCardHtml(space) {
+    const spaceSessions = sessionsOfSpace(space.workspaceId);
+    const activeCount = spaceSessions.filter(isActiveSession).length;
+    const selected = space.workspaceId === ui.selectedSpaceId;
 
     return (
       '<div class="space-card' + (selected ? ' selected' : '') + '" ' +
-        'draggable="true" data-space-id="' + sp.id + '">' +
+        'draggable="true" data-space-id="' + esc(space.workspaceId) + '">' +
         '<span class="folder-ico">📁</span>' +
-        '<span class="space-title" title="' + esc(sp.name) + '">' + esc(sp.name) + '</span>' +
+        '<span class="space-title" title="' + esc(space.title) + '">' + esc(space.title) + '</span>' +
         (activeCount
           ? '<span class="space-running" title="Активных сессий: ' + activeCount + '">' +
             '<span class="mini-spinner"></span>' + activeCount + '</span>'
           : '') +
-        '<span class="badge badge-count">' + sp.sessions.length + '</span>' +
+        '<span class="badge badge-count">' + spaceSessions.length + '</span>' +
         '<button class="mini-btn space-menu-btn" title="Переместить в группу">⋯</button>' +
         '<span class="space-chevron">▸</span>' +
       '</div>'
     );
   }
 
-  function renderGroupHtml(g) {
-    const spaces = g.spaces.map(getSpace).filter(Boolean);
-    const isUngrouped = g.id === UNGROUPED_ID;
-    const editing = !isUngrouped && state.editingGroupId === g.id;
-    const collapsed = g.collapsed;
+  function ungroupedGroup() {
+    return {
+      groupId: null,
+      title: 'Без группы',
+      color: UNGROUPED_COLOR,
+      workspaceIds: data.layout.ungroupedWorkspaceIds
+    };
+  }
+
+  function groupCollapseKey(group) {
+    return group.groupId === null ? UNGROUPED_KEY : group.groupId;
+  }
+
+  function renderGroupHtml(group) {
+    const spaces = group.workspaceIds.map(getSpace).filter(Boolean);
+    const isUngrouped = group.groupId === null;
+    const key = groupCollapseKey(group);
+    const editing = !isUngrouped && ui.editingGroupId === group.groupId;
+    const collapsed = ui.collapsed.has(key);
     const cards = spaces.map(spaceCardHtml).join('');
     const bodyInner = cards + (!spaces.length
       ? '<div class="group-empty">' + (isUngrouped ? 'Нет пространств вне групп' : 'Перетащите пространства сюда') + '</div>'
       : '');
 
     const count = spaces.length;
-    const soft = hexToRgba(g.color, 0.14);
+    const soft = hexToRgba(group.color, 0.14);
 
     return (
       '<div class="group-card' + (collapsed ? ' collapsed' : '') + (editing ? ' editing' : '') + '" ' +
-        'data-group-id="' + g.id + '" style="--gc:' + g.color + ';--gc-soft:' + soft + '">' +
+        'data-group-key="' + esc(key) + '" data-group-id="' + esc(isUngrouped ? '' : group.groupId) + '" ' +
+        'style="--gc:' + group.color + ';--gc-soft:' + soft + '">' +
         '<div class="group-head" draggable="' + ((isUngrouped || editing) ? 'false' : 'true') + '">' +
           (isUngrouped ? '' : '<span class="group-drag" title="Перетащить группу">⋮⋮</span>') +
           '<span class="group-dot"></span>' +
           (editing
-            ? '<input class="group-name-input" data-group-id="' + g.id + '" maxlength="40" ' +
-              'value="' + esc(g.name) + '" aria-label="Название группы" />'
+            ? '<input class="group-name-input" data-group-id="' + esc(group.groupId) + '" maxlength="40" ' +
+              'value="' + esc(group.title) + '" aria-label="Название группы" />'
             : '<span class="group-name" title="' +
-              esc(g.name) + (isUngrouped ? '' : ' · двойной клик — переименовать') + '">' +
-              esc(g.name) + '</span>') +
+              esc(group.title) + (isUngrouped ? '' : ' · двойной клик — переименовать') + '">' +
+              esc(group.title) + '</span>') +
           '<span class="group-count">' + count + '</span>' +
           (isUngrouped ? '' : '<button class="mini-btn group-del" title="Удалить группу">✕</button>') +
           '<span class="group-caret">▾</span>' +
@@ -1637,91 +2359,146 @@
 
   function renderGroups() {
     const top = sidebarScrollEl ? sidebarScrollEl.scrollTop : 0;
-    const q = state.spaceQuery.trim().toLowerCase();
+    const query = ui.spaceQuery.trim();
 
-    if (q) {
-      renderSearchResults(q);
+    if (query) {
+      renderSearchResults(query);
       if (sidebarScrollEl) sidebarScrollEl.scrollTop = 0;
       renderActiveTabs();
       return;
     }
 
     let html = '';
-    state.groups.forEach(function (g) {
-      html += renderGroupHtml(g);
-    });
+    for (const group of data.layout.groups) html += renderGroupHtml(group);
+    html += renderGroupHtml(ungroupedGroup());
 
-    groupsListEl.innerHTML = html || '<div class="empty-hint">Пространства не найдены</div>';
+    groupsListEl.innerHTML = html;
 
     if (sidebarScrollEl) sidebarScrollEl.scrollTop = top;
     renderActiveTabs();
   }
 
-  function searchSnippet(text, q) {
-    if (!text) return '';
-    const lower = text.toLowerCase();
-    const at = lower.indexOf(q);
-    if (at === -1) return '';
-    const start = Math.max(0, at - 28);
-    const end = Math.min(text.length, at + q.length + 48);
-    return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  /* ===== Поиск ===== */
+  function cancelSearch() {
+    if (ui.search.timer !== null) {
+      clearTimeout(ui.search.timer);
+      ui.search.timer = null;
+    }
+    if (ui.search.controller) {
+      ui.search.controller.abort();
+      ui.search.controller = null;
+    }
   }
 
-  function searchSessions(q) {
+  function setSpaceQuery(value) {
+    ui.spaceQuery = value;
+    const query = value.trim();
+    cancelSearch();
+    if (!query) {
+      ui.search.contentItems = [];
+      ui.search.contentQuery = '';
+      ui.search.hasMore = false;
+      renderGroups();
+      return;
+    }
+    renderGroups();
+    ui.search.timer = setTimeout(function () {
+      runContentSearch(query);
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  async function runContentSearch(query) {
+    ui.search.timer = null;
+    const controller = new AbortController();
+    ui.search.controller = controller;
+    try {
+      const value = await api.session.search({ query: query }, { signal: controller.signal });
+      if (controller.signal.aborted || ui.spaceQuery.trim() !== query) return;
+      ui.search.contentItems = value.items || [];
+      ui.search.contentQuery = query;
+      ui.search.hasMore = value.hasMore === true;
+      renderGroups();
+    } catch (error) {
+      if (controller.signal.aborted || ui.spaceQuery.trim() !== query) return;
+      ui.search.contentItems = [];
+      ui.search.contentQuery = query;
+      ui.search.hasMore = false;
+      renderGroups();
+    } finally {
+      if (ui.search.controller === controller) ui.search.controller = null;
+    }
+  }
+
+  function localTitleMatches(query) {
+    const lower = query.toLowerCase();
     const results = [];
-    state.spaces.forEach(function (sp) {
-      sp.sessions.forEach(function (s) {
-        const title = String(s.title || '').toLowerCase();
-        const text = String(s.text || '').toLowerCase();
-        const titleHit = title.indexOf(q) !== -1;
-        const textHit = text.indexOf(q) !== -1;
-        if (!titleHit && !textHit) return;
-
-        const group = findGroupOfSpace(sp.id);
-        results.push({
-          space: sp,
-          session: s,
-          group: group,
-          rank: titleHit ? 0 : 1,
-          snippet: textHit ? searchSnippet(s.text, q) : ''
-        });
-      });
-    });
-
-    results.sort(function (a, b) {
-      if (a.rank !== b.rank) return a.rank - b.rank;
-      const ga = a.group ? a.group.name : '';
-      const gb = b.group ? b.group.name : '';
-      const byGroup = ga.localeCompare(gb, 'ru', { sensitivity: 'base' });
-      if (byGroup !== 0) return byGroup;
-      return a.session.title.localeCompare(b.session.title, 'ru', { sensitivity: 'base' });
-    });
-
+    const addSpace = function (spaceId) {
+      const space = getSpace(spaceId);
+      if (!space) return;
+      for (const sessionId of space.sessionIds) {
+        const session = getSession(sessionId);
+        if (!session || session.blank) continue;
+        if (displayTitle(session).toLowerCase().indexOf(lower) === -1) continue;
+        results.push({ space: space, session: session });
+      }
+    };
+    for (const group of data.layout.groups) for (const id of group.workspaceIds) addSpace(id);
+    for (const id of data.layout.ungroupedWorkspaceIds) addSpace(id);
     return results;
   }
 
-  function renderSearchResults(q) {
-    const results = searchSessions(q);
+  function renderSearchResults(query) {
+    const local = localTitleMatches(query);
+    const contentItems = ui.search.contentQuery === query ? ui.search.contentItems : [];
+    const contentBySession = new Map();
+    for (const item of contentItems) {
+      if (!contentBySession.has(item.sessionId)) contentBySession.set(item.sessionId, item);
+    }
+    const seen = new Set();
+    const results = [];
+
+    for (const hit of local) {
+      if (results.length >= SEARCH_RESULT_LIMIT) break;
+      const sessionId = hit.session.sessionId;
+      if (seen.has(sessionId)) continue;
+      seen.add(sessionId);
+      const content = contentBySession.get(sessionId);
+      results.push({ space: hit.space, session: hit.session, snippet: content ? content.snippet : '' });
+    }
+
+    for (const item of contentItems) {
+      if (results.length >= SEARCH_RESULT_LIMIT) break;
+      if (seen.has(item.sessionId)) continue;
+      const session = getSession(item.sessionId);
+      if (!session || session.blank) continue;
+      const space = getSpace(data.sessionSpace.get(item.sessionId));
+      if (!space) continue;
+      seen.add(item.sessionId);
+      results.push({ space: space, session: session, snippet: item.snippet || '' });
+    }
+
     if (!results.length) {
       groupsListEl.innerHTML = '<div class="empty-hint">Ничего не найдено</div>';
       return;
     }
 
     groupsListEl.innerHTML = results.map(function (result) {
-      const sp = result.space;
-      const s = result.session;
+      const space = result.space;
+      const session = result.session;
+      const status = derivedStatus(session);
       let icon = '<span class="search-dot"></span>';
-      if (s.status === 'waiting') icon = '<span class="wait-ico" title="Ожидает действия">⏳</span>';
-      else if (s.status === 'running') icon = '<span class="spinner"></span>';
+      if (status === 'waiting') icon = '<span class="wait-ico" title="Ожидает действия">⏳</span>';
+      else if (status === 'running') icon = '<span class="spinner"></span>';
+      const title = displayTitle(session);
 
       return (
-        '<button type="button" class="search-result" data-space-id="' + sp.id + '" ' +
-          'data-session-id="' + s.id + '" title="' + esc(s.title) + '">' +
+        '<button type="button" class="search-result" data-space-id="' + esc(space.workspaceId) + '" ' +
+          'data-session-id="' + esc(session.sessionId) + '" title="' + esc(title) + '">' +
           '<span class="search-result-icon">' + icon + '</span>' +
           '<span class="search-result-main">' +
-            '<span class="search-result-title">' + esc(s.title) + '</span>' +
+            '<span class="search-result-title">' + esc(title) + '</span>' +
             '<span class="search-result-meta">' +
-              '<span class="search-result-space">' + esc(sp.name) + '</span>' +
+              '<span class="search-result-space">' + esc(space.title) + '</span>' +
             '</span>' +
             (result.snippet
               ? '<span class="search-result-snippet">' + esc(result.snippet) + '</span>'
@@ -1733,13 +2510,28 @@
   }
 
   function openSearchResult(spaceId, sessionId) {
-    state.spaceQuery = '';
+    cancelSearch();
+    ui.spaceQuery = '';
+    ui.search.contentItems = [];
+    ui.search.contentQuery = '';
+    ui.search.hasMore = false;
     spaceSearchInput.value = '';
     spaceSearchInput.blur();
     spaceSearchRow.classList.remove('open');
     selectSpaceAndSession(spaceId, sessionId);
   }
 
+  function clearSpaceSearch() {
+    cancelSearch();
+    ui.spaceQuery = '';
+    ui.search.contentItems = [];
+    ui.search.contentQuery = '';
+    ui.search.hasMore = false;
+    spaceSearchInput.value = '';
+    renderGroups();
+  }
+
+  /* ===== Прокрутка ===== */
   function scrollSelectedSpaceIntoView() {
     const el = groupsListEl.querySelector('.space-card.selected');
     if (!el || !sidebarScrollEl) return;
@@ -1768,8 +2560,8 @@
     }
   }
 
-  function scrollGroupIntoView(groupId) {
-    const el = groupsListEl.querySelector('.group-card[data-group-id="' + groupId + '"]');
+  function scrollGroupIntoView(groupKey) {
+    const el = groupsListEl.querySelector('.group-card[data-group-key="' + groupKey + '"]');
     if (!el || !sidebarScrollEl) return;
     const r = el.getBoundingClientRect();
     const c = sidebarScrollEl.getBoundingClientRect();
@@ -1783,8 +2575,8 @@
   }
 
   /* ===== Операции с группами ===== */
-  function nextGroupName() {
-    const used = new Set(state.groups.map(function (g) { return g.name; }));
+  function nextGroupTitle() {
+    const used = new Set(data.layout.groups.map(function (group) { return group.title; }));
     if (!used.has('Новая группа')) return 'Новая группа';
 
     let n = 2;
@@ -1792,30 +2584,39 @@
     return 'Новая группа ' + n;
   }
 
-  function clearSpaceSearch() {
-    state.spaceQuery = '';
-    spaceSearchInput.value = '';
-    renderGroups();
+  async function createGroupRequest() {
+    try {
+      const result = await api.workspaceGroups.create({ title: nextGroupTitle() });
+      return result.group;
+    } catch (error) {
+      console.error('workspaceGroups/create failed', error);
+      return null;
+    }
   }
 
-  function createGroup(name) {
-    const used = new Set(state.groups.map(function (g) { return g.color; }));
-    let color = PALETTE.find(function (c) { return !used.has(c); });
-    if (!color) color = PALETTE[state.groups.length % PALETTE.length];
+  async function createGroupAndEdit() {
+    const group = await createGroupRequest();
+    if (!group) return;
+    ui.collapsed.delete(group.groupId);
+    ui.editingGroupId = group.groupId;
+    renderGroups();
+    focusGroupNameInput(group.groupId);
+  }
 
-    const g = {
-      id: 'g-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e4),
-      name: name,
-      color: color,
-      collapsed: false,
-      spaces: []
-    };
-
-    const ui = state.groups.findIndex(function (x) { return x.id === UNGROUPED_ID; });
-    if (ui === -1) state.groups.push(g);
-    else state.groups.splice(ui, 0, g);
-
-    return g;
+  async function createGroupWithSpace(spaceId) {
+    const group = await createGroupRequest();
+    if (!group) return;
+    try {
+      const result = await api.workspaceGroups.moveWorkspace({ workspaceId: spaceId, groupId: group.groupId });
+      applyLayout(result.layout);
+    } catch (error) {
+      console.error('workspaceGroups/moveWorkspace failed', error);
+      return;
+    }
+    ui.collapsed.delete(group.groupId);
+    ui.editingGroupId = group.groupId;
+    renderGroups();
+    focusGroupNameInput(group.groupId);
   }
 
   function focusGroupNameInput(groupId) {
@@ -1829,170 +2630,142 @@
   }
 
   function startGroupEdit(groupId) {
-    const g = getGroup(groupId);
-    if (!g || g.id === UNGROUPED_ID) return;
-    state.editingGroupId = groupId;
+    const group = getGroup(groupId);
+    if (!group) return;
+    ui.editingGroupId = groupId;
     renderGroups();
     focusGroupNameInput(groupId);
   }
 
-  function commitGroupEdit(save) {
-    const groupId = state.editingGroupId;
+  async function commitGroupEdit(save) {
+    const groupId = ui.editingGroupId;
     if (!groupId) return;
 
     const input = groupsListEl.querySelector('.group-name-input[data-group-id="' + groupId + '"]');
     const value = input ? input.value.trim() : '';
-    const g = getGroup(groupId);
-    state.editingGroupId = null;
+    const group = getGroup(groupId);
+    ui.editingGroupId = null;
 
-    if (g && save && value) g.name = value;
-
-    if (input && input.isConnected && g) {
-      const name = document.createElement('span');
-      name.className = 'group-name';
-      name.title = g.name + ' · двойной клик — переименовать';
-      name.textContent = g.name;
-      input.replaceWith(name);
-
-      const card = name.closest('.group-card');
-      if (card) card.classList.remove('editing');
-      const head = name.closest('.group-head');
-      if (head) head.setAttribute('draggable', 'true');
-      renderActiveTabs();
-      return;
+    if (group && save && value && value !== group.title) {
+      try {
+        const result = await api.workspaceGroups.rename({ groupId: groupId, title: value });
+        applyLayout(result.layout);
+      } catch (error) {
+        console.error('workspaceGroups/rename failed', error);
+      }
     }
-
     renderGroups();
   }
 
-  function deleteGroup(groupId) {
-    const g = getGroup(groupId);
-    if (!g || g.id === UNGROUPED_ID) return;
-
-    const un = getGroup(UNGROUPED_ID);
-    if (un) {
-      un.spaces = un.spaces.concat(g.spaces);
-      un.collapsed = false;
+  async function deleteGroup(groupId) {
+    if (!getGroup(groupId)) return;
+    ui.collapsed.delete(groupId);
+    if (ui.editingGroupId === groupId) ui.editingGroupId = null;
+    try {
+      const result = await api.workspaceGroups.delete({ groupId: groupId });
+      applyLayout(result.layout);
+    } catch (error) {
+      console.error('workspaceGroups/delete failed', error);
+      return;
     }
-
-    state.groups = state.groups.filter(function (x) { return x.id !== groupId; });
-    if (state.editingGroupId === groupId) state.editingGroupId = null;
     renderGroups();
     scrollSelectedSpaceIntoView();
   }
 
-  function toggleGroup(groupId) {
-    const g = getGroup(groupId);
-    if (!g) return;
-    g.collapsed = !g.collapsed;
+  function toggleGroup(key) {
+    if (ui.collapsed.has(key)) ui.collapsed.delete(key);
+    else ui.collapsed.add(key);
     renderGroups();
   }
 
-  function moveSpace(spaceId, targetGroupId, index) {
-    let oldGroup = null;
-    let oldIndex = -1;
-
-    state.groups.forEach(function (g) {
-      const i = g.spaces.indexOf(spaceId);
-      if (i !== -1) {
-        oldGroup = g;
-        oldIndex = i;
-      }
-    });
-
-    if (oldGroup) oldGroup.spaces.splice(oldIndex, 1);
-
-    const tg = getGroup(targetGroupId);
-    if (!tg) {
-      if (oldGroup) oldGroup.spaces.splice(oldIndex, 0, spaceId);
+  async function moveSpaceTo(spaceId, targetGroupId, beforeWorkspaceId) {
+    const request = { workspaceId: spaceId, groupId: targetGroupId };
+    if (beforeWorkspaceId !== undefined) request.beforeWorkspaceId = beforeWorkspaceId;
+    try {
+      const result = await api.workspaceGroups.moveWorkspace(request);
+      applyLayout(result.layout);
+    } catch (error) {
+      console.error('workspaceGroups/moveWorkspace failed', error);
       return;
     }
-
-    let ins = (typeof index === 'number') ? index : tg.spaces.length;
-    ins = Math.max(0, Math.min(tg.spaces.length, ins));
-
-    tg.spaces.splice(ins, 0, spaceId);
-    tg.collapsed = false;
+    ui.collapsed.delete(groupIdToKey(targetGroupId));
+    renderGroups();
+    if (spaceId === ui.selectedSpaceId) scrollSpaceIntoView(spaceId);
   }
 
-  function reorderGroup(dragId, targetId, before) {
-    const arr = state.groups;
-    const from = arr.findIndex(function (g) { return g.id === dragId; });
-    if (from === -1) return;
-
-    const moved = arr.splice(from, 1)[0];
-    const ti = arr.findIndex(function (g) { return g.id === targetId; });
-
-    if (ti === -1) {
-      arr.push(moved);
-    } else {
-      if (targetId === UNGROUPED_ID) before = true;
-      const insertAt = before ? ti : ti + 1;
-      arr.splice(insertAt, 0, moved);
+  async function moveGroupTo(groupId, beforeGroupId) {
+    const request = { groupId: groupId };
+    if (beforeGroupId !== undefined) request.beforeGroupId = beforeGroupId;
+    try {
+      const result = await api.workspaceGroups.moveGroup(request);
+      applyLayout(result.layout);
+    } catch (error) {
+      console.error('workspaceGroups/moveGroup failed', error);
+      return;
     }
-
-    const ui = arr.findIndex(function (g) { return g.id === UNGROUPED_ID; });
-    if (ui !== -1 && ui !== arr.length - 1) {
-      const u = arr.splice(ui, 1)[0];
-      arr.push(u);
-    }
+    renderGroups();
   }
 
   /* ===== Панель сессий ===== */
   function renderDetail() {
-    const space = getSpace(state.selectedSpaceId);
+    const space = getSpace(ui.selectedSpaceId);
 
-    if (!space || !state.detailOpen) {
+    if (!space || !ui.detailOpen) {
       detailPanel.classList.add('closed');
       return;
     }
 
     detailPanel.classList.remove('closed');
-    detailSpaceNameEl.textContent = space.name;
-    detailSpaceNameEl.title = space.name;
-    detailCountEl.textContent = space.sessions.length;
+    detailSpaceNameEl.textContent = space.title;
+    detailSpaceNameEl.title = space.title;
+    const spaceSessions = sessionsOfSpace(space.workspaceId);
+    detailCountEl.textContent = spaceSessions.length;
 
-    const q = state.detailQuery.trim().toLowerCase();
-    const sessions = sortSessions(space.sessions).filter(function (s) {
-      return !q || s.title.toLowerCase().indexOf(q) !== -1;
+    const query = ui.detailQuery.trim().toLowerCase();
+    const sessions = sortSessions(spaceSessions).filter(function (session) {
+      return !query || displayTitle(session).toLowerCase().indexOf(query) !== -1;
     });
 
     if (!sessions.length) {
       detailListEl.innerHTML =
         '<div class="empty-hint">' +
-        (q ? 'Ничего не найдено' : 'В этом пространстве пока нет сессий') +
+        (query ? 'Ничего не найдено' : 'В этом пространстве пока нет сессий') +
         '</div>';
       return;
     }
 
-    detailListEl.innerHTML = sessions.map(function (s) {
-      const active = isActiveStatus(s);
-      const selected = s.id === state.selectedSessionId;
+    detailListEl.innerHTML = sessions.map(function (session) {
+      const active = isActiveSession(session);
+      const selected = session.sessionId === ui.selectedSessionId;
+      const status = derivedStatus(session);
+      const title = displayTitle(session);
 
       let body = '';
       if (active) {
-        const pending = pendingLabel(s);
+        const pending = pendingLabel(session);
         body =
           '<div class="session-meta-line">' +
             (pending
               ? '<span>' + esc(pending) + '</span><span class="meta-sep">·</span>'
               : '') +
-            '<span class="js-session-updated" data-session-id="' + s.id + '">' +
-              'обновлено ' + formatAgo(s.lastActiveAt) + '</span>' +
+            '<span class="js-session-updated" data-session-id="' + esc(session.sessionId) + '">' +
+              'обновлено ' + formatAgo(session.updatedAt) + '</span>' +
           '</div>';
       } else {
-        body = '<div class="session-meta-line">' + esc(s.time || '') + '</div>';
+        body = '<div class="session-meta-line">' +
+          '<span class="js-session-time" data-session-id="' + esc(session.sessionId) + '">' +
+            esc(formatSessionTime(session.updatedAt)) + '</span></div>';
       }
 
       return (
         '<div class="session-row' + (selected ? ' active' : '') +
-          (active ? ' status-' + s.status : '') + '" data-session-id="' + s.id + '">' +
+          (active ? ' status-' + status : '') + '" data-session-id="' + esc(session.sessionId) + '">' +
           '<span class="session-dot' + (active ? ' dot-active' : '') + '"></span>' +
           '<div class="session-main">' +
             '<div class="session-top">' +
-              '<span class="session-title" title="' + esc(s.title) + '">' + esc(s.title) + '</span>' +
+              '<span class="session-title" title="' + esc(title) + '">' + esc(title) + '</span>' +
               (active
-                ? '<span class="status-pill pill-' + s.status + '">' + statusLabel(s.status) + '</span>'
+                ? '<span class="status-pill pill-' + status + '">' + statusLabel(status) + '</span>'
                 : '') +
             '</div>' +
             body +
@@ -2003,7 +2776,7 @@
 
     detailListEl.querySelectorAll('.session-row').forEach(function (row) {
       row.addEventListener('click', function () {
-        state.selectedSessionId = row.dataset.sessionId;
+        ui.selectedSessionId = row.dataset.sessionId;
         updateSelectionHighlight();
         scrollActiveTabIntoView(row.dataset.sessionId);
         renderMain();
@@ -2012,22 +2785,21 @@
   }
 
   function updateSelectionHighlight() {
-    activeTabsEl.querySelectorAll('.active-tab').forEach(function (c) {
-      c.classList.toggle('selected', c.dataset.sessionId === state.selectedSessionId);
+    activeTabsEl.querySelectorAll('.active-tab').forEach(function (tab) {
+      tab.classList.toggle('selected', tab.dataset.sessionId === ui.selectedSessionId);
     });
-    detailListEl.querySelectorAll('.session-row').forEach(function (r) {
-      r.classList.toggle('active', r.dataset.sessionId === state.selectedSessionId);
+    detailListEl.querySelectorAll('.session-row').forEach(function (row) {
+      row.classList.toggle('active', row.dataset.sessionId === ui.selectedSessionId);
     });
-    groupsListEl.querySelectorAll('.space-card').forEach(function (c) {
-      c.classList.toggle('selected', c.dataset.spaceId === state.selectedSpaceId);
+    groupsListEl.querySelectorAll('.space-card').forEach(function (card) {
+      card.classList.toggle('selected', card.dataset.spaceId === ui.selectedSpaceId);
     });
   }
 
   function renderMain() {
-    const found = state.selectedSessionId ? findSessionById(state.selectedSessionId) : null;
-    const session = found ? found.session : null;
-    const space = found ? found.space : getSpace(state.selectedSpaceId);
-    const title = session ? session.title : 'Сессия не выбрана';
+    const session = ui.selectedSessionId ? getSession(ui.selectedSessionId) : null;
+    const space = session ? getSpace(data.sessionSpace.get(session.sessionId)) : getSpace(ui.selectedSpaceId);
+    const title = session ? displayTitle(session) : 'Сессия не выбрана';
 
     mainTitleEl.textContent = title;
     mainTitleEl.title = title;
@@ -2038,10 +2810,10 @@
       return;
     }
 
-    const status = isActiveStatus(session)
-      ? (pendingLabel(session) || statusLabel(session.status))
-      : (session.time || '');
-    const meta = [title, space ? space.name : '', status].filter(Boolean).join(' · ');
+    const status = isActiveSession(session)
+      ? (pendingLabel(session) || statusLabel(derivedStatus(session)))
+      : formatSessionTime(session.updatedAt);
+    const meta = [title, space ? space.title : '', status].filter(Boolean).join(' · ');
 
     mainMetaEl.textContent = meta;
     mainMetaEl.title = meta;
@@ -2070,24 +2842,24 @@
     const space = getSpace(spaceId);
     if (!space) return;
 
-    const group = findGroupOfSpace(spaceId);
-    if (group) group.collapsed = false;
+    ui.collapsed.delete(groupKeyOfSpace(spaceId));
 
-    const prev = state.selectedSpaceId;
-    state.selectedSpaceId = spaceId;
-    state.detailOpen = true;
+    const prev = ui.selectedSpaceId;
+    ui.selectedSpaceId = spaceId;
+    ui.detailOpen = true;
 
     if (prev !== spaceId) {
-      state.detailQuery = '';
+      ui.detailQuery = '';
       detailSearchInput.value = '';
     }
 
-    const keepSelection = prev === spaceId && space.sessions.some(function (s) {
-      return s.id === state.selectedSessionId;
+    const spaceSessions = sessionsOfSpace(spaceId);
+    const keepSelection = prev === spaceId && ui.selectedSessionId && spaceSessions.some(function (session) {
+      return session.sessionId === ui.selectedSessionId;
     });
     if (!keepSelection) {
-      const first = sortSessions(space.sessions)[0];
-      state.selectedSessionId = first ? first.id : null;
+      const first = sortSessions(spaceSessions)[0];
+      ui.selectedSessionId = first ? first.sessionId : null;
     }
 
     renderGroups();
@@ -2097,23 +2869,23 @@
 
     requestAnimationFrame(function () {
       scrollSelectedSpaceIntoView();
-      scrollActiveTabIntoView(state.selectedSessionId);
+      scrollActiveTabIntoView(ui.selectedSessionId);
     });
   }
 
   function selectSpaceAndSession(spaceId, sessionId) {
     const space = getSpace(spaceId);
     if (!space) return;
+    if (!getSession(sessionId)) return;
 
-    const group = findGroupOfSpace(spaceId);
-    if (group) group.collapsed = false;
+    ui.collapsed.delete(groupKeyOfSpace(spaceId));
 
-    const prev = state.selectedSpaceId;
-    state.selectedSpaceId = spaceId;
-    state.selectedSessionId = sessionId;
+    const prev = ui.selectedSpaceId;
+    ui.selectedSpaceId = spaceId;
+    ui.selectedSessionId = sessionId;
 
     if (prev !== spaceId) {
-      state.detailQuery = '';
+      ui.detailQuery = '';
       detailSearchInput.value = '';
     }
 
@@ -2129,44 +2901,33 @@
     });
   }
 
-  function createSession(spaceId) {
+  async function createSession(spaceId) {
     const space = getSpace(spaceId);
     if (!space) return;
 
-    const session = {
-      id: 's-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e4),
-      title: 'Новая сессия',
-      time: 'сейчас',
-      lastActiveAt: Date.now()
-    };
+    let sessionId;
+    try {
+      const result = await api.session.create({ workspaceId: spaceId });
+      sessionId = result.sessionId;
+    } catch (error) {
+      console.error('session/create failed', error);
+      return;
+    }
 
-    space.sessions.unshift(session);
-
-    const group = findGroupOfSpace(spaceId);
-    if (group) group.collapsed = false;
-
-    state.selectedSpaceId = spaceId;
-    state.selectedSessionId = session.id;
-    state.detailOpen = true;
-    state.detailQuery = '';
+    ui.detailOpen = true;
+    ui.detailQuery = '';
     detailSearchInput.value = '';
-
-    renderGroups();
-    renderDetail();
-    updateSelectionHighlight();
-    renderMain();
-
-    requestAnimationFrame(function () {
-      scrollSelectedSpaceIntoView();
-      scrollSessionIntoView(session.id);
-    });
+    selectSpaceAndSession(spaceId, sessionId);
   }
 
-  function createSessionInCurrentSpace() {
-    let spaceId = state.selectedSpaceId;
-    if (!getSpace(spaceId)) spaceId = getFirstSpaceId();
+  async function createSessionInCurrentSpace() {
+    let spaceId = ui.selectedSpaceId;
+    if (!getSpace(spaceId)) {
+      const spaces = orderedSpaceIds();
+      spaceId = spaces.length ? spaces[0] : null;
+    }
     if (!spaceId) return;
-    createSession(spaceId);
+    await createSession(spaceId);
   }
 
   function refreshAfterStateChange() {
@@ -2174,7 +2935,6 @@
     const dTop = detailListEl.scrollTop;
 
     renderGroups();
-
     if (sidebarScrollEl) sidebarScrollEl.scrollTop = sTop;
 
     renderDetail();
@@ -2183,53 +2943,34 @@
     renderMain();
   }
 
-  /* ===== Точечное обновление времени активности ===== */
-  function patchActiveDOM() {
-    const entries = getActiveEntries();
-
-    entries.forEach(function (entry) {
-      const s = entry.session;
-      const updated = 'обновлено ' + formatAgo(s.lastActiveAt);
+  /* ===== Обновление подписей времени ===== */
+  function refreshRelativeTimes() {
+    getActiveEntries().forEach(function (entry) {
+      const session = entry.session;
+      const updated = 'обновлено ' + formatAgo(session.updatedAt);
 
       const tabUpdated = activeTabsEl.querySelector(
-        '.active-tab[data-session-id="' + s.id + '"] .js-active-updated'
+        '.active-tab[data-session-id="' + session.sessionId + '"] .js-active-updated'
       );
       if (tabUpdated) tabUpdated.textContent = updated;
 
       const rowUpdated = detailListEl.querySelector(
-        '.session-row[data-session-id="' + s.id + '"] .js-session-updated'
+        '.session-row[data-session-id="' + session.sessionId + '"] .js-session-updated'
       );
       if (rowUpdated) rowUpdated.textContent = updated;
+    });
+
+    detailListEl.querySelectorAll('.session-row').forEach(function (row) {
+      const session = getSession(row.dataset.sessionId);
+      if (!session || isActiveSession(session)) return;
+      const timeEl = row.querySelector('.js-session-time');
+      if (timeEl) timeEl.textContent = formatSessionTime(session.updatedAt);
     });
 
     renderMain();
   }
 
-  /* ===== Тикер ===== */
-  setInterval(function () {
-    let needFullRefresh = false;
-
-    state.spaces.forEach(function (sp) {
-      sp.sessions.forEach(function (s) {
-        if (s.status !== 'running') return;
-
-        s.remaining = (s.remaining || 0) - 1;
-        s.lastActiveAt = Date.now();
-        if (s.remaining <= 0) {
-          s.status = 'done';
-          s.pending = undefined;
-          s.time = 'только что';
-          needFullRefresh = true;
-        }
-      });
-    });
-
-    if (needFullRefresh) {
-      refreshAfterStateChange();
-    } else {
-      patchActiveDOM();
-    }
-  }, 1000);
+  setInterval(refreshRelativeTimes, 60000);
 
   /* ===== Контекстное меню перемещения пространства ===== */
   function closeSpaceMenu() {
@@ -2238,25 +2979,28 @@
   }
 
   function openSpaceMenu(spaceId, anchor) {
-    const curGroup = findGroupOfSpace(spaceId);
-    const itemsHtml = state.groups.map(function (g) {
+    const curKey = groupKeyOfSpace(spaceId);
+    const itemsHtml = data.layout.groups.map(function (group) {
       return (
-        '<div class="ctx-item" data-group-id="' + g.id + '">' +
-          '<span class="ctx-dot" style="background:' + g.color + '"></span>' +
-          '<span class="ctx-name">' + esc(g.name) + '</span>' +
-          (curGroup && curGroup.id === g.id ? '<span class="ctx-check">✓</span>' : '') +
+        '<div class="ctx-item" data-group-key="' + esc(group.groupId) + '">' +
+          '<span class="ctx-dot" style="background:' + group.color + '"></span>' +
+          '<span class="ctx-name">' + esc(group.title) + '</span>' +
+          (curKey === group.groupId ? '<span class="ctx-check">✓</span>' : '') +
         '</div>'
       );
-    }).join('');
+    }).join('') +
+    '<div class="ctx-item" data-group-key="' + UNGROUPED_KEY + '">' +
+      '<span class="ctx-dot" style="background:' + UNGROUPED_COLOR + '"></span>' +
+      '<span class="ctx-name">Без группы</span>' +
+      (curKey === UNGROUPED_KEY ? '<span class="ctx-check">✓</span>' : '') +
+    '</div>' +
+    '<div class="ctx-sep"></div>' +
+    '<div class="ctx-item" data-new-group="1">' +
+      '<span class="ctx-dot" style="background:var(--accent)"></span>' +
+      '<span>＋ Новая группа…</span>' +
+    '</div>';
 
-    spaceMenu.innerHTML =
-      itemsHtml +
-      '<div class="ctx-sep"></div>' +
-      '<div class="ctx-item" data-new-group="1">' +
-        '<span class="ctx-dot" style="background:var(--accent)"></span>' +
-        '<span>＋ Новая группа…</span>' +
-      '</div>';
-
+    spaceMenu.innerHTML = itemsHtml;
     spaceMenu.dataset.spaceId = spaceId;
     spaceMenu.classList.add('open');
 
@@ -2285,27 +3029,20 @@
     if (item.dataset.newGroup) {
       closeSpaceMenu();
       clearSpaceSearch();
-      const g = createGroup(nextGroupName());
-      moveSpace(spaceId, g.id, 0);
-      state.editingGroupId = g.id;
-      renderGroups();
-      focusGroupNameInput(g.id);
+      createGroupWithSpace(spaceId);
       return;
     }
 
-    const gid = item.dataset.groupId;
-    if (!gid) return;
+    const key = item.dataset.groupKey;
+    if (!key) return;
 
     closeSpaceMenu();
-    const g = getGroup(gid);
-    if (!g) return;
+    const targetGroupId = key === UNGROUPED_KEY ? null : key;
+    if (targetGroupId !== null && !getGroup(targetGroupId)) return;
 
-    const cur = findGroupOfSpace(spaceId);
-    if (cur && cur.id === gid) return;
+    if (groupKeyOfSpace(spaceId) === key) return;
 
-    moveSpace(spaceId, gid, g.spaces.length);
-    renderGroups();
-    scrollSpaceIntoView(spaceId);
+    moveSpaceTo(spaceId, targetGroupId, undefined);
   });
 
   document.addEventListener('mousedown', function (e) {
@@ -2315,10 +3052,10 @@
   });
 
   document.addEventListener('pointerdown', function (e) {
-    if (!state.detailOpen) return;
+    if (!ui.detailOpen) return;
     if (detailPanel.contains(e.target)) return;
     if (e.target.closest('.space-card')) return;
-    state.detailOpen = false;
+    ui.detailOpen = false;
     renderDetail();
   });
 
@@ -2350,18 +3087,20 @@
     if (delBtn) {
       e.preventDefault();
       e.stopPropagation();
-      deleteGroup(delBtn.closest('.group-card').dataset.groupId);
+      const key = delBtn.closest('.group-card').dataset.groupKey;
+      if (key && key !== UNGROUPED_KEY) deleteGroup(key);
       return;
     }
 
     const head = e.target.closest('.group-head');
     if (head) {
       if (e.detail > 1) return;
-      const gid = head.closest('.group-card').dataset.groupId;
+      const key = head.closest('.group-card').dataset.groupKey;
+      if (!key) return;
       if (headClickTimer) clearTimeout(headClickTimer);
       headClickTimer = setTimeout(function () {
         headClickTimer = null;
-        toggleGroup(gid);
+        toggleGroup(key);
       }, 230);
       return;
     }
@@ -2382,10 +3121,11 @@
     }
 
     const card = nameEl.closest('.group-card');
-    const g = getGroup(card.dataset.groupId);
-    if (!g || g.id === UNGROUPED_ID) return;
+    const groupId = card ? card.dataset.groupId : '';
+    if (!groupId) return;
 
-    startGroupEdit(g.id);
+    if (!getGroup(groupId)) return;
+    startGroupEdit(groupId);
   });
 
   groupsListEl.addEventListener('keydown', function (e) {
@@ -2444,11 +3184,12 @@
     const head = e.target.closest('.group-head');
     if (head) {
       const card = head.closest('.group-card');
-      if (!card || card.dataset.groupId === UNGROUPED_ID) {
+      const groupId = card ? card.dataset.groupId : '';
+      if (!groupId) {
         e.preventDefault();
         return;
       }
-      dragState = { type: 'group', id: card.dataset.groupId, dropTarget: null };
+      dragState = { type: 'group', id: groupId, dropTarget: null };
       if (e.dataTransfer) {
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', dragState.id);
@@ -2466,84 +3207,77 @@
       dragState.dropTarget = null;
       return;
     }
+    const groupKey = card.dataset.groupKey;
 
     if (dragState.type === 'group') {
-      const targetId = card.dataset.groupId;
-      if (targetId === dragState.id) {
+      if (groupKey === dragState.id) {
         clearIndicators();
         dragState.dropTarget = null;
         return;
       }
 
       e.preventDefault();
-      const rect = card.getBoundingClientRect();
-      let before = e.clientY < rect.top + rect.height / 2;
-      if (targetId === UNGROUPED_ID) before = true;
+      if (groupKey === UNGROUPED_KEY) {
+        clearIndicators();
+        card.classList.add('group-drop-before');
+        dragState.dropTarget = { type: 'group', beforeGroupId: undefined };
+        return;
+      }
 
+      const remaining = data.layout.groups.map(function (group) { return group.groupId; })
+        .filter(function (id) { return id !== dragState.id; });
+      const targetIndex = remaining.indexOf(groupKey);
+      if (targetIndex === -1) {
+        clearIndicators();
+        dragState.dropTarget = null;
+        return;
+      }
+
+      const rect = card.getBoundingClientRect();
+      const before = e.clientY < rect.top + rect.height / 2;
       clearIndicators();
       card.classList.add(before ? 'group-drop-before' : 'group-drop-after');
-      dragState.dropTarget = { type: 'group', groupId: targetId, before: before };
+      const insertIndex = before ? targetIndex : targetIndex + 1;
+      dragState.dropTarget = { type: 'group', beforeGroupId: remaining[insertIndex] };
       return;
     }
 
     if (dragState.type === 'space') {
       const body = e.target.closest('.group-body');
-      const head = e.target.closest('.group-head');
-      const groupId = card.dataset.groupId;
+      const targetGroupId = groupKey === UNGROUPED_KEY ? null : groupKey;
 
       if (body) {
         e.preventDefault();
 
         const cards = Array.prototype.slice.call(body.querySelectorAll('.space-card'))
-          .filter(function (c) { return c.dataset.spaceId !== dragState.id; });
-        const group = getGroup(groupId);
-        const remaining = group
-          ? group.spaces.filter(function (id) { return id !== dragState.id; })
-          : [];
+          .filter(function (candidate) { return candidate.dataset.spaceId !== dragState.id; });
 
-        let index = 0;
         let beforeEl = null;
-
-        if (cards.length) {
-          index = remaining.length;
-          for (let i = 0; i < cards.length; i++) {
-            const r = cards[i].getBoundingClientRect();
-            if (e.clientY < r.top + r.height / 2) {
-              const pos = remaining.indexOf(cards[i].dataset.spaceId);
-              index = pos === -1 ? index : pos;
-              beforeEl = cards[i];
-              break;
-            }
-          }
-
-          if (!beforeEl) {
-            const lastPos = remaining.indexOf(cards[cards.length - 1].dataset.spaceId);
-            index = lastPos === -1 ? remaining.length : lastPos + 1;
+        for (let i = 0; i < cards.length; i++) {
+          const r = cards[i].getBoundingClientRect();
+          if (e.clientY < r.top + r.height / 2) {
+            beforeEl = cards[i];
+            break;
           }
         }
 
         clearIndicators();
         body.classList.add('drag-over');
-
         if (beforeEl) beforeEl.classList.add('drop-before');
         else if (cards.length) cards[cards.length - 1].classList.add('drop-after');
 
-        dragState.dropTarget = { type: 'insert', groupId: groupId, index: index };
-        return;
-      }
-
-      if (head) {
-        e.preventDefault();
-        clearIndicators();
-        card.classList.add('drag-over-group');
-        dragState.dropTarget = { type: 'append', groupId: groupId };
+        dragState.dropTarget = {
+          type: 'insert',
+          groupId: targetGroupId,
+          beforeWorkspaceId: beforeEl ? beforeEl.dataset.spaceId : undefined
+        };
         return;
       }
 
       e.preventDefault();
       clearIndicators();
       card.classList.add('drag-over-group');
-      dragState.dropTarget = { type: 'append', groupId: groupId };
+      dragState.dropTarget = { type: 'append', groupId: targetGroupId };
     }
   });
 
@@ -2552,29 +3286,22 @@
     e.preventDefault();
 
     const ds = dragState;
-    const t = ds.dropTarget;
+    const target = ds.dropTarget;
 
     dragState = null;
     clearIndicators();
     clearDragging();
 
-    if (!t) return;
+    if (!target) return;
 
     if (ds.type === 'space') {
-      if (t.type === 'append') {
-        const g = getGroup(t.groupId);
-        moveSpace(ds.id, t.groupId, g ? g.spaces.length : 0);
-      } else if (t.type === 'insert') {
-        moveSpace(ds.id, t.groupId, t.index);
+      if (target.type === 'append') {
+        moveSpaceTo(ds.id, target.groupId, undefined);
+      } else if (target.type === 'insert') {
+        moveSpaceTo(ds.id, target.groupId, target.beforeWorkspaceId);
       }
     } else if (ds.type === 'group') {
-      reorderGroup(ds.id, t.groupId, t.before);
-    }
-
-    renderGroups();
-
-    if (ds.type === 'space' && ds.id === state.selectedSpaceId) {
-      scrollSpaceIntoView(ds.id);
+      moveGroupTo(ds.id, target.beforeGroupId);
     }
   });
 
@@ -2586,7 +3313,7 @@
 
   /* ===== Остальные события интерфейса ===== */
   document.querySelector('.js-close-detail').addEventListener('click', function () {
-    state.detailOpen = false;
+    ui.detailOpen = false;
     renderDetail();
   });
 
@@ -2595,15 +3322,12 @@
     if (spaceSearchRow.classList.contains('open')) {
       spaceSearchInput.focus();
     } else {
-      spaceSearchInput.value = '';
-      state.spaceQuery = '';
-      renderGroups();
+      clearSpaceSearch();
     }
   });
 
   spaceSearchInput.addEventListener('input', function () {
-    state.spaceQuery = spaceSearchInput.value;
-    renderGroups();
+    setSpaceQuery(spaceSearchInput.value);
   });
 
   spaceSearchInput.addEventListener('keydown', function (e) {
@@ -2612,34 +3336,52 @@
   });
 
   detailSearchInput.addEventListener('input', function () {
-    state.detailQuery = detailSearchInput.value;
+    ui.detailQuery = detailSearchInput.value;
     renderDetail();
     detailListEl.scrollTop = 0;
   });
 
   detailSearchInput.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    state.detailQuery = '';
+    ui.detailQuery = '';
     detailSearchInput.value = '';
     renderDetail();
     detailListEl.scrollTop = 0;
   });
 
-  document.querySelector('.js-new-session-global').addEventListener('click', createSessionInCurrentSpace);
+  document.querySelector('.js-new-session-global').addEventListener('click', function () {
+    createSessionInCurrentSpace();
+  });
 
   document.querySelector('.js-detail-new-session').addEventListener('click', function () {
-    if (state.selectedSpaceId) createSession(state.selectedSpaceId);
+    if (ui.selectedSpaceId) createSession(ui.selectedSpaceId);
   });
 
   document.querySelector('.js-new-group').addEventListener('click', function () {
     clearSpaceSearch();
-    const g = createGroup(nextGroupName());
-    state.editingGroupId = g.id;
-    renderGroups();
-    focusGroupNameInput(g.id);
+    createGroupAndEdit();
   });
 
-  /* ===== Старт ===== */
+  /* ===== Подписки на API и старт ===== */
+  api.workspace.follow(function (frame) {
+    if (frame.type === 'baseline') applyWorkspaceBaseline(frame.value);
+    else if (frame.type === 'upsert') applyWorkspaceUpsert(frame.workspace);
+    handleServerChange();
+  });
+
+  api.workspaceGroups.follow(function (frame) {
+    if (frame.type === 'baseline' || frame.type === 'layout') applyLayout(frame.value);
+    handleServerChange();
+  });
+
+  api.session.follow(function (frame) {
+    if (frame.type === 'baseline') applySessionBaseline((frame.value && frame.value.items) || []);
+    else if (frame.type === 'upsert') applySessionUpsert(frame.row);
+    handleServerChange();
+  });
+
+  started = true;
+  normalizeSelection();
   renderGroups();
   renderDetail();
   updateSelectionHighlight();
