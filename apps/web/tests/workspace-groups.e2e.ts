@@ -92,7 +92,7 @@ describe('web e2e: workspace groups', () => {
         .some(group => group.title === 'Lab'), { timeout: 10_000 }).toBe(true)
       await page.locator('[data-group-id]').filter({ hasText: 'Lab' }).first().waitFor()
 
-      const search = page.getByPlaceholder('Search session names', { exact: true })
+      const search = page.locator('[data-slot="sidebar.workspaces"]').getByPlaceholder('Search session names', { exact: true })
       await search.fill('Alpha needle')
       await expect.poll(() => sidebarSearchResults(page).count(), { timeout: 30_000 }).toBe(1)
       await sidebarSearchResults(page).click()
@@ -152,7 +152,7 @@ describe('web e2e: workspace groups', () => {
       await expect.poll(() => panel.getByText('G4 renamed target', { exact: true }).count(), { timeout: 10_000 }).toBe(1)
 
       const renamedRow = panel.getByRole('treeitem').filter({ hasText: 'G4 renamed target' })
-      await renamedRow.getByRole('button', { name: 'Archive', exact: true }).click()
+      await renamedRow.getByRole('button', { name: 'Archive session', exact: true }).click()
       await expect.poll(() => renamedRow.count(), { timeout: 10_000 }).toBe(0)
       const archive = panel.getByRole('button', { name: /^Archive \d+$/ }).first()
       await archive.click()
@@ -177,7 +177,9 @@ describe('web e2e: workspace groups', () => {
       const panel = await openWorkspaceSessions(page, 'Alpha workspace')
       const row = panel.getByRole('treeitem').filter({ hasText: 'G5 action target' })
       await row.waitFor({ timeout: 20_000 })
-      expect(await row.getByRole('button', { name: 'Archive', exact: true }).isVisible()).toBe(true)
+      expect(await row.getByRole('button', { name: 'Archive session', exact: true }).isVisible()).toBe(true)
+      expect(await row.getByRole('button', { name: 'Pin session', exact: true }).isVisible()).toBe(true)
+      expect(await row.getByRole('button', { name: 'Delete session', exact: true }).isVisible()).toBe(true)
       await row.getByRole('button', { name: 'Session actions for G5 action target', exact: true }).click()
       const menu = page.getByRole('menu')
       for (const name of ['Pin session', 'Rename', 'Mark as unread', 'Fork session', 'Copy Session ID', 'Archive session', 'Delete session']) {

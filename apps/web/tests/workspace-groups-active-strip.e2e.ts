@@ -86,6 +86,9 @@ describe('web e2e: active-session strip across main pages', () => {
     // A tab returns to Conversation on its Session without opening the left panel.
     await page.locator(`[data-active-tab][data-session-id="${SECOND}"]`).click()
     await page.locator(`[data-conversation-session="${SECOND}"]`).waitFor({ timeout: 15_000 })
+    // Opening a cold Session reconciles its status from the Host; keep the synthetic
+    // active state this keyless scenario established for the tab strip.
+    scaffold.ctx.emit('api-session/status', SECOND, true)
     await expect.poll(() => page.locator(`[data-active-tab][data-session-id="${SECOND}"]`).getAttribute('aria-current'))
       .toBe('page')
     expect(await page.locator('[data-workspace-session-panel]').count()).toBe(0)
