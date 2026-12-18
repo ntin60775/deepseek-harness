@@ -246,7 +246,9 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const baseSessionRename = shortcutControls.rename
   const requestSessionRename: RenameSessionInjected['requestSessionRename'] = (sessionId, currentTitle) => {
     const workspace = workspaces.list.getSnapshot().items.find(row => row.sessionIds.includes(sessionId))
-    openSessionPanel(workspace?.workspaceId ?? LOOSE_SPACE_KEY)
+    const targetSpaceId = workspace?.workspaceId ?? LOOSE_SPACE_KEY
+    const panel = sessionPanel.getSnapshot()
+    if (!panel.open || panel.spaceId !== targetSpaceId) openSessionPanel(targetSpaceId)
     baseSessionRename(sessionId, currentTitle)
   }
   shortcutControls.rename = requestSessionRename

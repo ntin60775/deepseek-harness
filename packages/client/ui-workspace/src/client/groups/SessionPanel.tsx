@@ -464,7 +464,7 @@ export function SessionPanel({
 
   useEffect(() => { setQuery('') }, [spaceId])
   useEffect(() => { setShowArchived(false) }, [spaceId])
-  useEffect(() => { setShowArchived(false) }, [panel.open])
+  useEffect(() => { setShowArchived(false) }, [panel])
   useEffect(() => {
     if (renameTarget === null) return
     setShowArchived(archived.has(renameTarget.sessionId))
