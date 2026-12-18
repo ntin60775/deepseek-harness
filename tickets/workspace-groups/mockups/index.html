@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DSH · Рабочие пространства — группы + микс</title>
+<link rel="icon" href="data:," />
+<style>
+  :root {
+    --bg-page: #141416;
+    --bg-sidebar: #1e1e20;
+    --bg-panel: #242427;
+    --bg-hover: #2c2c31;
+    --bg-active: #343238;
+    --bg-input: #18181a;
+    --border: #323236;
+    --border-soft: #2a2a2e;
+    --text: #e6e6e8;
+    --text-muted: #9898a0;
+    --text-dim: #6e6e76;
+    --accent: #e08b46;
+    --accent-soft: rgba(224, 139, 70, 0.14);
+    --green: #4ea86b;
+    --green-soft: rgba(78, 168, 107, 0.15);
+    --yellow: #e6c15a;
+    --yellow-soft: rgba(230, 193, 90, 0.14);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 24px;
+    background: var(--bg-page);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .page-header {
+    max-width: 760px;
+    margin: 0 auto 18px;
+  }
+  .page-header h1 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .page-header p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 12.5px;
+  }
+
+  /* ===== Оболочка: сайдбар + выезжающая панель ===== */
+  .app-shell {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  /* ===== Сайдбар ===== */
+  .sidebar-frame {
+    width: 300px;
+    height: 800px;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    flex-shrink: 0;
+  }
+
+  .app-top {
+    padding: 10px 10px 8px;
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+  }
+
+  .app-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .app-logo {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #e08b46, #9c4f1e);
+    flex-shrink: 0;
+  }
+
+  .app-title {
+    font-weight: 600;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-version {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    background: #2a2a2d;
+    padding: 1px 5px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 2px;
+  }
+
+  .btn-new-session {
+    width: 100%;
+    padding: 6px 10px;
+    background: #2c2b2e;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-new-session:hover { background: #36353a; }
+
+  .app-nav {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    flex-shrink: 0;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px;
+    border-radius: 5px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .nav-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .app-footer {
+    margin-top: auto;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    background: var(--bg-sidebar);
+  }
+  .dot-online {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  /* ===== Заголовки секций ===== */
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 2px 6px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    user-select: none;
+  }
+
+  .section-head .count {
+    margin-left: auto;
+    font-size: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 99px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .section-head .caret {
+    color: var(--text-dim);
+    font-size: 10px;
+    transition: transform 0.15s;
+  }
+
+  /* ===== Активно сейчас ===== */
+  .active-section {
+    padding: 8px 8px 2px;
+    flex-shrink: 0;
+  }
+
+  .active-section.collapsed .caret { transform: rotate(-90deg); }
+  .active-section.collapsed .active-cards { display: none; }
+
+  .active-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 330px;
+    overflow-y: auto;
+    padding-right: 2px;
+    scrollbar-width: thin;
+    scrollbar-color: #3d3d42 transparent;
+  }
+
+  .active-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 7px 8px 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  }
+  .active-card:hover {
+    background: #29282c;
+    border-color: #3e3e45;
+  }
+  .active-card.selected {
+    box-shadow: inset 0 0 0 1px rgba(224,139,70,0.35);
+  }
+  .active-card.status-waiting { border-left-color: var(--yellow); }
+  .active-card.status-waiting .progress-fill {
+    background: linear-gradient(90deg, #b89635, var(--yellow));
+  }
+  .active-card.status-paused { border-left-color: #8a8a92; }
+  .active-card.status-paused .progress-fill {
+    background: linear-gradient(90deg, #5c5c64, #8a8a92);
+  }
+
+  .active-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .active-card-head .spinner { margin-top: 2px; }
+  .wait-ico {
+    width: 11px;
+    font-size: 11px;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 1px;
+    text-align: center;
+  }
+
+  .active-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .status-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    flex-shrink: 0;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .pill-running { background: var(--accent-soft); color: var(--accent); }
+  .pill-waiting { background: var(--yellow-soft); color: var(--yellow); }
+  .pill-paused { background: rgba(138,138,146,0.18); color: #b0b0b8; }
+  .pill-done { background: var(--green-soft); color: var(--green); }
+
+  .active-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 3px 0 4px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .active-space { font-weight: 500; }
+  .meta-sep { color: var(--text-dim); }
+  .active-phase {
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .active-progress-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .active-progress-row .progress-track {
+    flex: 1;
+    height: 4px;
+  }
+
+  .progress-track {
+    height: 5px;
+    background: #1a1a1d;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #c97432, var(--accent));
+    border-radius: 99px;
+    transition: width 0.35s ease;
+  }
+
+  .active-pct {
+    width: 32px;
+    text-align: right;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+  .status-waiting .active-pct { color: var(--yellow); }
+  .status-paused .active-pct { color: #b0b0b8; }
+
+  .active-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 5px;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+  .active-actions { display: flex; gap: 2px; }
+
+  .mini-btn {
+    width: 18px;
+    height: 18px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    padding: 0;
+    font-family: inherit;
+  }
+  .mini-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .spinner {
+    width: 10px;
+    height: 10px;
+    border: 2px solid rgba(224,139,70,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin 1s linear infinite;
+    flex-shrink: 0;
+  }
+  .spinner.paused {
+    animation-play-state: paused;
+    border-top-color: var(--text-muted);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .mini-spinner {
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid rgba(224,139,70,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin 1s linear infinite;
+  }
+
+  /* ===== Пространства и группы ===== */
+  .spaces-section {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0 8px;
+  }
+
+  .spaces-head { padding-top: 6px; }
+
+  .section-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 2px;
+  }
+
+  .icon-btn {
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    padding: 0;
+    font-family: inherit;
+  }
+  .icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .space-search-row {
+    display: none;
+    padding: 0 2px 6px;
+  }
+  .space-search-row.open { display: block; }
+
+  .search-input {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    padding: 5px 8px;
+    font-size: 11.5px;
+    font-family: inherit;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  .spaces-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 0 8px;
+  }
+
+  .spaces-scroll::-webkit-scrollbar,
+  .active-cards::-webkit-scrollbar,
+  .detail-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .spaces-scroll::-webkit-scrollbar-thumb,
+  .active-cards::-webkit-scrollbar-thumb,
+  .detail-list::-webkit-scrollbar-thumb {
+    background: #3d3d42;
+    border-radius: 3px;
+  }
+
+  .groups-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .group-card {
+    position: relative;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--gc, #6e6e76);
+    border-radius: 9px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .group-card:hover {
+    border-color: #3a3a41;
+    border-left-color: var(--gc, #6e6e76);
+  }
+
+  .group-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 8px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--gc-soft, rgba(110,110,118,.14));
+    border-radius: 6px 6px 0 0;
+  }
+  .group-card.collapsed .group-head { border-radius: 6px; }
+
+  .group-drag {
+    width: 12px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 10px;
+    cursor: grab;
+    flex-shrink: 0;
+    letter-spacing: -1px;
+  }
+  .group-drag:active { cursor: grabbing; }
+
+  .group-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gc, #6e6e76);
+    flex-shrink: 0;
+  }
+
+  .group-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .group-name-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--gc, var(--accent));
+    border-radius: 4px;
+    color: var(--text);
+    padding: 1px 5px;
+    font: inherit;
+    font-weight: 600;
+    font-size: 12px;
+    line-height: 1.25;
+    outline: none;
+  }
+
+  .group-count {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 99px;
+    background: var(--gc-soft, rgba(110,110,118,.14));
+    color: var(--gc, #6e6e76);
+    flex-shrink: 0;
+  }
+
+  .group-caret {
+    color: var(--gc, var(--text-dim));
+    font-size: 10px;
+    transition: transform .15s;
+    flex-shrink: 0;
+  }
+  .group-card.collapsed .group-caret { transform: rotate(-90deg); }
+  .group-card.collapsed .group-body { display: none; }
+
+  .group-del { opacity: 0; }
+  .group-card:hover .group-del { opacity: 1; }
+  .group-card:focus-within .group-del { opacity: 1; }
+  .group-del:hover { color: #e06c6c; background: rgba(224,108,108,.12); }
+
+  .group-body {
+    padding: 5px 6px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+  }
+  .group-body.drag-over {
+    outline: 1px dashed var(--gc, var(--accent));
+    outline-offset: -2px;
+    border-radius: 6px;
+  }
+  .drag-over-group .group-head {
+    box-shadow: inset 0 0 0 1px var(--gc, var(--accent));
+  }
+
+  .group-empty {
+    padding: 7px 8px;
+    border: 1px dashed var(--border-soft);
+    border-radius: 6px;
+    font-size: 10.5px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  /* карточка пространства внутри группы */
+  .space-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    background: #26262a;
+    border: 1px solid var(--border-soft);
+    border-radius: 7px;
+    padding: 6px 7px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.25;
+    transition: background .15s, border-color .15s;
+    user-select: none;
+  }
+  .space-card:hover {
+    background: #2c2c31;
+    border-color: #3e3e45;
+  }
+  .space-card.selected {
+    background: #2f2d31;
+    border-color: var(--gc, rgba(224,139,70,.5));
+    box-shadow: inset 2px 0 0 var(--gc, var(--accent));
+  }
+
+  .space-card .mini-btn { opacity: 0; }
+  .space-card:hover .mini-btn { opacity: 1; }
+  .space-card:focus-within .mini-btn { opacity: 1; }
+
+  .folder-ico {
+    width: 14px;
+    text-align: center;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+
+  .space-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .space-running {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .badge-count {
+    background: #303035;
+    color: var(--text-muted);
+  }
+
+  .space-chevron {
+    color: var(--text-dim);
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .space-card.selected .space-chevron { color: var(--gc, var(--accent)); }
+
+  /* индикаторы drag&drop */
+  .space-card.drop-before::before,
+  .space-card.drop-after::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 2px;
+    background: var(--gc, var(--accent));
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .space-card.drop-before::before { top: -3px; }
+  .space-card.drop-after::after { bottom: -3px; }
+
+  .group-card.group-drop-before::before,
+  .group-card.group-drop-after::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .group-card.group-drop-before::before { top: -5px; }
+  .group-card.group-drop-after::after { bottom: -5px; }
+
+  .dragging { opacity: .35; }
+
+  /* ===== Контекстное меню перемещения пространства ===== */
+  .ctx-menu {
+    position: fixed;
+    z-index: 1000;
+    min-width: 190px;
+    max-height: 270px;
+    overflow-y: auto;
+    background: #28282c;
+    border: 1px solid #42424a;
+    border-radius: 8px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.55);
+    padding: 5px;
+    font-size: 12px;
+    display: none;
+  }
+  .ctx-menu.open { display: block; }
+
+  .ctx-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ctx-item:hover { background: var(--bg-hover); }
+
+  .ctx-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .ctx-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 150px;
+  }
+  .ctx-check {
+    margin-left: auto;
+    color: var(--accent);
+    font-size: 10px;
+  }
+  .ctx-sep {
+    height: 1px;
+    background: var(--border-soft);
+    margin: 4px 2px;
+  }
+
+  /* ===== Выезжающая панель сессий ===== */
+  .detail-panel {
+    width: 340px;
+    min-width: 0;
+    height: 800px;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    flex-shrink: 0;
+    transition: width 0.25s ease, opacity 0.2s ease,
+                margin-left 0.25s ease, border-width 0.25s ease,
+                height 0.25s ease;
+  }
+
+  .detail-panel.closed {
+    width: 0;
+    opacity: 0;
+    margin-left: -10px;
+    border-width: 0;
+    pointer-events: none;
+  }
+
+  .detail-head {
+    padding: 10px 10px 8px 12px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .detail-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .detail-title .name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .detail-actions {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .detail-search-row {
+    padding: 8px 10px 6px;
+    flex-shrink: 0;
+  }
+
+  .detail-sub {
+    padding: 0 12px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .detail-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .session-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .session-row:hover { background: var(--bg-hover); }
+  .session-row.active {
+    background: var(--bg-active);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .session-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid var(--text-dim);
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .session-dot.dot-active {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .session-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .session-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .session-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .session-row.active .session-title { color: #fff; }
+
+  .session-meta-line {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .session-progress {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+  }
+  .session-progress .progress-track {
+    flex: 1;
+    height: 3px;
+  }
+
+  .session-pct {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent);
+    width: 30px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .session-row.status-waiting .progress-fill {
+    background: linear-gradient(90deg, #b89635, var(--yellow));
+  }
+  .session-row.status-waiting .session-pct { color: var(--yellow); }
+
+  .session-row.status-paused .progress-fill {
+    background: linear-gradient(90deg, #5c5c64, #8a8a92);
+  }
+  .session-row.status-paused .session-pct { color: #b0b0b8; }
+
+  .empty-hint {
+    padding: 14px 10px;
+    color: var(--text-dim);
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  button:focus-visible,
+  .search-input:focus-visible,
+  .group-name-input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  @media (hover: none) {
+    .space-card .mini-btn,
+    .group-del {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .app-shell {
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .detail-panel {
+      width: 300px;
+      height: 600px;
+    }
+    .detail-panel.closed {
+      width: 300px;
+      height: 0;
+      margin-left: 0;
+      margin-top: -12px;
+      border-width: 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>DSH · Рабочие пространства — группы + микс</h1>
+  <p>
+    Пространства объединены в цветные группы. Пространства можно перетаскивать между группами
+    и менять их порядок; группы можно сворачивать, переименовывать и перетаскивать.
+    Кнопка «⋯» у пространства — быстрое перемещение в группу.
+  </p>
+</header>
+
+<div class="app-shell">
+
+  <!-- ================= Сайдбар ================= -->
+  <aside class="sidebar-frame">
+
+    <div class="app-top">
+      <div class="app-brand">
+        <div class="app-logo"></div>
+        <div style="min-width:0">
+          <div class="app-title">Локальная сборка DSH</div>
+          <div class="app-version">0.3.0-rc.2-728909a</div>
+        </div>
+      </div>
+      <button class="btn-new-session js-new-session-global">＋ Новая сессия</button>
+    </div>
+
+    <nav class="app-nav">
+      <div class="nav-item">✦ Плагины</div>
+      <div class="nav-item">◷ Задачи автоматизации</div>
+      <div class="nav-item">⑂ Код-ревью</div>
+      <div class="nav-item">▦ Раскладки Онтошип</div>
+      <div class="nav-item">⋯ Ещё</div>
+    </nav>
+
+    <!-- Активно сейчас -->
+    <section class="active-section">
+      <div class="section-head js-active-head" title="Свернуть / развернуть">
+        <span>Активно сейчас</span>
+        <span class="count js-active-count">3</span>
+        <span class="caret">▾</span>
+      </div>
+      <div class="active-cards" id="activeCards"></div>
+    </section>
+
+    <!-- Пространства -->
+    <section class="spaces-section">
+      <div class="section-head spaces-head">
+        <span>Рабочие пространства</span>
+        <div class="section-actions">
+          <button class="icon-btn js-space-search-toggle" title="Поиск пространства">🔍</button>
+          <button class="icon-btn js-new-group" title="Новая группа">＋</button>
+        </div>
+      </div>
+
+      <div class="space-search-row js-space-search-row">
+        <input class="search-input js-space-search" placeholder="Фильтр пространств..." aria-label="Фильтр пространств" />
+      </div>
+
+      <div class="spaces-scroll">
+        <div class="groups-list" id="groupsList"></div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span class="dot-online"></span>
+      <span>Вошёл в DeepSeek</span>
+    </footer>
+  </aside>
+
+  <!-- ================= Выезжающая панель сессий ================= -->
+  <section class="detail-panel" id="detailPanel">
+
+    <header class="detail-head">
+      <div class="detail-title">
+        <span class="folder-ico">📁</span>
+        <span class="name js-detail-space-name">deepseek-harness</span>
+        <span class="badge badge-count js-detail-count">6</span>
+      </div>
+      <div class="detail-actions">
+        <button class="icon-btn js-detail-new-session" title="Новая сессия" aria-label="Новая сессия">＋</button>
+        <button class="icon-btn js-close-detail" title="Закрыть панель" aria-label="Закрыть панель">✕</button>
+      </div>
+    </header>
+
+    <div class="detail-search-row">
+      <input class="search-input js-detail-search" placeholder="Поиск сессий..." aria-label="Поиск сессий" />
+    </div>
+
+    <div class="detail-sub">
+      <span>Сессии</span>
+      <span>по активности</span>
+    </div>
+
+    <div class="detail-list" id="detailList"></div>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const PALETTE = ['#e08b46','#4fb3a5','#6b9ff0','#b07cf0','#4ea86b','#e0729a','#e6c15a','#52b8d8'];
+  const UNGROUPED_ID = '__ungrouped';
+  const ACTIVE_ORDER = ['1c-update', 'ds-check', 'erp-pub'];
+
+  const state = {
+    groups: [
+      { id: 'g-dsh', name: 'DeepSeek / DSH', color: '#4fb3a5', collapsed: false, spaces: ['deepseek-harness'] },
+      { id: 'g-erp', name: 'ERP и 1С', color: '#e08b46', collapsed: false, spaces: ['erp-mini', '1C-DSH'] },
+      { id: 'g-market', name: 'Маркетплейсы', color: '#6b9ff0', collapsed: true, spaces: ['dealer-network-orders', 'sot-market'] },
+      { id: UNGROUPED_ID, name: 'Без группы', color: '#6e6e76', collapsed: false, spaces: ['zupupg', 'px-test', 'rh_torg', 'ontoship', 'tg-game', 'subvost'] }
+    ],
+    spaces: [
+      {
+        id: 'erp-mini', name: 'erp-mini',
+        sessions: [
+          { id: 'erp-pub', title: 'Публикация базы 1С через ibcmd', status: 'waiting', progress: 82, phase: 'Ждёт подтверждения', elapsed: 307 },
+          { id: 'erp-exchange', title: 'Обмен с сайтом новый', time: 'вчера' }
+        ]
+      },
+      {
+        id: 'dealer-network-orders', name: 'dealer-network-orders',
+        sessions: [
+          { id: 'dno-orders', title: 'Синхронизация заказов', time: 'пн' },
+          { id: 'dno-report', title: 'Отчёт по дилерам', time: 'вс' },
+          { id: 'dno-import', title: 'Импорт номенклатуры', time: 'сб' }
+        ]
+      },
+      {
+        id: 'zupupg', name: 'zupupg',
+        sessions: [
+          { id: 'zup-1', title: 'Импорт справочника', time: 'пн' }
+        ]
+      },
+      {
+        id: 'px-test', name: 'Сайт PX, тестовый',
+        sessions: [
+          { id: 'px-1', title: 'Вёрстка главной', time: 'вс' }
+        ]
+      },
+      {
+        id: 'rh_torg', name: 'rh_torg',
+        sessions: [
+          { id: 'rh-1', title: 'Парсер цен', time: 'сб' }
+        ]
+      },
+      {
+        id: 'sot-market', name: 'sot-zcode-marketplace',
+        sessions: [
+          { id: 'sot-1', title: 'Карточка товара', time: 'пт' }
+        ]
+      },
+      {
+        id: 'ontoship', name: 'ontoship-ntin',
+        sessions: [
+          { id: 'ont-1', title: 'Интеграция Ntin', time: 'чт' }
+        ]
+      },
+      {
+        id: '1C-DSH', name: '1C-DSH',
+        sessions: [
+          { id: '1c-update', title: 'Обновление плагина Unica и загрузка…', status: 'running', progress: 64, phase: 'Загрузка ассетов', elapsed: 134 },
+          { id: '1c-pub', title: 'Публикация базы 1С через ibcmd', time: 'вчера' }
+        ]
+      },
+      {
+        id: 'tg-game', name: 'tg-game',
+        sessions: [
+          { id: 'tg-1', title: 'Черновик бота', time: 'пн' }
+        ]
+      },
+      {
+        id: 'subvost', name: 'subvost-xray-tun',
+        sessions: [
+          { id: 'sub-1', title: 'Настройка туннеля', time: 'вс' }
+        ]
+      },
+      {
+        id: 'deepseek-harness', name: 'deepseek-harness',
+        sessions: [
+          { id: 'ds-new', title: 'Новая сессия', time: '12:40' },
+          { id: 'ds-check', title: 'Проверка обновлений DSH', status: 'running', progress: 38, phase: 'Сборка индекса', elapsed: 42 },
+          { id: 'ds-bugs', title: 'Баги UI и выбор ASR для русского', time: 'вчера' },
+          { id: 'ds-roy', title: 'рой по типу кодди', time: 'пн' },
+          { id: 'ds-feat', title: 'анализ новых фич', time: 'вс' },
+          { id: 'ds-move', title: 'Перенос dsh и сборки на другой ПК', time: 'вс' }
+        ]
+      }
+    ],
+    selectedSpaceId: 'deepseek-harness',
+    selectedSessionId: 'ds-new',
+    detailOpen: true,
+    editingGroupId: null,
+    spaceQuery: '',
+    detailQuery: ''
+  };
+
+  const activeCardsEl = document.getElementById('activeCards');
+  const activeCountEl = document.querySelector('.js-active-count');
+  const groupsListEl = document.getElementById('groupsList');
+  const spacesScrollEl = document.querySelector('.spaces-scroll');
+  const detailPanel = document.getElementById('detailPanel');
+  const detailSpaceNameEl = document.querySelector('.js-detail-space-name');
+  const detailCountEl = document.querySelector('.js-detail-count');
+  const detailListEl = document.getElementById('detailList');
+  const detailSearchInput = document.querySelector('.js-detail-search');
+  const spaceSearchInput = document.querySelector('.js-space-search');
+  const spaceSearchRow = document.querySelector('.js-space-search-row');
+
+  const spaceMenu = document.createElement('div');
+  spaceMenu.className = 'ctx-menu';
+  document.body.appendChild(spaceMenu);
+
+  let dragState = null;
+  let headClickTimer = null;
+
+  /* ===== Утилиты ===== */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  function hexToRgba(hex, a) {
+    const h = hex.replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map(function (c) { return c + c; }).join('') : h, 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function parseActivity(label, now) {
+    const text = String(label || '').trim().toLowerCase();
+    if (!text) return now - 30 * 86400000;
+    if (text === 'сейчас' || text === 'только что') return now;
+    if (text === 'вчера') return now - 86400000;
+
+    const clock = /^(\d{1,2}):(\d{2})$/.exec(text);
+    if (clock) {
+      const date = new Date(now);
+      date.setHours(Number(clock[1]), Number(clock[2]), 0, 0);
+      if (date.getTime() > now) date.setDate(date.getDate() - 1);
+      return date.getTime();
+    }
+
+    const weekdays = { 'вс': 0, 'пн': 1, 'вт': 2, 'ср': 3, 'чт': 4, 'пт': 5, 'сб': 6 };
+    if (Object.prototype.hasOwnProperty.call(weekdays, text)) {
+      const date = new Date(now);
+      date.setHours(12, 0, 0, 0);
+      const back = (date.getDay() - weekdays[text] + 7) % 7 || 7;
+      date.setDate(date.getDate() - back);
+      return date.getTime();
+    }
+
+    return now - 30 * 86400000;
+  }
+
+  function isActiveStatus(s) {
+    return s && ['running', 'waiting', 'paused'].indexOf(s.status) !== -1;
+  }
+
+  function statusLabel(st) {
+    if (st === 'running') return 'Работает';
+    if (st === 'waiting') return 'Ждёт ввода';
+    if (st === 'paused') return 'Пауза';
+    return 'Готово';
+  }
+
+  function getSpace(id) {
+    return state.spaces.find(function (sp) { return sp.id === id; });
+  }
+
+  function getGroup(id) {
+    return state.groups.find(function (g) { return g.id === id; });
+  }
+
+  function findGroupOfSpace(spaceId) {
+    return state.groups.find(function (g) { return g.spaces.indexOf(spaceId) !== -1; });
+  }
+
+  function getSpaceActiveCount(sp) {
+    return sp.sessions.filter(isActiveStatus).length;
+  }
+
+  function findSessionById(id) {
+    for (let i = 0; i < state.spaces.length; i++) {
+      const sp = state.spaces[i];
+      const s = sp.sessions.find(function (x) { return x.id === id; });
+      if (s) return { space: sp, session: s };
+    }
+    return null;
+  }
+
+  function getActiveEntries() {
+    const entries = [];
+    state.spaces.forEach(function (sp) {
+      sp.sessions.forEach(function (s) {
+        if (isActiveStatus(s)) entries.push({ space: sp, session: s });
+      });
+    });
+    entries.sort(function (a, b) {
+      const ia = ACTIVE_ORDER.indexOf(a.session.id);
+      const ib = ACTIVE_ORDER.indexOf(b.session.id);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+    return entries;
+  }
+
+  function sortSessions(sessions) {
+    return sessions.slice().sort(function (a, b) {
+      const activeA = isActiveStatus(a) ? 1 : 0;
+      const activeB = isActiveStatus(b) ? 1 : 0;
+      if (activeA !== activeB) return activeB - activeA;
+      return (b.lastActiveAt || 0) - (a.lastActiveAt || 0);
+    });
+  }
+
+  function getFirstSpaceId() {
+    for (let i = 0; i < state.groups.length; i++) {
+      const group = state.groups[i];
+      for (let j = 0; j < group.spaces.length; j++) {
+        if (getSpace(group.spaces[j])) return group.spaces[j];
+      }
+    }
+    return null;
+  }
+
+  const START_AT = Date.now();
+  state.spaces.forEach(function (sp) {
+    sp.sessions.forEach(function (s) {
+      s.lastActiveAt = isActiveStatus(s) ? START_AT : parseActivity(s.time, START_AT);
+    });
+  });
+
+  /* ===== Активно сейчас ===== */
+  function renderActiveCards() {
+    const entries = getActiveEntries();
+    activeCountEl.textContent = entries.length;
+
+    if (!entries.length) {
+      activeCardsEl.innerHTML = '<div class="empty-hint">Нет активных сессий</div>';
+      return;
+    }
+
+    activeCardsEl.innerHTML = entries.map(function (entry) {
+      const sp = entry.space;
+      const s = entry.session;
+      const selected = state.selectedSessionId === s.id;
+
+      let icon = '<span class="spinner"></span>';
+      if (s.status === 'waiting') {
+        icon = '<span class="wait-ico" title="Ожидает действия">⏳</span>';
+      } else if (s.status === 'paused') {
+        icon = '<span class="spinner paused"></span>';
+      }
+
+      const pauseBtn = s.status === 'waiting'
+        ? ''
+        : '<button class="mini-btn pause-btn" data-session-id="' + s.id + '" title="' +
+          (s.status === 'paused' ? 'Продолжить' : 'Пауза') + '">' +
+          (s.status === 'paused' ? '▶' : '⏸') + '</button>';
+
+      return (
+        '<article class="active-card status-' + s.status + (selected ? ' selected' : '') + '" ' +
+          'data-session-id="' + s.id + '" data-space-id="' + sp.id + '">' +
+          '<div class="active-card-head">' +
+            icon +
+            '<span class="active-title" title="' + esc(s.title) + '">' + esc(s.title) + '</span>' +
+            '<span class="status-pill pill-' + s.status + '">' + statusLabel(s.status) + '</span>' +
+          '</div>' +
+          '<div class="active-meta">' +
+            '<span class="active-space">' + esc(sp.name) + '</span>' +
+            '<span class="meta-sep">·</span>' +
+            '<span class="active-phase">' + esc(s.phase || '') + '</span>' +
+          '</div>' +
+          '<div class="active-progress-row">' +
+            '<div class="progress-track"><div class="progress-fill" style="width:' + s.progress + '%"></div></div>' +
+            '<span class="active-pct">' + s.progress + '%</span>' +
+          '</div>' +
+          '<div class="active-foot">' +
+            '<span class="active-elapsed">' + formatTime(s.elapsed) + '</span>' +
+            '<div class="active-actions">' +
+              pauseBtn +
+              '<button class="mini-btn open-btn" title="Открыть сессию">↗</button>' +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    activeCardsEl.querySelectorAll('.active-card').forEach(function (card) {
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('.pause-btn')) return;
+        selectSpaceAndSession(card.dataset.spaceId, card.dataset.sessionId);
+      });
+    });
+
+    activeCardsEl.querySelectorAll('.pause-btn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        togglePause(btn.dataset.sessionId);
+      });
+    });
+  }
+
+  /* ===== Группы и пространства ===== */
+  function spaceCardHtml(sp) {
+    const activeCount = getSpaceActiveCount(sp);
+    const selected = sp.id === state.selectedSpaceId;
+
+    return (
+      '<div class="space-card' + (selected ? ' selected' : '') + '" ' +
+        'draggable="true" data-space-id="' + sp.id + '">' +
+        '<span class="folder-ico">📁</span>' +
+        '<span class="space-title" title="' + esc(sp.name) + '">' + esc(sp.name) + '</span>' +
+        (activeCount
+          ? '<span class="space-running" title="Активных сессий: ' + activeCount + '">' +
+            '<span class="mini-spinner"></span>' + activeCount + '</span>'
+          : '') +
+        '<span class="badge badge-count">' + sp.sessions.length + '</span>' +
+        '<button class="mini-btn space-menu-btn" title="Переместить в группу">⋯</button>' +
+        '<span class="space-chevron">▸</span>' +
+      '</div>'
+    );
+  }
+
+  function renderGroupHtml(g, q) {
+    const spaces = g.spaces.map(getSpace).filter(Boolean);
+    const visible = q
+      ? spaces.filter(function (sp) { return sp.name.toLowerCase().indexOf(q) !== -1; })
+      : spaces;
+
+    if (q && !visible.length) return '';
+
+    const isUngrouped = g.id === UNGROUPED_ID;
+    const editing = !isUngrouped && state.editingGroupId === g.id;
+    const collapsed = g.collapsed && !q;
+    const cards = visible.map(spaceCardHtml).join('');
+    const bodyInner = cards + (!visible.length
+      ? '<div class="group-empty">' + (isUngrouped ? 'Нет пространств вне групп' : 'Перетащите пространства сюда') + '</div>'
+      : '');
+
+    const count = q ? visible.length : spaces.length;
+    const soft = hexToRgba(g.color, 0.14);
+
+    return (
+      '<div class="group-card' + (collapsed ? ' collapsed' : '') + (editing ? ' editing' : '') + '" ' +
+        'data-group-id="' + g.id + '" style="--gc:' + g.color + ';--gc-soft:' + soft + '">' +
+        '<div class="group-head" draggable="' + ((isUngrouped || editing) ? 'false' : 'true') + '">' +
+          (isUngrouped ? '' : '<span class="group-drag" title="Перетащить группу">⋮⋮</span>') +
+          '<span class="group-dot"></span>' +
+          (editing
+            ? '<input class="group-name-input" data-group-id="' + g.id + '" maxlength="40" ' +
+              'value="' + esc(g.name) + '" aria-label="Название группы" />'
+            : '<span class="group-name" title="' +
+              esc(g.name) + (isUngrouped ? '' : ' · двойной клик — переименовать') + '">' +
+              esc(g.name) + '</span>') +
+          '<span class="group-count">' + count + '</span>' +
+          (isUngrouped ? '' : '<button class="mini-btn group-del" title="Удалить группу">✕</button>') +
+          '<span class="group-caret">▾</span>' +
+        '</div>' +
+        '<div class="group-body">' +
+          bodyInner +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderGroups() {
+    const top = spacesScrollEl ? spacesScrollEl.scrollTop : 0;
+    const q = state.spaceQuery.trim().toLowerCase();
+
+    let html = '';
+    state.groups.forEach(function (g) {
+      html += renderGroupHtml(g, q);
+    });
+
+    groupsListEl.innerHTML = html || '<div class="empty-hint">Пространства не найдены</div>';
+
+    if (spacesScrollEl) spacesScrollEl.scrollTop = top;
+  }
+
+  function scrollSelectedSpaceIntoView() {
+    const el = groupsListEl.querySelector('.space-card.selected');
+    if (!el || !spacesScrollEl) return;
+    const r = el.getBoundingClientRect();
+    const c = spacesScrollEl.getBoundingClientRect();
+
+    if (r.top < c.top + 4) {
+      spacesScrollEl.scrollTop -= (c.top - r.top) + 4;
+    } else if (r.bottom > c.bottom - 4) {
+      spacesScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
+    }
+  }
+
+  function scrollSpaceIntoView(spaceId) {
+    const el = groupsListEl.querySelector('.space-card[data-space-id="' + spaceId + '"]');
+    if (!el || !spacesScrollEl) return;
+    const r = el.getBoundingClientRect();
+    const c = spacesScrollEl.getBoundingClientRect();
+
+    if (r.top < c.top + 4) {
+      spacesScrollEl.scrollTop -= (c.top - r.top) + 4;
+    } else if (r.bottom > c.bottom - 4) {
+      spacesScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
+    }
+  }
+
+  function scrollGroupIntoView(groupId) {
+    const el = groupsListEl.querySelector('.group-card[data-group-id="' + groupId + '"]');
+    if (!el || !spacesScrollEl) return;
+    const r = el.getBoundingClientRect();
+    const c = spacesScrollEl.getBoundingClientRect();
+
+    if (r.top < c.top + 4) {
+      spacesScrollEl.scrollTop -= (c.top - r.top) + 4;
+    } else if (r.bottom > c.bottom - 4) {
+      spacesScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
+    }
+  }
+
+  /* ===== Операции с группами ===== */
+  function nextGroupName() {
+    const used = new Set(state.groups.map(function (g) { return g.name; }));
+    if (!used.has('Новая группа')) return 'Новая группа';
+
+    let n = 2;
+    while (used.has('Новая группа ' + n)) n += 1;
+    return 'Новая группа ' + n;
+  }
+
+  function clearSpaceSearch() {
+    state.spaceQuery = '';
+    spaceSearchInput.value = '';
+    renderGroups();
+  }
+
+  function createGroup(name) {
+    const used = new Set(state.groups.map(function (g) { return g.color; }));
+    let color = PALETTE.find(function (c) { return !used.has(c); });
+    if (!color) color = PALETTE[state.groups.length % PALETTE.length];
+
+    const g = {
+      id: 'g-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e4),
+      name: name,
+      color: color,
+      collapsed: false,
+      spaces: []
+    };
+
+    const ui = state.groups.findIndex(function (x) { return x.id === UNGROUPED_ID; });
+    if (ui === -1) state.groups.push(g);
+    else state.groups.splice(ui, 0, g);
+
+    return g;
+  }
+
+  function focusGroupNameInput(groupId) {
+    requestAnimationFrame(function () {
+      const input = groupsListEl.querySelector('.group-name-input[data-group-id="' + groupId + '"]');
+      if (!input) return;
+      scrollGroupIntoView(groupId);
+      input.focus();
+      input.select();
+    });
+  }
+
+  function startGroupEdit(groupId) {
+    const g = getGroup(groupId);
+    if (!g || g.id === UNGROUPED_ID) return;
+    state.editingGroupId = groupId;
+    renderGroups();
+    focusGroupNameInput(groupId);
+  }
+
+  function commitGroupEdit(save) {
+    const groupId = state.editingGroupId;
+    if (!groupId) return;
+
+    const input = groupsListEl.querySelector('.group-name-input[data-group-id="' + groupId + '"]');
+    const value = input ? input.value.trim() : '';
+    const g = getGroup(groupId);
+    state.editingGroupId = null;
+
+    if (g && save && value) g.name = value;
+
+    if (input && input.isConnected && g) {
+      const name = document.createElement('span');
+      name.className = 'group-name';
+      name.title = g.name + ' · двойной клик — переименовать';
+      name.textContent = g.name;
+      input.replaceWith(name);
+
+      const card = name.closest('.group-card');
+      if (card) card.classList.remove('editing');
+      const head = name.closest('.group-head');
+      if (head) head.setAttribute('draggable', 'true');
+      return;
+    }
+
+    renderGroups();
+  }
+
+  function deleteGroup(groupId) {
+    const g = getGroup(groupId);
+    if (!g || g.id === UNGROUPED_ID) return;
+
+    const un = getGroup(UNGROUPED_ID);
+    if (un) {
+      un.spaces = un.spaces.concat(g.spaces);
+      un.collapsed = false;
+    }
+
+    state.groups = state.groups.filter(function (x) { return x.id !== groupId; });
+    if (state.editingGroupId === groupId) state.editingGroupId = null;
+    renderGroups();
+    scrollSelectedSpaceIntoView();
+  }
+
+  function toggleGroup(groupId) {
+    const g = getGroup(groupId);
+    if (!g) return;
+    g.collapsed = !g.collapsed;
+    renderGroups();
+  }
+
+  function moveSpace(spaceId, targetGroupId, index) {
+    let oldGroup = null;
+    let oldIndex = -1;
+
+    state.groups.forEach(function (g) {
+      const i = g.spaces.indexOf(spaceId);
+      if (i !== -1) {
+        oldGroup = g;
+        oldIndex = i;
+      }
+    });
+
+    if (oldGroup) oldGroup.spaces.splice(oldIndex, 1);
+
+    const tg = getGroup(targetGroupId);
+    if (!tg) {
+      if (oldGroup) oldGroup.spaces.splice(oldIndex, 0, spaceId);
+      return;
+    }
+
+    let ins = (typeof index === 'number') ? index : tg.spaces.length;
+    ins = Math.max(0, Math.min(tg.spaces.length, ins));
+
+    tg.spaces.splice(ins, 0, spaceId);
+    tg.collapsed = false;
+  }
+
+  function reorderGroup(dragId, targetId, before) {
+    const arr = state.groups;
+    const from = arr.findIndex(function (g) { return g.id === dragId; });
+    if (from === -1) return;
+
+    const moved = arr.splice(from, 1)[0];
+    const ti = arr.findIndex(function (g) { return g.id === targetId; });
+
+    if (ti === -1) {
+      arr.push(moved);
+    } else {
+      if (targetId === UNGROUPED_ID) before = true;
+      const insertAt = before ? ti : ti + 1;
+      arr.splice(insertAt, 0, moved);
+    }
+
+    const ui = arr.findIndex(function (g) { return g.id === UNGROUPED_ID; });
+    if (ui !== -1 && ui !== arr.length - 1) {
+      const u = arr.splice(ui, 1)[0];
+      arr.push(u);
+    }
+  }
+
+  /* ===== Панель сессий ===== */
+  function renderDetail() {
+    const space = getSpace(state.selectedSpaceId);
+
+    if (!space || !state.detailOpen) {
+      detailPanel.classList.add('closed');
+      return;
+    }
+
+    detailPanel.classList.remove('closed');
+    detailSpaceNameEl.textContent = space.name;
+    detailSpaceNameEl.title = space.name;
+    detailCountEl.textContent = space.sessions.length;
+
+    const q = state.detailQuery.trim().toLowerCase();
+    const sessions = sortSessions(space.sessions).filter(function (s) {
+      return !q || s.title.toLowerCase().indexOf(q) !== -1;
+    });
+
+    if (!sessions.length) {
+      detailListEl.innerHTML =
+        '<div class="empty-hint">' +
+        (q ? 'Ничего не найдено' : 'В этом пространстве пока нет сессий') +
+        '</div>';
+      return;
+    }
+
+    detailListEl.innerHTML = sessions.map(function (s) {
+      const active = isActiveStatus(s);
+      const selected = s.id === state.selectedSessionId;
+
+      let body = '';
+      if (active) {
+        body =
+          '<div class="session-progress">' +
+            '<div class="progress-track"><div class="progress-fill js-session-fill" ' +
+              'data-session-id="' + s.id + '" style="width:' + s.progress + '%"></div></div>' +
+            '<span class="session-pct js-session-pct" data-session-id="' + s.id + '">' +
+              s.progress + '%</span>' +
+          '</div>' +
+          '<div class="session-meta-line">' +
+            '<span>' + esc(s.phase || '') + '</span>' +
+            '<span class="meta-sep">·</span>' +
+            '<span class="js-session-elapsed" data-session-id="' + s.id + '">' +
+              formatTime(s.elapsed) + '</span>' +
+          '</div>';
+      } else {
+        body = '<div class="session-meta-line">' + esc(s.time || '') + '</div>';
+      }
+
+      return (
+        '<div class="session-row' + (selected ? ' active' : '') +
+          (active ? ' status-' + s.status : '') + '" data-session-id="' + s.id + '">' +
+          '<span class="session-dot' + (active ? ' dot-active' : '') + '"></span>' +
+          '<div class="session-main">' +
+            '<div class="session-top">' +
+              '<span class="session-title" title="' + esc(s.title) + '">' + esc(s.title) + '</span>' +
+              (active
+                ? '<span class="status-pill pill-' + s.status + '">' + statusLabel(s.status) + '</span>'
+                : '') +
+            '</div>' +
+            body +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    detailListEl.querySelectorAll('.session-row').forEach(function (row) {
+      row.addEventListener('click', function () {
+        state.selectedSessionId = row.dataset.sessionId;
+        updateSelectionHighlight();
+      });
+    });
+  }
+
+  function updateSelectionHighlight() {
+    activeCardsEl.querySelectorAll('.active-card').forEach(function (c) {
+      c.classList.toggle('selected', c.dataset.sessionId === state.selectedSessionId);
+    });
+    detailListEl.querySelectorAll('.session-row').forEach(function (r) {
+      r.classList.toggle('active', r.dataset.sessionId === state.selectedSessionId);
+    });
+    groupsListEl.querySelectorAll('.space-card').forEach(function (c) {
+      c.classList.toggle('selected', c.dataset.spaceId === state.selectedSpaceId);
+    });
+  }
+
+  /* ===== Выбор пространства / сессии ===== */
+  function scrollSessionIntoView(sessionId) {
+    const row = detailListEl.querySelector('.session-row[data-session-id="' + sessionId + '"]');
+    if (!row) return;
+    const r = row.getBoundingClientRect();
+    const c = detailListEl.getBoundingClientRect();
+    if (r.top < c.top + 4) detailListEl.scrollTop -= (c.top - r.top) + 4;
+    else if (r.bottom > c.bottom - 4) detailListEl.scrollTop += (r.bottom - c.bottom) + 4;
+  }
+
+  function selectSpace(spaceId) {
+    const space = getSpace(spaceId);
+    if (!space) return;
+
+    const group = findGroupOfSpace(spaceId);
+    if (group) group.collapsed = false;
+
+    const prev = state.selectedSpaceId;
+    state.selectedSpaceId = spaceId;
+    state.detailOpen = true;
+
+    if (prev !== spaceId) {
+      state.detailQuery = '';
+      detailSearchInput.value = '';
+    }
+
+    const keepSelection = prev === spaceId && space.sessions.some(function (s) {
+      return s.id === state.selectedSessionId;
+    });
+    if (!keepSelection) {
+      const first = sortSessions(space.sessions)[0];
+      state.selectedSessionId = first ? first.id : null;
+    }
+
+    renderGroups();
+    renderDetail();
+    updateSelectionHighlight();
+
+    requestAnimationFrame(function () {
+      scrollSelectedSpaceIntoView();
+    });
+  }
+
+  function selectSpaceAndSession(spaceId, sessionId) {
+    const space = getSpace(spaceId);
+    if (!space) return;
+
+    const group = findGroupOfSpace(spaceId);
+    if (group) group.collapsed = false;
+
+    const prev = state.selectedSpaceId;
+    state.selectedSpaceId = spaceId;
+    state.selectedSessionId = sessionId;
+    state.detailOpen = true;
+
+    if (prev !== spaceId) {
+      state.detailQuery = '';
+      detailSearchInput.value = '';
+    }
+
+    renderGroups();
+    renderDetail();
+    updateSelectionHighlight();
+
+    requestAnimationFrame(function () {
+      scrollSelectedSpaceIntoView();
+      scrollSessionIntoView(sessionId);
+    });
+  }
+
+  function createSession(spaceId) {
+    const space = getSpace(spaceId);
+    if (!space) return;
+
+    const session = {
+      id: 's-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e4),
+      title: 'Новая сессия',
+      time: 'сейчас',
+      lastActiveAt: Date.now()
+    };
+
+    space.sessions.unshift(session);
+
+    const group = findGroupOfSpace(spaceId);
+    if (group) group.collapsed = false;
+
+    state.selectedSpaceId = spaceId;
+    state.selectedSessionId = session.id;
+    state.detailOpen = true;
+    state.detailQuery = '';
+    detailSearchInput.value = '';
+
+    renderGroups();
+    renderDetail();
+    updateSelectionHighlight();
+
+    requestAnimationFrame(function () {
+      scrollSelectedSpaceIntoView();
+      scrollSessionIntoView(session.id);
+    });
+  }
+
+  function createSessionInCurrentSpace() {
+    let spaceId = state.selectedSpaceId;
+    if (!getSpace(spaceId)) spaceId = getFirstSpaceId();
+    if (!spaceId) return;
+    createSession(spaceId);
+  }
+
+  function refreshAfterStateChange() {
+    const sTop = spacesScrollEl ? spacesScrollEl.scrollTop : 0;
+    const dTop = detailListEl.scrollTop;
+
+    renderActiveCards();
+    renderGroups();
+
+    if (spacesScrollEl) spacesScrollEl.scrollTop = sTop;
+
+    renderDetail();
+    detailListEl.scrollTop = dTop;
+    updateSelectionHighlight();
+  }
+
+  function togglePause(id) {
+    const found = findSessionById(id);
+    if (!found) return;
+
+    const s = found.session;
+    if (s.status === 'running') s.status = 'paused';
+    else if (s.status === 'paused') s.status = 'running';
+    else return;
+
+    s.lastActiveAt = Date.now();
+    refreshAfterStateChange();
+  }
+
+  /* ===== Точечное обновление прогресса ===== */
+  function patchActiveDOM() {
+    const entries = getActiveEntries();
+
+    entries.forEach(function (entry) {
+      const s = entry.session;
+
+      const card = activeCardsEl.querySelector('.active-card[data-session-id="' + s.id + '"]');
+      if (card) {
+        const fill = card.querySelector('.progress-fill');
+        if (fill) fill.style.width = s.progress + '%';
+
+        const pct = card.querySelector('.active-pct');
+        if (pct) pct.textContent = s.progress + '%';
+
+        const elapsed = card.querySelector('.active-elapsed');
+        if (elapsed) elapsed.textContent = formatTime(s.elapsed);
+      }
+
+      const row = detailListEl.querySelector('.session-row[data-session-id="' + s.id + '"]');
+      if (row) {
+        const fill = row.querySelector('.js-session-fill');
+        if (fill) fill.style.width = s.progress + '%';
+
+        const pct = row.querySelector('.js-session-pct');
+        if (pct) pct.textContent = s.progress + '%';
+
+        const elapsed = row.querySelector('.js-session-elapsed');
+        if (elapsed) elapsed.textContent = formatTime(s.elapsed);
+      }
+    });
+  }
+
+  /* ===== Тикер ===== */
+  let tickCount = 0;
+
+  setInterval(function () {
+    tickCount += 1;
+    let needFullRefresh = false;
+
+    state.spaces.forEach(function (sp) {
+      sp.sessions.forEach(function (s) {
+        if (s.status === 'running') {
+          s.elapsed += 1;
+          if (tickCount % 2 === 0 && s.progress < 100) s.progress += 1;
+
+          if (s.progress >= 100) {
+            s.status = 'done';
+            s.phase = 'Готово';
+            s.time = 'только что';
+            s.lastActiveAt = Date.now();
+            needFullRefresh = true;
+          }
+        } else if (s.status === 'waiting') {
+          s.elapsed += 1;
+        }
+      });
+    });
+
+    if (needFullRefresh) {
+      refreshAfterStateChange();
+    } else {
+      patchActiveDOM();
+    }
+  }, 1000);
+
+  /* ===== Контекстное меню перемещения пространства ===== */
+  function closeSpaceMenu() {
+    spaceMenu.classList.remove('open');
+    spaceMenu.dataset.spaceId = '';
+  }
+
+  function openSpaceMenu(spaceId, anchor) {
+    const curGroup = findGroupOfSpace(spaceId);
+    const itemsHtml = state.groups.map(function (g) {
+      return (
+        '<div class="ctx-item" data-group-id="' + g.id + '">' +
+          '<span class="ctx-dot" style="background:' + g.color + '"></span>' +
+          '<span class="ctx-name">' + esc(g.name) + '</span>' +
+          (curGroup && curGroup.id === g.id ? '<span class="ctx-check">✓</span>' : '') +
+        '</div>'
+      );
+    }).join('');
+
+    spaceMenu.innerHTML =
+      itemsHtml +
+      '<div class="ctx-sep"></div>' +
+      '<div class="ctx-item" data-new-group="1">' +
+        '<span class="ctx-dot" style="background:var(--accent)"></span>' +
+        '<span>＋ Новая группа…</span>' +
+      '</div>';
+
+    spaceMenu.dataset.spaceId = spaceId;
+    spaceMenu.classList.add('open');
+
+    const rect = anchor.getBoundingClientRect();
+    const mw = spaceMenu.offsetWidth;
+    const mh = spaceMenu.offsetHeight;
+
+    let left = rect.right + 6;
+    if (left + mw > window.innerWidth - 8) left = window.innerWidth - mw - 8;
+    if (left < 8) left = 8;
+
+    let top = rect.top;
+    if (top + mh > window.innerHeight - 8) top = window.innerHeight - mh - 8;
+    if (top < 8) top = 8;
+
+    spaceMenu.style.left = left + 'px';
+    spaceMenu.style.top = top + 'px';
+  }
+
+  spaceMenu.addEventListener('click', function (e) {
+    const item = e.target.closest('.ctx-item');
+    if (!item) return;
+
+    const spaceId = spaceMenu.dataset.spaceId;
+
+    if (item.dataset.newGroup) {
+      closeSpaceMenu();
+      clearSpaceSearch();
+      const g = createGroup(nextGroupName());
+      moveSpace(spaceId, g.id, 0);
+      state.editingGroupId = g.id;
+      renderGroups();
+      focusGroupNameInput(g.id);
+      return;
+    }
+
+    const gid = item.dataset.groupId;
+    if (!gid) return;
+
+    closeSpaceMenu();
+    const g = getGroup(gid);
+    if (!g) return;
+
+    const cur = findGroupOfSpace(spaceId);
+    if (cur && cur.id === gid) return;
+
+    moveSpace(spaceId, gid, g.spaces.length);
+    renderGroups();
+    scrollSpaceIntoView(spaceId);
+  });
+
+  document.addEventListener('mousedown', function (e) {
+    if (spaceMenu.classList.contains('open') && !spaceMenu.contains(e.target)) {
+      closeSpaceMenu();
+    }
+  });
+
+  spacesScrollEl.addEventListener('scroll', closeSpaceMenu, { passive: true });
+  window.addEventListener('resize', closeSpaceMenu);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSpaceMenu();
+  });
+
+  /* ===== Делегированные события списка групп ===== */
+  groupsListEl.addEventListener('click', function (e) {
+    if (e.target.closest('.group-name-input')) return;
+
+    const menuBtn = e.target.closest('.space-menu-btn');
+    if (menuBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      openSpaceMenu(menuBtn.closest('.space-card').dataset.spaceId, menuBtn);
+      return;
+    }
+
+    const delBtn = e.target.closest('.group-del');
+    if (delBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      deleteGroup(delBtn.closest('.group-card').dataset.groupId);
+      return;
+    }
+
+    const head = e.target.closest('.group-head');
+    if (head) {
+      if (e.detail > 1) return;
+      const gid = head.closest('.group-card').dataset.groupId;
+      if (headClickTimer) clearTimeout(headClickTimer);
+      headClickTimer = setTimeout(function () {
+        headClickTimer = null;
+        toggleGroup(gid);
+      }, 230);
+      return;
+    }
+
+    const card = e.target.closest('.space-card');
+    if (card) {
+      selectSpace(card.dataset.spaceId);
+    }
+  });
+
+  groupsListEl.addEventListener('dblclick', function (e) {
+    const nameEl = e.target.closest('.group-name');
+    if (!nameEl) return;
+
+    if (headClickTimer) {
+      clearTimeout(headClickTimer);
+      headClickTimer = null;
+    }
+
+    const card = nameEl.closest('.group-card');
+    const g = getGroup(card.dataset.groupId);
+    if (!g || g.id === UNGROUPED_ID) return;
+
+    startGroupEdit(g.id);
+  });
+
+  groupsListEl.addEventListener('keydown', function (e) {
+    const input = e.target.closest('.group-name-input');
+    if (!input) return;
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitGroupEdit(true);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      commitGroupEdit(false);
+    }
+  });
+
+  groupsListEl.addEventListener('focusout', function (e) {
+    if (!e.target.closest('.group-name-input')) return;
+    commitGroupEdit(true);
+  });
+
+  /* ===== Drag & Drop ===== */
+  function clearIndicators() {
+    groupsListEl.querySelectorAll(
+      '.drop-before,.drop-after,.drag-over,.drag-over-group,.group-drop-before,.group-drop-after'
+    ).forEach(function (el) {
+      el.classList.remove(
+        'drop-before', 'drop-after', 'drag-over', 'drag-over-group',
+        'group-drop-before', 'group-drop-after'
+      );
+    });
+  }
+
+  function clearDragging() {
+    groupsListEl.querySelectorAll('.dragging').forEach(function (el) {
+      el.classList.remove('dragging');
+    });
+  }
+
+  groupsListEl.addEventListener('dragstart', function (e) {
+    if (e.target.closest('input, textarea')) {
+      e.preventDefault();
+      return;
+    }
+
+    const spaceCard = e.target.closest('.space-card');
+    if (spaceCard) {
+      dragState = { type: 'space', id: spaceCard.dataset.spaceId, dropTarget: null };
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', dragState.id);
+      }
+      spaceCard.classList.add('dragging');
+      return;
+    }
+
+    const head = e.target.closest('.group-head');
+    if (head) {
+      const card = head.closest('.group-card');
+      if (!card || card.dataset.groupId === UNGROUPED_ID) {
+        e.preventDefault();
+        return;
+      }
+      dragState = { type: 'group', id: card.dataset.groupId, dropTarget: null };
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', dragState.id);
+      }
+      card.classList.add('dragging');
+    }
+  });
+
+  groupsListEl.addEventListener('dragover', function (e) {
+    if (!dragState) return;
+
+    const card = e.target.closest('.group-card');
+    if (!card) {
+      clearIndicators();
+      dragState.dropTarget = null;
+      return;
+    }
+
+    if (dragState.type === 'group') {
+      const targetId = card.dataset.groupId;
+      if (targetId === dragState.id) {
+        clearIndicators();
+        dragState.dropTarget = null;
+        return;
+      }
+
+      e.preventDefault();
+      const rect = card.getBoundingClientRect();
+      let before = e.clientY < rect.top + rect.height / 2;
+      if (targetId === UNGROUPED_ID) before = true;
+
+      clearIndicators();
+      card.classList.add(before ? 'group-drop-before' : 'group-drop-after');
+      dragState.dropTarget = { type: 'group', groupId: targetId, before: before };
+      return;
+    }
+
+    if (dragState.type === 'space') {
+      const body = e.target.closest('.group-body');
+      const head = e.target.closest('.group-head');
+      const groupId = card.dataset.groupId;
+
+      if (body) {
+        e.preventDefault();
+
+        const cards = Array.prototype.slice.call(body.querySelectorAll('.space-card'))
+          .filter(function (c) { return c.dataset.spaceId !== dragState.id; });
+        const group = getGroup(groupId);
+        const remaining = group
+          ? group.spaces.filter(function (id) { return id !== dragState.id; })
+          : [];
+
+        let index = 0;
+        let beforeEl = null;
+
+        if (cards.length) {
+          index = remaining.length;
+          for (let i = 0; i < cards.length; i++) {
+            const r = cards[i].getBoundingClientRect();
+            if (e.clientY < r.top + r.height / 2) {
+              const pos = remaining.indexOf(cards[i].dataset.spaceId);
+              index = pos === -1 ? index : pos;
+              beforeEl = cards[i];
+              break;
+            }
+          }
+
+          if (!beforeEl) {
+            const lastPos = remaining.indexOf(cards[cards.length - 1].dataset.spaceId);
+            index = lastPos === -1 ? remaining.length : lastPos + 1;
+          }
+        }
+
+        clearIndicators();
+        body.classList.add('drag-over');
+
+        if (beforeEl) beforeEl.classList.add('drop-before');
+        else if (cards.length) cards[cards.length - 1].classList.add('drop-after');
+
+        dragState.dropTarget = { type: 'insert', groupId: groupId, index: index };
+        return;
+      }
+
+      if (head) {
+        e.preventDefault();
+        clearIndicators();
+        card.classList.add('drag-over-group');
+        dragState.dropTarget = { type: 'append', groupId: groupId };
+        return;
+      }
+
+      e.preventDefault();
+      clearIndicators();
+      card.classList.add('drag-over-group');
+      dragState.dropTarget = { type: 'append', groupId: groupId };
+    }
+  });
+
+  groupsListEl.addEventListener('drop', function (e) {
+    if (!dragState) return;
+    e.preventDefault();
+
+    const ds = dragState;
+    const t = ds.dropTarget;
+
+    dragState = null;
+    clearIndicators();
+    clearDragging();
+
+    if (!t) return;
+
+    if (ds.type === 'space') {
+      if (t.type === 'append') {
+        const g = getGroup(t.groupId);
+        moveSpace(ds.id, t.groupId, g ? g.spaces.length : 0);
+      } else if (t.type === 'insert') {
+        moveSpace(ds.id, t.groupId, t.index);
+      }
+    } else if (ds.type === 'group') {
+      reorderGroup(ds.id, t.groupId, t.before);
+    }
+
+    renderGroups();
+
+    if (ds.type === 'space' && ds.id === state.selectedSpaceId) {
+      scrollSpaceIntoView(ds.id);
+    }
+  });
+
+  groupsListEl.addEventListener('dragend', function () {
+    dragState = null;
+    clearIndicators();
+    clearDragging();
+  });
+
+  /* ===== Остальные события интерфейса ===== */
+  document.querySelector('.js-active-head').addEventListener('click', function () {
+    document.querySelector('.active-section').classList.toggle('collapsed');
+  });
+
+  document.querySelector('.js-close-detail').addEventListener('click', function () {
+    state.detailOpen = false;
+    renderDetail();
+  });
+
+  document.querySelector('.js-space-search-toggle').addEventListener('click', function () {
+    spaceSearchRow.classList.toggle('open');
+    if (spaceSearchRow.classList.contains('open')) {
+      spaceSearchInput.focus();
+    } else {
+      spaceSearchInput.value = '';
+      state.spaceQuery = '';
+      renderGroups();
+    }
+  });
+
+  spaceSearchInput.addEventListener('input', function () {
+    state.spaceQuery = spaceSearchInput.value;
+    renderGroups();
+  });
+
+  spaceSearchInput.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    clearSpaceSearch();
+  });
+
+  detailSearchInput.addEventListener('input', function () {
+    state.detailQuery = detailSearchInput.value;
+    renderDetail();
+    detailListEl.scrollTop = 0;
+  });
+
+  detailSearchInput.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    state.detailQuery = '';
+    detailSearchInput.value = '';
+    renderDetail();
+    detailListEl.scrollTop = 0;
+  });
+
+  document.querySelector('.js-new-session-global').addEventListener('click', createSessionInCurrentSpace);
+
+  document.querySelector('.js-detail-new-session').addEventListener('click', function () {
+    if (state.selectedSpaceId) createSession(state.selectedSpaceId);
+  });
+
+  document.querySelector('.js-new-group').addEventListener('click', function () {
+    clearSpaceSearch();
+    const g = createGroup(nextGroupName());
+    state.editingGroupId = g.id;
+    renderGroups();
+    focusGroupNameInput(g.id);
+  });
+
+  /* ===== Старт ===== */
+  renderActiveCards();
+  renderGroups();
+  renderDetail();
+  updateSelectionHighlight();
+
+  requestAnimationFrame(function () {
+    scrollSelectedSpaceIntoView();
+  });
+})();
+</script>
+</body>
+</html>
