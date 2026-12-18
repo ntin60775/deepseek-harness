@@ -77,6 +77,10 @@ describe('Assembled liveshare viewer page prompting an unprepared branch', () =>
     await waitFor(() => {
       expect(document.querySelector('[data-sample="bash"]')).not.toBeNull()
     }, { timeout: 30_000 })
+    // Session rows live in the left session panel now; open it from the shared Workspace card.
+    const workspaceCard = document.querySelector<HTMLElement>('[data-space-id="fx-ws-fixture"]')
+    if (workspaceCard === null) throw new Error('shared Workspace card is not listed')
+    await act(async () => { fireEvent.click(workspaceCard) })
     const branches = await screen.findAllByRole(
       'button', { name: '在新对话中分支' }, { timeout: 15_000 },
     )

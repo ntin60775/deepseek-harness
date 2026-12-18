@@ -144,10 +144,14 @@ describe('Assembled liveshare viewer page on a writable share', () => {
     expect(workspaceMenu.source.getSnapshot()).toEqual([])
     workspaceMenu.dispose()
     expectNoReorderHandles()
+    // Session rows live in the left session panel now; open it from the shared Workspace card.
+    const workspaceCard = document.querySelector<HTMLElement>('[data-space-id="fx-ws-fixture"]')
+    if (workspaceCard === null) throw new Error('shared Workspace card is not listed')
+    await act(async () => { fireEvent.click(workspaceCard) })
     // The Session's own verbs stay the owner's — the one this page may use there is the branch the
     // mode grants — so the row's menu is not a second way into the owner's Session management: it
     // opens on the branch verb and carries neither rename nor archive.
-    const sourceVerbs = screen.getByRole('button', { name: /^会话“/u })
+    const sourceVerbs = await screen.findByRole('button', { name: /^会话“/u })
     await act(async () => { fireEvent.click(sourceVerbs) })
     expect(await screen.findByRole('menuitem', { name: /^分叉会话/u })).toBeDefined()
     expect(screen.queryByRole('menuitem', { name: '重命名' })).toBeNull()

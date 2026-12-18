@@ -113,6 +113,10 @@ describe('Assembled liveshare viewer page branching a share', () => {
     expect(document.body.textContent).toContain('Read only: you can drive this Session, but you read files inside the share’s scope only and modify nothing.')
     // The read-only page offers no way to change the shared Session's own settings.
     expect(screen.queryByRole('button', { name: /^Access mode/u })).toBeNull()
+    // Session rows live in the left session panel now; open it from the shared Workspace card.
+    const workspaceCard = document.querySelector<HTMLElement>('[data-space-id="fx-ws-fixture"]')
+    if (workspaceCard === null) throw new Error('shared Workspace card is not listed')
+    await act(async () => { fireEvent.click(workspaceCard) })
     // Reordering Sessions and Workspaces is the same Host state rename and delete write, so no row on
     // this page is a reorder handle either.
     expectNoReorderHandles()
