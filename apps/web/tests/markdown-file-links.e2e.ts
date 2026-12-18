@@ -11,10 +11,13 @@ import { openSyntheticSession } from './synthetic-session.ts'
 import { sessionFileAddress } from '@deepseek-ai/dsh-util-workspace-path'
 import type {} from '@deepseek-ai/dsh-session-title'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
-  launchWebScaffold, readPersistedEvents, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, readPersistedEvents,
+  seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
+import {
+  expandOwningTurnProcess, newEnglishPage, saveFailureShot, writeComposerDraft, openWorkspaceTopSession,
+  openUngroupedSessions,
+} from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/markdown-file-links', import.meta.url))
 const MODE = webSnapshotMode()
@@ -129,8 +132,7 @@ describe('web e2e: Markdown file links', () => {
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     await page.getByRole('button', { name: 'src/example.txt:24–30', exact: true }).waitFor()
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
   }, 120_000)
@@ -240,10 +242,8 @@ describe('web e2e: Markdown file links', () => {
     const fixture = new URL('./fixtures/markdown-colon-file-links/session.v3.jsonl', import.meta.url)
     const id = await seedSession(scaffold, await readFile(fixture, 'utf8'), 'colon-file-links')
     await page.reload({ waitUntil: 'load' })
-    const workspace = page.getByRole('treeitem').first()
-    await workspace.waitFor()
-    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
-    await page.locator(`[data-row-key="session:${id}"]`).click()
+    const panel = await openUngroupedSessions(page)
+    await panel.locator(`[data-row-key="session:${id}"]`).click()
 
     const relative = page.getByRole('button', { name: 'Relative colon:24–30', exact: true })
     await relative.waitFor()
@@ -291,10 +291,8 @@ describe('web e2e: Markdown file links', () => {
       Array.from({ length: 60 }, (_, i) => `parent line ${i + 1}\n`).join(''))
     const id = await seedSession(scaffold, await parentPathFixture(path), 'parent-file-links')
     await page.reload({ waitUntil: 'load' })
-    const workspace = page.getByRole('treeitem').first()
-    await workspace.waitFor()
-    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
-    await page.locator(`[data-row-key="session:${id}"]`).click()
+    const panel = await openUngroupedSessions(page)
+    await panel.locator(`[data-row-key="session:${id}"]`).click()
 
     const source = page.getByRole('button', { name: 'Parent file:24–30', exact: true })
     await source.click()
@@ -338,10 +336,8 @@ describe('web e2e: Markdown file links', () => {
       { reply: '[Source directory](src)' },
     ]), 'directory-file-links')
     await page.reload({ waitUntil: 'load' })
-    const workspace = page.getByRole('treeitem').first()
-    await workspace.waitFor()
-    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
-    await page.locator(`[data-row-key="session:${id}"]`).click()
+    const panel = await openUngroupedSessions(page)
+    await panel.locator(`[data-row-key="session:${id}"]`).click()
 
     await page.getByRole('button', { name: 'Source directory', exact: true }).click()
     const column = page.locator('[data-rightbar-col]')
@@ -376,10 +372,8 @@ describe('web e2e: Markdown file links', () => {
       { cwd: '{{cwd}}/.agents/worktrees/w', reply: '[Worktree notes](notes.txt)\n\n![Worktree chart](chart.png)' },
     ]), 'changed-directory-file-links')
     await page.reload({ waitUntil: 'load' })
-    const workspace = page.getByRole('treeitem').first()
-    await workspace.waitFor()
-    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
-    await page.locator(`[data-row-key="session:${id}"]`).click()
+    const panel = await openUngroupedSessions(page)
+    await panel.locator(`[data-row-key="session:${id}"]`).click()
 
     await page.getByRole('button', { name: 'Worktree notes', exact: true }).click()
     const column = page.locator('[data-rightbar-col]')
@@ -409,10 +403,8 @@ describe('web e2e: Markdown file links', () => {
       { cwd: '{{cwd}}', reply: 'Back in the original checkout.' },
     ]), 'moved-directory-file-links')
     await page.reload({ waitUntil: 'load' })
-    const workspace = page.getByRole('treeitem').first()
-    await workspace.waitFor()
-    if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
-    await page.locator(`[data-row-key="session:${id}"]`).click()
+    const panel = await openUngroupedSessions(page)
+    await panel.locator(`[data-row-key="session:${id}"]`).click()
 
     const column = page.locator('[data-rightbar-col]')
     const openedPath = () => column.locator('[data-textpreview-path]').textContent()

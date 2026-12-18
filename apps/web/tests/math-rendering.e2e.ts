@@ -7,16 +7,10 @@ import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
 import type {} from '@deepseek-ai/dsh-session-title'
 import {
-  assertFixtureInventory,
-  captureStableAria,
-  compareOrRefreshGolden,
-  launchWebScaffold,
-  seedSession,
-  watchConsole,
-  webSnapshotMode,
-  type WebScaffold,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
+  webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, WEB_FIXTURE_TIME } from './support.ts'
+import { newEnglishPage, saveFailureShot, WEB_FIXTURE_TIME, openWorkspaceTopSession } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/math-rendering', import.meta.url))
 const UI_EXPECTED = fileURLToPath(new URL('./expected/math-rendering/ui.expected.md', import.meta.url))
@@ -131,12 +125,7 @@ describe('web e2e: settled Markdown math rendering', () => {
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await openWorkspaceTopSession(page)
     await page.getByText(DONE, { exact: true }).waitFor({ timeout: 15_000 })
   }, 120_000)
 

@@ -11,11 +11,10 @@ import type { StreamChunk } from '@deepseek-ai/dsh-llm'
 import type { ReplayEntry } from '@deepseek-ai/dsh-llm-replay'
 import type { SessionId, SessionEvent } from '@deepseek-ai/dsh-session'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
-  launchWebScaffold, parseSeedFixture, seedSession,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, parseSeedFixture, seedSession,
   watchConsole, webSnapshotMode, selectedSessionFixture, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, writeComposerDraft } from './support.ts'
+import { newEnglishPage, saveFailureShot, writeComposerDraft, openUngroupedSessions } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/fork-mid-turn', import.meta.url))
@@ -138,11 +137,9 @@ describe('web e2e: exact-boundary fork seeds branch closers and continues', () =
     // recency, so the just-forked child is the first session row after the
     // group header (the seeded source stays last). The settled-turn assertion
     // below proves the prompt really ran on the child.
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    await expect.poll(() => page.locator('[role="treeitem"]').count(), { timeout: 15_000 }).toBe(3)
-    await page.locator('[role="treeitem"]').nth(1).click()
+    const panel = await openUngroupedSessions(page)
+    await expect.poll(() => panel.locator('[role="treeitem"]').count(), { timeout: 15_000 }).toBe(2)
+    await panel.locator('[role="treeitem"]').first().click()
     // The child renders the inherited prefix up to the cut.
     await expect.poll(() => page.getByText('Use the read tool twice', { exact: false }).count(), { timeout: 15_000 })
       .toBeGreaterThanOrEqual(1)

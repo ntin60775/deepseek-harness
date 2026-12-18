@@ -26,8 +26,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { acknowledgeReloadConnectionLoss, launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import {
-  connectFreshWorkspace, fullscreenBox, newEnglishPage, saveFailureShot, ZH_BROWSER_LOCALE,
-} from './support.ts'
+  connectFreshWorkspace, fullscreenBox, newEnglishPage, saveFailureShot, ZH_BROWSER_LOCALE, openWorkspaceSessions } from './support.ts'
 
 /** The produced file the seeded turn writes, and what the preview should show. */
 const SAMPLE_NAME = 'notes.txt'
@@ -1098,7 +1097,8 @@ describe('web e2e: shipped right Sidebar', () => {
       onTestFailed(() => saveFailureShot(fx, 'web-e2e-sidebar-right-sessions'))
       try {
         await fx.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-        const settled = fx.getByRole('treeitem', { name: /Show the right sidebar\./u }).first()
+        const panel = await openWorkspaceSessions(fx)
+        const settled = panel.getByRole('treeitem', { name: /Show the right sidebar\./u }).first()
         await settled.click()
         await expect.poll(async () => await settled.getAttribute('aria-selected')).toBe('true')
         const frame = fx.locator('[class*="frame"]').first()
@@ -1693,7 +1693,8 @@ describe('web e2e: shipped right Sidebar', () => {
         // A fresh page opens the workspace on a blank session's hero, which has
         // no session header and so no expand button. The settled session is the
         // second row of the tree; pick it the way a user would.
-        await zhPage.getByRole('treeitem', { name: /Show the right sidebar\./u }).first().click()
+        const zhPanel = await openWorkspaceSessions(zhPage)
+        await zhPanel.getByRole('treeitem', { name: /Show the right sidebar\./u }).first().click()
         const column = zhPage.locator('[data-rightbar-col]')
         await expandOf(zhPage).waitFor({ timeout: 20_000 })
         await expandOf(zhPage).click()

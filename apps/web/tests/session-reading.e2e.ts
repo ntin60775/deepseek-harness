@@ -5,10 +5,10 @@ import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, expect, it, onTestFailed } from 'vitest'
 import {
-  acknowledgeReloadConnectionLoss, captureStableAria, compareOrRefreshGolden,
-  launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+  acknowledgeReloadConnectionLoss, captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession,
+  watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openUngroupedSessions } from './support.ts'
 
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 const EXPECTED = fileURLToPath(new URL('./expected/session-reading/unread-menu.expected.md', import.meta.url))
@@ -36,9 +36,7 @@ beforeAll(async () => {
   for (const [page, platform] of [[first, 'MacIntel'], [second, 'Win32']] as const) {
     await page.addInitScript((value) => { Object.defineProperty(navigator, 'platform', { value }) }, platform)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    const group = page.getByText('Ungrouped', { exact: true }).locator('xpath=ancestor::*[@role="treeitem"][1]')
-    await group.waitFor({ timeout: 30_000 })
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
+    await openUngroupedSessions(page)
     await page.locator(`[data-row-key="session:${sessionId}"]`).waitFor({ timeout: 10_000 })
   }
 }, 120_000)
@@ -138,6 +136,7 @@ it('shares a manual reminder on restored history without claiming its outcome', 
   const consoleState = watchConsole(second)
   const warningStart = consoleState.warnings.length
   await second.reload({ waitUntil: 'load' })
+  await openUngroupedSessions(second)
   await expect.poll(() => done(second)).toBe(1)
   acknowledgeReloadConnectionLoss(consoleState, warningStart)
   await mark(first, 'Mark as read', failedSessionId)

@@ -1,3 +1,5 @@
+- region "Active sessions":
+  - button "Use the ask_user_question tool to Waiting for input Ungrouped Waiting for answer Updated now"
 - banner:
   - navigation "Session hierarchy": Use the ask_user_question tool to
   - button "Session panel"

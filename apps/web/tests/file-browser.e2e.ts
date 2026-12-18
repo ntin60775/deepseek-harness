@@ -11,7 +11,7 @@ import { chromium, type Locator, type Page } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { createLaunchEnvironmentSnapshot, type LaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environment'
 import { launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
-import { connectFreshWorkspace, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, saveFailureShot, openWorkspaceTopSession } from './support.ts'
 
 /** Wait for a stable, hit-tested source, then drag its centre to `to`. */
 async function drag(page: Page, from: Locator, to: { x: number; y: number }): Promise<void> {
@@ -589,8 +589,7 @@ it('searches the whole workspace, respects .gitignore on request, saves exclusio
   onTestFailed(() => saveFailureShot(page, 'web-e2e-file-search'))
   const errors = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await page.locator('[role="treeitem"]').first().click()
-  await page.locator('[role="treeitem"]').nth(1).click()
+  await openWorkspaceTopSession(page)
   await page.getByRole('button', { name: 'src/example.txt:24–30', exact: true }).waitFor()
 
   await page.locator('[data-sidebar-right-expand]').click()

@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": Load the editing-cordis-compositions ski
   - button "Session panel"

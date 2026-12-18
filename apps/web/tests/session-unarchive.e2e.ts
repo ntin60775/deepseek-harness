@@ -9,7 +9,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
 import {
   acknowledgeReloadConnectionLoss, launchWebScaffold, seedSession, watchConsole, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openAnySessionsPanel } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 // The seed is another scenario's committed fixture, reused read-only: this
@@ -23,23 +23,9 @@ describe('web e2e: archived sessions are restored from the sidebar filter', () =
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
 
-  /**
-   * Expand the Ungrouped group when it renders collapsed so its rows are
-   * addressable, then return the section holding them.
-   * @returns the expanded Ungrouped section locator.
-   */
+  /** Open the Ungrouped session panel and return it. */
   async function ungroupedSection(): Promise<Locator> {
-    const header = page.getByText('Ungrouped', { exact: true })
-    const groupRow = header.locator('..').locator('..')
-    await expect.poll(async () => {
-      if (await groupRow.count() === 0) return 'absent'
-      if (await groupRow.getAttribute('aria-expanded') !== 'true') {
-        await header.click()
-        return 'collapsed'
-      }
-      return 'expanded'
-    }, { timeout: 15_000 }).toBe('expanded')
-    return groupRow.locator('..')
+    return await openAnySessionsPanel(page)
   }
 
   /**
@@ -90,21 +76,20 @@ describe('web e2e: archived sessions are restored from the sidebar filter', () =
     await expect.poll(() => sessionRow.count(), { timeout: 10_000 }).toBe(1)
     await expect.poll(() => sessionRow.getAttribute('aria-selected'), { timeout: 10_000 }).toBe('true')
 
-    // Archive from the row menu: no confirmation dialog, and losing the last
-    // visible Session withdraws the whole Ungrouped bucket.
+    // Archive from the row menu: no confirmation dialog; the Ungrouped group stays
+    // present and the archived row disappears from the ordinary view.
     await clickHoverAction(sessionRow, `Session actions for ${title}`)
     await page.getByRole('menuitem', { name: 'Archive session' }).click()
     await expect.poll(() => sessionRow.count(), { timeout: 10_000 }).toBe(0)
-    await expect.poll(() => page.getByText('Ungrouped', { exact: true }).count(), { timeout: 10_000 }).toBe(0)
+    await expect.poll(() => page.getByText('Ungrouped', { exact: true }).count(), { timeout: 10_000 }).toBe(1)
     // Durable on the host: the registry-global set carries the id while the
     // Session log itself stays in persistence untouched.
     expect([...scaffold.ctx.workspaceRegistry.archivedSessionIds]).toEqual([brandString<SessionId>(SEED_ID)])
     expect((await scaffold.ctx.sessionPersistence.list()).map(snapshot => snapshot.header.id))
       .toContain(brandString<SessionId>(SEED_ID))
 
-    await page.getByRole('button', { name: 'View options' }).click()
-    await page.getByRole('menuitem', { name: 'All conversations (show archived)', exact: true }).click()
-    await ungroupedSection()
+    const panel = await ungroupedSection()
+    await panel.getByRole('button', { name: 'Archive 1', exact: true }).click()
     await expect.poll(() => sessionRow.count(), { timeout: 10_000 }).toBe(1)
     await clickHoverAction(sessionRow, `Session actions for ${title}`)
     await page.getByRole('menuitem', { name: 'Unarchive session' }).click()
@@ -112,11 +97,9 @@ describe('web e2e: archived sessions are restored from the sidebar filter', () =
       () => [...scaffold.ctx.workspaceRegistry.archivedSessionIds],
       { timeout: 10_000 },
     ).toEqual([])
-    // Back to the default filter: the restored row must be an ordinary row
+    // Back to the ordinary view: the restored row must be an ordinary row
     // again, visible without any archived rows in the view.
-    await page.getByRole('button', { name: 'View options' }).click()
-    await page.getByRole('menuitem', { name: 'Hide archived', exact: true }).click()
-    await ungroupedSection()
+    await panel.getByRole('button', { name: 'Back to sessions', exact: true }).click()
     await expect.poll(() => sessionRow.count(), { timeout: 15_000 }).toBe(1)
 
     // Reload: the restored row is rebuilt from the host baseline, so the

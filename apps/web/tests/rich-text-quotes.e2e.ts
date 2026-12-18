@@ -11,11 +11,10 @@ import type { SessionId } from '@deepseek-ai/dsh-session'
 import { formatSessionReferenceMention } from '@deepseek-ai/dsh-session-reference'
 import { formatQuoteText } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold,
-  parseSeedFixture, renderSeedFixture, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode,
-  type WebScaffold,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, parseSeedFixture,
+  renderSeedFixture, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot } from './support.ts'
+import { newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot, openUngroupedSessions } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/rich-text-quotes', import.meta.url))
@@ -221,6 +220,7 @@ async function expectEllipsizedQuote(box: Locator, text: Locator, container: Loc
 }
 
 async function openQuoteSession(page: Page): Promise<void> {
+  if (await page.locator('[data-workspace-session-panel]').count() === 0) await openUngroupedSessions(page)
   await page.locator(`[data-row-key="session:${SESSION_ID}"]`).click()
 }
 
@@ -329,9 +329,7 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    const group = page.getByRole('treeitem', { name: /Ungrouped/ })
-    await group.waitFor({ timeout: 15_000 })
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
+    await openUngroupedSessions(page)
     await openQuoteSession(page)
   }, 120_000)
 

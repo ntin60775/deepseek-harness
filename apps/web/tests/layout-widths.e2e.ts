@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from 'playwright'
 import { expect, it } from 'vitest'
 import { acknowledgeReloadConnectionLoss, launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
+import { openWorkspaceTopSession } from './support.ts'
 
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 
@@ -36,8 +37,7 @@ async function openRightPanel(page: Page): Promise<void> {
 
 /** Open the seeded Session, whose header carries the right panel's expand control. */
 async function openSession(page: Page): Promise<void> {
-  await page.locator('[role="treeitem"]').first().click()
-  await page.locator('[role="treeitem"]').nth(1).click()
+  await openWorkspaceTopSession(page)
   await page.locator('[data-sidebar-right-expand], [data-side="rightbar"]').first().waitFor()
 }
 

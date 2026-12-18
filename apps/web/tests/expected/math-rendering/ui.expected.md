@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": Math rendering
   - button "Session panel"
@@ -65,3 +66,16 @@
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
 - button "1 turns 1 steps"
+- region "Workspace sessions":
+  - text: Ungrouped 1
+  - button "Close panel"
+  - textbox "Search sessions":
+    - /placeholder: Search session names
+  - text: Sessions Active first
+  - tree "Sessions":
+    - treeitem "Math rendering now Session actions for Math rendering Pin session Archive session Delete session" [selected]:
+      - text: Math rendering now
+      - button "Session actions for Math rendering"
+      - button "Pin session"
+      - button "Archive session"
+      - button "Delete session"

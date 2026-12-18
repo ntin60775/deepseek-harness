@@ -6,10 +6,9 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION, type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import {
-  captureStableAria, compareOrRefreshGolden, launchWebScaffold,
-  watchConsole, webSnapshotMode, type WebScaffold,
+  captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openWorkspaceTopSession } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const SESSION_ID = brandString<SessionId>('cold-inbox-web-e2e')
@@ -55,10 +54,7 @@ describe('web e2e: cold Inbox recovery', () => {
 
   it('restores a pending row on opening and reload, then edits and removes it', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-cold-inbox'))
-    const group = page.locator('[role="treeitem"]').first()
-    await group.waitFor({ timeout: 15_000 })
-    await group.click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     const dock = page.locator('[data-queue-dock]')
     await dock.getByText(PENDING_TEXT, { exact: true }).waitFor({ timeout: 15_000 })
     await compareOrRefreshGolden(EXPECTED,

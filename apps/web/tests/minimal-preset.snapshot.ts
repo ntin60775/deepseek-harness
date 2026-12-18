@@ -16,21 +16,14 @@ import type {} from '@deepseek-ai/dsh-agent-preset-registry'
 import type {} from '@deepseek-ai/dsh-system-prompt'
 import { projectToolSchema } from '@deepseek-ai/dsh-tools'
 import {
-  acknowledgeReloadConnectionLoss,
-  assertFixtureInventory,
-  captureStableAria,
-  compareOrRefreshGolden,
-  fixtureUserPrompts,
-  launchWebScaffold,
-  parseSeedFixture,
-  rawSessionLog,
-  renderSeedFixture,
-  seedSession,
-  watchConsole,
-  webSnapshotMode,
-  type WebScaffold,
+  acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
+  fixtureUserPrompts, launchWebScaffold, parseSeedFixture, rawSessionLog, renderSeedFixture, seedSession, watchConsole,
+  webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, loadEarlierChatPage, newEnglishPage, saveFailureShot } from './support.ts'
+import {
+  expandOwningTurnProcess, loadEarlierChatPage, newEnglishPage, saveFailureShot, openWorkspaceSessions,
+  openWorkspaceTopSession,
+} from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/minimal-preset', import.meta.url))
 const FIXTURE = join(SNAPSHOT_DIR, 'session.v3.jsonl')
@@ -160,12 +153,7 @@ describe('minimal agent preset', () => {
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
 
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await openWorkspaceTopSession(page)
     await page.getByText('MINIMAL_PRESET_REQUEST_OK', { exact: true }).waitFor({ timeout: 15_000 })
 
     const process = page.locator('[data-turn-process]')
@@ -320,8 +308,7 @@ describe('minimal manual compaction', () => {
     const tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     await page.getByText('MINIMAL_COMPACT_OK', { exact: true }).waitFor()
     const card = page.getByRole('button', { name: /^compact Compacted .*View compaction summary in the sidebar$/ })
     expect(await card.getAttribute('data-compaction-seq')).toBe(String(checkpoint.seq))
@@ -376,8 +363,8 @@ describe('minimal image reading', () => {
     await page?.close()
     page = await newEnglishPage(browser)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator(`[data-row-key="session:${id}"]`).click()
+    const panel = await openWorkspaceSessions(page)
+    await panel.locator(`[data-row-key="session:${id}"]`).click()
     return page
   }
 

@@ -24,15 +24,9 @@ import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
 import type {} from '@deepseek-ai/dsh-session-title'
 import {
-  assertFixtureInventory,
-  compareOrRefreshGolden,
-  launchWebScaffold,
-  seedSession,
-  watchConsole,
-  webSnapshotMode,
-  type WebScaffold,
+  assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openWorkspaceTopSession } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/markdown-wide-table', import.meta.url))
 const GEOMETRY_EXPECTED = fileURLToPath(
@@ -264,12 +258,7 @@ describe('web e2e: markdown tables fill the column, wide ones scroll inside it a
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await openWorkspaceTopSession(page)
     await page.getByText(TAIL_MARKER, { exact: true }).waitFor({ timeout: 15_000 })
     // Collapse the sidebar and keep the right column at its rail for the whole
     // sweep: classic-scrollbar platforms (Linux CI) lose ~15px of layout
@@ -369,10 +358,8 @@ describe('web e2e: markdown tables fill the column, wide ones scroll inside it a
     const touchConsole = watchConsole(touchPage)
     onTestFailed(() => saveFailureShot(touchPage, `markdown-wide-table-touch-${engine}`))
     await touchPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    const group = touchPage.getByRole('treeitem').first()
     await touchPage.getByRole('button', { name: 'Open sidebar', exact: true }).first().click()
-    await group.click()
-    await touchPage.getByRole('treeitem').filter({ hasText: 'Markdown wide tables' }).click()
+    await openWorkspaceTopSession(touchPage)
     await touchPage.getByText(TAIL_MARKER, { exact: true }).waitFor()
     expect(await touchPage.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false)
     const wide = touchPage.locator('[class*="tableScroll"]', { hasText: WIDE_MARKER })
@@ -507,12 +494,7 @@ describe('web e2e: markdown tables fill the column, wide ones scroll inside it a
       onTestFailed(() => saveFailureShot(hidpiPage, 'web-e2e-markdown-wide-table-hidpi'))
       await hidpiPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await hidpiPage.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-      const groupRow = hidpiPage.locator('[role="treeitem"]').first()
-      await groupRow.waitFor({ timeout: 15_000 })
-      await groupRow.click()
-      const sessionRow = hidpiPage.locator('[role="treeitem"]').nth(1)
-      await sessionRow.waitFor({ timeout: 10_000 })
-      await sessionRow.click()
+      await openWorkspaceTopSession(hidpiPage)
       await hidpiPage.getByText(TAIL_MARKER, { exact: true }).waitFor({ timeout: 15_000 })
       await hidpiPage.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
       await awaitTableLayout(hidpiPage)

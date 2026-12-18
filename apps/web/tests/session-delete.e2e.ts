@@ -10,9 +10,8 @@ import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import {
-  acknowledgeReloadConnectionLoss, launchWebScaffold, seedSession, watchConsole, type WebScaffold,
-} from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+  acknowledgeReloadConnectionLoss, launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
+import { newEnglishPage, saveFailureShot, openUngroupedSessions, openAnySessionsPanel } from './support.ts'
 
 // Another scenario's committed fixture, reused read-only: this spec needs any
 // one cold Session row, not new recorded content.
@@ -25,23 +24,9 @@ describe('web e2e: a Session is permanently deleted from the sidebar row action'
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
 
-  /**
-   * Expand the Ungrouped group when it renders collapsed so its rows are
-   * addressable, then return the section holding them.
-   * @returns the expanded Ungrouped section locator.
-   */
+  /** Open the Ungrouped session panel and return it. */
   async function ungroupedSection(): Promise<Locator> {
-    const header = page.getByText('Ungrouped', { exact: true })
-    const groupRow = header.locator('..').locator('..')
-    await expect.poll(async () => {
-      if (await groupRow.count() === 0) return 'absent'
-      if (await groupRow.getAttribute('aria-expanded') !== 'true') {
-        await header.click()
-        return 'collapsed'
-      }
-      return 'expanded'
-    }, { timeout: 15_000 }).toBe('expanded')
-    return groupRow.locator('..')
+    return await openAnySessionsPanel(page)
   }
 
   /**
@@ -115,7 +100,7 @@ describe('web e2e: a Session is permanently deleted from the sidebar row action'
     await expect.poll(() => stopped, { timeout: 20_000 }).toEqual([SessionId(SEED_ID)])
     await expect.poll(() => dialog.count(), { timeout: 20_000 }).toBe(0)
     await expect.poll(() => sessionRow.count(), { timeout: 20_000 }).toBe(0)
-    await expect.poll(() => page.getByText('Ungrouped', { exact: true }).count(), { timeout: 20_000 }).toBe(0)
+    await expect.poll(() => page.getByText('Ungrouped', { exact: true }).count(), { timeout: 20_000 }).toBe(1)
     // Durable on the Host: the log is gone and no registry trace survives.
     expect((await scaffold.ctx.sessionPersistence.list()).map(snapshot => snapshot.header.id))
       .not.toContain(SessionId(SEED_ID))
@@ -129,6 +114,7 @@ describe('web e2e: a Session is permanently deleted from the sidebar row action'
     await page.reload({ waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
+    await openUngroupedSessions(page)
     await expect.poll(() => page.getByRole('treeitem').count(), { timeout: 15_000 }).toBe(0)
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])

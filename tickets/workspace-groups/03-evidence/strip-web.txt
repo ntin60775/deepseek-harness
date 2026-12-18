@@ -1,7 +1,7 @@
 # К3.3 — полоса вкладок в web (probe tickets/workspace-groups/03-evidence/strip-web.txt)
 
 Тикет 03, критерий К3.3 (Г6). Прогон 2026-12-18 в worktree workspace-groups-03,
-базовый коммит 603a3f6d9d, срез HEAD b85e7131ac.
+базовый коммит перед тикетом 03, срез HEAD ветки 03.
 
 ## Сценарий
 

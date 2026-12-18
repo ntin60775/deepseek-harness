@@ -127,9 +127,15 @@ Ownership truth is the record's ordered `sessionIds`, never derived from session
 
 ## The registry: `ctx.workspaceRegistry`
 
-`WorkspaceRegistry` ([signatures](#ctxworkspaceregistry--workspaceregistry)) owns registration and resolution. `create(path, title?)` requires a fully qualified path, canonicalizes it, rejects a nonexistent path (the original `ENOENT`) or a non-directory, returns the existing entity unchanged when the canonical path is already owned, and otherwise creates a record with `title ?? defaultWorkspaceTitle(path)` prepended to the durable registry order (different canonical paths may share a display title, and a path with no final segment uses its root spelling). `get(id)` and the ordered `list()` are synchronous cache reads; `resolveByPath(path)` applies the same fully qualified realpath canon without creating. `delete(id)` removes only the registration, order entry, and session account — the directory, user files, live sessions, and persisted logs are never touched, so those sessions become Ungrouped ([reference](../../packages/workspace/workspace/README.md)); unknown ids return `false`. Create and delete persist a pending-mutation marker before their two writes (record + order) can diverge; startup resolves exactly the marked mutation — by deleting the marked table row, which completes an interrupted delete and rolls back an interrupted create (the registration is re-creatable, so rollback is the safe direction) — and an unmarked order/table mismatch fails loud as corruption.
+`WorkspaceRegistry` ([signatures](#ctxworkspaceregistry--workspaceregistry)) owns registration and resolution. `create(path, title?)` requires a fully qualified path, canonicalizes it, rejects a nonexistent path (the original `ENOENT`) or a non-directory, returns the existing entity unchanged when the canonical path is already owned, and otherwise creates a record with `title ?? defaultWorkspaceTitle(path)` prepended to the durable registry order (different canonical paths may share a display title, and a path with no final segment uses its root spelling). `get(id)` and the ordered `list()` are synchronous cache reads; `resolveByPath(path)` applies the same fully qualified realpath canon without creating. `delete(id)` removes only the registration, order entry, and session account — the directory, user files, live sessions, and persisted logs are never touched, so those sessions become Ungrouped ([reference](../../packages/workspace/workspace/README.md)); unknown ids return `false`. Create and delete persist a pending-mutation marker before their two writes (record + order) can diverge; startup resolves exactly the marked mutation — by deleting the marked table row, which completes an interrupted delete and rolls back an interrupted create (the registration is re-creatable, so rollback is the safe direction) — and an unmarked order/table mismatch fails loud as corruption. Create appends the new Workspace to the end of the group layout's ungrouped list, delete removes it from its layout list, and pending-mutation recovery reconciles the layout in the same stored state as the registry.
 
 Sessions get their cwd at create time from whoever creates them, not from this registry — the API gateway resolves a new session's cwd from the chosen workspace's `path` (falling back to an explicit or default cwd), creates the session so the cwd lands in its immutable [`SessionHeader`](persistence.md#sessionheader--metadata-beside-the-log), then calls `attachSession`, which re-validates that stored header cwd against the workspace path. On the first successful start, the registry bootstraps history from persisted headers alone (`id`, `cwd`, `createdAt` — never event bodies), grouping sessions with a valid canonical cwd into per-directory workspaces, newest first; the initialized marker is written last so an interrupted bootstrap resumes safely. The bootstrap is one-time: cwd-less legacy sessions stay Ungrouped, and sessions created afterwards join a workspace only through `attachSession`.
+
+## Workspace group layout
+
+The registry also owns a durable display layout: ordered `WorkspaceGroupRecord` values of `{ groupId, title, color, workspaceIds }` and an ordered `ungroupedWorkspaceIds` list. Every registered Workspace appears exactly once, either in one group or in the ungrouped list. `layout()` returns a detached copy. `createGroup(rawTitle)` validates and trims the title, creates an empty group at the end, and assigns the first unused color from the eight-color palette, or `palette[groupCount % 8]` when all eight are used; the color never changes later. Titles contain 1 to 40 Unicode code points, are unique by exact trimmed match among groups, and cannot equal a shipped localization of either synthetic client group ("No group" or "Ungrouped"); rejected titles carry `WorkspaceGroupInvalidTitleError`, duplicate titles `WorkspaceGroupNameConflictError`, unknown groups `WorkspaceGroupNotFoundError`. `renameGroup(groupId, rawTitle)` leaves order, color, and members unchanged and is a write-free no-op for the same trimmed title. `deleteGroup(groupId)` appends its Workspaces to the end of the ungrouped list in their prior order. `moveWorkspace(workspaceId, groupId | null, beforeWorkspaceId?)` and `moveGroup(groupId, beforeGroupId?)` use DOM-insertBefore anchors and reject an unknown Workspace, unknown group, anchor outside the target list, or anchor equal to the moved item with `WorkspaceGroupMoveInvalidError` or `WorkspaceGroupReorderInvalidError`; a move to the current place is a write-free no-op. All mutations serialize on the registry's operation chain.
+
+The layout lives in the `workspace` domain's global state as optional `groups` and `ungroupedWorkspaceIds` fields; state written before the layout existed parses unchanged and derives empty groups with every Workspace in registry order at startup. A stored layout that disagrees with the registry is repaired rather than blocking Workspaces: unknown and duplicate ids are removed, registered Workspaces missing from the layout append to the ungrouped list in registry order, and existing groups, their order, and empty groups stay; the host logs a warning for the repair. The browser's synthetic "No group" and "Ungrouped" groups are computed on the client and never stored in this layout. The controller exposes the layout through the `workspaceGroups` Remote namespace: `follow` streams a baseline and one complete layout per change, non-owner callers receive only their admitted Workspaces and groups, and mutations are owner-only ([controller reference](../../packages/api/workspace-controller/README.md)).
 
 ## Default Workspace initialization
 
@@ -176,7 +182,7 @@ interface SessionActivity {
 
 ## Consumers
 
-[`dsh-workspace-controller`](../../packages/api/workspace-controller) serves workspace CRUD to GUI clients over `ctx.workspaceRegistry`, and [`dsh-session-controller`](../../packages/api/session-controller) performs the create-session-then-attach flow above. [dsh-agent-instructions](../../packages/context/agent-instructions) is **not** a consumer despite the name: it discovers AGENTS.md-style instruction files under an agent's own cwd and never touches `ctx.workspaceRegistry` — the shared word refers to the user's working directory, not to this registry's entities.
+[`dsh-workspace-controller`](../../packages/api/workspace-controller) serves workspace CRUD and the `workspaceGroups` namespace to GUI clients over `ctx.workspaceRegistry`, [`dsh-client-ui-workspace`](../../packages/client/ui-workspace/README.md) renders the group sidebar, session panel, and active-session strip from those projections, and [`dsh-session-controller`](../../packages/api/session-controller) performs the create-session-then-attach flow above. [dsh-agent-instructions](../../packages/context/agent-instructions) is **not** a consumer despite the name: it discovers AGENTS.md-style instruction files under an agent's own cwd and never touches `ctx.workspaceRegistry` — the shared word refers to the user's working directory, not to this registry's entities.
 
 ## Desktop file actions
 
@@ -604,6 +610,61 @@ Types: [SessionId](core.md)
 
 Source: [`packages/api/workspace-files/src/index.ts`](../../packages/api/workspace-files/src/index.ts)
 
+<a id="ctxworkspacegroupscontroller--workspacegroupscontroller"></a>
+
+### `ctx.workspaceGroupsController` — `WorkspaceGroupsController`
+
+Host service backing the generated `ctx.remote.workspaceGroups` namespace.
+
+```ts cordis-catalog
+/**
+ * Stream a complete layout baseline followed by one full layout on every
+ * state change. A non-owner receives only groups and Workspaces its
+ * `workspace` resource access admits; groups with no visible Workspace are
+ * omitted. Reconnection starts a new generation with a fresh baseline.
+ * @param signal - generation cancellation.
+ * @returns baseline followed by full layouts.
+ */
+@Remote({ mode: 'stream' }) async *follow(signal: AbortSignal): AsyncIterable<WorkspaceGroupsFollowFrame>
+
+/**
+ * Create an empty group at the end of the group order.
+ * @param request - proposed title.
+ * @returns the created group and complete resulting layout.
+ */
+@Remote('create') async create(request: WorkspaceGroupsCreateRequest): Promise<WorkspaceGroupsCreateValue>
+
+/**
+ * Rename one group without changing its order, color, or membership.
+ * @param request - target group and proposed title.
+ * @returns the renamed group and complete resulting layout.
+ */
+@Remote('rename') async rename(request: WorkspaceGroupsRenameRequest): Promise<WorkspaceGroupsRenameValue>
+
+/**
+ * Delete one group, appending its Workspaces to the end of ungrouped.
+ * @param request - target group.
+ * @returns complete resulting layout.
+ */
+@Remote('delete') async delete(request: WorkspaceGroupsDeleteRequest): Promise<WorkspaceGroupsDeleteValue>
+
+/**
+ * Move one Workspace between groups or within a group.
+ * @param request - moved Workspace, target group or null, optional anchor.
+ * @returns complete resulting layout.
+ */
+@Remote('moveWorkspace') async moveWorkspace(request: WorkspaceGroupsMoveWorkspaceRequest): Promise<WorkspaceGroupsMoveWorkspaceValue>
+
+/**
+ * Reorder one group before an anchor or to the end.
+ * @param request - moved group and optional anchor group.
+ * @returns complete resulting layout.
+ */
+@Remote('moveGroup') async moveGroup(request: WorkspaceGroupsMoveGroupRequest): Promise<WorkspaceGroupsMoveGroupValue>
+```
+
+Source: [`packages/api/workspace-controller/src/groups.ts`](../../packages/api/workspace-controller/src/groups.ts)
+
 <a id="ctxworkspaceregistry--workspaceregistry"></a>
 
 ### `ctx.workspaceRegistry` — `WorkspaceRegistry`
@@ -652,6 +713,68 @@ get(id: WorkspaceId): Workspace | undefined
  * @returns a fresh ordered array of workspace entities.
  */
 list(): Workspace[]
+
+/**
+ * Current durable group layout, detached from registry state.
+ * @returns ordered groups and the ordered ungrouped Workspace list.
+ */
+layout(): WorkspaceGroupsLayout
+
+/**
+ * Create an empty group at the end of the group order. The host assigns the
+ * first unused palette color, or wraps to `palette[groupCount % 8]` once all
+ * eight colors are taken.
+ * @param rawTitle - proposed title; trimmed and validated against 1..40 code points and reserved names.
+ * @returns the created group and the resulting layout.
+ * @throws {WorkspaceGroupInvalidTitleError} for blank, too-long, or reserved titles.
+ * @throws {WorkspaceGroupNameConflictError} when another group has that title.
+ */
+createGroup(rawTitle: string): Promise<{ group: WorkspaceGroupRecord; layout: WorkspaceGroupsLayout }>
+
+/**
+ * Rename one group without touching its order, color, or membership. A title
+ * equal to the trimmed current title is a write-free no-op.
+ * @param groupId - group to rename.
+ * @param rawTitle - proposed title.
+ * @returns the resulting group and layout.
+ * @throws {WorkspaceGroupNotFoundError} for an unknown group.
+ * @throws {WorkspaceGroupInvalidTitleError} for blank, too-long, or reserved titles.
+ * @throws {WorkspaceGroupNameConflictError} when another group has that title.
+ */
+renameGroup( groupId: GroupId, rawTitle: string, ): Promise<{ group: WorkspaceGroupRecord; layout: WorkspaceGroupsLayout }>
+
+/**
+ * Delete one group, appending its Workspaces to the end of the ungrouped
+ * list in their prior order. Workspace registrations and their files stay.
+ * @param groupId - group to delete.
+ * @returns the resulting layout.
+ * @throws {WorkspaceGroupNotFoundError} for an unknown group.
+ */
+deleteGroup(groupId: GroupId): Promise<WorkspaceGroupsLayout>
+
+/**
+ * Move one Workspace into a target group (or ungrouped when `groupId` is
+ * null), before an anchor or to the end when no anchor is given. Moving to
+ * the current place is a write-free no-op.
+ * @param workspaceId - registered Workspace to move.
+ * @param groupId - target group, or null for ungrouped.
+ * @param beforeWorkspaceId - optional anchor in the target list.
+ * @returns the resulting layout.
+ * @throws {WorkspaceGroupMoveInvalidError} for an unknown Workspace or group, or an anchor outside the target list
+ *   or equal to the moved Workspace.
+ */
+moveWorkspace( workspaceId: WorkspaceId, groupId: GroupId | null | undefined, beforeWorkspaceId?: WorkspaceId, ): Promise<WorkspaceGroupsLayout>
+
+/**
+ * Reorder one group before an anchor, or to the end when no anchor is given.
+ * Moving to the current place is a write-free no-op.
+ * @param groupId - group to move.
+ * @param beforeGroupId - optional anchor group.
+ * @returns the resulting layout.
+ * @throws {WorkspaceGroupNotFoundError} for an unknown group.
+ * @throws {WorkspaceGroupReorderInvalidError} when the anchor equals the moved group or names an unknown group.
+ */
+moveGroup(groupId: GroupId, beforeGroupId?: GroupId): Promise<WorkspaceGroupsLayout>
 
 /**
  * Delete one workspace registration while retaining its directory and every

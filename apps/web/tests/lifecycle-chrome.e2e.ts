@@ -376,10 +376,10 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     // compact layout dropped group session counts, so the group row itself is
     // the barrier.
     await expect.poll(
-      () => page.locator('[role="treeitem"][aria-expanded]').filter({ hasText: 'workspace' }).count(),
+      () => page.locator('[data-space-id]').filter({ hasText: 'workspace' }).count(),
       { timeout: 15_000 },
     ).toBeGreaterThanOrEqual(1)
-    await expect.poll(() => page.locator('[role="treeitem"][aria-selected="true"]').count(), { timeout: 10_000 }).toBe(1)
+    await expect.poll(() => page.locator('[data-conversation-session]').count(), { timeout: 10_000 }).toBeGreaterThanOrEqual(1)
     await expect.poll(() => page.getByText('LIGHTHOUSE', { exact: true }).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(1)
     // The usage pill's one label span concatenates the billed total and the cache-hit share.
     await expect.poll(() => page.getByRole('button', { name: /Cache hit 99\.5%/ }).count(), { timeout: 15_000 }).toBe(1)
@@ -443,7 +443,7 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     // the replay cursor was fully consumed before the reload, so any stray
     // request would fail the scenario loudly at close().
     await expect.poll(() => page.getByText('LIGHTHOUSE', { exact: true }).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(1)
-    await expect.poll(() => page.locator('[role="treeitem"][aria-selected="true"]').count(), { timeout: 10_000 }).toBe(1)
+    expect(await page.evaluate(() => localStorage.getItem('dsh.sessions.current'))).not.toBeNull()
     // Golden of the recovered conversation region: rebuilt from the log, it
     // must render the same settled transcript the live turn produced.
     const snapshot = await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd)

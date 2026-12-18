@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openWorkspaceTopSession, openUngroupedSessions } from './support.ts'
 
 /** The answer the directory case asks for, in a turn whose structure the seed already has. */
 const REPLY = { type: 'text', text: '[Source directory](src)' } as const
@@ -41,8 +41,7 @@ async function open(overlay: string, name: string, withSeededSession = true) {
   const errors = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   if (withSeededSession) {
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     await page.getByRole('button', { name: 'src/example.txt:24–30', exact: true }).waitFor()
   }
   return { page, errors, column: page.locator('[data-rightbar-col]'), scaffold }
@@ -79,10 +78,8 @@ it('keeps the failure line for a directory link without the file browser, rather
   const { page, errors, column, scaffold } = await open('./no-sidebar-files.overlay.yml', 'composition-no-files-directory', false)
   const id = await seedSession(scaffold, directoryLinkFixture(await readFile(SEED, 'utf8')), 'no-file-browser-directory')
   await page.reload({ waitUntil: 'load' })
-  const workspace = page.getByRole('treeitem').first()
-  await workspace.waitFor()
-  if (await workspace.getAttribute('aria-expanded') !== 'true') await workspace.click()
-  await page.locator(`[data-row-key="session:${id}"]`).click()
+  const panel = await openUngroupedSessions(page)
+  await panel.locator(`[data-row-key="session:${id}"]`).click()
   await page.getByRole('button', { name: 'Source directory', exact: true }).click()
   // The preview keeps its place: no page opens one it cannot reveal the folder in.
   await expect.poll(() => column.locator('[data-textpreview-failed]').count()).toBe(1)

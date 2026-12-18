@@ -6,7 +6,7 @@ import { createSystemMessage } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openWorkspaceTopSession } from './support.ts'
 
 const SEED_ID = 'stats-truncated-tooltip-web-e2e'
 const USAGE_READING = '5.8M tok · Cache hit 98%'
@@ -83,8 +83,7 @@ describe('web e2e: truncated composer statistics', () => {
 
   it('shows the full reading of a pill the narrow composer cuts off', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-stats-truncated-tooltip'))
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     const usagePill = page.getByRole('button', { name: USAGE_READING, exact: true })
     await usagePill.waitFor({ timeout: 15_000 })
     const tooltip = page.getByRole('tooltip')

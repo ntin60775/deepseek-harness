@@ -475,6 +475,119 @@ export async function connectFreshWorkspaceZh(page: Page, root: string, name = '
 }
 
 /**
+ * Open the session panel of one sidebar Workspace card.
+ * @param page - page under test.
+ * @param workspaceTitle - card title to match; the first card when omitted.
+ * @returns the open session panel.
+ */
+export async function openWorkspaceSessions(page: Page, workspaceTitle?: string): Promise<Locator> {
+  const cards = page.locator('[data-space-id]')
+  const card = workspaceTitle === undefined ? cards.first() : cards.filter({ hasText: workspaceTitle }).first()
+  await card.click()
+  const panel = page.locator('[data-workspace-session-panel]')
+  await panel.waitFor({ timeout: 15_000 })
+  return panel
+}
+
+/**
+ * Open the first Workspace's session panel and return its top Session row.
+ * Selecting a Workspace card opens the panel and the top Session together.
+ * @param page - page under test.
+ * @param workspaceTitle - card title to match; the first card when omitted.
+ * @returns the top Session row in the panel.
+ */
+export async function openWorkspaceTopSession(page: Page, workspaceTitle?: string): Promise<Locator> {
+  if (workspaceTitle === undefined && await page.locator('[data-space-id]').count() === 0) {
+    const panel = await openUngroupedSessions(page)
+    const row = panel.locator('[role="treeitem"]').first()
+    await row.waitFor({ timeout: 15_000 })
+    return row
+  }
+  const panel = await openWorkspaceSessions(page, workspaceTitle)
+  const row = panel.locator('[role="treeitem"]').first()
+  await row.waitFor({ timeout: 15_000 })
+  return row
+}
+
+/**
+ * Open whatever session panel the sidebar currently offers.
+ * @param page - page under test.
+ * @returns the open session panel.
+ */
+export async function openAnySessionsPanel(page: Page): Promise<Locator> {
+  if (await page.locator('[data-workspace-session-panel]').count() > 0) {
+    return page.locator('[data-workspace-session-panel]')
+  }
+  if (await page.locator('[data-space-id]').count() > 0) return await openWorkspaceSessions(page)
+  return await openUngroupedSessions(page)
+}
+
+/**
+ * Open the panel holding one Session by durable id and select it.
+ * @param page - page under test.
+ * @param sessionId - durable Session id.
+ * @param workspaceTitle - card title to match when the session belongs to a Workspace.
+ * @returns the selected Session row.
+ */
+export async function openSessionById(page: Page, sessionId: string, workspaceTitle?: string): Promise<Locator> {
+  const existing = page.locator(`[data-workspace-session-panel] [data-row-key="session:${sessionId}"]`)
+  if (await existing.count() === 0) {
+    if (workspaceTitle === undefined && await page.locator('[data-space-id]').count() === 0) {
+      await openUngroupedSessions(page)
+    } else {
+      await openWorkspaceSessions(page, workspaceTitle)
+    }
+  }
+  const row = page.locator(`[data-workspace-session-panel] [data-row-key="session:${sessionId}"]`)
+  await row.waitFor({ timeout: 15_000 })
+  await row.click()
+  return row
+}
+
+/**
+ * Open the panel holding one Session by its displayed title and select it.
+ * @param page - page under test.
+ * @param title - displayed Session title or its substring.
+ * @param workspaceTitle - card title to match when the session belongs to a Workspace.
+ * @returns the selected Session row.
+ */
+export async function openSessionByTitle(page: Page, title: string, workspaceTitle?: string): Promise<Locator> {
+  const existing = page.locator('[data-workspace-session-panel] [role="treeitem"]').filter({ hasText: title })
+  if (await existing.count() === 0) {
+    if (workspaceTitle === undefined && await page.locator('[data-space-id]').count() === 0) {
+      await openUngroupedSessions(page)
+    } else {
+      await openWorkspaceSessions(page, workspaceTitle)
+    }
+  }
+  const row = page.locator('[data-workspace-session-panel] [role="treeitem"]').filter({ hasText: title }).first()
+  await row.waitFor({ timeout: 15_000 })
+  await row.click()
+  return row
+}
+
+/**
+ * Open the panel of Sessions outside every Workspace through the Ungrouped header.
+ * @param page - page under test.
+ * @returns the open session panel.
+ */
+export async function openUngroupedSessions(page: Page): Promise<Locator> {
+  await page.locator('[data-group-key="__loose"] [role="button"]').first().click()
+  const panel = page.locator('[data-workspace-session-panel]')
+  await panel.waitFor({ timeout: 15_000 })
+  return panel
+}
+
+/**
+ * Result rows of the sidebar's Session search.
+ * @param page - page under test.
+ * @returns the result-button locator, in displayed order.
+ */
+export function sidebarSearchResults(page: Page): Locator {
+  return page.locator('[data-groups-scroll] button[data-session-id]')
+}
+
+/**
  * Replace the composer draft through per-key gestures. `fill()` issues
  * select-all and insertText inside one task; directly after a trigger-menu or
  * chip interaction Lexical's internal selection has not yet absorbed the DOM

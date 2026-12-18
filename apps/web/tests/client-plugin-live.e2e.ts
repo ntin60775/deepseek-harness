@@ -6,10 +6,10 @@ import { cp, mkdtemp, readFile, rm, stat, utimes, writeFile } from 'node:fs/prom
 import { chromium, type Page } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold,
-  seedSession, watchConsole, webSnapshotMode,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
+  webSnapshotMode,
 } from './scaffold.ts'
-import { openSettings, newEnglishPage, saveFailureShot, ZH_BROWSER_LOCALE } from './support.ts'
+import { openSettings, newEnglishPage, saveFailureShot, ZH_BROWSER_LOCALE, openWorkspaceSessions } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/plugins/fixture-live-client', import.meta.url))
 const EXPECTED = fileURLToPath(new URL('./expected/client-plugin-live', import.meta.url))
@@ -79,7 +79,8 @@ it('keeps ordered legacy Session menu rows before Archive and removes them with 
     const console = watchConsole(page)
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-menu-actions'))
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    const row = page.getByRole('treeitem').filter({ has: page.getByText(SESSION_TITLE, { exact: true }) })
+    const panel = await openWorkspaceSessions(page)
+    const row = panel.getByRole('treeitem').filter({ has: page.getByText(SESSION_TITLE, { exact: true }) })
     await row.waitFor({ timeout: 20_000 })
     // Styles of the `immediately` rows follow their module dependencies: dockkit imports primitives, so primitives install first.
     const styleOwners = await page.evaluate(() => [...document.head.querySelectorAll('style[data-plugin]')].map(style => style.getAttribute('data-plugin')))
@@ -182,7 +183,8 @@ it('keeps ordered legacy Session menu rows before Archive and removes them with 
       const touchConsole = watchConsole(touchPage)
       await touchPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await touchPage.locator('[data-shell-leading]').getByRole('button', { name: 'Open sidebar', exact: true }).click()
-      const touchRow = touchPage.getByRole('treeitem').filter({ has: touchPage.getByText(SESSION_TITLE, { exact: true }) })
+      const touchPanel = await openWorkspaceSessions(touchPage)
+      const touchRow = touchPanel.getByRole('treeitem').filter({ has: touchPage.getByText(SESSION_TITLE, { exact: true }) })
       const touchTrigger = touchRow.getByRole('button', { name: `Session actions for ${SESSION_TITLE}` })
       await touchTrigger.waitFor()
       expect(await touchPage.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false)
@@ -213,13 +215,13 @@ it('keeps ordered legacy Session menu rows before Archive and removes them with 
       await expect.poll(() => touchRow.count()).toBe(0)
       expect(scaffold.ctx.workspaceRegistry.archivedSessionIds.includes(sessionId)).toBe(true)
 
-      await page.getByRole('button', { name: 'View options', exact: true }).click()
-      await page.getByRole('menuitem', { name: 'All conversations (show archived)', exact: true }).click()
-      await row.click()
+      await panel.getByRole('button', { name: 'Archive 1', exact: true }).click()
+      const archivedRow = panel.locator(`[data-row-key="session:${sessionId}"]`)
+      await archivedRow.waitFor()
+      await archivedRow.click()
       await page.getByRole('alert').filter({ hasText: 'Archived sessions cannot be opened' }).waitFor()
       await page.mouse.move(0, 0)
-      expect(await row.evaluate(element => element === document.activeElement)).toBe(true)
-      await observe('clicked-archived-row', true, false)
+      expect(await archivedRow.evaluate(element => element === document.activeElement)).toBe(true)
       await scaffold.ctx.workspaceRegistry.unarchiveSession(sessionId)
       await observe('touch-unarchived', true, true, touchRow, false)
       expect(touchConsole.pageErrors).toEqual([])

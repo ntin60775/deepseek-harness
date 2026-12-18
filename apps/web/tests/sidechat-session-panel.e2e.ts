@@ -133,7 +133,7 @@ describe('web e2e: side conversations in the Session panel', () => {
     await page.getByRole('button', { name: 'Collapse right sidebar', exact: true }).click()
     await showSessionPanel(page)
     expect(await section.count()).toBe(0)
-    expect(await page.getByRole('treeitem').filter({ hasText: SIDE_TITLE }).count()).toBe(0)
+    expect(await page.locator('[data-workspace-session-panel] [role="treeitem"]').filter({ hasText: SIDE_TITLE }).count()).toBe(0)
 
     await page.getByRole('button', { name: 'Open right sidebar', exact: true }).click()
     await page.locator('[data-session-panel]').waitFor({ state: 'detached' })

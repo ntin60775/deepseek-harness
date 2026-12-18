@@ -24,8 +24,10 @@ import type {} from '@deepseek-ai/dsh-system-prompt'
 import { sessionFixtureName } from '@deepseek-ai/dsh-session-snapshot'
 import { snapshotSubagentDescriptor } from '@deepseek-ai/dsh-subagent'
 import { createChatScrollFixture, type ChatScrollFixture } from './chat-scroll-fixture.ts'
-import { foldStoredSession, launchWebScaffold, parseSeedFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, openSettings, showSessionPanel } from './support.ts'
+import {
+  foldStoredSession, launchWebScaffold, parseSeedFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+} from './scaffold.ts'
+import { newEnglishPage, openSettings, showSessionPanel, sidebarSearchResults } from './support.ts'
 
 declare global {
   interface Window {
@@ -449,7 +451,7 @@ async function openSessionBySearch(page: Page, query: string): Promise<void> {
   const searchButton = page.getByRole('button', { name: 'Search sessions' })
   if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
   await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(query)
-  const results = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+  const results = sidebarSearchResults(page)
   await expect.poll(() => results.count(), { timeout: 60_000 }).toBe(1)
   await results.click()
 }

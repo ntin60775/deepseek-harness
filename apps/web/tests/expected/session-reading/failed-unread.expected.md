@@ -1,1 +1,6 @@
-- treeitem "Unread Untitled {{age}}"
+- treeitem "Unread Use the read tool twice 1min Session actions for Use the read tool twice Pin session Archive session Delete session" [selected]:
+  - text: Unread Use the read tool twice {{age}}
+  - button "Session actions for Use the read tool twice"
+  - button "Pin session"
+  - button "Archive session"
+  - button "Delete session"

@@ -4,8 +4,11 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { chromium, type Browser } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
-import { compareOrRefreshGolden, launchWebScaffold, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { experimentalBundleDescription } from './support.ts'
+import {
+  compareOrRefreshGolden, launchWebScaffold, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode,
+  type WebScaffold,
+} from './scaffold.ts'
+import { experimentalBundleDescription, openUngroupedSessions } from './support.ts'
 
 const bundle = fileURLToPath(new URL('../../../packages/experimental/inspector-profile', import.meta.url))
 const fixture = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v4.jsonl', import.meta.url))
@@ -171,9 +174,8 @@ it.each([
     snapshot.push(`- component: ${await row.getByText(title, { exact: true }).innerText()}`,
       `  description: ${await row.getByText(description, { exact: true }).innerText()}`)
   }
-  const workspace = page.getByRole('treeitem').first()
-  if (await workspace.getAttribute('aria-expanded') === 'false') await workspace.click()
-  await page.locator('[data-row-key="session:inspector-copy"]').click()
+  const sessionPanel = await openUngroupedSessions(page)
+  await sessionPanel.locator('[data-row-key="session:inspector-copy"]').click()
   await page.getByRole('button', { name: copy.openSidebar, exact: true }).click()
   const sessionGuide = page.locator('[data-sidebar-right-guide-entry="session-inspector-log"]')
   await sessionGuide.getByText(copy.sidebarDescription, { exact: true }).waitFor()
@@ -266,8 +268,8 @@ it('opens bottom DevTools and retains its document and selected panel across Ses
   await page.setViewportSize({ width: 1440, height: 900 })
   const tripwire = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await page.getByRole('treeitem').first().click()
-  await page.locator('[data-row-key="session:shared-a"]').click()
+  const sessionPanel = await openUngroupedSessions(page)
+  await sessionPanel.locator('[data-row-key="session:shared-a"]').click()
   await page.locator('[data-inspector-panel]').waitFor({ state: 'attached' })
   await page.keyboard.press('ControlOrMeta+Shift+Period')
   const iframe = page.locator('iframe[data-inspector-devtools]')
@@ -278,10 +280,8 @@ it('opens bottom DevTools and retains its document and selected panel across Ses
   expect(await frontend.getByRole('menuitem', { name: /^internal(?:\s|$)/u }).count()).toBe(0)
   const extraPage = await page.context().newPage()
   await extraPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  const extraGroup = extraPage.getByRole('treeitem').first()
-  await extraGroup.waitFor()
-  if (await extraGroup.getAttribute('aria-expanded') === 'false') await extraGroup.click()
-  await extraPage.locator('[data-row-key="session:shared-a"]').click()
+  const extraSessionPanel = await openUngroupedSessions(extraPage)
+  await extraSessionPanel.locator('[data-row-key="session:shared-a"]').click()
   await extraPage.locator('[data-inspector-panel]').waitFor({ state: 'attached' })
   await extraPage.keyboard.press('ControlOrMeta+Shift+Period')
   const extraFrontend = extraPage.frameLocator('iframe[data-inspector-devtools]')

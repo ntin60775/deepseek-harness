@@ -55,6 +55,15 @@
         - button "Edit shortcut for Close current page or window"
         - text: Close current page or window Ctrl + Alt + W
       - listitem:
+        - button "Edit shortcut for Next reasoning level"
+        - text: Next reasoning level Ctrl + Alt + E
+      - listitem:
+        - button "Edit shortcut for Previous reasoning level"
+        - text: Previous reasoning level Ctrl + Alt + Shift + E
+      - listitem:
+        - button "Edit shortcut for Open model picker"
+        - text: Open model picker Ctrl + Alt + M
+      - listitem:
         - button "Edit shortcut for Toggle read/unread"
         - text: Toggle read/unread Ctrl + Shift + U
   - region "Message input":

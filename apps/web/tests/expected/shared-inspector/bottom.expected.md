@@ -1,6 +1,6 @@
 - shortcut: Ctrl/Cmd+Shift+.
 - header: 13px, tablist [NodeJS inspector selected, Slots], X collapse button
-- opened: main 495px, bottom 405px
-- resized up/down: main 540px, bottom 360px
-- collapsed: main 900px, iframe retained
+- opened: main 475px, bottom 405px
+- resized up/down: main 520px, bottom 360px
+- collapsed: main 880px, iframe retained
 - reopened: same iframe document and height, Sources still selected

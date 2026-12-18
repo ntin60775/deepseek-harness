@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Page } from 'playwright'
 import { expect, it, onTestFinished } from 'vitest'
 import { launchWebScaffold, seedSession, selectedSessionFixture, watchConsole } from './scaffold.ts'
-import { newEnglishPage } from './support.ts'
+import { newEnglishPage, openWorkspaceTopSession } from './support.ts'
 
 it.each(['turn-tail-actions', 'goal-multi-turn-actions', 'present'] as const)(
   'preserves process and answer spacing in cold %s history', async (scenario) => {
@@ -24,8 +24,7 @@ it.each(['turn-tail-actions', 'goal-multi-turn-actions', 'present'] as const)(
     const page = await newEnglishPage(browser)
     const console = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     const controls = page.locator('[data-turn-process]')
     await expect.poll(() => controls.count()).toBe(scenario === 'goal-multi-turn-actions' ? 2 : 1)
     const process = controls.first()
@@ -130,8 +129,7 @@ it.each(['question-composer', 'question-composer-twice', 'minimal-compact'] as c
   const page = await newEnglishPage(browser)
   const console = watchConsole(page)
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-  await page.locator('[role="treeitem"]').first().click()
-  await page.locator('[role="treeitem"]').nth(1).click()
+  await openWorkspaceTopSession(page)
   const process = page.locator('[data-turn-process]').first()
   await process.waitFor()
   if (scenario === 'question-composer') {

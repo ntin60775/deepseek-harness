@@ -11,15 +11,10 @@ import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { LlmAdapter } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-webhook'
 import {
-  captureExpandedTurnProcessAria,
-  captureStableAria,
-  compareOrRefreshGolden,
-  launchWebScaffold,
-  watchConsole,
-  webSnapshotMode,
-  type WebScaffold,
+  captureExpandedTurnProcessAria, captureStableAria, compareOrRefreshGolden, launchWebScaffold, watchConsole,
+  webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { saveFailureShot, startWithSessionPanelHidden } from './support.ts'
+import { saveFailureShot, startWithSessionPanelHidden, openWorkspaceSessions } from './support.ts'
 
 const MODE = webSnapshotMode()
 const OVERLAY = fileURLToPath(new URL('../../../packages/experimental/webhook-github/examples/github-review/cordis.yml', import.meta.url))
@@ -199,10 +194,9 @@ describe.skipIf(MODE === 'record')('web e2e: GitHub ready-for-review', () => {
     if (content?.type !== 'text') throw new Error('webhook prompt was not text')
     expect(content.text).toContain('exact head SHA bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb')
 
-    const workspaceRow = page.locator('[role="treeitem"]').first()
-    if (await workspaceRow.getAttribute('aria-expanded') !== 'true') await workspaceRow.click()
+    const panel = await openWorkspaceSessions(page)
     await page.bringToFront()
-    await page.getByText(TITLE, { exact: true }).click()
+    await panel.getByText(TITLE, { exact: true }).click()
     await page.getByText(REPLY, { exact: true }).waitFor({ state: 'visible', timeout: 30_000 })
     const reviewRow = page.locator('[role="treeitem"]').filter({ has: page.getByText(TITLE, { exact: true }) })
     await expect.poll(() => reviewRow.getByText('Unread', { exact: true }).count()).toBe(0)

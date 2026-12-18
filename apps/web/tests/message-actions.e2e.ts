@@ -12,10 +12,14 @@ import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import {
-  acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, parseSeedFixture, realizeSeedFixture, renderSeedFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+  acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
+  fixtureUserPrompts, launchWebScaffold, parseSeedFixture, realizeSeedFixture, renderSeedFixture, seedSession,
+  watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { openSettings, newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot, WEB_FIXTURE_TIME } from './support.ts'
+import {
+  openSettings, newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot, WEB_FIXTURE_TIME,
+  openWorkspaceTopSession, openUngroupedSessions,
+} from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/message-actions', import.meta.url))
@@ -234,12 +238,7 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
 
   it.skipIf(MODE === 'record')('enables branch only on the completed transcript tail', async () => {
     onTestFailed(() => saveFailureShot(page, 'screenshots/non-migrating-session-reads/web-e2e-message-actions'))
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await openWorkspaceTopSession(page)
     await expect.poll(() => page.getByText(MID_TURN_TEXT, { exact: true }).count(), { timeout: 15_000 }).toBe(1)
     await expect.poll(() => page.getByText('DONE', { exact: true }).count(), { timeout: 15_000 }).toBe(1)
     await expect.poll(
@@ -371,6 +370,7 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
 
   it.skipIf(MODE === 'record')('forks through the settled-message and session-row actions', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-message-fork'))
+    await openUngroupedSessions(page)
     // The second answer is followed by another completed user turn in the source.
     const existing = new Set(scaffold.ctx.agents.list().map(agent => agent.id))
     await page.getByRole('button', { name: 'Branch into a new conversation' }).nth(1).click()
@@ -444,7 +444,8 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
     await seedSession(scaffold, completedTailFixture(await readFile(SEED, 'utf8')), id)
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
-    const row = page.locator(`[data-row-key="session:${id}"]`)
+    const panel = await openUngroupedSessions(page)
+    const row = panel.locator(`[data-row-key="session:${id}"]`)
     await row.waitFor()
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     expect(scaffold.ctx.agents.get(id)).toBeUndefined()
@@ -478,8 +479,8 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
 
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
-    await page.getByRole('button', { name: /^Show \d+ more sessions$/ }).click()
-    const row = page.locator(`[data-row-key="session:${id}"]`)
+    const panel = await openUngroupedSessions(page)
+    const row = panel.locator(`[data-row-key="session:${id}"]`)
     await row.waitFor()
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
     const forkRequests: string[] = []

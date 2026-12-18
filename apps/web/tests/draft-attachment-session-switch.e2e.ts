@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openUngroupedSessions } from './support.ts'
 
 const MODE = webSnapshotMode()
 const SEED_ID = 'draft-attachment-switch-a'
@@ -58,11 +58,9 @@ describe.skipIf(MODE === 'record')('web e2e: draft attachment across a session s
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    // Expand the workspace group and open the seeded session.
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator(`[data-row-key="session:${SEED_ID}"]`)
+    // Open the Ungrouped session panel and the seeded session.
+    const panel = await openUngroupedSessions(page)
+    const sessionRow = panel.locator(`[data-row-key="session:${SEED_ID}"]`)
     await sessionRow.waitFor({ timeout: 15_000 })
     await sessionRow.click()
     await page.locator('[data-composer-input]').first().waitFor({ timeout: 15_000 })

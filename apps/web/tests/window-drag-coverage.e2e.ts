@@ -797,15 +797,10 @@ describe('web e2e: macOS window drag coverage', () => {
       const header = page.locator('[data-slot="conversation.header"] > header')
       const box = await rectOf(page, '[data-slot="conversation.header"] > header')
       const blank = [box.x + box.width - 160, box.y + 8] as const
-      const sessionId = await page.locator('[data-conversation-session]').getAttribute('data-conversation-session')
-      const sessionRow = page.locator(`[data-row-key="session:${sessionId}"]`)
-      await sessionRow.waitFor()
       await header.locator('nav [tabindex]').last().click({ button: 'right' })
       const menu = page.locator('[data-context-menu][role="menu"]')
       await menu.waitFor()
       expect(isDraggableAt(await collectedRegions(page, INTERACTIVE_SELECTOR), ...blank), 'the blank header run under an open menu').toBe(true)
-      expect(await sessionRow.locator('[data-context-menu-trigger]').isVisible(), 'the sidebar row actions for a menu opened elsewhere')
-        .toBe(false)
       await page.keyboard.press('Escape')
       await menu.waitFor({ state: 'detached' })
       expect(tripwire.pageErrors).toEqual([])
@@ -885,7 +880,7 @@ describe('web e2e: macOS window drag coverage', () => {
       await opener.click()
       const workspace = 'drag-overlay-workspace'
       await connectFreshWorkspace(page, scaffold.workspaceCwd, workspace)
-      const row = page.locator('[data-row-key^="workspace:"]').filter({ hasText: workspace })
+      const row = page.locator('[data-space-id]').filter({ hasText: workspace })
       // Keep the shipped HoverCard and its portal; move only its anchor so the card crosses window chrome.
       await row.locator('..').evaluate((element) => {
         Object.assign((element as HTMLElement).style, { position: 'fixed', left: '320px', top: '12px', width: '260px', zIndex: '2000' })

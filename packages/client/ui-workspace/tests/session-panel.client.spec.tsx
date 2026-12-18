@@ -123,9 +123,9 @@ function rowIds(): (string | null)[] {
 describe('Session panel', () => {
   it('renders nothing while closed and opens with the selected space title, count, and search field', () => {
     const b = mount({ workspaces: [workspace('alpha', ['s1'])], sessions: [summary('s1', 1)] })
-    expect(document.querySelector('[data-session-panel]')).toBeNull()
+    expect(document.querySelector('[data-workspace-session-panel]')).toBeNull()
     act(() => { b.panel.set({ spaceId: wid('alpha'), open: true }) })
-    expect(document.querySelector('[data-session-panel]')).not.toBeNull()
+    expect(document.querySelector('[data-workspace-session-panel]')).not.toBeNull()
     expect(screen.getByText('alpha')).toBeTruthy()
     expect(screen.getByText('1')).toBeTruthy()
     expect(screen.getByPlaceholderText('搜索会话名称')).toBeTruthy()
@@ -251,7 +251,7 @@ describe('Session panel', () => {
     expect(rowIds()).toEqual(['s1'])
     act(() => { b.workspaces.set({ ...b.workspaces.getSnapshot(), items: [] }) })
     await waitFor(() => { expect(b.closeSessionPanel).toHaveBeenCalled() })
-    expect(document.querySelector('[data-session-panel]')).toBeNull()
+    expect(document.querySelector('[data-workspace-session-panel]')).toBeNull()
   })
 
   it('shows the quick action strip and row seats for non-blank rows, hides blocked origins, and omits actions for blank rows', () => {

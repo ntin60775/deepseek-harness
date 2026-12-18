@@ -18,7 +18,7 @@ import { expect, it, onTestFailed } from 'vitest'
 import type { SessionListValue } from '@deepseek-ai/dsh-api-session-controller/types'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, openSettings, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, openSettings, saveFailureShot, openWorkspaceSessions } from './support.ts'
 
 const OVERLAY_TEMPLATE = fileURLToPath(new URL('./fixtures/deepseek-chat-import-account/cordis.patch.yml', import.meta.url))
 const TOKEN = 'dsh_account_import_test'
@@ -171,7 +171,8 @@ it('refreshes the Session list after account import and shows both titles after 
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     // The dialog preselects the Workspace of the Session in view, so the scenario starts in one.
     await connectFreshWorkspace(page, scaffold.workspaceCwd)
-    const rows = page.getByRole('treeitem')
+    const panel = await openWorkspaceSessions(page)
+    const rows = panel.getByRole('treeitem')
     await rows.filter({ has: page.getByText('New Session', { exact: true }) }).waitFor({ timeout: 15_000 })
     await openSettings(page, 'en')
     const settings = page.getByRole('dialog', { name: 'Settings' })

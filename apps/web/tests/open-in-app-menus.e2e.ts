@@ -8,6 +8,7 @@ import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environ
 import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
+import { openUngroupedSessions, openAnySessionsPanel } from './support.ts'
 
 const FIRST = 'open-app-menu-foreground'
 const OTHER = 'open-app-menu-background'
@@ -26,8 +27,7 @@ const devices = [
 /** Choose the recorded Session through the real sidebar before testing viewport changes. */
 async function openSeed(page: Page, url: string): Promise<void> {
   await page.goto(url)
-  const group = page.locator('[data-row-key^="workspace:"]').filter({ hasText: 'Ungrouped' })
-  await group.click()
+  await openUngroupedSessions(page)
   await page.locator(`[data-row-key="session:${FIRST}"]`).click()
   await page.getByText('DONE', { exact: true }).waitFor()
 }
@@ -143,7 +143,8 @@ describe('Open in Session menus', () => {
     const dialog = page.getByRole('dialog', { name: 'Exporting Session', exact: true })
     await dialog.waitFor()
     expect(await dialog.textContent()).toContain(`Session: ${FIRST} `)
-    const other = page.locator(`[data-row-key="session:${OTHER}"]`)
+    const panel = await openAnySessionsPanel(page)
+    const other = panel.locator(`[data-row-key="session:${OTHER}"]`)
     // Exercise navigation's real handler while the modal owns pointer hit-testing.
     await other.dispatchEvent('click')
     await expect.poll(() => other.getAttribute('aria-selected')).toBe('true')
@@ -225,8 +226,10 @@ describe('Open in Session menus', () => {
     response.resolve(502)
     await page.getByText('Could not open. Try again.', { exact: true }).waitFor()
     expect(await page.evaluate(() => localStorage.getItem('dsh.open-in-app.choice'))).toBeNull()
-    await background.hover()
-    await background.getByRole('button', { name: /actions/i }).click()
+    const reopened = await openAnySessionsPanel(page)
+    await reopened.locator(`[data-row-key="session:${OTHER}"]`).hover()
+    const backgroundAfter = reopened.locator(`[data-row-key="session:${OTHER}"]`)
+    await backgroundAfter.getByRole('button', { name: /actions/i }).click()
     await expect.poll(() => page.getByRole('menuitem', { name: 'Open in', exact: true }).isEnabled()).toBe(true)
     expect(await page.getByRole('menuitem', { name: 'Show in Finder', exact: true }).count()).toBe(0)
   })

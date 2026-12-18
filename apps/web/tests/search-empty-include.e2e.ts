@@ -4,10 +4,10 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
-  launchWebScaffold, seedSession, selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession,
+  selectedSessionFixture, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandTurnProcesses, newEnglishPage, saveFailureShot } from './support.ts'
+import { expandTurnProcesses, newEnglishPage, saveFailureShot, openWorkspaceTopSession } from './support.ts'
 
 const ROOT = fileURLToPath(new URL('../../../snapshots', import.meta.url))
 const MODE = webSnapshotMode()
@@ -38,8 +38,7 @@ describe.skipIf(MODE === 'record')('web e2e: search-empty-include', () => {
 
   it('renders both recorded searches as file-grouped matches rather than generic JSON', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-search-empty-include'))
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     await page.getByText('DONE', { exact: true }).waitFor({ timeout: 15_000 })
     await expandTurnProcesses(page)
     const calls = page.locator('[data-variant="search"]')

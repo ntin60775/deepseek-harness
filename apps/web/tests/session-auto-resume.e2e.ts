@@ -17,7 +17,7 @@ import {
   assertFixtureInventory, launchWebScaffold, recordFixture, renderSeedFixture, parseSeedFixture, seedSession,
   selectedSessionFixture, watchConsole, webSnapshotMode,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openWorkspaceTopSession } from './support.ts'
 
 const DIR = fileURLToPath(new URL('../../../snapshots/web/session-auto-resume', import.meta.url))
 const FIXTURE = join(DIR, `session.v${SESSION_FORMAT_VERSION}.jsonl`)
@@ -77,8 +77,7 @@ it('continues a Session a Host shutdown interrupted once the bundle is switched 
     const tripwire = watchConsole(page)
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-auto-resume'))
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await page.locator('[role="treeitem"]').first().click()
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
 
     const settled = scaffold.whenTurnSettled()
     const enabled = await scaffold.ctx.pluginManager.setBundleEnabled(BUNDLE, true)

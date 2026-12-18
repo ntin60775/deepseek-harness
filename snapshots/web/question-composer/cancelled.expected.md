@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": Use the ask_user_question tool to
   - button "Session panel"

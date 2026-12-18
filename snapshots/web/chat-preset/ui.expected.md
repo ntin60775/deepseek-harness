@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": Reply exactly CHAT_PRESET_REQUEST_OK and
   - text: Chat mode
@@ -26,3 +27,16 @@
 - button "1 turns 1 steps · {{throughput}} tok/s": 1 turns 1 steps{{throughput}} tok/s
 - button "14 tok · Cache hit 0%": 14 tokCache hit 0%
 - button "0% of context used": 0%
+- region "Workspace sessions":
+  - text: Ungrouped 1
+  - button "Close panel"
+  - textbox "Search sessions":
+    - /placeholder: Search session names
+  - text: Sessions Active first
+  - tree "Sessions":
+    - treeitem "Reply exactly CHAT_PRESET_REQUEST_OK and now Session actions for Reply exactly CHAT_PRESET_REQUEST_OK and Pin session Archive session Delete session" [selected]:
+      - text: Reply exactly CHAT_PRESET_REQUEST_OK and now
+      - button "Session actions for Reply exactly CHAT_PRESET_REQUEST_OK and"
+      - button "Pin session"
+      - button "Archive session"
+      - button "Delete session"

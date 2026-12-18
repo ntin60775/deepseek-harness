@@ -1,7 +1,6 @@
 - tree "Sessions":
-  - treeitem "{{workspace}}" [expanded]
-  - treeitem "Review deepseek-ai/deepseek-harness#314 Session actions for Review deepseek-ai/deepseek-harness#314 Pin session Archive session Delete session" [selected]:
-    - text: Review deepseek-ai/deepseek-harness#314
+  - treeitem "Review deepseek-ai/deepseek-harness#314 now Session actions for Review deepseek-ai/deepseek-harness#314 Pin session Archive session Delete session" [selected]:
+    - text: Review deepseek-ai/deepseek-harness#314 now
     - button "Session actions for Review deepseek-ai/deepseek-harness#314"
     - button "Pin session"
     - button "Archive session"
@@ -9,6 +8,7 @@
 
 ---
 
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": Review deepseek-ai/deepseek-harness#314
   - text: Standard mode

@@ -1,7 +1,7 @@
 # К2.2 — действия панели и inline-переименование (probe tickets/workspace-groups/02-evidence/panel-actions.txt)
 
 Тикет 02, критерий К2.2 (Г4). Прогон 2026-12-18 в worktree workspace-groups-02,
-базовый коммит 68827e2974, срез HEAD 9d1307a96c.
+базовый коммит перед тикетом 02, срез HEAD ветки 02.
 
 ## Команды и результат
 
@@ -38,7 +38,7 @@ inline-переименование пространства и меню (пус
 
 ## Красное на базовом коммите
 
-Изменённые спеки скопированы в чистый worktree базового коммита 68827e2974:
+Изменённые спеки скопированы в чистый worktree базового коммита перед тикетом 02:
 
 ```
 $ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx

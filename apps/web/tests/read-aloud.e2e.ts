@@ -11,10 +11,10 @@ import { fileURLToPath } from 'node:url'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
-  captureStableAria, compareOrRefreshGolden, launchWebScaffold, parseSeedFixture, renderSeedFixture, seedSession, watchConsole,
-  webSnapshotMode, type WebScaffold,
+  captureStableAria, compareOrRefreshGolden, launchWebScaffold, parseSeedFixture, renderSeedFixture, seedSession,
+  watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot, openWorkspaceTopSession } from './support.ts'
 
 const OVERLAY_TEMPLATE = fileURLToPath(new URL('./fixtures/read-aloud/cordis.patch.yml', import.meta.url))
 const BUNDLE = fileURLToPath(new URL('../../../packages/experimental/read-aloud-bundle', import.meta.url))
@@ -134,12 +134,7 @@ describe.skipIf(MODE === 'record')('web e2e: paced read-aloud of a settled reply
 
   it('synthesizes one segment per request as playback advances, stops on a second click, and reports a failed request', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-read-aloud'))
-    const groupRow = page.locator('[role="treeitem"]').first()
-    await groupRow.waitFor({ timeout: 15_000 })
-    await groupRow.click()
-    const sessionRow = page.locator('[role="treeitem"]').nth(1)
-    await sessionRow.waitFor({ timeout: 10_000 })
-    await sessionRow.click()
+    await openWorkspaceTopSession(page)
     await expect.poll(() => page.getByText(SENTENCES[0]!, { exact: true }).count(), { timeout: 15_000 }).toBe(1)
 
     // The control appears once the Host reports a usable credential; nothing was synthesized to show it.
@@ -244,7 +239,7 @@ describe.skipIf(MODE === 'record')('web e2e: paced read-aloud of a settled reply
     expect(services.requests[before + 1]!.body.voice_id).toBe('tide')
 
     // Leaving the details stops the sample; a reading started afterwards uses the saved voice.
-    await page.locator('[role="treeitem"]').nth(1).click()
+    await openWorkspaceTopSession(page)
     const read = page.getByRole('button', { name: 'Read aloud', exact: true })
     await read.waitFor({ timeout: 15_000 })
     await read.click()

@@ -18,14 +18,9 @@ import type { SessionEvent } from '@deepseek-ai/dsh-session'
 import { SESSION_FORMAT_VERSION, type SessionId } from '@deepseek-ai/dsh-session'
 import { createChatScrollFixture, type ChatScrollFixture } from './chat-scroll-fixture.ts'
 import {
-  launchWebScaffold,
-  parseSeedFixture,
-  seedSession,
-  watchConsole,
-  webSnapshotMode,
-  type WebScaffold,
+  launchWebScaffold, parseSeedFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, openSettings, saveFailureShot } from './support.ts'
+import { expandOwningTurnProcess, newEnglishPage, openSettings, saveFailureShot, sidebarSearchResults } from './support.ts'
 
 const MODE = webSnapshotMode()
 const HISTORY_SESSION_ID = 'chat-scroll-history-e2e'
@@ -322,7 +317,7 @@ async function openSeed(page: Page, fixture: ChatScrollFixture, tailMarker?: str
   // query itself triggers lazy content-index reconciliation; no transient
   // empty-state paint is used as a barrier.
   await search.fill(fixture.markers.user(1))
-  const results = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+  const results = sidebarSearchResults(page)
   await expect.poll(() => results.count(), { timeout: 60_000 }).toBe(1)
   await results.click()
   await page.getByRole('tab', { name: 'Chat', exact: true }).waitFor({ timeout: 30_000 })
@@ -1129,7 +1124,7 @@ describe('web e2e: long Chat scroll contract', () => {
       const sampleReturn = async (marker: string): Promise<ReturnFrame[]> => {
         await openSeed(page, fixtureB, fixtureB.markers.assistant(fixtureB.turns))
         await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(fixtureA.markers.user(1))
-        const result = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+        const result = sidebarSearchResults(page)
         await expect.poll(() => result.count()).toBe(1)
         // Start before the click; the first visible A frame is part of the assertion, not a setup wait.
         const trace = page.evaluate(({ marker, identity }) => new Promise<ReturnFrame[]>((resolve) => {

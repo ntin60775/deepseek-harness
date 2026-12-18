@@ -9,10 +9,13 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { deriveReplayScript } from '@deepseek-ai/dsh-llm-replay'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import {
-  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, parseSeedFixture, readPersistedEvents, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold,
+  parseSeedFixture, readPersistedEvents, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, openSettings, pinBrowserClock, pinHostClock, saveFailureShot, WEB_FIXTURE_TIME, writeComposerDraft } from './support.ts'
+import {
+  newEnglishPage, openSettings, pinBrowserClock, pinHostClock, saveFailureShot, WEB_FIXTURE_TIME, writeComposerDraft,
+  openWorkspaceTopSession,
+} from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/collapse-timing', import.meta.url))
@@ -125,10 +128,7 @@ describe.skipIf(MODE === 'record')('web e2e: recorded collapse timing', () => {
     // Selecting the current client default does not create a saved Host preference.
     await selectPreference('Work details', 'Compact')
     await selectPreference('Work details', 'Detailed')
-    const group = page.getByRole('treeitem').first()
-    await group.waitFor()
-    if (await group.getAttribute('aria-expanded') === 'false') await group.click()
-    await page.getByRole('treeitem').nth(1).click()
+    await openWorkspaceTopSession(page)
     await page.getByText('DONE', { exact: true }).waitFor()
     await expectProcess(1, false)
     await capture('completion.expected.md')

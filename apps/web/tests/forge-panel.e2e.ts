@@ -19,8 +19,8 @@ import {
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspaceZh, dismissSessionPanel, hideSessionPanel, saveFailureShot, sessionPanelToggle, showSessionPanel,
-  writeComposerDraft, ZH_BROWSER_LOCALE,
+  connectFreshWorkspaceZh, dismissSessionPanel, hideSessionPanel, openWorkspaceSessions, saveFailureShot, sessionPanelToggle,
+  showSessionPanel, writeComposerDraft, ZH_BROWSER_LOCALE,
 } from './support.ts'
 
 declare global {
@@ -1670,13 +1670,15 @@ it.skipIf(MODE === 'record')('starts a Session in a worktree before its first me
   expect(await sessionPanelToggle(page).getAttribute('aria-expanded')).toBe('false')
 
   // The Session row marks the worktree and its change request's state, and its hover card names both.
-  const row = page.locator(`[data-row-key="session:${sessionId}"]`)
+  await openWorkspaceSessions(page)
+  const row = page.locator(`[data-workspace-session-panel] [data-row-key="session:${sessionId}"]`)
   await row.getByRole('img', { name: '在自己的工作树中', exact: true }).waitFor({ timeout: 20_000 })
   await row.getByRole('img', { name: '变更请求状态：需要处理 · 检查失败', exact: true }).waitFor({ timeout: 20_000 })
   // A fresh page cannot retain the previous browser source's status values.
   await page.goto('about:blank')
   await expect.poll(() => scaffold.ctx.storageDomain.get('forge_panel_change_requests')).toBeUndefined()
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+  await openWorkspaceSessions(page)
   await row.getByRole('img', { name: '变更请求状态：需要处理 · 检查失败', exact: true }).waitFor({ timeout: 20_000 })
   await row.hover()
   const rowHover = page.locator('[data-forge-session-hover]')
@@ -2205,7 +2207,7 @@ it.skipIf(MODE === 'record')('shows the local changes of the Session by scope an
   const originalFile = await panelFile.elementHandle()
   await page.getByRole('button', { name: /^(?:New session|新.*会话)$/ }).last().click()
   await expect.poll(() => view.isVisible()).toBe(false)
-  await page.locator(`[data-row-key="session:${sessionId}"]`).click()
+  await (await openWorkspaceSessions(page)).locator(`[data-row-key="session:${sessionId}"]`).click()
   await panelFile.getByText('export const n6 = 6', { exact: true }).first().waitFor({ timeout: 20_000 })
   expect(await panelFile.evaluate((element, original) => element === original, originalFile)).toBe(true)
   await expect.poll(() => docsFile.getAttribute('data-expanded')).toBe(null)
@@ -2421,7 +2423,7 @@ it.skipIf(MODE === 'record')('retains a wrapped code line and tree width across 
       await layout()
       expect(await scroll.evaluate(element => element.clientWidth)).toBe(0)
       if (destination === 'tab') await page.getByRole('tab').filter({ hasText: '#7 的变更' }).click()
-      else await page.locator(`[data-row-key="session:${sessionId}"]`).click()
+      else await (await openWorkspaceSessions(page)).locator(`[data-row-key="session:${sessionId}"]`).click()
       await view.waitFor()
       await layout()
       expect(await separator.getAttribute('aria-valuenow')).toBe(String(width))
@@ -2834,7 +2836,7 @@ it.skipIf(MODE === 'record').each(['darwin', 'win32'] as const)('closes diff men
     }) }, platform === 'darwin')
     await expect.poll(() => view.isVisible()).toBe(false)
     await expect.poll(() => page.getByRole('menu').count()).toBe(0)
-    await page.locator(`[data-row-key="session:${sessionId}"]`).click()
+    await (await openWorkspaceSessions(page)).locator(`[data-row-key="session:${sessionId}"]`).click()
     await view.waitFor()
     await expect.poll(() => page.getByRole('menu').count()).toBe(0)
   }
@@ -2856,7 +2858,7 @@ it.skipIf(MODE === 'record')('takes the status panel of a change request away wi
   await expect.poll(() => view.isVisible()).toBe(false)
   // The hidden tab stays mounted, but its panel is gone from the document, not only out of sight.
   await expect.poll(() => panel.count()).toBe(0)
-  await page.locator(`[data-row-key="session:${sessionId}"]`).click()
+  await (await openWorkspaceSessions(page)).locator(`[data-row-key="session:${sessionId}"]`).click()
   await view.waitFor()
   await expect.poll(() => status.getAttribute('aria-expanded')).toBe('false')
   expect(await panel.count()).toBe(0)
@@ -2874,7 +2876,8 @@ it.skipIf(MODE === 'record')('archives a clean UI worktree and restores its reta
   const head = await git(directory, 'rev-parse', 'HEAD')
   const title = '工作树归档恢复'
   await scaffold.ctx.sessionController.rename({ sessionId, title })
-  const row = page.getByRole('treeitem').filter({ has: page.getByText(title, { exact: true }) })
+  const panel = await openWorkspaceSessions(page)
+  const row = panel.getByRole('treeitem').filter({ has: page.getByText(title, { exact: true }) })
   await row.hover()
   await row.getByRole('button', { name: '归档会话', exact: true }).click()
   await expect.poll(async () => {
@@ -2882,13 +2885,13 @@ it.skipIf(MODE === 'record')('archives a clean UI worktree and restores its reta
   }, { timeout: 20_000 }).toBe(false)
   expect(scaffold.ctx.workspaceRegistry.archivedSessionIds).toContain(sessionId)
   expect(await git(project, 'rev-parse', branch)).toBe(head)
-  await page.getByRole('button', { name: '视图选项', exact: true }).click()
-  await page.getByRole('menuitem', { name: '全部对话（显示已归档）', exact: true }).click()
+  await panel.getByRole('button', { name: /^归档 \d+$/ }).first().click()
   await row.hover()
   await row.getByRole('button', { name: '取消归档', exact: true }).click()
   // Unarchiving completes on the Host after the press. Until the Session list receives the change, the row describes
   // itself as not openable, and a click on it shows that notice instead of opening the Session.
   await expect.poll(() => row.getAttribute('aria-description'), { timeout: 20_000 }).toBeNull()
+  await panel.getByRole('button', { name: '返回会话', exact: true }).click()
   await row.click()
   const missing = page.locator('[data-forge-missing]')
   await missing.getByRole('button', { name: '恢复工作树', exact: true }).waitFor({ timeout: 20_000 })

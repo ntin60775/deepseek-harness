@@ -25,11 +25,10 @@ import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
-  assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
-  webSnapshotMode, type WebScaffold,
+  assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import { createChatScrollFixture } from './chat-scroll-fixture.ts'
-import { connectFreshWorkspace, newEnglishPage, saveFailureShot } from './support.ts'
+import { connectFreshWorkspace, newEnglishPage, saveFailureShot, sidebarSearchResults } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/composer-draft-scroll', import.meta.url))
 /**
@@ -362,7 +361,7 @@ describe('web e2e: composer draft scrolling', () => {
     // Other platforms move the caret natively, so the case holds everywhere.
     await page.getByRole('button', { name: 'Search sessions' }).click()
     await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(HISTORY.markers.user(1))
-    const result = page.getByRole('tree', { name: 'Search results' }).getByRole('treeitem')
+    const result = sidebarSearchResults(page)
     await expect.poll(() => result.count(), { timeout: 60_000 }).toBe(1)
     await result.click()
     await page.getByText(HISTORY.markers.assistant(HISTORY.turns), { exact: false }).last().waitFor()

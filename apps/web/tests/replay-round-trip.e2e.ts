@@ -25,12 +25,11 @@ import type { SessionListValue } from '@deepseek-ai/dsh-api-session-controller/t
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureExpandedTurnProcessAria, captureStableAria,
-  compareOrRefreshGolden, fixtureUserPrompts,
-  launchWebScaffold, recordFixture, watchConsole, webSnapshotMode, type WebScaffold,
+  compareOrRefreshGolden, fixtureUserPrompts, launchWebScaffold, recordFixture, watchConsole, webSnapshotMode,
+  type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, REPO_ROOT, saveFailureShot,
-} from './support.ts'
+  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, REPO_ROOT, saveFailureShot, openWorkspaceSessions } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip', import.meta.url))
@@ -163,8 +162,8 @@ describe('web e2e: fresh round trip through the real assembly', () => {
       await page.locator('[data-submission-echo]', { hasText: PROMPT }).waitFor()
       await expect.poll(() => input.textContent()).toBe('')
       expect(await input.getAttribute('contenteditable')).toBe('true')
-      const row = page.getByRole('tree', { name: 'Sessions', exact: true })
-        .locator('[role="treeitem"][aria-selected="true"]')
+      await openWorkspaceSessions(page)
+      const row = page.locator('[data-workspace-session-panel] [role="treeitem"][aria-selected="true"]')
       await expect.poll(() => row.getAttribute('draggable'), { timeout: 5_000 }).toBe('true')
       expect(sessionEvents.some(event => event.type === 'turn/start')).toBe(false)
 

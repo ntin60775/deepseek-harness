@@ -11,25 +11,19 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import { abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path'
 import {
-  SESSION_FORMAT_VERSION,
-  type SessionId,
-  SessionSeq,
+  SESSION_FORMAT_VERSION, type SessionId, SessionSeq,
 } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
 import type {} from '@deepseek-ai/dsh-session-reference/types'
 import type {} from '@deepseek-ai/dsh-session-title'
 import {
-  assertFixtureInventory,
-  captureStableAria,
-  compareOrRefreshGolden,
-  launchWebScaffold,
-  seedSession,
-  readPersistedEvents,
-  watchConsole,
-  webSnapshotMode,
-  type WebScaffold,
+  assertFixtureInventory, captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession,
+  readPersistedEvents, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, newEnglishPage, pinBrowserClock, saveFailureShot, WEB_FIXTURE_TIME, writeComposerDraft } from './support.ts'
+import {
+  connectFreshWorkspace, newEnglishPage, pinBrowserClock, saveFailureShot, WEB_FIXTURE_TIME, writeComposerDraft,
+  openUngroupedSessions,
+} from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/reference-composer', import.meta.url))
@@ -427,14 +421,11 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
 
   it('renders the direct message followed by its logged recall as a collapsed Context row', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-reference-order'))
-    const group = page.getByRole('treeitem', { name: /Ungrouped/ })
-    await group.waitFor({ timeout: 15_000 })
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
     // Both logs were written behind the running Host and have no cache rows, so
     // cold listing uses their shared Workspace fallback. Explicit creation
     // times keep the target first without opening either body for a title.
-    const groupSection = group.locator('xpath=ancestor::*[contains(@class, "groupSection")][1]')
-    const target = groupSection.locator('[role="treeitem"]').nth(1)
+    const panel = await openUngroupedSessions(page)
+    const target = panel.locator('[role="treeitem"]').first()
     await target.waitFor({ timeout: 15_000 })
     await target.click()
     await page.locator('[data-chat-flow-kind="user"]').filter({ hasText: 'Research notes' }).waitFor({ timeout: 15_000 })
@@ -464,10 +455,8 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
 
   it('adds a sidebar file after retained selection without sending and undoes it as one edit', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-reference-add-to-chat'))
-    const group = page.getByRole('treeitem', { name: /Ungrouped/ })
-    await group.waitFor({ timeout: 15_000 })
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
-    await page.locator(`[data-row-key="session:${TARGET_SESSION_ID}"]`).click()
+    const panel = await openUngroupedSessions(page)
+    await panel.locator(`[data-row-key="session:${TARGET_SESSION_ID}"]`).click()
     await page.locator('[data-chat-flow-kind="user"]').filter({ hasText: 'Research notes' }).waitFor()
     const input = page.locator('[data-composer-input]').first()
     const suggestions = page.getByRole('listbox', { name: 'Trigger suggestions' })
@@ -554,10 +543,8 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
   })
   it('references a Session row dropped on the composer after the retained selection and undoes it as one edit', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-reference-session-drop'))
-    const group = page.getByRole('treeitem', { name: /Ungrouped/ })
-    await group.waitFor({ timeout: 15_000 })
-    if (await group.getAttribute('aria-expanded') !== 'true') await group.click()
-    await page.locator(`[data-row-key="session:${TARGET_SESSION_ID}"]`).click()
+    const panel = await openUngroupedSessions(page)
+    await panel.locator(`[data-row-key="session:${TARGET_SESSION_ID}"]`).click()
     await page.locator('[data-chat-flow-kind="user"]').filter({ hasText: 'Research notes' }).waitFor()
     const input = page.locator('[data-composer-input]').first()
     const chip = input.locator('[data-composer-chip]')

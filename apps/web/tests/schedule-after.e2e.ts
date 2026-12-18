@@ -37,7 +37,7 @@ import {
 } from './scaffold.ts'
 import {
   REPO_ROOT,
-  connectFreshWorkspace,
+  connectFreshWorkspace, openSessionByTitle, openWorkspaceSessions,
   conversationContextKey,
   saveFailureShot,
 } from './support.ts'
@@ -470,19 +470,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     await workspace.attachSession(atHandle.agent.id)
     await page.reload({ waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-    const workspaceItem = page.locator('[role="treeitem"]').first()
-    await workspaceItem.waitFor({ timeout: 15_000 })
-    const expansionDeadline = Date.now() + 5_000
-    while (await workspaceItem.getAttribute('aria-expanded') !== 'true') {
-      if (Date.now() >= expansionDeadline) throw new Error('workspace item did not expand')
-      if (await workspaceItem.getAttribute('aria-expanded') !== 'true') {
-        await workspaceItem.click()
-      }
-      await new Promise<void>(resolve => setTimeout(resolve, 50))
-    }
-    const atSession = page.getByRole('treeitem', { name: /Explicit local-time reminder/ })
-    await atSession.waitFor({ timeout: 15_000 })
-    await atSession.click()
+    await openSessionByTitle(page, 'Explicit local-time reminder')
     const composer = page.locator('[data-composer-input][contenteditable="true"]').last()
     await composer.fill(AT_USER_PROMPT)
     await page.getByRole('button', { name: 'Send message', exact: true }).click()
@@ -512,8 +500,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     const reminderRequest = afterAdapter.requests[0]
     if (reminderRequest === undefined) throw new Error('model did not receive the After reminder')
     expectReminderFraming(reminderRequest)
-    const session = page.getByRole('treeitem', { name: /Scheduled After follow-up/ })
-    await session.click()
+    await openSessionByTitle(page, 'Scheduled After follow-up')
     if (afterAssistantReply === undefined) throw new Error('After assistant reply was not captured')
     const selector = `[data-chat-anchor-key="${assistantKey(afterAssistantReply)}"]`
     const row = page.locator(selector)
@@ -539,7 +526,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     // Archiving the Session shown in the main pane returns the app to its
     // workspace-selection view and unmounts the Tasks page with it, so the
     // linked-Session assertions run with another Session in the main pane.
-    await page.getByRole('treeitem', { name: /Explicit local-time reminder/ }).click()
+    await openSessionByTitle(page, 'Explicit local-time reminder')
     await page.getByRole('button', { name: 'Automation tasks', exact: true }).click()
     const manager = page.getByTestId('task-manager-page')
     await manager.getByRole('button', { name: 'Ended', exact: true }).click()
@@ -616,8 +603,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
         .toBe(EVERY_INTERVAL_SECONDS * 1_000)
     }
 
-    const session = page.getByRole('treeitem', { name: /Fixed-rate reminder batch/ })
-    await session.click()
+    await openSessionByTitle(page, 'Fixed-rate reminder batch')
     if (everyAssistantReply === undefined) throw new Error('Every assistant reply was not captured')
     const selector = `[data-chat-anchor-key="${assistantKey(everyAssistantReply)}"]`
     const row = page.locator(selector)
@@ -748,8 +734,7 @@ describe.skipIf(MODE === 'record')('web e2e: conversational reminders', () => {
     if (reminderRequest === undefined) throw new Error('model did not receive the At reminder')
     expectReminderFraming(reminderRequest)
 
-    const session = page.getByRole('treeitem', { name: /Explicit local-time reminder/ })
-    await session.click()
+    await openSessionByTitle(page, 'Explicit local-time reminder')
     if (atAssistantReply === undefined) throw new Error('At assistant reply was not captured')
     const selector = `[data-chat-anchor-key="${assistantKey(atAssistantReply)}"]`
     const row = page.locator(selector)
@@ -846,15 +831,15 @@ describe.skipIf(MODE === 'record')('web e2e: active Schedule catalog', () => {
     const otherSessionId = brandString<SessionId>('schedule-manager-other-session')
     await seedSession(scaffold, await readFile(CATALOG_FIXTURE, 'utf8'), otherSessionId, 'standard')
     const other = await scaffold.ctx.schedule.create({ prompt: 'Inspect the second workspace deployment', title: 'Second workspace deployment', timing: { kind: 'at', at: '2099-08-25T12:08:00.000Z' }, target: { kind: 'session', sessionId: otherSessionId } }, CATALOG_SESSION_ID)
+    const panel = await openWorkspaceSessions(page)
+    const creatorMark = panel.locator(`[data-row-key="session:${CATALOG_SESSION_ID}"] [data-session-schedule-mark]`)
+    await expect.poll(() => creatorMark.textContent()).toBe('3 automation tasks')
+    expect(scaffold.ctx.agents.get(otherSessionId)).toBeUndefined()
     await page.getByRole('button', { name: 'Automation tasks', exact: true }).click()
     const manager = page.getByTestId('task-manager-page')
     await manager.getByRole('heading', { name: 'Automation tasks', exact: true }).waitFor()
     const tasks = manager.getByRole('list', { name: 'Task catalog' })
     await expect.poll(() => tasks.getByRole('listitem').count()).toBe(4)
-    const creatorMark = page.locator(`[data-row-key="session:${CATALOG_SESSION_ID}"] [data-session-schedule-mark]`)
-    await expect.poll(() => creatorMark.textContent()).toBe('3 automation tasks')
-    expect(scaffold.ctx.agents.get(CATALOG_SESSION_ID)).toBeUndefined()
-    expect(scaffold.ctx.agents.get(otherSessionId)).toBeUndefined()
 
     // The filter row carries the status group alone, whose first chip is the
     // unrestricted state; the repeating task is reached by name instead of a

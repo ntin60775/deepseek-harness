@@ -9,7 +9,7 @@ kind: "package-reference"
 
 ## 概述
 
-使用此包可以维护一个有序、持久的项目目录列表，以及在每个目录中运行的会话。宿主可以构建项目侧边栏、在不删除历史的情况下把会话从分组中隐藏，并在不删除文件夹、文件或会话的情况下移除项目。重新添加已移除的目录会创建一个全新项目；已有项目的目录消失时，其会话仍保持原分组。需要持久项目分组的 GUI 或宿主工作流适合使用它；它自身不增加模型可见内容，也不增加提示词或请求上下文成本（可选的[列表工具](../../session-query/tool-session-list/README.zh.md)会向模型提供 Workspace 元数据），但需要会话持久化与存储后端。
+使用此包可以维护一个有序、持久的项目目录列表、其中的会话，以及产品侧边栏使用的持久分组布局。宿主可以在不删除文件夹、文件或会话的情况下分组与移除项目，并在不丢失历史的情况下隐藏会话。重新添加已移除的目录会创建一个全新项目；已有项目的目录消失时，其会话仍保持原分组。需要持久项目分组的 GUI 或宿主工作流适合使用它；它自身不增加模型可见内容，也不增加提示词成本（可选的[列表工具](../../session-query/tool-session-list/README.zh.md)会向模型提供 Workspace 元数据），但需要会话持久化与存储后端。
 
 ## 目录
 
@@ -61,6 +61,14 @@ await project.setTitle('Renamed')
 ctx.workspaceRegistry.list() // shows the project, newest first
 ```
 
+### 项目分组
+
+注册表还维护一份持久的显示布局：一个有序分组列表，每组包含宿主分配的 `groupId`、去掉首尾空白后的标题、八种固定调色板颜色之一，以及有序的 `workspaceIds` 列表；另有有序的 `ungroupedWorkspaceIds` 列表，保存不属于任何分组的项目。每个已登记 Workspace 在布局中恰好出现一次。创建 Workspace 时，它被追加到未分组列表末尾，记录其注册表顺序与布局的全局状态在同一次写入中保存；删除 Workspace 时，同一次写入会把它从所在分组或未分组列表中移除；补全被中断的变更时，布局与注册表在同一个记录中更新。
+
+分组是扁平的。标题去掉首尾空白后包含 1 到 40 个 Unicode 码点，必须按精确匹配在所有分组中唯一，且不得等于任意已随附语言中两个客户端合成侧边栏分组之一的本地化名称。`createGroup(title)` 在分组顺序末尾创建一个空分组，并分配第一个未使用的调色板颜色；八种颜色都占用后改用 `palette[groupCount % 8]`。颜色此后不再改变。`renameGroup(groupId, title)` 保持顺序、颜色与成员不变；去掉首尾空白后的标题未改变时，不写入直接完成。`deleteGroup(groupId)` 把该分组的 Workspace 按原有顺序追加到未分组列表末尾。`moveWorkspace(workspaceId, groupId | null, beforeWorkspaceId?)` 在分组之间或分组内移动 Workspace；`moveGroup(groupId, beforeGroupId?)` 调整分组顺序。未知分组、不在目标列表中的 Workspace 或锚点、以及等于被移动项的锚点都会拒绝且不写入；移动到当前位置不写入直接完成。所有变更在注册表的操作链上串行执行。
+
+保存的布局与注册表不一致时，启动会修复布局而不是阻塞 Workspace：未知与重复的 id 离开布局，缺失的已登记 Workspace 按注册表顺序追加到未分组列表末尾，已有分组、其顺序与空分组保留。修复会记录一条警告；缺少布局字段的已存状态会推导出空分组和按注册表顺序排列的全部 Workspace，不记录警告。浏览器端的合成分组“无分组”与“未分组”由客户端计算，从不存入布局。
+
 <a id="first-use-workspace"></a>
 ### 首次使用工作区
 
@@ -101,7 +109,7 @@ Workspace 注册不意味着拥有其目录。未来的破坏性文件系统操�
 <a id="api-behavior"></a>
 ### API 行为
 
-该 API 由两个对象负责：`WorkspaceRegistry` 创建、排序与删除项目，管理会话记账，并置顶、取消置顶、归档或恢复会话；`Workspace` 实体暴露显示标题、目录状态与会话投影。置顶要求会话已知且未归档；归档在同一次持久化写入中清除置顶，恢复会话不会恢复置顶。各方法的精确约定见 [src/index.ts](src/index.ts) 与 [src/entity.ts](src/entity.ts)。
+该 API 由两个对象负责：`WorkspaceRegistry` 创建、排序与删除项目，维护分组布局，管理会话记账，并置顶、取消置顶、归档或恢复会话；`Workspace` 实体暴露显示标题、目录状态与会话投影。置顶要求会话已知且未归档；归档在同一次持久化写入中清除置顶，恢复会话不会恢复置顶。分组方法是 `layout()`、`createGroup()`、`renameGroup()`、`deleteGroup()`、`moveWorkspace()` 与 `moveGroup()`；失败使用 `WorkspaceGroupNotFoundError`、`WorkspaceGroupInvalidTitleError`、`WorkspaceGroupNameConflictError`、`WorkspaceGroupMoveInvalidError` 与 `WorkspaceGroupReorderInvalidError`。各方法的精确约定见 [src/index.ts](src/index.ts)、[src/entity.ts](src/entity.ts) 与 [src/groups.ts](src/groups.ts)。
 
 归档准入是本包声明并派发的两个宿主事件之上的能力接缝：`workspace/session-activity`（waterfall）向已组合的提供方询问某会话还有什么在跑，`workspace/session-stop`（parallel）请它们停止这些工作。`archiveSession(sessionId)` 只询问一次活动 waterfall，对非空答案以 `WorkspaceActiveSessionError` 拒绝，其 `activity` 按族列出各项——键由各提供方自己合并进本包留空的 `SessionActivityKindMap`；`archiveSession(sessionId, { stopActivity: true })` 跳过活动检查，先写入归档，再派发停止事件，因此持久化的归档集合已经拦住停止所引发的每一次唤醒；提供方抛错只记日志，归档保留。调用在每个提供方的停止请求都已发出后返回，被停止的工作自行收敛。两种询问都在存在性检查之后进行，对已归档 id 从不发生。随附的提供方是 Agent 注册表（运行中的回合）、任务注册表接缝（所属任务）、Subagent runtime（运行中的子孙）与 Schedule 插件（活跃提醒）；没有提供方的组合可自由归档。`archiveAllSessions(workspaceId)` 以一次同时取消置顶的写入归档工作区名下所有未归档会话；它对每个候选询问活动 waterfall，只要有任一活跃就以列出全部活跃会话的 `WorkspaceActiveSessionsError` 拒绝且不写入，从不停止工作，并保留工作区及所有账目位置。
 
@@ -113,17 +121,18 @@ Workspace 注册不意味着拥有其目录。未来的破坏性文件系统操�
 |---|---|
 | [`src/index.ts`](src/index.ts) | 插件入口：`WorkspaceRegistry` 服务、头部索引、引导、操作串行化 |
 | [`src/entity.ts`](src/entity.ts) | 包私有 `Workspace` 实现及其唯一的 `mutate` 写入路径 |
-| [`src/spec.ts`](src/spec.ts) | 领域声明：记录 schema、注册表状态、`defineDomain` 规范 |
-| [`src/types.ts`](src/types.ts) | 公开 `Workspace` 接口与 `WorkspaceId` 品牌 |
+| [`src/groups.ts`](src/groups.ts) | 分组布局记录、调色板与保留标题、校验与修复辅助函数 |
+| [`src/spec.ts`](src/spec.ts) | 领域声明：记录、分组与注册表状态 schema 以及 `defineDomain` 规范 |
+| [`src/types.ts`](src/types.ts) | 公开 `Workspace` 接口与 `WorkspaceId`、`GroupId` 品牌 |
 | [`src/paths.ts`](src/paths.ts) | `realpath` 唯一性规范 |
 
 ### 持久形态
 
-注册表打开 `workspace` 领域（版本 2）：一张以 `WorkspaceId` 为键的 `workspaces` 表，加上一个持有 `workspaceIds`（权威显示顺序）、`archivedSessionIds`、`pinnedSessionIds`、可选的首次使用身份 `defaultWorkspaceId` 与可选 `pendingMutation` 标记的全局状态。归档与置顶集合存储会话 id 字符串，默认值为空，不包含逐项对象或时间戳；置顶数组把最近置顶的 id 放在前面。归档在同一次全局状态写入中清除置顶，但不改变 Workspace 成员关系。取消归档不做会话存在性探测，因为从集合中移除 id 不可能引入未知 id，而归档会在加入前校验会话。
+注册表打开 `workspace` 领域（版本 2）：一张以 `WorkspaceId` 为键的 `workspaces` 表，加上一个持有 `workspaceIds`（权威显示顺序）、`archivedSessionIds`、`pinnedSessionIds`、可选首次使用身份 `defaultWorkspaceId`、可选 `pendingMutation` 标记，以及可选分组布局——有序 `groups` 记录 `{ groupId, title, color, workspaceIds }` 与有序 `ungroupedWorkspaceIds`——的全局状态。布局字段是可选的，因此早于分组功能写入的状态可以原样解析，并在启动时从 `workspaceIds` 推导。归档与置顶集合存储会话 id 字符串，默认值为空，不包含逐项对象或时间戳；置顶数组把最近置顶的 id 放在前面。归档在同一次全局状态写入中清除置顶，但不改变 Workspace 成员关系。取消归档不做会话存在性探测，因为从集合中移除 id 不可能引入未知 id，而归档会在加入前校验会话。
 
 ### 生命周期
 
-启动时，注册表打开领域、若存在标记则补全被标记的变更、校验已存状态——重复路径、重复会话记账与顺序漂移都会明确报错——并在尚未初始化时先凭持久化头部引导历史、最后写入已初始化标记，因此被中断的引导可以安全恢复。全新空注册表一旦初始化即成为正式状态，绝不会再次引导。
+启动时，注册表打开领域、若存在标记则补全被标记的变更、校验已存状态——重复路径、重复会话记账与顺序漂移都会明确报错——在布局缺失或已偏离时物化或修复分组布局——并在尚未初始化时先凭持久化头部引导历史、最后写入已初始化标记，因此被中断的引导可以安全恢复。全新空注册表一旦初始化即成为正式状态，绝不会再次引导。
 
 ### 失败与恢复
 
