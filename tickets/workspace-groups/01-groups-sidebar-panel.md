@@ -3,6 +3,7 @@
 Блокеры: нет.
 Спека: [workspace-groups.md](../../docs/plans/workspace-groups.md), Г1, Г2, Г3, Г4, Г7.
 Гейт проекций: [00-projection-report.md](00-projection-report.md).
+Статус: влит 2026-12-18
 
 ## Демо-путь
 
