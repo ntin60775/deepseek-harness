@@ -223,46 +223,61 @@
   }
 
   .active-section.collapsed .caret { transform: rotate(-90deg); }
-  .active-section.collapsed .active-cards { display: none; }
+  .active-section.collapsed .active-tabs { display: none; }
 
-  .active-cards {
+  .active-tabs {
     display: flex;
-    flex-direction: column;
     gap: 5px;
-    padding-right: 2px;
+    overflow-x: auto;
+    padding: 0 0 3px;
+    scrollbar-width: thin;
+    scrollbar-color: #3d3d42 transparent;
+  }
+  .active-tabs::-webkit-scrollbar { height: 4px; }
+  .active-tabs::-webkit-scrollbar-thumb {
+    background: #3d3d42;
+    border-radius: 2px;
   }
 
-  .active-card {
+  .active-tab {
+    flex: 0 0 230px;
+    max-width: 100%;
+    display: block;
     background: var(--bg-panel);
     border: 1px solid var(--border-soft);
-    border-left: 3px solid var(--accent);
+    border-left: 3px solid var(--tc, var(--accent));
     border-radius: 8px;
     padding: 7px 8px 8px;
     cursor: pointer;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
     transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
   }
-  .active-card:hover {
+  .active-tab:hover {
     background: #29282c;
     border-color: #3e3e45;
+    border-left-color: var(--tc, var(--accent));
   }
-  .active-card.selected {
+  .active-tab.selected {
+    background: var(--bg-active);
     box-shadow: inset 0 0 0 1px rgba(224,139,70,0.35);
   }
-  .active-card.status-waiting { border-left-color: var(--yellow); }
-  .active-card.status-waiting .progress-fill {
+  .active-tab.status-waiting { --tc: var(--yellow); }
+  .active-tab.status-waiting .progress-fill {
     background: linear-gradient(90deg, #b89635, var(--yellow));
   }
-  .active-card.status-paused { border-left-color: #8a8a92; }
-  .active-card.status-paused .progress-fill {
+  .active-tab.status-paused { --tc: #8a8a92; }
+  .active-tab.status-paused .progress-fill {
     background: linear-gradient(90deg, #5c5c64, #8a8a92);
   }
 
-  .active-card-head {
+  .active-tab-head {
     display: flex;
     align-items: flex-start;
     gap: 6px;
   }
-  .active-card-head .spinner { margin-top: 2px; }
+  .active-tab-head .spinner { margin-top: 2px; }
   .wait-ico {
     width: 11px;
     font-size: 11px;
@@ -310,10 +325,16 @@
   .active-space { font-weight: 500; }
   .meta-sep { color: var(--text-dim); }
   .active-phase {
+    flex: 1;
+    min-width: 0;
     color: var(--text-dim);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .active-elapsed {
+    color: var(--text-dim);
+    flex-shrink: 0;
   }
 
   .active-progress-row {
@@ -327,12 +348,14 @@
   }
 
   .progress-track {
+    display: block;
     height: 5px;
     background: #1a1a1d;
     border-radius: 99px;
     overflow: hidden;
   }
   .progress-fill {
+    display: block;
     height: 100%;
     background: linear-gradient(90deg, #c97432, var(--accent));
     border-radius: 99px;
@@ -349,16 +372,6 @@
   }
   .status-waiting .active-pct { color: var(--yellow); }
   .status-paused .active-pct { color: #b0b0b8; }
-
-  .active-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 5px;
-    font-size: 10px;
-    color: var(--text-dim);
-  }
-  .active-actions { display: flex; gap: 2px; }
 
   .mini-btn {
     width: 18px;
@@ -990,7 +1003,8 @@
   <p>
     Пространства объединены в цветные группы. Пространства можно перетаскивать между группами
     и менять их порядок; группы можно сворачивать, переименовывать и перетаскивать.
-    Кнопка «⋯» у пространства — быстрое перемещение в группу.
+    Кнопка «⋯» у пространства — быстрое перемещение в группу. Вкладка в «Активно сейчас»
+    сразу открывает активную сессию.
   </p>
 </header>
 
@@ -1026,7 +1040,7 @@
           <span class="count js-active-count">3</span>
           <span class="caret">▾</span>
         </div>
-        <div class="active-cards" id="activeCards"></div>
+        <div class="active-tabs" id="activeTabs"></div>
       </section>
 
       <!-- Пространства -->
@@ -1184,7 +1198,7 @@
     detailQuery: ''
   };
 
-  const activeCardsEl = document.getElementById('activeCards');
+  const activeTabsEl = document.getElementById('activeTabs');
   const activeCountEl = document.querySelector('.js-active-count');
   const groupsListEl = document.getElementById('groupsList');
   const sidebarScrollEl = document.querySelector('.sidebar-scroll');
@@ -1330,16 +1344,18 @@
   });
 
   /* ===== Активно сейчас ===== */
-  function renderActiveCards() {
+  function renderActiveTabs() {
+    const left = activeTabsEl.scrollLeft;
     const entries = getActiveEntries();
     activeCountEl.textContent = entries.length;
 
     if (!entries.length) {
-      activeCardsEl.innerHTML = '<div class="empty-hint">Нет активных сессий</div>';
+      activeTabsEl.innerHTML = '<div class="empty-hint">Нет активных сессий</div>';
+      activeTabsEl.scrollLeft = 0;
       return;
     }
 
-    activeCardsEl.innerHTML = entries.map(function (entry) {
+    activeTabsEl.innerHTML = entries.map(function (entry) {
       const sp = entry.space;
       const s = entry.session;
       const selected = state.selectedSessionId === s.id;
@@ -1351,51 +1367,35 @@
         icon = '<span class="spinner paused"></span>';
       }
 
-      const pauseBtn = s.status === 'waiting'
-        ? ''
-        : '<button class="mini-btn pause-btn" data-session-id="' + s.id + '" title="' +
-          (s.status === 'paused' ? 'Продолжить' : 'Пауза') + '">' +
-          (s.status === 'paused' ? '▶' : '⏸') + '</button>';
+      const tooltip = s.title + ' · ' + sp.name + ' · ' + (s.phase || '') + ' · ' + s.progress + '%';
 
       return (
-        '<article class="active-card status-' + s.status + (selected ? ' selected' : '') + '" ' +
-          'data-session-id="' + s.id + '" data-space-id="' + sp.id + '">' +
-          '<div class="active-card-head">' +
+        '<button class="active-tab status-' + s.status + (selected ? ' selected' : '') + '" ' +
+          'type="button" data-session-id="' + s.id + '" data-space-id="' + sp.id + '" ' +
+          'title="' + esc(tooltip) + '">' +
+          '<span class="active-tab-head">' +
             icon +
-            '<span class="active-title" title="' + esc(s.title) + '">' + esc(s.title) + '</span>' +
+            '<span class="active-title">' + esc(s.title) + '</span>' +
             '<span class="status-pill pill-' + s.status + '">' + statusLabel(s.status) + '</span>' +
-          '</div>' +
-          '<div class="active-meta">' +
+          '</span>' +
+          '<span class="active-meta">' +
             '<span class="active-space">' + esc(sp.name) + '</span>' +
             '<span class="meta-sep">·</span>' +
             '<span class="active-phase">' + esc(s.phase || '') + '</span>' +
-          '</div>' +
-          '<div class="active-progress-row">' +
-            '<div class="progress-track"><div class="progress-fill" style="width:' + s.progress + '%"></div></div>' +
-            '<span class="active-pct">' + s.progress + '%</span>' +
-          '</div>' +
-          '<div class="active-foot">' +
-            '<span class="active-elapsed">' + formatTime(s.elapsed) + '</span>' +
-            '<div class="active-actions">' +
-              pauseBtn +
-              '<button class="mini-btn open-btn" title="Открыть сессию">↗</button>' +
-            '</div>' +
-          '</div>' +
-        '</article>'
+            '<span class="active-elapsed js-active-elapsed">' + formatTime(s.elapsed) + '</span>' +
+          '</span>' +
+          '<span class="active-progress-row">' +
+            '<span class="progress-track"><span class="progress-fill js-active-fill" style="width:' + s.progress + '%"></span></span>' +
+            '<span class="active-pct js-active-pct">' + s.progress + '%</span>' +
+          '</span>' +
+        '</button>'
       );
     }).join('');
+    activeTabsEl.scrollLeft = left;
 
-    activeCardsEl.querySelectorAll('.active-card').forEach(function (card) {
-      card.addEventListener('click', function (e) {
-        if (e.target.closest('.pause-btn')) return;
-        selectSpaceAndSession(card.dataset.spaceId, card.dataset.sessionId);
-      });
-    });
-
-    activeCardsEl.querySelectorAll('.pause-btn').forEach(function (btn) {
-      btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        togglePause(btn.dataset.sessionId);
+    activeTabsEl.querySelectorAll('.active-tab').forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        selectSpaceAndSession(tab.dataset.spaceId, tab.dataset.sessionId);
       });
     });
   }
@@ -1734,6 +1734,11 @@
               (active
                 ? '<span class="status-pill pill-' + s.status + '">' + statusLabel(s.status) + '</span>'
                 : '') +
+              (active && s.status !== 'waiting'
+                ? '<button class="mini-btn pause-btn" type="button" data-session-id="' + s.id + '" title="' +
+                  (s.status === 'paused' ? 'Продолжить' : 'Пауза') + '">' +
+                  (s.status === 'paused' ? '▶' : '⏸') + '</button>'
+                : '') +
             '</div>' +
             body +
           '</div>' +
@@ -1745,12 +1750,20 @@
       row.addEventListener('click', function () {
         state.selectedSessionId = row.dataset.sessionId;
         updateSelectionHighlight();
+        scrollActiveTabIntoView(row.dataset.sessionId);
+      });
+    });
+
+    detailListEl.querySelectorAll('.pause-btn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        togglePause(btn.dataset.sessionId);
       });
     });
   }
 
   function updateSelectionHighlight() {
-    activeCardsEl.querySelectorAll('.active-card').forEach(function (c) {
+    activeTabsEl.querySelectorAll('.active-tab').forEach(function (c) {
       c.classList.toggle('selected', c.dataset.sessionId === state.selectedSessionId);
     });
     detailListEl.querySelectorAll('.session-row').forEach(function (r) {
@@ -1769,6 +1782,15 @@
     const c = detailListEl.getBoundingClientRect();
     if (r.top < c.top + 4) detailListEl.scrollTop -= (c.top - r.top) + 4;
     else if (r.bottom > c.bottom - 4) detailListEl.scrollTop += (r.bottom - c.bottom) + 4;
+  }
+
+  function scrollActiveTabIntoView(sessionId) {
+    const tab = activeTabsEl.querySelector('.active-tab[data-session-id="' + sessionId + '"]');
+    if (!tab) return;
+    const r = tab.getBoundingClientRect();
+    const c = activeTabsEl.getBoundingClientRect();
+    if (r.left < c.left + 2) activeTabsEl.scrollLeft -= (c.left - r.left) + 2;
+    else if (r.right > c.right - 2) activeTabsEl.scrollLeft += (r.right - c.right) + 2;
   }
 
   function selectSpace(spaceId) {
@@ -1801,6 +1823,7 @@
 
     requestAnimationFrame(function () {
       scrollSelectedSpaceIntoView();
+      scrollActiveTabIntoView(state.selectedSessionId);
     });
   }
 
@@ -1828,6 +1851,7 @@
     requestAnimationFrame(function () {
       scrollSelectedSpaceIntoView();
       scrollSessionIntoView(sessionId);
+      scrollActiveTabIntoView(sessionId);
     });
   }
 
@@ -1874,7 +1898,7 @@
     const sTop = sidebarScrollEl ? sidebarScrollEl.scrollTop : 0;
     const dTop = detailListEl.scrollTop;
 
-    renderActiveCards();
+    renderActiveTabs();
     renderGroups();
 
     if (sidebarScrollEl) sidebarScrollEl.scrollTop = sTop;
@@ -1904,15 +1928,15 @@
     entries.forEach(function (entry) {
       const s = entry.session;
 
-      const card = activeCardsEl.querySelector('.active-card[data-session-id="' + s.id + '"]');
-      if (card) {
-        const fill = card.querySelector('.progress-fill');
+      const tab = activeTabsEl.querySelector('.active-tab[data-session-id="' + s.id + '"]');
+      if (tab) {
+        const fill = tab.querySelector('.js-active-fill');
         if (fill) fill.style.width = s.progress + '%';
 
-        const pct = card.querySelector('.active-pct');
+        const pct = tab.querySelector('.js-active-pct');
         if (pct) pct.textContent = s.progress + '%';
 
-        const elapsed = card.querySelector('.active-elapsed');
+        const elapsed = tab.querySelector('.js-active-elapsed');
         if (elapsed) elapsed.textContent = formatTime(s.elapsed);
       }
 
@@ -2362,7 +2386,7 @@
   });
 
   /* ===== Старт ===== */
-  renderActiveCards();
+  renderActiveTabs();
   renderGroups();
   renderDetail();
   updateSelectionHighlight();
