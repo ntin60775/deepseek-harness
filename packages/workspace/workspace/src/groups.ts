@@ -5,7 +5,7 @@
  * @module @deepseek-ai/dsh-workspace/src/groups
  */
 
-import { GROUP_TITLE_MAX_LENGTH, SYNTHETIC_GROUP_COLORS } from './types.ts'
+import { GROUP_TITLE_MAX_LENGTH, SYNTHETIC_GROUP_COLORS } from '@deepseek-ai/dsh-util-workspace-path'
 import type { GroupId, WorkspaceId } from './types.ts'
 
 export { GROUP_TITLE_MAX_LENGTH, SYNTHETIC_GROUP_COLORS }

@@ -8,7 +8,7 @@ import type {
 import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import { SYNTHETIC_GROUP_COLORS } from '@deepseek-ai/dsh-api-workspace-controller/types'
+import { SYNTHETIC_GROUP_COLORS } from '@deepseek-ai/dsh-util-workspace-path'
 import type { WorkspaceBrowserProps } from './contract/slots.ts'
 
 /** UI-only key of the synthetic "Ungrouped" sessions group and panel space. */

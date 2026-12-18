@@ -17,7 +17,7 @@ import {
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { GroupId, WorkspaceGroupsLayout, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
-import { GROUP_TITLE_MAX_LENGTH } from '@deepseek-ai/dsh-api-workspace-controller/types'
+import { GROUP_TITLE_MAX_LENGTH } from '@deepseek-ai/dsh-util-workspace-path'
 import type { DirectoryFlowOwnerProps, WorkspaceGroupsBrowserProps } from '../contract/slots.ts'
 import {
   LOOSE_GROUP_COLOR, LOOSE_SPACE_KEY, UNGROUPED_GROUP_COLOR, UNGROUPED_GROUP_KEY, isActiveSession,

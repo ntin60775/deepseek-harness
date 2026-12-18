@@ -4,6 +4,15 @@
  */
 import { sessionFileAddress } from './file-address.ts'
 
+/** Maximum group title length in Unicode code points. */
+export const GROUP_TITLE_MAX_LENGTH = 40
+
+/** Colors reserved for the two synthetic Workspace groups; never assigned by the host. */
+export const SYNTHETIC_GROUP_COLORS = {
+  ungrouped: '#6e6e76',
+  loose: '#8f7f6a',
+} as const
+
 /** Whether a path uses a Windows drive or UNC prefix. */
 function isWindowsStylePath(value: string): boolean {
   return /^[A-Za-z]:[/\\]/.test(value) || value.startsWith('\\\\')

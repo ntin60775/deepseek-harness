@@ -1,7 +1,6 @@
 /**
  * Public type vocabulary of the workspace entity: the `WorkspaceId` and
- * `GroupId` brands, the `Workspace` consumer interface, and the fixed group
- * presentation constants shared with browser consumers. The `WorkspaceId`
+ * `GroupId` brands and the `Workspace` consumer interface. The `WorkspaceId`
  * factory lives in `index.ts`.
  * @module @deepseek-ai/dsh-workspace/src/types
  */
@@ -20,15 +19,6 @@ export type WorkspaceId = Branded<'WorkspaceId'>
 export type GroupId = Branded<'GroupId'>
 
 export type { GroupColor } from './groups.ts'
-
-/** Maximum group title length in Unicode code points. */
-export const GROUP_TITLE_MAX_LENGTH = 40
-
-/** Colors reserved for the two synthetic client groups; never assigned by the host. */
-export const SYNTHETIC_GROUP_COLORS = {
-  ungrouped: '#6e6e76',
-  loose: '#8f7f6a',
-} as const
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertResourceMap {

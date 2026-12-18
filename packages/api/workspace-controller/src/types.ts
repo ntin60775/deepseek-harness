@@ -10,7 +10,6 @@ import type { GroupColor, GroupId, SessionActivity, WorkspaceId } from '@deepsee
 
 export type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 export type { GroupColor, GroupId } from '@deepseek-ai/dsh-workspace/types'
-export { GROUP_TITLE_MAX_LENGTH, SYNTHETIC_GROUP_COLORS } from '@deepseek-ai/dsh-workspace/types'
 export type {
   SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap,
 } from '@deepseek-ai/dsh-workspace/types'
