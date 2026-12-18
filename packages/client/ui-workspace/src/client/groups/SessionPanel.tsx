@@ -10,6 +10,7 @@ import {
   IconCloseFillRegular, IconFolderCloseRegular, IconNewChatOutlineRegular, IconSearchOutlineRegular, relativeTime,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { SessionPanelProps } from '../contract/slots.ts'
 import {
   LOOSE_SPACE_KEY, isActiveSession, orphanSessionSummaries, sessionRowTitle, sortPanelSessions,
@@ -81,7 +82,9 @@ export function SessionPanel({
 
   if (!panel.open || spaceId === null) return null
   if (!loose && workspace === undefined) return null
-  const title = loose ? t('group.loose') : (workspace?.title ?? '')
+  const title = loose
+    ? t('group.loose')
+    : workspace === undefined ? '' : workspaceDisplayTitle(workspace.title, t('workspace.defaultName'))
   const sessions = sortPanelSessions(
     loose
       ? orphanSessionSummaries(workspaceRows, list, archived)

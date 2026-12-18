@@ -13,7 +13,6 @@ import Storage from '@deepseek-ai/dsh-storage'
 import { DomainFacility } from '@deepseek-ai/dsh-storage-domain'
 import { RemoteError, type PeerId, type Principal, type RemoteInvocation } from '@deepseek-ai/dsh-typert-protocol'
 import WorkspaceRegistry from '@deepseek-ai/dsh-workspace'
-import { GROUP_COLORS, RESERVED_GROUP_TITLES, SYNTHETIC_GROUP_COLORS } from '@deepseek-ai/dsh-workspace'
 import type { GroupId, WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import RemoteAccessService, { type RemoteAccessRole } from '@deepseek-ai/dsh-api-remote-access'
 import WorkspaceController from '../src/index.ts'
@@ -22,6 +21,24 @@ import { MemoryStorageBackend } from '../../../storage/storage-domain/tests/help
 
 const roots: Context[] = []
 const tempDirs: string[] = []
+
+/** Palette fixed by the mockup contract; expectations are spec values, not imported constants. */
+const SPEC_PALETTE = [
+  '#e08b46', '#4fb3a5', '#6b9ff0', '#b07cf0', '#4ea86b', '#e0729a', '#e6c15a', '#52b8d8',
+] as const
+/** Synthetic group colors fixed by the spec. */
+const SPEC_SYNTHETIC_COLORS = ['#6e6e76', '#8f7f6a'] as const
+/** Reserved localized names of the synthetic groups across all eight shipped dictionaries. */
+const SPEC_RESERVED_TITLES = [
+  'Без группы', 'Разгруппированные',
+  'No group', 'Ungrouped',
+  '无分组', '未分组',
+  'グループなし', '未グループ',
+  'Sin grupo', 'Desagrupados',
+  'Sans groupe', 'Non groupé',
+  'Ohne Gruppe', 'Nicht gruppiert',
+  'Sem grupo',
+] as const
 
 afterEach(async () => {
   await Promise.all(roots.splice(0).map(ctx => ctx.fiber.dispose()))
@@ -85,10 +102,10 @@ const WORKSPACE_VIEWER: RemoteAccessRole<'workspace'> = {
   actions: ['workspaceGroups/follow', 'workspace/follow'],
 }
 
-/** The Context a Gateway dispatch of `workspaceGroups/follow` binds for `principal`. */
-function followerContext(ctx: Context, principal: Principal): Context {
+/** The Context a Gateway dispatch of one `workspaceGroups` method binds for `principal`. */
+function followerContext(ctx: Context, principal: Principal, method = 'follow'): Context {
   const invocation: RemoteInvocation = {
-    request: { namespace: 'workspaceGroups', method: 'follow', args: {} },
+    request: { namespace: 'workspaceGroups', method, args: {} },
     service: 'workspaceGroupsController',
     peer: {
       id: 'groups-access-peer' as PeerId,
@@ -129,7 +146,7 @@ describe('workspaceGroups controller commands', () => {
     })
 
     const created = await controller.create({ title: '  Alpha  ' })
-    expect(created.group).toMatchObject({ title: 'Alpha', color: GROUP_COLORS[0], workspaceIds: [] })
+    expect(created.group).toMatchObject({ title: 'Alpha', color: SPEC_PALETTE[0], workspaceIds: [] })
     await expect(nextFrame(iterator)).resolves.toEqual({ type: 'layout', value: created.layout })
 
     const beta = await controller.create({ title: 'Beta' })
@@ -140,7 +157,7 @@ describe('workspaceGroups controller commands', () => {
     await expect(nextFrame(iterator)).resolves.toEqual({ type: 'layout', value: moved.layout })
 
     const renamed = await controller.rename({ groupId: created.group.groupId, title: 'Renamed' })
-    expect(renamed.group).toMatchObject({ title: 'Renamed', color: GROUP_COLORS[0], workspaceIds: [first.id] })
+    expect(renamed.group).toMatchObject({ title: 'Renamed', color: SPEC_PALETTE[0], workspaceIds: [first.id] })
     await expect(nextFrame(iterator)).resolves.toEqual({ type: 'layout', value: renamed.layout })
 
     const reordered = await controller.moveGroup({
@@ -216,7 +233,7 @@ describe('workspaceGroups controller commands', () => {
       code: 'workspace-group/invalid-title',
       details: { title: 'x'.repeat(41), maxLength: 40 },
     })
-    for (const reserved of RESERVED_GROUP_TITLES) {
+    for (const reserved of SPEC_RESERVED_TITLES) {
       expect((await refused(controller.create({ title: reserved }))).code).toBe('workspace-group/invalid-title')
     }
     expect(await refused(controller.create({ title: '  Taken  ' }))).toEqual({
@@ -227,6 +244,20 @@ describe('workspaceGroups controller commands', () => {
     })
     expect((await refused(controller.rename({ groupId: group.groupId, title: '  ' }))).code)
       .toBe('workspace-group/invalid-title')
+    const otherGroup = (await controller.create({ title: 'Other' })).group
+    expect(await refused(controller.rename({ groupId: group.groupId, title: ' Other ' }))).toEqual({
+      code: 'workspace-group/name-conflict', details: { title: 'Other' },
+    })
+    expect(await refused(controller.moveGroup({ groupId: brandString<GroupId>('missing') }))).toEqual({
+      code: 'workspace-group/not-found', details: { groupId: 'missing' },
+    })
+    expect(await refused(controller.moveGroup({
+      groupId: otherGroup.groupId,
+      beforeGroupId: brandString<GroupId>('missing'),
+    }))).toEqual({
+      code: 'workspace-group/group-move-invalid',
+      details: { groupId: otherGroup.groupId, beforeGroupId: 'missing' },
+    })
     expect(await refused(controller.delete({ groupId: brandString<GroupId>('missing') }))).toEqual({
       code: 'workspace-group/not-found', details: { groupId: 'missing' },
     })
@@ -290,10 +321,37 @@ describe('workspaceGroups controller commands', () => {
     for (let index = 0; index < 10; index += 1) {
       groups.push((await controller.create({ title: `Group ${index}` })).group)
     }
-    expect(groups.slice(0, 8).map(group => group.color)).toEqual([...GROUP_COLORS])
-    expect(groups[8]?.color).toBe(GROUP_COLORS[0])
-    expect(groups.every(group => String(group.color) !== SYNTHETIC_GROUP_COLORS.loose
-      && String(group.color) !== SYNTHETIC_GROUP_COLORS.ungrouped)).toBe(true)
+    expect(groups.slice(0, 8).map(group => group.color)).toEqual([...SPEC_PALETTE])
+    expect(groups[8]?.color).toBe(SPEC_PALETTE[0])
+    expect(groups.every(group => !(SPEC_SYNTHETIC_COLORS as readonly string[]).includes(group.color))).toBe(true)
+  })
+})
+
+describe('workspaceGroups mutation ownership', () => {
+  it('refuses every mutation for a non-owner caller without changing the layout', async () => {
+    const { ctx, controller, registry, root } = await harness()
+    const workspace = await registry.create(stageDir(root, 'owned'))
+    const group = (await controller.create({ title: 'Owner group' })).group
+    const before = registry.layout()
+    const principal: Principal = { kind: 'test-group-guest', guest: 'mutations' }
+    const guest = (method: string): Context => followerContext(ctx, principal, method)
+    await expect(guest('create').workspaceGroupsController.create({ title: 'Guest group' }))
+      .rejects.toMatchObject({ code: 'remote-access/denied' })
+    await expect(guest('rename').workspaceGroupsController.rename({ groupId: group.groupId, title: 'Guest' }))
+      .rejects.toMatchObject({ code: 'remote-access/denied' })
+    await expect(guest('delete').workspaceGroupsController.delete({ groupId: group.groupId }))
+      .rejects.toMatchObject({ code: 'remote-access/denied' })
+    await expect(guest('moveWorkspace').workspaceGroupsController.moveWorkspace({
+      workspaceId: workspace.id, groupId: group.groupId,
+    })).rejects.toMatchObject({ code: 'remote-access/denied' })
+    await expect(guest('moveGroup').workspaceGroupsController.moveGroup({
+      groupId: group.groupId, beforeGroupId: group.groupId,
+    })).rejects.toMatchObject({ code: 'remote-access/denied' })
+    expect(registry.layout()).toEqual(before)
+    expect(registry.layout()).toEqual({
+      groups: [{ ...group, workspaceIds: [] }],
+      ungroupedWorkspaceIds: [workspace.id],
+    })
   })
 })
 

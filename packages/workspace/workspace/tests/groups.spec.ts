@@ -18,9 +18,6 @@ import type { SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persis
 import { MemoryMediaPool, MemoryStorageBackend } from '../../../storage/storage-domain/tests/helpers/memory-backend.ts'
 import WorkspaceRegistry from '../src/index.ts'
 import {
-  GROUP_COLORS,
-  RESERVED_GROUP_TITLES,
-  SYNTHETIC_GROUP_COLORS,
   WorkspaceGroupInvalidTitleError,
   WorkspaceGroupMoveInvalidError,
   WorkspaceGroupNameConflictError,
@@ -33,6 +30,24 @@ import type { WorkspaceDomainState, WorkspaceRecord } from '../src/index.ts'
 
 let base: string
 const tempDirs: string[] = []
+
+/** Fixed palette from docs/plans/workspace-groups.md and the mockup contract. */
+const SPEC_PALETTE = [
+  '#e08b46', '#4fb3a5', '#6b9ff0', '#b07cf0', '#4ea86b', '#e0729a', '#e6c15a', '#52b8d8',
+] as const
+/** Reserved synthetic colors from the spec. */
+const SPEC_SYNTHETIC_COLORS = ['#6e6e76', '#8f7f6a'] as const
+/** Reserved localized synthetic names across all eight shipped dictionaries. */
+const SPEC_RESERVED_TITLES = [
+  'Без группы', 'Разгруппированные',
+  'No group', 'Ungrouped',
+  '无分组', '未分组',
+  'グループなし', '未グループ',
+  'Sin grupo', 'Desagrupados',
+  'Sans groupe', 'Non groupé',
+  'Ohne Gruppe', 'Nicht gruppiert',
+  'Sem grupo',
+] as const
 
 async function makeDir(name: string): Promise<string> {
   base ??= await realpath(await mkdtemp(join(tmpdir(), 'dsh-workspace-groups-')))
@@ -140,8 +155,8 @@ describe('Workspace group layout durability', () => {
       archivedSessionIds: [],
       pinnedSessionIds: [],
       groups: [
-        { groupId: brandString<GroupId>('g-keep'), title: 'Kept', color: GROUP_COLORS[0], workspaceIds: [keptId, unknownId] },
-        { groupId: brandString<GroupId>('g-empty'), title: 'Empty', color: GROUP_COLORS[1], workspaceIds: [] },
+        { groupId: brandString<GroupId>('g-keep'), title: 'Kept', color: SPEC_PALETTE[0], workspaceIds: [keptId, unknownId] },
+        { groupId: brandString<GroupId>('g-empty'), title: 'Empty', color: SPEC_PALETTE[1], workspaceIds: [] },
       ],
       ungroupedWorkspaceIds: [unknownId],
     })
@@ -151,8 +166,8 @@ describe('Workspace group layout durability', () => {
     } })
     expect(registry.layout()).toEqual({
       groups: [
-        { groupId: 'g-keep', title: 'Kept', color: GROUP_COLORS[0], workspaceIds: [keptId] },
-        { groupId: 'g-empty', title: 'Empty', color: GROUP_COLORS[1], workspaceIds: [] },
+        { groupId: 'g-keep', title: 'Kept', color: SPEC_PALETTE[0], workspaceIds: [keptId] },
+        { groupId: 'g-empty', title: 'Empty', color: SPEC_PALETTE[1], workspaceIds: [] },
       ],
       ungroupedWorkspaceIds: [missingId],
     })
@@ -170,16 +185,43 @@ describe('Workspace group layout durability', () => {
       archivedSessionIds: [],
       pinnedSessionIds: [],
       pendingMutation: { operation: 'delete', workspaceId: deleteId },
-      groups: [{ groupId: brandString<GroupId>('g'), title: 'Group', color: GROUP_COLORS[0], workspaceIds: [deleteId] }],
+      groups: [{ groupId: brandString<GroupId>('g'), title: 'Group', color: SPEC_PALETTE[0], workspaceIds: [deleteId] }],
       ungroupedWorkspaceIds: [],
     })
     const { registry } = await harness({ pool })
     expect(registry.layout()).toEqual({
-      groups: [{ groupId: 'g', title: 'Group', color: GROUP_COLORS[0], workspaceIds: [] }],
+      groups: [{ groupId: 'g', title: 'Group', color: SPEC_PALETTE[0], workspaceIds: [] }],
       ungroupedWorkspaceIds: [],
     })
     expect(storedState(pool).pendingMutation).toBeUndefined()
     expect(storedState(pool).groups?.[0]?.workspaceIds).toEqual([])
+  })
+})
+
+describe('Workspace group layout bootstrap', () => {
+  it('preserves stored group fields when bootstrap rewrites the registry order', async () => {
+    const dirA = await makeDir('bootstrap-a')
+    const dirB = await makeDir('bootstrap-b')
+    const idA = brandString<WorkspaceId>('00000000-0000-4000-8000-000000000031')
+    const idB = brandString<WorkspaceId>('00000000-0000-4000-8000-000000000032')
+    const groupId = brandString<GroupId>('00000000-0000-4000-8000-000000000033')
+    const recordA: WorkspaceRecord = { ...record(dirA), createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z' }
+    const recordB: WorkspaceRecord = { ...record(dirB), createdAt: '2026-01-02T00:00:00.000Z', updatedAt: '2026-01-02T00:00:00.000Z' }
+    const pool = storedPool([[idA, recordA], [idB, recordB]], {
+      initialized: false,
+      workspaceIds: [idA, idB],
+      archivedSessionIds: [],
+      pinnedSessionIds: [],
+      groups: [{ groupId, title: 'Stored', color: SPEC_PALETTE[0], workspaceIds: [idA] }],
+      ungroupedWorkspaceIds: [idB],
+    })
+    const { registry } = await harness({ pool })
+    expect(registry.layout()).toEqual({
+      groups: [{ groupId, title: 'Stored', color: SPEC_PALETTE[0], workspaceIds: [idA] }],
+      ungroupedWorkspaceIds: [idB],
+    })
+    expect(storedState(pool).groups?.[0]?.title).toBe('Stored')
+    expect(storedState(pool).ungroupedWorkspaceIds).toEqual([idB])
   })
 })
 
@@ -206,7 +248,7 @@ describe('Workspace group CRUD and ordering', () => {
     await expect(registry.createGroup('x'.repeat(41))).rejects.toBeInstanceOf(WorkspaceGroupInvalidTitleError)
     await expect(registry.createGroup('😀'.repeat(41))).rejects.toBeInstanceOf(WorkspaceGroupInvalidTitleError)
     await expect(registry.createGroup('😀'.repeat(40))).resolves.toMatchObject({ group: { title: '😀'.repeat(40) } })
-    for (const reserved of RESERVED_GROUP_TITLES) {
+    for (const reserved of SPEC_RESERVED_TITLES) {
       await expect(registry.createGroup(reserved)).rejects.toBeInstanceOf(WorkspaceGroupInvalidTitleError)
     }
     await expect(registry.createGroup(' Taken ')).rejects.toBeInstanceOf(WorkspaceGroupNameConflictError)
@@ -284,10 +326,9 @@ describe('Workspace group CRUD and ordering', () => {
     for (let index = 1; index < 10; index += 1) {
       groups.push((await registry.createGroup(`Group ${index}`)).group)
     }
-    expect(groups.slice(0, 8).map(group => group.color)).toEqual([...GROUP_COLORS])
-    expect(groups[8]?.color).toBe(GROUP_COLORS[0])
-    expect(groups.every(group => String(group.color) !== SYNTHETIC_GROUP_COLORS.ungrouped
-      && String(group.color) !== SYNTHETIC_GROUP_COLORS.loose)).toBe(true)
+    expect(groups.slice(0, 8).map(group => group.color)).toEqual([...SPEC_PALETTE])
+    expect(groups[8]?.color).toBe(SPEC_PALETTE[0])
+    expect(groups.every(group => !(SPEC_SYNTHETIC_COLORS as readonly string[]).includes(group.color))).toBe(true)
   })
 
   it('persists the layout across a restart and leaves layout independent from registry order', async () => {
@@ -312,6 +353,7 @@ describe('Workspace group CRUD and ordering', () => {
 
   it('accepts Workspace sessions only when their cwd matches the Workspace and keeps groups attached across session changes', async () => {
     const dir = await makeDir('sessions')
+    const otherDir = await makeDir('foreign-sessions')
     const ctx = new Context()
     await ctx.plugin(Storage)
     ctx.storage.backend.register('memory', new MemoryStorageBackend(new MemoryMediaPool()))
@@ -319,11 +361,18 @@ describe('Workspace group CRUD and ordering', () => {
     ctx.storage.mount('domain', facility)
     ctx.provide('storageDomain', facility)
     ctx.provide('sessionPersistence', {
-      list: vi.fn(async (): Promise<SessionPersistenceSnapshot[]> => [{ header: header('s1', dir), revision: brandString('rev') as never }]),
+      list: vi.fn(async (): Promise<SessionPersistenceSnapshot[]> => [
+        { header: header('s1', dir), revision: brandString('rev') as never },
+        { header: header('s2', otherDir), revision: brandString('rev') as never },
+      ]),
     } as never)
     await ctx.plugin(WorkspaceRegistry)
     const workspace = await ctx.workspaceRegistry.create(dir)
     await workspace.attachSession(brandString('s1' as never))
+    await expect(workspace.attachSession(brandString('s2' as never))).rejects.toThrow(
+      /its cwd resolves to/,
+    )
+    expect(workspace.sessionIds).toEqual([brandString('s1' as never)])
     const group = (await ctx.workspaceRegistry.createGroup('Attached')).group
     await ctx.workspaceRegistry.moveWorkspace(workspace.id, group.groupId)
     expect(ctx.workspaceRegistry.layout().groups[0]?.workspaceIds).toEqual([workspace.id])

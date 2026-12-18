@@ -1142,12 +1142,16 @@ export class WorkspaceRegistry extends Service {
       })
       .map(([id]) => id)
 
+    const layout = state.groups !== undefined || state.ungroupedWorkspaceIds !== undefined
+      ? { groups: state.groups ?? [], ungroupedWorkspaceIds: state.ungroupedWorkspaceIds ?? [] }
+      : deriveWorkspaceGroupsLayout(workspaceIds)
     if (!sameIds(state.workspaceIds, workspaceIds)) {
       await this.setState({
         initialized: false,
         workspaceIds,
         archivedSessionIds: state.archivedSessionIds,
         pinnedSessionIds: state.pinnedSessionIds,
+        ...layoutFields(layout),
       })
     }
     await this.setState({
@@ -1155,6 +1159,7 @@ export class WorkspaceRegistry extends Service {
       workspaceIds,
       archivedSessionIds: state.archivedSessionIds,
       pinnedSessionIds: state.pinnedSessionIds,
+      ...layoutFields(layout),
     })
   }
 

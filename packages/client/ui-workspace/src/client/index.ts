@@ -2,21 +2,19 @@ import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, Ic
 import { SessionMenu } from './session-actions/SessionMenu.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /**
- * Workspace plugin, browser half. Two registrations: WorkspaceBrowser fills
- * the sidebar shell's `sidebar.workspaces` hole (the whole browsing region),
- * and WorkspacePicker fills the conversation hero's picker hole
- * (`conversation.hero.workspace` — both hero forms). The `workspace.picker`
- * Component Factory renders the same picker for other plugins. All three read
- * real Host Workspaces through the global useWorkspaces hook, and each
- * declares its own `single` directory-flow child hole for the composed picker
- * package's client half. WorkspaceBrowser additionally declares the two Session row
- * action lists. Built-in Session menu actions contribute structured data to
- * ctx.contextMenus, while external React entries retain the legacy Slot. Dialogs and
- * the row-action notice register in `shell.overlay` (see the contract module doc). It also declares two
- * Session-row seats: the leading decoration a row renders only while its own
- * primary state is idle, and the section the row's hover card renders between
- * its relative time and its trailing status line. Export discipline:
- * packages/client/AGENTS.md.
+ * Workspace plugin, browser half. Three registrations: WorkspaceGroupsBrowser
+ * fills the sidebar shell's `sidebar.workspaces` hole (the group and Workspace
+ * browsing region), SessionPanel fills the left session-panel overlay hole
+ * (`main.sessions`), and WorkspacePicker fills the conversation hero's picker
+ * hole (`conversation.hero.workspace` — both hero forms). The `workspace.picker`
+ * Component Factory renders the same picker for other plugins. Each picker
+ * surface declares its own `single` directory-flow child hole for the composed
+ * picker package's client half. The sidebar registration additionally declares
+ * the two Session row action lists and the Session-row seats consumed by the
+ * packed row extensions. Built-in Session menu actions contribute structured
+ * data to ctx.contextMenus, while external React entries retain the legacy
+ * Slot. Dialogs and the row-action notice register in `shell.overlay` (see the
+ * contract module doc). Export discipline: packages/client/AGENTS.md.
  */
 import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
 import type { Context } from '@deepseek-ai/cordis'
@@ -458,8 +456,18 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
         run: async () => {
           const t = ctx.locale.bind(NS)
           const group = await workspaceGroups.create(nextGroupTitle(workspaceGroups.list.getSnapshot().layout.groups, t))
+          try {
+            await workspaceGroups.moveWorkspace(workspaceId, group.groupId)
+          } catch (error) {
+            try {
+              await workspaceGroups.delete(group.groupId)
+            } catch (rollbackError) {
+              console.warn('workspace group rollback rejected:', rollbackError)
+            }
+            setGroupEditTarget(null)
+            throw error
+          }
           setGroupEditTarget(group.groupId)
-          await workspaceGroups.moveWorkspace(workspaceId, group.groupId)
         },
       }] : [],
   }), 'workspace: new group menu')
@@ -498,6 +506,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     openSessionPanel,
     closeSessionPanel,
     setGroupEditTarget,
+    notifyGroupFailed: () => { notify({ kind: 'groupFailed' }) },
     requestSearch: shortcutControls.search,
     requestAddWorkspace: shortcutControls.add,
     closeAddWorkspace: shortcutControls.closeAdd,

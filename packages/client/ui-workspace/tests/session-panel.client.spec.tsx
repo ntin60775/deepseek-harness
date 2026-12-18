@@ -105,6 +105,15 @@ describe('Session panel', () => {
     expect(screen.getByPlaceholderText('搜索会话名称')).toBeTruthy()
   })
 
+  it('uses the localized default Workspace name for an automatically named Workspace', () => {
+    mount({
+      workspaces: [workspace('alpha', ['s1'], 'default-workspace')],
+      sessions: [summary('s1', 1)],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    expect(screen.getByText('默认工作区')).toBeTruthy()
+  })
+
   it('sorts active first, then pinned within active and idle groups, then updatedAt descending', () => {
     const statuses: SessionStatusSnapshot = new Map([
       [sid('idle-pinned'), { running: false, pendingInteraction: undefined, completionUnread: false, completionFailed: false }],

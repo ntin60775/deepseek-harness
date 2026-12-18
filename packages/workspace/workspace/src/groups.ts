@@ -5,7 +5,10 @@
  * @module @deepseek-ai/dsh-workspace/src/groups
  */
 
+import { GROUP_TITLE_MAX_LENGTH, SYNTHETIC_GROUP_COLORS } from './types.ts'
 import type { GroupId, WorkspaceId } from './types.ts'
+
+export { GROUP_TITLE_MAX_LENGTH, SYNTHETIC_GROUP_COLORS }
 
 /** The eight colors the host may assign to a new group. */
 export const GROUP_COLORS = [
@@ -14,15 +17,6 @@ export const GROUP_COLORS = [
 
 /** One host-assigned group color. */
 export type GroupColor = (typeof GROUP_COLORS)[number]
-
-/** Maximum group title length in Unicode code points. */
-export const GROUP_TITLE_MAX_LENGTH = 40
-
-/** Colors reserved for the two synthetic client groups; never assigned by the host. */
-export const SYNTHETIC_GROUP_COLORS = {
-  ungrouped: '#6e6e76',
-  loose: '#8f7f6a',
-} as const
 
 /**
  * Reserved localized names of the two synthetic groups across every shipped

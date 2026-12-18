@@ -5,6 +5,7 @@ import { principalOf, Remote, RemoteError, TypertRemoteService } from '@deepseek
 import type {} from '@deepseek-ai/dsh-api-remote-access'
 import type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 import {
+  GROUP_TITLE_MAX_LENGTH,
   WorkspaceGroupInvalidTitleError,
   WorkspaceGroupMoveInvalidError,
   WorkspaceGroupNameConflictError,
@@ -78,7 +79,7 @@ function groupFailure(error: unknown): unknown {
     return new RemoteError(
       'workspace-group/invalid-title',
       error.message,
-      { title: error.title, maxLength: 40 },
+      { title: error.title, maxLength: GROUP_TITLE_MAX_LENGTH },
       { cause: error },
     )
   }
@@ -161,6 +162,17 @@ export class WorkspaceGroupsController extends TypertRemoteService {
     }
   }
 
+  /** Refuse a non-owner caller before any group mutation reaches the registry. */
+  private assertOwner(method: string): void {
+    if (principalOf(this.ctx.invocation) === undefined) return
+    const action = `workspaceGroups/${method}`
+    throw new RemoteError(
+      'remote-access/denied',
+      `remote access: ${action}: access denied (owner-only)`,
+      { action, reason: 'owner-only' },
+    )
+  }
+
   /**
    * Create an empty group at the end of the group order.
    * @param request - proposed title.
@@ -168,6 +180,7 @@ export class WorkspaceGroupsController extends TypertRemoteService {
    */
   @Remote('create')
   async create(request: WorkspaceGroupsCreateRequest): Promise<WorkspaceGroupsCreateValue> {
+    this.assertOwner('create')
     try {
       const result = await this.ctx.workspaceRegistry.createGroup(request.title)
       return { group: workspaceGroupView(result.group), layout: layoutView(result.layout) }
@@ -183,6 +196,7 @@ export class WorkspaceGroupsController extends TypertRemoteService {
    */
   @Remote('rename')
   async rename(request: WorkspaceGroupsRenameRequest): Promise<WorkspaceGroupsRenameValue> {
+    this.assertOwner('rename')
     try {
       const result = await this.ctx.workspaceRegistry.renameGroup(request.groupId, request.title)
       return { group: workspaceGroupView(result.group), layout: layoutView(result.layout) }
@@ -198,6 +212,7 @@ export class WorkspaceGroupsController extends TypertRemoteService {
    */
   @Remote('delete')
   async delete(request: WorkspaceGroupsDeleteRequest): Promise<WorkspaceGroupsDeleteValue> {
+    this.assertOwner('delete')
     try {
       return { layout: layoutView(await this.ctx.workspaceRegistry.deleteGroup(request.groupId)) }
     } catch (error) {
@@ -212,6 +227,7 @@ export class WorkspaceGroupsController extends TypertRemoteService {
    */
   @Remote('moveWorkspace')
   async moveWorkspace(request: WorkspaceGroupsMoveWorkspaceRequest): Promise<WorkspaceGroupsMoveWorkspaceValue> {
+    this.assertOwner('moveWorkspace')
     try {
       const layout = await this.ctx.workspaceRegistry.moveWorkspace(
         request.workspaceId,
@@ -231,6 +247,7 @@ export class WorkspaceGroupsController extends TypertRemoteService {
    */
   @Remote('moveGroup')
   async moveGroup(request: WorkspaceGroupsMoveGroupRequest): Promise<WorkspaceGroupsMoveGroupValue> {
+    this.assertOwner('moveGroup')
     try {
       const layout = await this.ctx.workspaceRegistry.moveGroup(request.groupId, request.beforeGroupId)
       return { layout: layoutView(layout) }

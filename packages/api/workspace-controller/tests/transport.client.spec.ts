@@ -146,6 +146,9 @@ describe('Workspace Controller Client apply', () => {
   })
 })
 
+// spec: docs/plans/workspace-groups.md (Г2)
+// invariant: the client plugin provides the workspaceGroups service from the
+// follow stream and releases its generation with the plugin fiber.
 describe('Workspace groups state stream', () => {
   pluginTest('provides ctx.workspaceGroups and cancels its follow generation with the plugin fiber', async ({ mock, start }) => {
     mock.stream('workspaceGroups/follow', openStream([{

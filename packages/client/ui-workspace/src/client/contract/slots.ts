@@ -2,9 +2,9 @@
  * ui-workspace contracts. Two registrations and one Component Factory share
  * this package:
  *
- * - WorkspaceBrowser fills the sidebar shell's `sidebar.workspaces` hole —
- *   the whole browsing region (section header, search, grouped/flat session
- *   list, workspace dialogs). It registers this package's viewing store and
+ * - WorkspaceGroupsBrowser fills the sidebar shell's `sidebar.workspaces` hole —
+ *   the group and Workspace browsing region (section header, name search,
+ *   synthetic and durable groups, Workspace cards, and workspace dialogs). It
  *   consumes the shell's two-fact owner share (wide / expandSidebar).
  * - WorkspacePicker fills the conversation empty-state hole (menu + error
  *   dialog shared with the browser).
@@ -25,13 +25,13 @@
  * and a hole has exactly one declaring entry or Factory — they carry the
  * same owner contract and the same occupant.
  *
- * WorkspaceBrowser declares the Session hover-button list. Its built-in pin,
+ * The sidebar registration declares the Session hover-button list. Its built-in pin,
  * archive, and delete entries share callbacks with the structured
  * ctx.contextMenus contributions. The Session menu adapter owns the legacy
  * `sidebar.workspaces.session.menu.item` Slot for external React entries;
  * they receive the captured row identity and render together before Archive.
  *
- * The browser entry additionally declares `list` seats per Session row
+ * The sidebar entry additionally declares `list` seats per Session row
  * (`sidebar.session.row.leading`, `sidebar.session.row.trailing`, and
  * `sidebar.session.row.hover`) for ambient row decorations. They receive only
  * the row's Session identity; a Session binding would activate and retain
@@ -378,6 +378,8 @@ export type WorkspaceGroupsBrowserInjected = WorkspaceBrowserInjected & {
   closeSessionPanel: () => void
   /** Request or clear inline rename of one real group. */
   setGroupEditTarget: (groupId: GroupId | null) => void
+  /** Raise the localized notice for a rejected group command. */
+  notifyGroupFailed: () => void
 }
 
 /** Injected share of the left session panel occupying `main.sessions`. */
@@ -441,6 +443,8 @@ export type RowToast =
   | { kind: 'sessionIdCopyFailed' }
   | { kind: 'pinFailed' }
   | { kind: 'unpinFailed' }
+  /** A group command was rejected by the Host or carrier. */
+  | { kind: 'groupFailed' }
   | { kind: 'archivedNotOpenable' }
   | { kind: 'defaultWorkspaceFailed' }
   | { kind: 'forkRequiresOpen'; sessionId: SessionId }

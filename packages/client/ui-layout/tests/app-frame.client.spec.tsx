@@ -235,6 +235,17 @@ describe('AppFrame', () => {
     expect(slotCalls.find(c => c.key === 'main')).toEqual({ key: 'main', props: {}, options: { entryKey: 'conversation' } })
   })
 
+  it('mounts the main.sessions overlay seat inside the center column beside the main panel', () => {
+    const { getByTestId, slotCalls } = mountFrame()
+    expect(slotCalls.find(c => c.key === 'main.sessions')).toEqual({
+      key: 'main.sessions', props: {}, options: undefined,
+    })
+    const seat = getByTestId('main.sessions-content')
+    const overlay = seat.closest('[data-main-sessions]')
+    expect(overlay).not.toBeNull()
+    expect(overlay?.previousElementSibling?.contains(getByTestId('main-content'))).toBe(true)
+  })
+
   it('renders the column and bottom outlets without a current Session', () => {
     selectedSession = undefined
     const { frame, getByTestId } = mountFrame()

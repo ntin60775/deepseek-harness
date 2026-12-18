@@ -17,14 +17,15 @@ import {
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { GroupId, WorkspaceGroupsLayout, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
+import { GROUP_TITLE_MAX_LENGTH } from '@deepseek-ai/dsh-api-workspace-controller/types'
 import type { DirectoryFlowOwnerProps, WorkspaceGroupsBrowserProps } from '../contract/slots.ts'
 import {
   LOOSE_GROUP_COLOR, LOOSE_SPACE_KEY, UNGROUPED_GROUP_COLOR, UNGROUPED_GROUP_KEY, isActiveSession,
   localTitleMatches, nextGroupTitle, orphanSessionSummaries, sessionRowTitle, sortPanelSessions,
   workspaceSessionSummaries, type SessionPanelSpaceId,
 } from '../groups.ts'
-import { currentRowSessionId } from '../tree.ts'
 import { WorkspacePickFlow } from '../WorkspacePicker.tsx'
+import { WorkspaceDialogs } from '../rows/WorkspaceDialogs.tsx'
 import css from './GroupsBrowser.module.css'
 
 interface SpaceDrag {
@@ -35,6 +36,14 @@ interface SpaceDrag {
 interface GroupDrag {
   readonly groupId: GroupId
   target: { readonly beforeGroupId?: GroupId; readonly overId?: GroupId }
+}
+
+/** Clamp a title draft by Unicode code points, not UTF-16 code units. */
+function clampGroupTitle(value: string): string {
+  const codePoints = Array.from(value)
+  return codePoints.length <= GROUP_TITLE_MAX_LENGTH
+    ? value
+    : codePoints.slice(0, GROUP_TITLE_MAX_LENGTH).join('')
 }
 
 /** Inline title editor for one real group: Enter/blur commits, Escape cancels. */
@@ -59,9 +68,9 @@ function GroupTitleEditor({ initial, label, groupId, commit, cancel }: {
       ref={ref}
       className={css.groupNameInput}
       value={value}
-      maxLength={40}
+      maxLength={GROUP_TITLE_MAX_LENGTH * 2}
       aria-label={label}
-      onChange={(event) => { setValue(event.target.value) }}
+      onChange={(event) => { setValue(clampGroupTitle(event.target.value)) }}
       onClick={(event) => { event.stopPropagation() }}
       onKeyDown={(event) => {
         if (event.key === 'Enter') {
@@ -91,6 +100,10 @@ function spaceTitle(workspace: WorkspaceView, defaultName: string): string {
 export function WorkspaceGroupsBrowser({
   wide,
   expandSidebar,
+  settleWorkspaceAction,
+  renameWorkspace,
+  deleteWorkspace,
+  useWorkspaceActionRequest,
   useSessions,
   useSessionStatus,
   useWorkspaces,
@@ -107,6 +120,7 @@ export function WorkspaceGroupsBrowser({
   moveGroup,
   openSessionPanel,
   setGroupEditTarget,
+  notifyGroupFailed,
   createWorkspace,
   requestAddWorkspace,
   closeAddWorkspace,
@@ -130,6 +144,7 @@ export function WorkspaceGroupsBrowser({
   const panel = useSessionPanel(state => state)
   const editTarget = useGroupEditTarget(value => value)
   const shortcutState = useWorkspaceShortcuts(state => state)
+  const workspaceActionRequest = useWorkspaceActionRequest(value => value)
   const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
   const canCreateGroup = useRemoteAccess('workspaceGroups/create')
   const canRenameGroup = useRemoteAccess('workspaceGroups/rename')
@@ -149,7 +164,6 @@ export function WorkspaceGroupsBrowser({
   const pinned = useMemo(() => new Set(pinnedSessionIds), [pinnedSessionIds])
   const ungroupedTitle = t('group.noGroup')
   const looseTitle = t('group.loose')
-  const currentId = currentRowSessionId(list)
   const normalizedQuery = query.trim().toLowerCase()
   const searchResults = useMemo(
     () => localTitleMatches(normalizedQuery, layout, workspaces, list, archived),
@@ -203,11 +217,8 @@ export function WorkspaceGroupsBrowser({
     const sessions = spaceId === LOOSE_SPACE_KEY
       ? looseSessions
       : sessionsOfSpace(spaceId)
-    const keep = panel.open && panel.spaceId === spaceId && currentId !== undefined
-      && sessions.some(session => session.id === currentId)
-    const top = sessions[0]
-    openSessionPanel(spaceId, keep ? undefined : top?.id)
-  }, [looseSessions, sessionsOfSpace, panel.open, panel.spaceId, currentId, openSessionPanel])
+    openSessionPanel(spaceId, sessions[0]?.id)
+  }, [looseSessions, sessionsOfSpace, openSessionPanel])
 
   const openSearchResult = useCallback((spaceId: SessionPanelSpaceId, sessionId: SessionId): void => {
     setQuery('')
@@ -225,31 +236,46 @@ export function WorkspaceGroupsBrowser({
         return next
       })
       setGroupEditTarget(group.groupId)
-    }).catch((reason: unknown) => { console.warn('workspace group create rejected:', reason) })
-  }, [layout.groups, t, createGroup, setGroupEditTarget])
+    }).catch((reason: unknown) => {
+      console.warn('workspace group create rejected:', reason)
+      notifyGroupFailed()
+    })
+  }, [layout.groups, t, createGroup, setGroupEditTarget, notifyGroupFailed])
 
   const commitGroupTitle = useCallback((groupId: GroupId, value: string): void => {
     setGroupEditTarget(null)
     const group = layout.groups.find(candidate => candidate.groupId === groupId)
     const title = value.trim()
     if (group === undefined || title === '' || title === group.title) return
-    renameGroup(groupId, title).catch((reason: unknown) => { console.warn('workspace group rename rejected:', reason) })
-  }, [layout.groups, renameGroup, setGroupEditTarget])
+    renameGroup(groupId, title).catch((reason: unknown) => {
+      console.warn('workspace group rename rejected:', reason)
+      notifyGroupFailed()
+    })
+  }, [layout.groups, renameGroup, setGroupEditTarget, notifyGroupFailed])
 
   const clearGroupEdit = useCallback((): void => { setGroupEditTarget(null) }, [setGroupEditTarget])
 
   const removeGroup = useCallback((groupId: GroupId): void => {
-    deleteGroup(groupId).catch((reason: unknown) => { console.warn('workspace group delete rejected:', reason) })
-  }, [deleteGroup])
+    deleteGroup(groupId).catch((reason: unknown) => {
+      console.warn('workspace group delete rejected:', reason)
+      notifyGroupFailed()
+    })
+  }, [deleteGroup, notifyGroupFailed])
 
   const moveSpace = useCallback((workspaceId: WorkspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId): void => {
     moveWorkspaceToGroup(workspaceId, groupId, beforeWorkspaceId)
-      .catch((reason: unknown) => { console.warn('workspace group move rejected:', reason) })
-  }, [moveWorkspaceToGroup])
+      .catch((reason: unknown) => {
+        console.warn('workspace group move rejected:', reason)
+        notifyGroupFailed()
+      })
+  }, [moveWorkspaceToGroup, notifyGroupFailed])
 
   const reorderGroup = useCallback((groupId: GroupId, beforeGroupId?: GroupId): void => {
-    moveGroup(groupId, beforeGroupId).catch((reason: unknown) => { console.warn('workspace group reorder rejected:', reason) })
-  }, [moveGroup])
+    moveGroup(groupId, beforeGroupId).catch((reason: unknown) => {
+      console.warn('workspace group reorder rejected:', reason)
+      notifyGroupFailed()
+    })
+  }, [moveGroup, notifyGroupFailed])
 
   const pickWorkspace = useCallback((workspaceId: WorkspaceId): void => {
     closeAddWorkspace()
@@ -270,7 +296,6 @@ export function WorkspaceGroupsBrowser({
     workspace: WorkspaceView,
     orderedIds: readonly WorkspaceId[],
     groupId: GroupId | null,
-    syntheticLoose = false,
   ) => {
     const cardSessions = workspaceSessionSummaries(workspace, list, archived)
     const activeCount = cardSessions.filter(session => isActiveSession(session, statuses.get(session.id))).length
@@ -291,15 +316,15 @@ export function WorkspaceGroupsBrowser({
         data-space-id={workspace.workspaceId}
         draggable={canMoveWorkspace}
         role="button"
-        tabIndex={0}
         aria-label={workspace.title}
         onClick={() => { selectSpace(workspace.workspaceId) }}
-        onKeyDown={(event) => {
-          if (event.key !== 'Enter' && event.key !== ' ') return
-          event.preventDefault()
-          selectSpace(workspace.workspaceId)
-        }}
-        {...getTriggerProps(menuTarget)}
+        {...getTriggerProps(menuTarget, {
+          onKeyDown: (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return
+            event.preventDefault()
+            selectSpace(workspace.workspaceId)
+          },
+        })}
         onDragStart={(event) => {
           if (!canMoveWorkspace) {
             event.preventDefault()
@@ -311,7 +336,7 @@ export function WorkspaceGroupsBrowser({
           setSpaceDrag({ workspaceId: workspace.workspaceId, target: { groupId } })
         }}
         onDragOver={(event) => {
-          if (spaceDrag === null || syntheticLoose || !canMoveWorkspace) return
+          if (spaceDrag === null || !canMoveWorkspace) return
           event.preventDefault()
           event.stopPropagation()
           const rect = event.currentTarget.getBoundingClientRect()
@@ -669,6 +694,17 @@ export function WorkspaceGroupsBrowser({
           onPick={pickWorkspace}
           onClose={closeAddWorkspace}
         />
+        {workspaceActionRequest !== null && (
+          <WorkspaceDialogs
+            key={`${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`}
+            request={workspaceActionRequest}
+            workspaces={workspaces}
+            renameWorkspace={renameWorkspace}
+            deleteWorkspace={deleteWorkspace}
+            settleWorkspaceAction={settleWorkspaceAction}
+            t={t}
+          />
+        )}
       </div>
     )
   }
@@ -782,6 +818,17 @@ export function WorkspaceGroupsBrowser({
         onPick={pickWorkspace}
         onClose={closeAddWorkspace}
       />
+      {workspaceActionRequest !== null && (
+        <WorkspaceDialogs
+          key={`${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`}
+          request={workspaceActionRequest}
+          workspaces={workspaces}
+          renameWorkspace={renameWorkspace}
+          deleteWorkspace={deleteWorkspace}
+          settleWorkspaceAction={settleWorkspaceAction}
+          t={t}
+        />
+      )}
     </div>
   )
 }

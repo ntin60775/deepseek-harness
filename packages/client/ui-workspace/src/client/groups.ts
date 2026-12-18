@@ -8,14 +8,15 @@ import type {
 import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import { SYNTHETIC_GROUP_COLORS } from '@deepseek-ai/dsh-api-workspace-controller/types'
 import type { WorkspaceBrowserProps } from './contract/slots.ts'
 
 /** UI-only key of the synthetic "Ungrouped" sessions group and panel space. */
 export const LOOSE_SPACE_KEY = '__loose' as const
 /** Reserved color of the synthetic "No group" Workspace group. */
-export const UNGROUPED_GROUP_COLOR = '#6e6e76'
+export const UNGROUPED_GROUP_COLOR = SYNTHETIC_GROUP_COLORS.ungrouped
 /** Reserved color of the synthetic "Ungrouped" sessions group. */
-export const LOOSE_GROUP_COLOR = '#8f7f6a'
+export const LOOSE_GROUP_COLOR = SYNTHETIC_GROUP_COLORS.loose
 /** UI-only key of the synthetic "No group" Workspace group. */
 export const UNGROUPED_GROUP_KEY = '__ungrouped' as const
 
@@ -156,24 +157,6 @@ export function orderedWorkspaceSpaces(
     })),
     ungroupedWorkspaceIds: layout.ungroupedWorkspaceIds.filter(id => known.has(id)),
   }
-}
-
-/**
- * Workspace ids in full layout order: groups, then ungrouped, then the loose key.
- * @param layout - durable group layout.
- * @param workspaces - registered Workspaces.
- * @returns ordered panel space ids.
- */
-export function orderedSpaceIds(
-  layout: WorkspaceGroupsLayout,
-  workspaces: readonly WorkspaceView[],
-): SessionPanelSpaceId[] {
-  const ordered = orderedWorkspaceSpaces(layout, workspaces)
-  const ids: SessionPanelSpaceId[] = []
-  for (const group of ordered.groups) ids.push(...group.workspaceIds)
-  ids.push(...ordered.ungroupedWorkspaceIds)
-  ids.push(LOOSE_SPACE_KEY)
-  return ids
 }
 
 /**

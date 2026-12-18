@@ -14,7 +14,7 @@ import type { ShortcutCommand } from '@deepseek-ai/dsh-client-shortcuts/client'
 import { RemoteError, StaticRemoteAccess, syncedConfig, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
-import type { WorkspaceBrowserInjected, WorkspacePickerInjected } from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type { WorkspaceBrowserInjected, WorkspaceGroupsBrowserInjected, WorkspacePickerInjected } from '@deepseek-ai/dsh-client-ui-workspace/client'
 import {
   type ArchiveSessionInjected, type DeleteSessionInjected, menuOpenStateFactory, type PinSessionInjected,
   type RowToastInjected, type SessionArchiveConfirmInjected, type SessionDeleteConfirmInjected,
@@ -152,7 +152,7 @@ async function bench(access: 'fake' | 'static' = 'fake') {
     phase: 'ready' as const,
     error: null,
   }
-  ctx.provide('workspaceGroups', {
+  const workspaceGroupsService = {
     list: { getSnapshot: () => workspaceGroupsSnapshot, subscribe },
     create: vi.fn(async (title: string) => ({
       groupId: `group-${title}` as never, title, color: '#e08b46', workspaceIds: [],
@@ -161,7 +161,8 @@ async function bench(access: 'fake' | 'static' = 'fake') {
     delete: vi.fn(async () => undefined),
     moveWorkspace: vi.fn(async () => undefined),
     moveGroup: vi.fn(async () => undefined),
-  } as never)
+  }
+  ctx.provide('workspaceGroups', workspaceGroupsService as never)
   ctx.provide('sessions', {
     list: { getSnapshot: () => sessionSnapshot, subscribe },
     create: vi.fn(async () => 'created' as never),
@@ -193,6 +194,7 @@ async function bench(access: 'fake' | 'static' = 'fake') {
     workspacesSubscribe, initializeDefault, history, scope, sessionOf,
     setWorkspaces: (snapshot: WorkspaceSnapshot): void => { workspaceSnapshot = snapshot },
     setWorkspaceGroups: (snapshot: typeof workspaceGroupsSnapshot): void => { workspaceGroupsSnapshot = snapshot },
+    workspaceGroups: workspaceGroupsService,
     setSessions: (snapshot: SessionListState): void => { sessionSnapshot = snapshot },
   }
 }
@@ -364,7 +366,7 @@ describe('ui-workspace apply', () => {
     expect(rowToastEntry.store).toBeUndefined()
     expect(b.slots.entries('workspace.toast').map(row => row.options.key)).toEqual([
       'readingFailed',
-      'sessionIdCopied', 'sessionIdCopyFailed', 'pinFailed', 'unpinFailed', 'archivedNotOpenable',
+      'sessionIdCopied', 'sessionIdCopyFailed', 'pinFailed', 'unpinFailed', 'groupFailed', 'archivedNotOpenable',
       'defaultWorkspaceFailed', 'shortcutForkFailed', 'createFailed', 'forkRequiresOpen', 'archived', 'stoppedAndArchived',
       'workspaceSessionsArchived', 'workspaceSessionsActive', 'workspaceSessionsArchiveFailed',
     ])
@@ -1120,6 +1122,27 @@ it('captures Workspace menu requests, rechecks mutable access, and withdraws reg
   await fiber.dispose()
   expect(pending.source.getSnapshot()).toEqual([])
 })
+
+it('removes a newly created group when moving the Workspace into it fails', async () => {
+  const b = await bench()
+  b.setWorkspaces(workspaceState([workspace('alpha', [])]))
+  declare(b.slots, 'sidebar.workspaces')
+  const fiber = b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 }))
+  await fiber.await()
+  const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceGroupsBrowserInjected
+  const failure = new Error('move refused')
+  b.workspaceGroups.create.mockResolvedValueOnce({
+    groupId: 'fresh' as never, title: '新分组', color: '#e08b46', workspaceIds: [],
+  })
+  b.workspaceGroups.moveWorkspace.mockRejectedValueOnce(failure)
+  const target = { kind: 'workspace' as const, value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } }
+  const menu = b.ctx.contextMenus.resolve(target)
+  await menu.ready
+  menu.select('workspace.newGroup/newGroup')
+  await vi.waitFor(() => { expect(b.workspaceGroups.delete).toHaveBeenCalledWith('fresh') })
+  expect(browser.hooks.groupEditTarget.getSnapshot()).toBeNull()
+})
+
 
 it('archives a Workspace\'s Sessions from its menu and reports the outcome', async () => {
   const b = await bench()

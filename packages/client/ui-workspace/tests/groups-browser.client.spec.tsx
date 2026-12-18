@@ -22,7 +22,7 @@ import type {
 } from '../src/client/contract/slots.ts'
 import { createWorkspaceShortcutControls } from '../src/client/shortcuts.ts'
 import { createWorkspaceViewStore } from '../src/client/stores.ts'
-import { LOOSE_SPACE_KEY, LOOSE_GROUP_COLOR, UNGROUPED_GROUP_COLOR } from '../src/client/groups.ts'
+import { LOOSE_SPACE_KEY } from '../src/client/groups.ts'
 import { WorkspaceGroupsBrowser } from '../src/client/groups/GroupsBrowser.tsx'
 import { renderMenuButton } from './menu-button.tsx'
 import { zh } from '../src/client/locales.ts'
@@ -106,8 +106,10 @@ function mount(overrides: HarnessOverrides = {}) {
   const panel = createSnapshotStore<SessionPanelState>(overrides.panel ?? { spaceId: null, open: false })
   const edit = createSnapshotStore<GroupId | null>(overrides.edit ?? null)
   const directory = createSnapshotStore(overrides.directoryOccupied ?? true)
+  const actionRequest = createSnapshotStore<WorkspaceActionRequest | null>(null)
   const open = vi.fn()
   const startSession = vi.fn()
+  const notifyGroupFailed = vi.fn()
   const openSessionPanel = vi.fn((spaceId, sessionId?: SessionId) => {
     panel.set({ spaceId, open: true })
     if (sessionId !== undefined) open(sessionId)
@@ -158,8 +160,8 @@ function mount(overrides: HarnessOverrides = {}) {
     })
   })
   const props: WorkspaceGroupsBrowserProps = {
-    useWorkspaceActionRequest: bindSnapshotSelector(createSnapshotStore<WorkspaceActionRequest | null>(null)),
-    settleWorkspaceAction: vi.fn(),
+    useWorkspaceActionRequest: bindSnapshotSelector(actionRequest),
+    settleWorkspaceAction: () => { actionRequest.set(null) },
     useContextMenuOpener: selector => selector(null),
     useShortcuts: select => select([]),
     useWorkspaceShortcuts: bindSnapshotSelector(controls.state),
@@ -204,6 +206,7 @@ function mount(overrides: HarnessOverrides = {}) {
     openSessionPanel,
     closeSessionPanel,
     setGroupEditTarget,
+    notifyGroupFailed,
     useWorkspaceGroups: bindSnapshotSelector(groups),
     useSessionPanel: bindSnapshotSelector(panel),
     useGroupEditTarget: bindSnapshotSelector(edit),
@@ -212,7 +215,7 @@ function mount(overrides: HarnessOverrides = {}) {
   return {
     view, props, sessions, workspaces, groups, statuses, panel, edit, directory,
     open, openSessionPanel, closeSessionPanel, createGroup, renameGroup, deleteGroup,
-    moveWorkspaceToGroup, moveGroup, setGroupEditTarget, controls,
+    moveWorkspaceToGroup, moveGroup, setGroupEditTarget, notifyGroupFailed, actionRequest, controls,
   }
 }
 
@@ -241,9 +244,9 @@ describe('Workspace group sidebar', () => {
 
   it('selects the top session of a space and opens the panel; preserves the current session on the same space', () => {
     const sessions = [
-      summary('idle-old', 1),
+      summary('idle-old', 1, { retainedBy: { mainView: 1 } }),
       summary('pinned-idle', 2),
-      summary('active', 3, { running: true, retainedBy: { mainView: 1 } }),
+      summary('active', 3, { running: true }),
     ]
     const b = mount({
       workspaces: [workspace('a', ['idle-old', 'pinned-idle', 'active'])],
@@ -257,7 +260,8 @@ describe('Workspace group sidebar', () => {
     b.openSessionPanel.mockClear()
     act(() => { b.panel.set({ spaceId: wid('a'), open: true }) })
     fireEvent.click(card('a'))
-    expect(b.openSessionPanel).toHaveBeenCalledWith('a', undefined)
+    // A repeated click selects the top session again even when a lower one is current.
+    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 'active')
 
     b.openSessionPanel.mockClear()
     act(() => { b.panel.set({ spaceId: wid('other'), open: true }) })
@@ -265,13 +269,86 @@ describe('Workspace group sidebar', () => {
     expect(b.openSessionPanel).toHaveBeenCalledWith('a', 'active')
   })
 
-  it('shows a localized empty state for a space without sessions while still selecting the space', () => {
+  it('selects a space without sessions and opens the panel without choosing a session', () => {
     const b = mount({
       workspaces: [workspace('empty', [])],
       layout: { groups: [], ungroupedWorkspaceIds: [wid('empty')] },
     })
     fireEvent.click(card('empty'))
     expect(b.openSessionPanel).toHaveBeenCalledWith('empty', undefined)
+    expect(b.open).not.toHaveBeenCalled()
+  })
+
+  it('shows localized empty-group copy for an empty real group and the ungrouped bucket', () => {
+    mount({
+      workspaces: [],
+      layout: {
+        groups: [group('g1', [], 'Empty')],
+        ungroupedWorkspaceIds: [],
+      },
+    })
+    expect(screen.getByText('将工作区拖到此处')).toBeTruthy()
+    expect(screen.getByText('没有未分组的工作区')).toBeTruthy()
+  })
+
+  it('renders no Session rows or old view-mode controls in the sidebar', () => {
+    mount({
+      workspaces: [workspace('a', ['s1'])],
+      sessions: [summary('s1', 1, { title: 'Session one' })],
+      layout: { groups: [group('g1', ['a'])], ungroupedWorkspaceIds: [] },
+    })
+    expect(screen.queryByRole('tree')).toBeNull()
+    expect(document.querySelectorAll('[role="treeitem"]')).toHaveLength(0)
+    expect(document.querySelectorAll('[data-session-id]')).toHaveLength(0)
+    expect(screen.queryByLabelText('视图选项')).toBeNull()
+    expect(screen.queryByText('分组方式')).toBeNull()
+    expect(screen.queryByText('手动排序')).toBeNull()
+    expect(screen.queryByText('筛选会话')).toBeNull()
+  })
+
+  it('selects a space with Enter and Space on its card', () => {
+    const b = mount({
+      workspaces: [workspace('a', ['s1'])],
+      sessions: [summary('s1', 1)],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+    })
+    fireEvent.keyDown(card('a'), { key: 'Enter' })
+    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 's1')
+    b.openSessionPanel.mockClear()
+    fireEvent.keyDown(card('a'), { key: ' ' })
+    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 's1')
+  })
+
+  it('mounts the Workspace rename and delete dialogs on the shared request', async () => {
+    const b = mount({
+      workspaces: [workspace('a', [], 'Alpha')],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+    })
+    act(() => {
+      b.actionRequest.set({
+        action: 'rename', workspaceId: wid('a'), displayTitle: 'Alpha', storedTitle: 'a',
+      })
+    })
+    expect(await screen.findByText('重命名工作区')).toBeTruthy()
+    act(() => {
+      b.actionRequest.set({
+        action: 'delete', workspaceId: wid('a'), displayTitle: 'Alpha', storedTitle: 'a',
+      })
+    })
+    expect((await screen.findAllByText('删除工作区')).length).toBeGreaterThan(0)
+  })
+
+  it('raises the localized group-failure notice when a group command rejects', async () => {
+    const b = mount({
+      workspaces: [workspace('a', [])],
+      layout: { groups: [group('g1', ['a'], 'Alpha')], ungroupedWorkspaceIds: [] },
+    })
+    b.renameGroup.mockRejectedValueOnce(new Error('host refused'))
+    fireEvent.doubleClick(screen.getByText('Alpha'))
+    const input = screen.getByLabelText('分组名称') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'Beta' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => { expect(b.notifyGroupFailed).toHaveBeenCalled() })
   })
 
   it('collapses a real group and the No group bucket by their headers', () => {
@@ -312,6 +389,20 @@ describe('Workspace group sidebar', () => {
     fireEvent.change(third, { target: { value: 'Never' } })
     fireEvent.keyDown(third, { key: 'Escape' })
     expect(b.renameGroup).toHaveBeenCalledTimes(1)
+  })
+
+  it('clamps inline group titles by Unicode code points rather than UTF-16 units', () => {
+    mount({
+      workspaces: [workspace('a', [])],
+      layout: { groups: [group('g1', ['a'], 'Alpha')], ungroupedWorkspaceIds: [] },
+    })
+    fireEvent.doubleClick(screen.getByText('Alpha'))
+    const input = screen.getByLabelText('分组名称') as HTMLInputElement
+    const forty = '😀'.repeat(40)
+    fireEvent.change(input, { target: { value: `${forty}😀` } })
+    expect(Array.from(input.value)).toHaveLength(40)
+    expect(input.value).toBe(forty)
+    expect(input.maxLength).toBe(80)
   })
 
   it('deletes a real group but offers no delete, drag, or rename controls on synthetic groups', () => {
@@ -357,8 +448,8 @@ describe('Workspace group sidebar', () => {
     })
     const ungrouped = document.querySelector('[data-group-key="__ungrouped"]') as HTMLElement
     const loose = document.querySelector('[data-group-key="__loose"]') as HTMLElement
-    expect(ungrouped.style.getPropertyValue('--gc')).toBe(UNGROUPED_GROUP_COLOR)
-    expect(loose.style.getPropertyValue('--gc')).toBe(LOOSE_GROUP_COLOR)
+    expect(ungrouped.style.getPropertyValue('--gc')).toBe('#6e6e76')
+    expect(loose.style.getPropertyValue('--gc')).toBe('#8f7f6a')
     // Normal + rewind are visible; subagent and archived do not count.
     expect(ungrouped.textContent).toContain('2')
     expect(loose.textContent).toContain('1')
