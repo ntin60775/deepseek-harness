@@ -1,7 +1,8 @@
 # К1.6 — локализация сайдбара и панели (probe tickets/workspace-groups/01-evidence/i18n.txt)
 
 Тикет 01, критерий К1.6 (Г3, Г4, Г8). Прогон 2026-12-18 в worktree
-workspace-groups-01, базовый коммит 5660471bdd, срез HEAD dcba15a9d9.
+workspace-groups-01, базовый коммит 5660471bdd, срез HEAD 49bfdf607a (после
+доработок панели).
 
 ## Команды и результат
 
@@ -13,16 +14,20 @@ Test Files  1 passed (1)
 Tests       2 passed (2)
 
 $ pnpm run verify-client-ui-i18n
-verify-client-ui-i18n: 1650 Client UI source file(s) use locale-owned copy.
+verify-client-ui-i18n: 1648 Client UI source file(s) use locale-owned copy.
 
 $ pnpm run verify-client-catalog
 gen-client-catalog: packages/extensions/cordis-client-runner/src/client/slot-catalog.ts is up to date.
+
+$ pnpm run verify-export-jsdoc
+verify-export-jsdoc: every exported name in each package API is documented.
 ```
 
-`groups-locales.client.spec.ts` проверяет, что новые ключи сайдбара и панели
-есть во всех восьми словарях с непустым текстом и что названия синтетических
-групп различаются в каждом словаре. Сгенерированные Typert-декларации и
-slot-catalog обновлены и проверены (`build:check` зелёный в К1.2).
+`groups-locales.client.spec.ts` проверяет точные значения новых ключей сайдбара,
+панели и уведомления об ошибке групповой команды во всех восьми словарях и что
+названия синтетических групп различаются в каждом словаре. Сгенерированные
+Typert-декларации и slot-catalog обновлены (`build:artifacts` — 8 passed,
+`build:check` — 2 passed, `typecheck` — 5 passed).
 
 ## Красное на базовом коммите
 
