@@ -60,7 +60,7 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
   mountAssembledApp()
 
   // The sidebar renders from the boot graph: every inject layer activated.
-  fireEvent.click(await screen.findByRole('button', { name: 'fixture', exact: true }, { timeout: 10_000 }))
+  fireEvent.click(await screen.findByRole('button', { name: 'fixture' }, { timeout: 10_000 }))
   const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
   if (clientBuildValue('DSH_CLIENT_BUILD_PROFILE') === 'official') {
     expect(document.querySelector('svg[viewBox="26 0 156 24"]')).not.toBeNull()
@@ -171,7 +171,7 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
 it('boots without ui-chat and does not select another conversation view implicitly', async () => {
   mountAssembledApp({ exclude: ['@deepseek-ai/dsh-client-ui-chat'] })
 
-  fireEvent.click(await screen.findByRole('button', { name: 'fixture', exact: true }))
+  fireEvent.click(await screen.findByRole('button', { name: 'fixture' }))
   const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
   const boot = Reflect.get(window, '__DSH_BOOT__') as { entries: Array<{ id: string }> } | undefined
   expect(boot?.entries.some(entry => entry.id === '@deepseek-ai/dsh-client-ui-chat')).toBe(false)

@@ -26,7 +26,7 @@ const SCROLL_IDLE_DRAIN_MS = 400
 
 /** Open the fixture history session and wait for the Chat gallery to load. */
 async function openFixtureSession(): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: 'fixture', exact: true }, { timeout: 10_000 }))
+  fireEvent.click(await screen.findByRole('button', { name: 'fixture' }, { timeout: 10_000 }))
   const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
   const session = await within(tree).findByText('Fixture 历史会话')
   fireEvent.click(session)

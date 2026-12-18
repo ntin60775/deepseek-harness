@@ -338,7 +338,7 @@ export function mountAssembledApp(options: AssembledBootOptions = {}): Assembled
  * @returns composer inside the Session named by this creation's reply.
  */
 export async function createAssembledSessionComposer(remote: AssembledRemote): Promise<HTMLElement> {
-  const card = await screen.findByRole('button', { name: 'fixture', exact: true }, { timeout: 10_000 })
+  const card = await screen.findByRole('button', { name: 'fixture' }, { timeout: 10_000 })
   fireEvent.click(card)
   const start = await waitFor(() => {
     const panel = document.querySelector<HTMLElement>('[data-workspace-session-panel]')

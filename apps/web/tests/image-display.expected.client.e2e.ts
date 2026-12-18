@@ -14,7 +14,7 @@ installAssembledBootEnv()
 
 /** Open the fixture history session (the alpha log carrying the turn-72 image pair) and wait for its gallery. */
 async function openFixtureSession(): Promise<void> {
-  fireEvent.click(await screen.findByRole('button', { name: 'fixture', exact: true }, { timeout: 10_000 }))
+  fireEvent.click(await screen.findByRole('button', { name: 'fixture' }, { timeout: 10_000 }))
   const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
   const session = await within(tree).findByText('Fixture 历史会话')
   fireEvent.click(session)

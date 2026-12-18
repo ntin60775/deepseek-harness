@@ -16,7 +16,7 @@ describe('assembled POSIX home-path display', () => {
   it('shows the home-descendant Workspace path as ~ and copies the full path', async () => {
     mountAssembledApp()
 
-    const card = await screen.findByRole('button', { name: 'project', exact: true }, { timeout: 10_000 })
+    const card = await screen.findByRole('button', { name: 'project' }, { timeout: 10_000 })
     const anchor = card.parentElement ?? card
 
     fireEvent.pointerEnter(anchor)
