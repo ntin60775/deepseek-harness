@@ -569,6 +569,83 @@
     gap: 6px;
   }
 
+  .search-result {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    width: 100%;
+    padding: 7px 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    border-radius: 7px;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .search-result:hover {
+    background: var(--bg-hover);
+    border-color: #3e3e45;
+  }
+  .search-result-icon {
+    width: 12px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .search-result-icon .spinner,
+  .search-result-icon .mini-spinner {
+    width: 9px;
+    height: 9px;
+  }
+  .search-dot {
+    width: 7px;
+    height: 7px;
+    border: 1px solid var(--text-dim);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .search-result-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .search-result-title {
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .search-result-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .search-result-space {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .search-result-snippet {
+    color: var(--text-dim);
+    font-size: 10.5px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
   .group-card {
     position: relative;
     background: var(--bg-panel);
@@ -1055,7 +1132,8 @@
     отдельной полосой над основной областью: вкладка сразу открывает сессию. Сайдбар
     оставлен только для пространств; при выборе пространства слева поверх основной области
     открывается дополнительная панель его сессий; клик вне панели закрывает её. Штатная
-    шапка чата показана схематично. Проценты и фазы прогресса убраны: в DSH для них нет данных.
+    шапка чата показана схематично. Поиск в сайдбаре ищет по названию и тексту сессий.
+    Проценты и фазы прогресса убраны: в DSH для них нет данных.
   </p>
 </header>
 
@@ -1090,13 +1168,13 @@
           <div class="section-head spaces-head">
             <span>Рабочие пространства</span>
             <div class="section-actions">
-              <button class="icon-btn js-space-search-toggle" title="Поиск пространства">🔍</button>
+              <button class="icon-btn js-space-search-toggle" title="Поиск сессий">🔍</button>
               <button class="icon-btn js-new-group" title="Новая группа">＋</button>
             </div>
           </div>
 
           <div class="space-search-row js-space-search-row">
-            <input class="search-input js-space-search" placeholder="Фильтр пространств..." aria-label="Фильтр пространств" />
+            <input class="search-input js-space-search" placeholder="Поиск сессий..." aria-label="Поиск сессий" />
           </div>
         </div>
 
@@ -1196,76 +1274,76 @@
       {
         id: 'erp-mini', name: 'erp-mini',
         sessions: [
-          { id: 'erp-pub', title: 'Публикация базы 1С через ibcmd', status: 'waiting', pending: 'approval' },
-          { id: 'erp-exchange', title: 'Обмен с сайтом новый', time: 'вчера' }
+          { id: 'erp-pub', title: 'Публикация базы 1С через ibcmd', text: 'Публикация базы 1С через ibcmd, подтверждение операции', status: 'waiting', pending: 'approval' },
+          { id: 'erp-exchange', title: 'Обмен с сайтом новый', text: 'Обмен с сайтом: новые заказы и статусы', time: 'вчера' }
         ]
       },
       {
         id: 'dealer-network-orders', name: 'dealer-network-orders',
         sessions: [
-          { id: 'dno-orders', title: 'Синхронизация заказов', time: 'пн' },
-          { id: 'dno-report', title: 'Отчёт по дилерам', time: 'вс' },
-          { id: 'dno-import', title: 'Импорт номенклатуры', time: 'сб' }
+          { id: 'dno-orders', title: 'Синхронизация заказов', text: 'Синхронизация заказов с маркетплейсами', time: 'пн' },
+          { id: 'dno-report', title: 'Отчёт по дилерам', text: 'Отчёт по дилерам за неделю', time: 'вс' },
+          { id: 'dno-import', title: 'Импорт номенклатуры', text: 'Импорт номенклатуры из таблицы', time: 'сб' }
         ]
       },
       {
         id: 'zupupg', name: 'zupupg',
         sessions: [
-          { id: 'zup-1', title: 'Импорт справочника', time: 'пн' }
+          { id: 'zup-1', title: 'Импорт справочника', text: 'Импорт справочника сотрудников', time: 'пн' }
         ]
       },
       {
         id: 'px-test', name: 'Сайт PX, тестовый',
         sessions: [
-          { id: 'px-1', title: 'Вёрстка главной', time: 'вс' }
+          { id: 'px-1', title: 'Вёрстка главной', text: 'Вёрстка главной страницы тестового сайта', time: 'вс' }
         ]
       },
       {
         id: 'rh_torg', name: 'rh_torg',
         sessions: [
-          { id: 'rh-1', title: 'Парсер цен', time: 'сб' }
+          { id: 'rh-1', title: 'Парсер цен', text: 'Парсер цен конкурентов', time: 'сб' }
         ]
       },
       {
         id: 'sot-market', name: 'sot-zcode-marketplace',
         sessions: [
-          { id: 'sot-1', title: 'Карточка товара', time: 'пт' }
+          { id: 'sot-1', title: 'Карточка товара', text: 'Карточка товара для маркетплейса', time: 'пт' }
         ]
       },
       {
         id: 'ontoship', name: 'ontoship-ntin',
         sessions: [
-          { id: 'ont-1', title: 'Интеграция Ntin', time: 'чт' }
+          { id: 'ont-1', title: 'Интеграция Ntin', text: 'Интеграция Ntin с внешней системой', time: 'чт' }
         ]
       },
       {
         id: '1C-DSH', name: '1C-DSH',
         sessions: [
-          { id: '1c-update', title: 'Обновление плагина Unica и загрузка…', status: 'running', remaining: 72 },
-          { id: '1c-pub', title: 'Публикация базы 1С через ibcmd', time: 'вчера' }
+          { id: '1c-update', title: 'Обновление плагина Unica и загрузка…', text: 'Обновление плагина Unica, загрузка ассетов', status: 'running', remaining: 72 },
+          { id: '1c-pub', title: 'Публикация базы 1С через ibcmd', text: 'Публикация базы 1С через ibcmd', time: 'вчера' }
         ]
       },
       {
         id: 'tg-game', name: 'tg-game',
         sessions: [
-          { id: 'tg-1', title: 'Черновик бота', time: 'пн' }
+          { id: 'tg-1', title: 'Черновик бота', text: 'Черновик Telegram-бота', time: 'пн' }
         ]
       },
       {
         id: 'subvost', name: 'subvost-xray-tun',
         sessions: [
-          { id: 'sub-1', title: 'Настройка туннеля', time: 'вс' }
+          { id: 'sub-1', title: 'Настройка туннеля', text: 'Настройка Xray-туннеля', time: 'вс' }
         ]
       },
       {
         id: 'deepseek-harness', name: 'deepseek-harness',
         sessions: [
-          { id: 'ds-new', title: 'Новая сессия', time: '12:40' },
-          { id: 'ds-check', title: 'Проверка обновлений DSH', status: 'running', remaining: 124 },
-          { id: 'ds-bugs', title: 'Баги UI и выбор ASR для русского', time: 'вчера' },
-          { id: 'ds-roy', title: 'рой по типу кодди', time: 'пн' },
-          { id: 'ds-feat', title: 'анализ новых фич', time: 'вс' },
-          { id: 'ds-move', title: 'Перенос dsh и сборки на другой ПК', time: 'вс' }
+          { id: 'ds-new', title: 'Новая сессия', text: 'Новая пустая сессия', time: '12:40' },
+          { id: 'ds-check', title: 'Проверка обновлений DSH', text: 'Проверка обновлений DSH, сборка индекса', status: 'running', remaining: 124 },
+          { id: 'ds-bugs', title: 'Баги UI и выбор ASR для русского', text: 'Баги интерфейса и выбор ASR для русского языка', time: 'вчера' },
+          { id: 'ds-roy', title: 'рой по типу кодди', text: 'Рой агентов по типу Кодди', time: 'пн' },
+          { id: 'ds-feat', title: 'анализ новых фич', text: 'Анализ новых фич', time: 'вс' },
+          { id: 'ds-move', title: 'Перенос dsh и сборки на другой ПК', text: 'Перенос DSH и сборки на другой компьютер', time: 'вс' }
         ]
       }
     ],
@@ -1521,23 +1599,17 @@
     );
   }
 
-  function renderGroupHtml(g, q) {
+  function renderGroupHtml(g) {
     const spaces = g.spaces.map(getSpace).filter(Boolean);
-    const visible = q
-      ? spaces.filter(function (sp) { return sp.name.toLowerCase().indexOf(q) !== -1; })
-      : spaces;
-
-    if (q && !visible.length) return '';
-
     const isUngrouped = g.id === UNGROUPED_ID;
     const editing = !isUngrouped && state.editingGroupId === g.id;
-    const collapsed = g.collapsed && !q;
-    const cards = visible.map(spaceCardHtml).join('');
-    const bodyInner = cards + (!visible.length
+    const collapsed = g.collapsed;
+    const cards = spaces.map(spaceCardHtml).join('');
+    const bodyInner = cards + (!spaces.length
       ? '<div class="group-empty">' + (isUngrouped ? 'Нет пространств вне групп' : 'Перетащите пространства сюда') + '</div>'
       : '');
 
-    const count = q ? visible.length : spaces.length;
+    const count = spaces.length;
     const soft = hexToRgba(g.color, 0.14);
 
     return (
@@ -1567,15 +1639,105 @@
     const top = sidebarScrollEl ? sidebarScrollEl.scrollTop : 0;
     const q = state.spaceQuery.trim().toLowerCase();
 
+    if (q) {
+      renderSearchResults(q);
+      if (sidebarScrollEl) sidebarScrollEl.scrollTop = 0;
+      renderActiveTabs();
+      return;
+    }
+
     let html = '';
     state.groups.forEach(function (g) {
-      html += renderGroupHtml(g, q);
+      html += renderGroupHtml(g);
     });
 
     groupsListEl.innerHTML = html || '<div class="empty-hint">Пространства не найдены</div>';
 
     if (sidebarScrollEl) sidebarScrollEl.scrollTop = top;
     renderActiveTabs();
+  }
+
+  function searchSnippet(text, q) {
+    if (!text) return '';
+    const lower = text.toLowerCase();
+    const at = lower.indexOf(q);
+    if (at === -1) return '';
+    const start = Math.max(0, at - 28);
+    const end = Math.min(text.length, at + q.length + 48);
+    return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+  }
+
+  function searchSessions(q) {
+    const results = [];
+    state.spaces.forEach(function (sp) {
+      sp.sessions.forEach(function (s) {
+        const title = String(s.title || '').toLowerCase();
+        const text = String(s.text || '').toLowerCase();
+        const titleHit = title.indexOf(q) !== -1;
+        const textHit = text.indexOf(q) !== -1;
+        if (!titleHit && !textHit) return;
+
+        const group = findGroupOfSpace(sp.id);
+        results.push({
+          space: sp,
+          session: s,
+          group: group,
+          rank: titleHit ? 0 : 1,
+          snippet: textHit ? searchSnippet(s.text, q) : ''
+        });
+      });
+    });
+
+    results.sort(function (a, b) {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      const ga = a.group ? a.group.name : '';
+      const gb = b.group ? b.group.name : '';
+      const byGroup = ga.localeCompare(gb, 'ru', { sensitivity: 'base' });
+      if (byGroup !== 0) return byGroup;
+      return a.session.title.localeCompare(b.session.title, 'ru', { sensitivity: 'base' });
+    });
+
+    return results;
+  }
+
+  function renderSearchResults(q) {
+    const results = searchSessions(q);
+    if (!results.length) {
+      groupsListEl.innerHTML = '<div class="empty-hint">Ничего не найдено</div>';
+      return;
+    }
+
+    groupsListEl.innerHTML = results.map(function (result) {
+      const sp = result.space;
+      const s = result.session;
+      let icon = '<span class="search-dot"></span>';
+      if (s.status === 'waiting') icon = '<span class="wait-ico" title="Ожидает действия">⏳</span>';
+      else if (s.status === 'running') icon = '<span class="spinner"></span>';
+
+      return (
+        '<button type="button" class="search-result" data-space-id="' + sp.id + '" ' +
+          'data-session-id="' + s.id + '" title="' + esc(s.title) + '">' +
+          '<span class="search-result-icon">' + icon + '</span>' +
+          '<span class="search-result-main">' +
+            '<span class="search-result-title">' + esc(s.title) + '</span>' +
+            '<span class="search-result-meta">' +
+              '<span class="search-result-space">' + esc(sp.name) + '</span>' +
+            '</span>' +
+            (result.snippet
+              ? '<span class="search-result-snippet">' + esc(result.snippet) + '</span>'
+              : '') +
+          '</span>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function openSearchResult(spaceId, sessionId) {
+    state.spaceQuery = '';
+    spaceSearchInput.value = '';
+    spaceSearchInput.blur();
+    spaceSearchRow.classList.remove('open');
+    selectSpaceAndSession(spaceId, sessionId);
   }
 
   function scrollSelectedSpaceIntoView() {
@@ -2168,6 +2330,12 @@
 
   /* ===== Делегированные события списка групп ===== */
   groupsListEl.addEventListener('click', function (e) {
+    const result = e.target.closest('.search-result');
+    if (result) {
+      openSearchResult(result.dataset.spaceId, result.dataset.sessionId);
+      return;
+    }
+
     if (e.target.closest('.group-name-input')) return;
 
     const menuBtn = e.target.closest('.space-menu-btn');
