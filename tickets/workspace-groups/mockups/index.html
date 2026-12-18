@@ -359,7 +359,7 @@
     max-width: 100%;
     display: block;
     background: var(--bg-panel);
-    border: 3px solid var(--gc, var(--accent));
+    border: 2.25px solid var(--gc, var(--accent));
     border-radius: 8px;
     padding: 7px 8px 8px;
     cursor: pointer;
@@ -1398,6 +1398,15 @@
       });
     });
     entries.sort(function (a, b) {
+      const groupA = findGroupOfSpace(a.space.id);
+      const groupB = findGroupOfSpace(b.space.id);
+      const byGroup = (groupA ? groupA.name : '').localeCompare(
+        groupB ? groupB.name : '',
+        'ru',
+        { sensitivity: 'base' }
+      );
+      if (byGroup !== 0) return byGroup;
+
       const ia = ACTIVE_ORDER.indexOf(a.session.id);
       const ib = ACTIVE_ORDER.indexOf(b.session.id);
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
@@ -1566,6 +1575,7 @@
     groupsListEl.innerHTML = html || '<div class="empty-hint">Пространства не найдены</div>';
 
     if (sidebarScrollEl) sidebarScrollEl.scrollTop = top;
+    renderActiveTabs();
   }
 
   function scrollSelectedSpaceIntoView() {
@@ -1686,6 +1696,7 @@
       if (card) card.classList.remove('editing');
       const head = name.closest('.group-head');
       if (head) head.setAttribute('draggable', 'true');
+      renderActiveTabs();
       return;
     }
 
@@ -2000,7 +2011,6 @@
     const sTop = sidebarScrollEl ? sidebarScrollEl.scrollTop : 0;
     const dTop = detailListEl.scrollTop;
 
-    renderActiveTabs();
     renderGroups();
 
     if (sidebarScrollEl) sidebarScrollEl.scrollTop = sTop;
@@ -2462,7 +2472,6 @@
   });
 
   /* ===== Старт ===== */
-  renderActiveTabs();
   renderGroups();
   renderDetail();
   updateSelectionHighlight();
