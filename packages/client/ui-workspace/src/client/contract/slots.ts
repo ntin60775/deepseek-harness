@@ -25,17 +25,17 @@
  * and a hole has exactly one declaring entry or Factory — they carry the
  * same owner contract and the same occupant.
  *
- * The sidebar registration declares the Session hover-button list. Its built-in pin,
- * archive, and delete entries share callbacks with the structured
- * ctx.contextMenus contributions. The Session menu adapter owns the legacy
- * `sidebar.workspaces.session.menu.item` Slot for external React entries;
- * they receive the captured row identity and render together before Archive.
+ * The left session-panel registration declares the Session row action list
+ * and the three ambient row seats (`sidebar.session.row.leading`,
+ * `sidebar.session.row.trailing`, and `sidebar.session.row.hover`). Its
+ * built-in pin, archive, and delete entries share callbacks with the
+ * structured ctx.contextMenus contributions. The Session menu adapter owns the
+ * legacy `sidebar.workspaces.session.menu.item` Slot for external React
+ * entries; they receive the captured row identity and render together before
+ * Archive.
  *
- * The sidebar entry additionally declares `list` seats per Session row
- * (`sidebar.session.row.leading`, `sidebar.session.row.trailing`, and
- * `sidebar.session.row.hover`) for ambient row decorations. They receive only
- * the row's Session identity; a Session binding would activate and retain
- * every listed Session.
+ * The ambient row seats receive only the row's Session identity; a Session
+ * binding would activate and retain every listed Session.
  */
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type {
@@ -67,12 +67,11 @@ declare module '@deepseek-ai/dsh-client-ui-context-menu/client' {
   }
 }
 
-/** One request for the existing Workspace rename or delete dialog. */
+/** One request for the existing Workspace delete dialog. */
 export type WorkspaceActionRequest = {
-  readonly action: 'rename' | 'delete'
+  readonly action: 'delete'
   readonly workspaceId: WorkspaceId
   readonly displayTitle: string
-  readonly storedTitle: string
 }
 
 /**
@@ -361,6 +360,8 @@ export type WorkspaceGroupsBrowserInjected = WorkspaceBrowserInjected & {
     sessionPanel: HostObservable<SessionPanelState>
     /** Group whose title awaits inline rename, or null. */
     groupEditTarget: HostObservable<GroupId | null>
+    /** Workspace whose title awaits inline rename, or null. */
+    workspaceEditTarget: HostObservable<WorkspaceId | null>
   }
   /** Create a group with a client-generated temporary title. */
   createGroup: (title: string) => Promise<WorkspaceGroupView>
@@ -378,8 +379,12 @@ export type WorkspaceGroupsBrowserInjected = WorkspaceBrowserInjected & {
   closeSessionPanel: () => void
   /** Request or clear inline rename of one real group. */
   setGroupEditTarget: (groupId: GroupId | null) => void
+  /** Request or clear inline rename of one Workspace. */
+  setWorkspaceEditTarget: (workspaceId: WorkspaceId | null) => void
   /** Raise the localized notice for a rejected group command. */
   notifyGroupFailed: () => void
+  /** Raise the localized notice for a rejected Workspace rename. */
+  notifyWorkspaceRenameFailed: () => void
 }
 
 /** Injected share of the left session panel occupying `main.sessions`. */
@@ -387,6 +392,12 @@ export interface SessionPanelInjected {
   hooks: {
     /** Shared left session panel state. */
     sessionPanel: HostObservable<SessionPanelState>
+    /** Session whose title awaits inline rename, or null. */
+    sessionRenameTarget: HostObservable<SessionRenameTarget | null>
+    /** Instance id of the element that opened the shared context menu. */
+    contextMenuOpener: HostObservable<string | null>
+    /** Host account facts, including the home directory used by hover paths. */
+    hostInfo: HostObservable<RemoteHostFacts>
   }
   /** Hide the panel. */
   closeSessionPanel: () => void
@@ -394,6 +405,16 @@ export interface SessionPanelInjected {
   openSession: (sessionId: SessionId) => void
   /** Run the existing new-or-reused blank Session logic for one Workspace. */
   startSession: (workspaceId?: WorkspaceId, options?: StartSessionOptions) => void
+  /** Ask for inline rename of one Session row. */
+  requestSessionRename: (sessionId: SessionId, currentTitle: string) => void
+  /** Dismiss the pending inline rename request. */
+  settleSessionRename: () => void
+  /** Rename a Session (explicit user title; resolves on host acceptance). */
+  renameSession: (sessionId: SessionId, title: string) => Promise<void>
+  /** Raise the localized notice for a rejected Session rename. */
+  notifySessionRenameFailed: () => void
+  /** Tell the user an archived row cannot be opened. */
+  notifyArchivedNotOpenable: () => void
 }
 
 /** Full props of the group sidebar occupying `sidebar.workspaces`. */
@@ -409,6 +430,13 @@ export type WorkspaceGroupsBrowserProps =
 /** Full props of the left session panel occupying `main.sessions`. */
 export type SessionPanelProps =
   PropsRuntime<'main.sessions'>
+  & PropsRenderFactories
+  & PropsRenderSlots<
+    | 'sidebar.workspaces.session.row.action'
+    | 'sidebar.session.row.trailing'
+    | 'sidebar.session.row.leading'
+    | 'sidebar.session.row.hover'
+  >
   & Omit<SessionPanelInjected, 'hooks'>
   & PropsHooks<SessionPanelInjected['hooks']>
   & PropsLocale<'workspace'>
@@ -445,6 +473,10 @@ export type RowToast =
   | { kind: 'unpinFailed' }
   /** A group command was rejected by the Host or carrier. */
   | { kind: 'groupFailed' }
+  /** A Session rename was rejected by the Host or carrier. */
+  | { kind: 'sessionRenameFailed' }
+  /** A Workspace rename was rejected by the Host or carrier. */
+  | { kind: 'workspaceRenameFailed' }
   | { kind: 'archivedNotOpenable' }
   | { kind: 'defaultWorkspaceFailed' }
   | { kind: 'forkRequiresOpen'; sessionId: SessionId }
@@ -587,9 +619,9 @@ export interface SessionDeleteConfirmInjected {
   stopAndDeleteSession: (sessionId: SessionId) => Promise<SessionDeleteOutcome>
 }
 
-/** Rename action share: the row only raises the request; the dialog entry answers it. */
+/** Rename action share: the row, menu, and shortcut raise an inline-edit request. */
 export interface RenameSessionInjected {
-  /** Ask for the rename dialog, seeded with the row's current title. */
+  /** Ask for inline rename, seeded with the row's current title. */
   requestSessionRename: (sessionId: SessionId, currentTitle: string) => void
 }
 
@@ -599,24 +631,12 @@ export interface SessionIdInjected {
   copySessionId: (sessionId: SessionId) => Promise<void>
 }
 
-/** A Session rename the rename action asked for; the dialog entry opens on it. */
+/** A Session rename requested by a row gesture, the menu, or the shortcut. */
 export interface SessionRenameTarget {
   /** Session to rename. */
   sessionId: SessionId
-  /** Title the dialog seeds its draft from. */
+  /** Stored title the inline editor starts from. */
   currentTitle: string
-}
-
-/** Rename dialog share: the pending request, its settlement, and the rename hop the dialog confirms with. */
-export interface SessionRenameDialogInjected {
-  hooks: {
-    /** The rename asked for, until the dialog consumes or cancels it. */
-    renameRequest: HostObservable<SessionRenameTarget | null>
-  }
-  /** Consume or cancel the pending request. */
-  settleSessionRename: () => void
-  /** Rename a Session (explicit user title; resolves on host acceptance). */
-  renameSession: (sessionId: SessionId, title: string) => Promise<void>
 }
 
 /** Existing overlay share: the current notice and its dismissal. */
@@ -638,13 +658,6 @@ export interface RowToastActions {
   /** Open the fork source without retrying the fork. */
   openForkSource: (sessionId: SessionId) => void
 }
-
-/** Props of the rename dialog entry in `shell.overlay`. */
-export type SessionRenameDialogProps =
-  PropsRuntime<'shell.overlay'>
-  & PropsLocale<'workspace'>
-  & Omit<SessionRenameDialogInjected, 'hooks'>
-  & PropsHooks<SessionRenameDialogInjected['hooks']>
 
 /** Props of the stop-and-archive dialog entry in `shell.overlay`. */
 export type SessionArchiveConfirmProps =

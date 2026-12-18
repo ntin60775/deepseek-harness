@@ -80,8 +80,11 @@ describe('Assembled liveshare viewer page', () => {
     await waitFor(() => {
       expect(document.querySelector('[data-sample="bash"]')).not.toBeNull()
     }, { timeout: 15_000 })
-    // Read-only navigation stays: the sidebar's own Session tree is on screen and lists the shared
-    // Session, so a viewer browses the share exactly like an owner browses their sessions.
+    // Read-only navigation stays: selecting the shared Workspace card opens the left session panel,
+    // whose list names the shared Session, so a viewer browses the share exactly like an owner.
+    const workspaceCard = document.querySelector<HTMLElement>('[data-space-id="fx-ws-fixture"]')
+    if (workspaceCard === null) throw new Error('shared Workspace card is not listed')
+    await act(async () => { fireEvent.click(workspaceCard) })
     const tree = await screen.findByRole('tree', { name: 'Sessions' })
     expect(tree.querySelectorAll('[role="treeitem"]').length).toBeGreaterThan(0)
     // What it must not carry is any action this page cannot perform: no Session or Workspace

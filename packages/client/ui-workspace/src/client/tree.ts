@@ -35,7 +35,8 @@ export function owningGroupKey(
 
 /** Pending interaction kinds with dedicated Workspace-row presentation. */
 export type SessionPendingInteractionStatus = 'approval' | 'plan-review' | 'question'
-type SessionStatuses = SessionStatusSnapshot
+/** Session UI status table indexed by Session identity. */
+export type SessionStatuses = SessionStatusSnapshot
 
 /**
  * Resolve the browser row that represents the main view's Session.
@@ -389,8 +390,12 @@ function groupByWorkspace(
   return groups
 }
 
-/** Keep navigation presentation independent from domain-owned interaction objects. */
-function visiblePendingKind(kind: string | undefined): SessionPendingInteractionStatus | undefined {
+/**
+ * Keep navigation presentation independent from domain-owned interaction objects.
+ * @param kind - domain pending-interaction discriminator.
+ * @returns the supported row kind, or undefined for any other domain value.
+ */
+export function visiblePendingKind(kind: string | undefined): SessionPendingInteractionStatus | undefined {
   switch (kind) {
     case 'approval':
     case 'plan-review':
@@ -401,7 +406,14 @@ function visiblePendingKind(kind: string | undefined): SessionPendingInteraction
   }
 }
 
-function runningChildCount(list: SessionListState, parentId: SessionId, statuses: SessionStatuses): number {
+/**
+ * Count the running direct children of one Session in the loaded subagent catalog.
+ * @param list - Session catalog snapshot.
+ * @param parentId - parent Session identity.
+ * @param statuses - current Session UI status table.
+ * @returns number of running direct children.
+ */
+export function runningChildCount(list: SessionListState, parentId: SessionId, statuses: SessionStatuses): number {
   return list.projectionsBySession[parentId]?.values.subagentCatalog?.reduce(
     (count, child) => count + ((statuses.get(child.id)?.running ?? list.byId[child.id]?.running) === true ? 1 : 0),
     0,

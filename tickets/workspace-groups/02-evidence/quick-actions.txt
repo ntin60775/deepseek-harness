@@ -1,0 +1,83 @@
+# К2.1 — быстрые действия сессии (probe tickets/workspace-groups/02-evidence/quick-actions.txt)
+
+Тикет 02, критерий К2.1 (Г5). Прогон 2026-12-18 в worktree workspace-groups-02,
+базовый коммит 68827e2974, срез HEAD 9d1307a96c.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-actions.client.spec.tsx
+Test Files  1 passed (1)
+Tests       52 passed (52)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+Test Files  1 passed (1)
+Tests       16 passed (16)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 passed (1)
+Tests       24 passed (24)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-menu-actions.client.spec.ts
+Test Files  1 passed (1)
+Tests       4 passed (4)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-context-menu.client.spec.tsx
+Test Files  1 passed (1)
+Tests       1 passed (1)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/shortcuts.client.spec.ts
+Test Files  1 passed (1)
+Tests       27 passed (27)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/access-assembly.client.spec.tsx
+Test Files  1 passed (1)
+Tests       1 passed (1)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+Test Files  1 passed (1)
+Tests       15 passed (15)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+Test Files  1 passed (1)
+Tests       2 passed (2)
+```
+
+`session-panel.client.spec.tsx` проверяет полосу «⋯ / закрепить / архив / удалить»
+на нижней строке у не-blank сессии, слот действий, меню `contextMenu`-target
+`session` и пространства, пункты rename/archive/pin/unread/fork/ID/delete и
+плагинные вклады, отсутствие действий у blank, скрытые `origin`
+(`subagent`/`side`/`mission`) и видимый `rewind`. `session-actions` покрывает
+доступность действий и подтверждения; `session-menu-actions` и
+`session-context-menu` — меню; `shortcuts` — горячие клавиши.
+
+## Красное на базовом коммите
+
+Изменённые спеки скопированы в чистый worktree базового коммита 68827e2974:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+Test Files  1 failed (1)
+Tests       9 failed | 7 passed (16)
+Unable to find an accessible element with the role "button" and name "slot action normal"
+AssertionError: expected "vi.fn()" to be called with arguments: [ { kind: 'session', … } ]
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-actions.client.spec.tsx
+Test Files  1 passed (1)
+Tests       52 passed (52)
+```
+
+`session-actions` на базе зелёный: это существующие компоненты действий строки
+(охранник доступности), новое поведение геометрии доказывает
+`session-panel` красным на базе.
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+Test Files  1 failed (1)
+Tests       1 failed | 14 passed (15)
+AssertionError: expected undefined to be 'inline-flex' // Object.is equality
+```
+
+Новый тест видимости полосы быстрых действий в `browser-styles` на базе красный.

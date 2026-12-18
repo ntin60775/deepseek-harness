@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 const css = readFileSync(fileURLToPath(new URL('../src/client/rows/WorkspaceBrowser.module.css', import.meta.url)), 'utf8')
 const rowsCss = readFileSync(fileURLToPath(new URL('../src/client/rows/Rows.module.css', import.meta.url)), 'utf8')
+const panelCss = readFileSync(fileURLToPath(new URL('../src/client/groups/SessionPanel.module.css', import.meta.url)), 'utf8')
 
 /**
  * Declarations of one selector rule, keyed by property with whitespace collapsed.
@@ -214,5 +215,12 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(declarations('.rail .sectionHeader')?.get('justify-content')).toBe('flex-start')
     expect(declarations('.rail .iconButton')?.get('width')).toBe('36px')
     expect(declarations('.rail .search')?.get('width')).toBe('36px')
+  })
+
+  it('keeps the Session quick actions visible on every row instead of revealing them on hover', () => {
+    const actions = declarationsFrom(panelCss, '.rowActions')
+    expect(actions?.get('display')).toBe('inline-flex')
+    expect(panelCss).not.toMatch(/\.row:hover\s+\.rowActions/)
+    expect(panelCss).not.toMatch(/\.row\.menuOpen\s+\.rowActions/)
   })
 })

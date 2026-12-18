@@ -1,0 +1,151 @@
+# К2.3 — сохранённые расширения и новая геометрия (probe tickets/workspace-groups/02-evidence/extensions.txt)
+
+Тикет 02, критерий К2.3 (Г5). Прогон 2026-12-18 в worktree workspace-groups-02,
+базовый коммит 68827e2974, срез HEAD 9d1307a96c.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+Test Files  1 passed (1)
+Tests       17 passed (17)
+
+$ pnpm exec vitest run packages/client/ui-schedule/tests/browser-plugin.client.spec.ts
+Test Files  1 passed (1)
+Tests       35 passed (35)
+
+$ pnpm exec vitest run packages/client/ui-schedule/tests/session-schedule-mark.client.spec.tsx
+Test Files  1 passed (1)
+Tests       5 passed (5)
+
+$ pnpm exec vitest run packages/client/ui-schedule/tests/session-schedule-hover.client.spec.tsx
+Test Files  1 passed (1)
+Tests       8 passed (8)
+
+$ pnpm exec vitest run packages/client/ui-schedule/tests/session-schedule-shared.client.spec.tsx
+Test Files  1 passed (1)
+Tests       2 passed (2)
+
+$ pnpm exec vitest run packages/experimental/client-ui-forge/tests/mount.client.spec.ts
+Test Files  1 passed (1)
+Tests       154 passed (154)
+
+$ pnpm exec vitest run packages/experimental/client-ui-forge/tests/session-list.client.spec.tsx
+Test Files  1 passed (1)
+Tests       11 passed (11)
+
+$ pnpm exec vitest run packages/client/ui-session-status/tests/status.client.spec.ts
+Test Files  1 passed (1)
+Tests       12 passed (12)
+
+$ pnpm exec vitest run packages/host/directory-picker-auto/tests/client-selection.client.spec.tsx
+Test Files  1 passed (1)
+Tests       13 passed (13)
+
+$ pnpm exec vitest run packages/client/ui-open-in-app/tests/browser-plugin.client.spec.ts
+Test Files  1 passed (1)
+Tests       24 passed (24)
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-shell-artifact.client.spec.tsx
+Test Files  1 passed (1)
+Tests       1 passed (1)
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-write-artifact.client.spec.tsx
+Test Files  1 passed (1)
+Tests       1 passed (1)
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-fork-artifact.client.spec.tsx
+Test Files  1 passed (1)
+Tests       1 passed (1)
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-fork-prepare-artifact.client.spec.tsx
+Test Files  1 passed (1)
+Tests       1 passed (1)
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-session-row.client.spec.tsx
+Test Files  1 passed (1)
+Tests       10 passed (10)
+
+$ pnpm exec vitest run packages/client/ui-sidebar/tests/apply.client.spec.tsx
+Test Files  1 passed (1)
+Tests       7 passed (7)
+
+$ pnpm exec vitest run packages/client/ui-sidebar/tests/sidebar-root.client.spec.tsx
+Test Files  1 passed (1)
+Tests       46 passed (46)
+
+$ pnpm exec vitest run packages/client/ui-theme/tests/stylesheet-scan.client.spec.ts
+Test Files  1 passed (1)
+Tests       1 passed (1)
+
+$ pnpm exec vitest run packages/client/ui-theme/tests/elevation-styles.client.spec.ts
+Test Files  1 passed (1)
+Tests       14 passed (14)
+
+$ pnpm run fork:invariants
+Test Files  2 passed (2)
+Tests       27 passed (27)
+
+$ pnpm run verify-client-ui-i18n
+verify-client-ui-i18n: 1647 Client UI source file(s) use locale-owned copy.
+
+$ pnpm run verify-client-catalog
+gen-client-catalog: packages/extensions/cordis-client-runner/src/client/slot-catalog.ts is up to date.
+
+$ pnpm run typecheck
+run-gates: 5 passed, 0 failed, 0 skipped in 287.08s.
+```
+
+Долг тикета 01 закрыт: четыре viewer-артефактных спека `liveshare` механически
+адаптированы к панели сессий и зелёные. Владение слотами строки перенесено с
+`sidebar.workspaces` на `main.sessions`, каталог слотов перегенерирован.
+`fork:invariants` требует исключение для новой кольцевой дорожки `.miniSpinner`
+— добавлено.
+
+Пакеты `ui-schedule`, `client-ui-forge`, `ui-session-status`,
+`directory-picker-auto`, `liveshare`, `ui-open-in-app` целиком не прогонялись:
+выше — выборочные файлы по критерию К2.3. Остальные файлы этих пакетов — в
+финальном щадящем прогоне тикета 04 по решению оператора; это названный пробел
+К2.3. `session-panel` и `groups-browser` после доработки панели прогнаны
+заново: 17 и 25 тестов.
+
+## Красное на базовом коммите
+
+Изменённые спеки скопированы в чистый worktree базового коммита 68827e2974:
+
+```
+$ pnpm exec vitest run packages/client/ui-theme/tests/elevation-styles.client.spec.ts
+Test Files  1 passed (1)
+Tests       14 passed (14)
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-shell-artifact.client.spec.tsx
+Test Files  1 failed (1)
+Tests       1 failed (1)
+Unable to find role="tree" and name "Sessions"
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-fork-artifact.client.spec.tsx
+Test Files  1 failed (1)
+Tests       1 failed (1)
+Error: fork child sidebar row is not selected
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-fork-prepare-artifact.client.spec.tsx
+Test Files  1 failed (1)
+Tests       1 failed (1)
+Error: scripted Owner child is not listed
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-write-artifact.client.spec.tsx
+Test Files  1 failed (1)
+Tests       1 failed (1)
+TestingLibraryElementError: Unable to find role="button" and name `/^会话“/u`
+```
+
+`elevation-styles` на базе зелёный — это инвариантный охранник существующих
+стилей, а не новое поведение. Четыре viewer-спека на базе красные.
+
+## Пробелы
+
+- `ui-session-status` прогнан только `status.client.spec.ts`, остальные файлы
+  пакета — инварианты, полный прогон пакета перенесён в тикет 04.
+- Полный `test:gui`, `build`, `build:check` — тикет 04 (решение оператора).

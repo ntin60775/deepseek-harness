@@ -47,14 +47,14 @@ import {
   menuOpenStateFactory, type PinSessionInjected,
   type SessionArchiveConfirmInjected, type SessionArchiveConfirmRequest,
   type SessionDeleteConfirmInjected, type SessionDeleteConfirmRequest,
-  type RenameSessionInjected, type RowToast, type RowToastInjected, type RowToastState, type SessionRenameDialogInjected,
+  type RenameSessionInjected, type RowToast, type RowToastInjected, type RowToastState,
   type SessionPanelInjected, type SessionPanelState, type WorkspaceActionRequest, type SessionIdInjected,
   type WorkspaceBrowserInjected, type WorkspaceGroupsBrowserInjected, type WorkspacePickerInjected,
 } from './contract/slots.ts'
 import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from './shortcuts.ts'
 import { UiWorkspaceService } from './navigation.ts'
 import { createWorkspaceViewStore } from './stores.ts'
-import { nextGroupTitle } from './groups.ts'
+import { LOOSE_SPACE_KEY, nextGroupTitle } from './groups.ts'
 import { WorkspaceGroupsBrowser } from './groups/GroupsBrowser.tsx'
 import { SessionPanel } from './groups/SessionPanel.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from './session-actions/ArchiveSession.tsx'
@@ -62,7 +62,6 @@ import { DeleteSessionRowButton, SessionDeleteConfirmDialog } from './session-ac
 import { derive } from './session-actions/derived.ts'
 import { registerSessionMenus } from './session-actions/context-menus.tsx'
 import { PinSessionRowButton } from './session-actions/PinSession.tsx'
-import { SessionRenameDialog } from './session-actions/RenameSession.tsx'
 import { RowActionToast } from './session-actions/RowActionToast.tsx'
 import { registerToasts } from './toast/register.ts'
 import { WorkspacePicker, WorkspacePickerFactory } from './WorkspacePicker.tsx'
@@ -178,6 +177,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const rowToast = createSnapshotStore<RowToastState | null>(null)
   const sessionPanel = createSnapshotStore<SessionPanelState>({ spaceId: null, open: false })
   const groupEditTarget = createSnapshotStore<GroupId | null>(null)
+  const workspaceEditTarget = createSnapshotStore<WorkspaceId | null>(null)
   let toastSeq = 0
   const notify = (toast: RowToast): void => { rowToast.set({ ...toast, seq: ++toastSeq }) }
   const uiWorkspace = new UiWorkspaceService(
@@ -227,6 +227,9 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const setGroupEditTarget: WorkspaceGroupsBrowserInjected['setGroupEditTarget'] = (groupId) => {
     groupEditTarget.set(groupId)
   }
+  const setWorkspaceEditTarget: WorkspaceGroupsBrowserInjected['setWorkspaceEditTarget'] = (workspaceId) => {
+    workspaceEditTarget.set(workspaceId)
+  }
   // Registry-global sets as Sets, rebuilt only when the Workspace snapshot changes.
   const pinnedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.pinnedSessionIds))
   const archivedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.archivedSessionIds))
@@ -240,13 +243,21 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const renameRequest = derive(shortcutControls.state, state => state.renameTarget)
   const archiveRequest = createSnapshotStore<SessionArchiveConfirmRequest | null>(null)
   const deleteRequest = createSnapshotStore<SessionDeleteConfirmRequest | null>(null)
-  const requestSessionRename = shortcutControls.rename
+  const baseSessionRename = shortcutControls.rename
+  const requestSessionRename: RenameSessionInjected['requestSessionRename'] = (sessionId, currentTitle) => {
+    const workspace = workspaces.list.getSnapshot().items.find(row => row.sessionIds.includes(sessionId))
+    const targetSpaceId = workspace?.workspaceId ?? LOOSE_SPACE_KEY
+    const panel = sessionPanel.getSnapshot()
+    if (!panel.open || panel.spaceId !== targetSpaceId) openSessionPanel(targetSpaceId)
+    baseSessionRename(sessionId, currentTitle)
+  }
+  shortcutControls.rename = requestSessionRename
   const unarchiveSession = (sessionId: SessionId): void => {
     uiWorkspace.unarchiveSession(sessionId).catch((reason: unknown) => {
       console.warn('session unarchive rejected:', reason)
     })
   }
-  const renameSession: SessionRenameDialogInjected['renameSession'] = async (sessionId, title) => {
+  const renameSession: SessionPanelInjected['renameSession'] = async (sessionId, title) => {
     const result = await sessions.using(
       sessionId,
       { source: 'workspaceOperation' },
@@ -339,11 +350,6 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     },
   })
   const renameInjected = (): RenameSessionInjected => ({ requestSessionRename })
-  const renameDialogInjected = (): SessionRenameDialogInjected => ({
-    hooks: { renameRequest },
-    settleSessionRename: shortcutControls.closeRename,
-    renameSession,
-  })
   const toastActions = {
     undoArchive: unarchiveSession,
     showArchived: () => { viewInstance.actions.setArchivedFilter('show') },
@@ -361,10 +367,15 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     dismissToast: () => { rowToast.set(null) },
   })
   const workspaceActionRequest = createSnapshotStore<WorkspaceActionRequest | null>(null)
-  const requestWorkspaceAction = (workspaceId: WorkspaceId, displayTitle: string, action: 'rename' | 'delete'): void => {
+  const requestWorkspaceRename = (workspaceId: WorkspaceId): void => {
     const workspace = workspaces.list.getSnapshot().items.find(row => row.workspaceId === workspaceId)
-    if (workspace === undefined || !ctx.remoteAccess.source('workspace', workspaceId, `workspace/${action}`).getSnapshot()) return
-    workspaceActionRequest.set({ action, workspaceId, displayTitle, storedTitle: workspace.title })
+    if (workspace === undefined || !ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()) return
+    setWorkspaceEditTarget(workspaceId)
+  }
+  const requestWorkspaceDelete = (workspaceId: WorkspaceId, displayTitle: string): void => {
+    const workspace = workspaces.list.getSnapshot().items.find(row => row.workspaceId === workspaceId)
+    if (workspace === undefined || !ctx.remoteAccess.source('workspace', workspaceId, 'workspace/delete').getSnapshot()) return
+    workspaceActionRequest.set({ action: 'delete', workspaceId, displayTitle })
   }
   ctx.slots.inject('contextMenu.icon', function* () {
     for (const [key, Icon] of Object.entries({
@@ -378,14 +389,14 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   })
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.rename', target: 'workspace', order: 100,
-    resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()
-      ? [{ id: 'rename', label: ctx.locale.bind(NS)('rename'), icon: { key: 'workspace.rename' }, run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'rename') } }] : [],
+    resolve: ({ workspaceId }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/rename').getSnapshot()
+      ? [{ id: 'rename', label: ctx.locale.bind(NS)('rename'), icon: { key: 'workspace.rename' }, run: () => { requestWorkspaceRename(workspaceId) } }] : [],
   }), 'workspace: rename menu action')
   ctx.effect(() => ctx.contextMenus.register({
     id: 'workspace.delete', target: 'workspace', order: 300,
     resolve: ({ workspaceId, displayTitle }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspace/delete').getSnapshot()
       ? [{ id: 'delete', label: ctx.locale.bind(NS)('delete.workspace'), icon: { key: 'workspace.delete' }, danger: true, separatorBefore: true,
-        run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'delete') } }] : [],
+        run: () => { requestWorkspaceDelete(workspaceId, displayTitle) } }] : [],
   }), 'workspace: delete menu action')
   // Archives every unarchived Session of the Workspace regardless of the current
   // list filter; a Host refusal for running work archives none of them.
@@ -506,27 +517,40 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     openSessionPanel,
     closeSessionPanel,
     setGroupEditTarget,
+    setWorkspaceEditTarget,
     notifyGroupFailed: () => { notify({ kind: 'groupFailed' }) },
+    notifyWorkspaceRenameFailed: () => { notify({ kind: 'workspaceRenameFailed' }) },
     requestSearch: shortcutControls.search,
     requestAddWorkspace: shortcutControls.add,
     closeAddWorkspace: shortcutControls.closeAdd,
     setDirectoryBusy: shortcutControls.directoryBusy,
     hooks: { workspaceActionRequest, contextMenuOpener: ctx.contextMenus.opener, directoryFlow: browserFlowSource, hostInfo,
       workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog,
-      workspaceGroups: workspaceGroups.list, sessionPanel, groupEditTarget },
+      workspaceGroups: workspaceGroups.list, sessionPanel, groupEditTarget, workspaceEditTarget },
   })
   const pickerInjected = (directoryFlow: HostObservable<boolean>) => (): WorkspacePickerInjected => ({
     createWorkspace: input => workspaces.create(input),
     hooks: { directoryFlow },
   })
   const panelInjected = (): SessionPanelInjected => ({
-    hooks: { sessionPanel },
+    hooks: { sessionPanel, sessionRenameTarget: renameRequest, contextMenuOpener: ctx.contextMenus.opener, hostInfo },
     closeSessionPanel,
     openSession,
     startSession: (workspaceId, options) => { uiWorkspace.startSession(workspaceId, options) },
+    requestSessionRename,
+    settleSessionRename: shortcutControls.closeRename,
+    renameSession,
+    notifySessionRenameFailed: () => { notify({ kind: 'sessionRenameFailed' }) },
+    notifyArchivedNotOpenable: () => { notify({ kind: 'archivedNotOpenable' }) },
   })
   ctx.slots.inject('main.sessions', () => ctx.slots.register({
     name: 'main.sessions',
+    children: {
+      'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
+      'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
+      'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
+      'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
+    },
     locale: NS,
     inject: panelInjected,
   }, SessionPanel))
@@ -537,10 +561,6 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
       name: 'sidebar.workspaces',
       children: {
         'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
-        'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
-        'sidebar.session.row.leading': { kind: 'list', scope: 'root', inline: true },
-        'sidebar.session.row.trailing': { kind: 'list', scope: 'root', inline: true },
-        'sidebar.session.row.hover': { kind: 'list', scope: 'root' },
       },
       store: viewStore,
       inject: browserInjected,
@@ -566,9 +586,6 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   // The surfaces the actions raise live in the frame-wide layer: they must
   // outlive the row menu the action sat in.
   ctx.slots.inject('shell.overlay', function* () {
-    yield ctx.slots.register({
-      name: 'shell.overlay', id: 'workspace.session-rename', locale: NS, inject: renameDialogInjected,
-    }, SessionRenameDialog)
     yield ctx.slots.register({
       name: 'shell.overlay', id: 'workspace.session-archive', locale: NS, inject: archiveConfirmInjected,
     }, SessionArchiveConfirmDialog)

@@ -1,0 +1,44 @@
+# К2.4 — архив синтетических групп (probe tickets/workspace-groups/02-evidence/synthetic-archive.txt)
+
+Тикет 02, критерий К2.4 (Г7). Прогон 2026-12-18 в worktree workspace-groups-02,
+базовый коммит 68827e2974, срез HEAD 9d1307a96c.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+Test Files  1 passed (1)
+Tests       16 passed (16)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 passed (1)
+Tests       24 passed (24)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+Test Files  1 passed (1)
+Tests       2 passed (2)
+```
+
+`session-panel.client.spec.tsx` покрывает панель «Разгруппированные» с
+переключателем «Архив N» / «К сессиям» для архивных сессий без пространства:
+архивные сироты видны только в этом режиме, возврат из архива работает,
+origin-скрытые (`subagent`, `side`, `mission`) не видны нигде, счётчик показывает
+видимые сессии без пространства. `groups-browser` проверяет счётчик карточек и
+видимых сессий.
+
+## Красное на базовом коммите
+
+Изменённая спека скопирована в чистый worktree базового коммита 68827e2974:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+Test Files  1 failed (1)
+Tests       9 failed | 7 passed (16)
+```
+
+## Пробелы
+
+- Keyless web-сценарий удаления пространства и архивный режим «Разгруппированные»
+  в web — тикет 04 (Г9).
