@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": Use the read tool twice
   - button "Session panel"
@@ -27,3 +28,16 @@
 - button "Send message" [disabled]
 - button "1 turns 2 steps · {{throughput}} tok/s": 1 turns 2 steps{{throughput}} tok/s
 - button "16K tok · Cache hit 98%": 16K tokCache hit 98%
+- region "Workspace sessions":
+  - text: Ungrouped 1
+  - button "Close panel"
+  - textbox "Search sessions":
+    - /placeholder: Search session names
+  - text: Sessions Active first
+  - tree "Sessions":
+    - treeitem "Use the read tool twice now Session actions for Use the read tool twice Pin session Archive session Delete session" [selected]:
+      - text: Use the read tool twice now
+      - button "Session actions for Use the read tool twice"
+      - button "Pin session"
+      - button "Archive session"
+      - button "Delete session"

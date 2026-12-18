@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": Use only Cordis tools. First
   - button "Session panel"

@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": CJK strong emphasis
   - button "Session panel"
@@ -49,3 +50,16 @@
 - button "Select model, current DeepSeek-V4-Flash": DeepSeek-V4-Flash
 - button "Send message" [disabled]
 - button "1 turns 1 steps"
+- region "Workspace sessions":
+  - text: Ungrouped 1
+  - button "Close panel"
+  - textbox "Search sessions":
+    - /placeholder: Search session names
+  - text: Sessions Active first
+  - tree "Sessions":
+    - treeitem "CJK strong emphasis now Session actions for CJK strong emphasis Pin session Archive session Delete session" [selected]:
+      - text: CJK strong emphasis now
+      - button "Session actions for CJK strong emphasis"
+      - button "Pin session"
+      - button "Archive session"
+      - button "Delete session"

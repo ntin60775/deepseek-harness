@@ -1,5 +1,6 @@
 ## Collapsed
 
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": {{workspace}}
   - button "Session panel"
@@ -28,6 +29,7 @@
 
 ## Expanded
 
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": {{workspace}}
   - button "Session panel"
