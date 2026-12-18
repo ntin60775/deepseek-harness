@@ -72,3 +72,12 @@ Tests       52 passed (52)
 `session-actions` на базе зелёный: это существующие компоненты действий строки
 (охранник доступности), новое поведение геометрии доказывает
 `session-panel` красным на базе.
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+Test Files  1 failed (1)
+Tests       1 failed | 14 passed (15)
+AssertionError: expected undefined to be 'inline-flex' // Object.is equality
+```
+
+Новый тест видимости полосы быстрых действий в `browser-styles` на базе красный.
