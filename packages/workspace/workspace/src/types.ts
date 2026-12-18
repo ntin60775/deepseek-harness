@@ -15,6 +15,11 @@ import type { TypertResource } from '@deepseek-ai/dsh-typert-protocol'
  */
 export type WorkspaceId = Branded<'WorkspaceId'>
 
+/** Identifies one durable Workspace group. Assigned by the host as a generated uuid. */
+export type GroupId = Branded<'GroupId'>
+
+export type { GroupColor } from './groups.ts'
+
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertResourceMap {
     /** One Workspace; the Workspace Controller registers its default `workspaceId` wire field. */

@@ -16,22 +16,49 @@ import type {} from '@deepseek-ai/dsh-session-persistence'
 import type { DomainGlobal, KvTable } from '@deepseek-ai/dsh-storage-domain'
 import { WorkspaceEntity } from './entity.ts'
 import type { WorkspaceEntityHost } from './entity.ts'
-
-export { WorkspaceMoveInvalidError } from './entity.ts'
+import {
+  appendUngroupedWorkspace,
+  cloneWorkspaceGroupsLayout,
+  deriveWorkspaceGroupsLayout,
+  GROUP_COLORS,
+  normalizeGroupTitle,
+  reconcileWorkspaceGroupsLayout,
+  removeWorkspaceFromGroupsLayout,
+  sameWorkspaceGroupsLayout,
+  WorkspaceGroupMoveInvalidError,
+  WorkspaceGroupNameConflictError,
+  WorkspaceGroupNotFoundError,
+  WorkspaceGroupReorderInvalidError,
+} from './groups.ts'
+import type { GroupColor, WorkspaceGroupRecord, WorkspaceGroupsLayout } from './groups.ts'
 import { defaultWorkspaceTitle, fullyQualifiedWorkspacePath, realpathNormalize } from './paths.ts'
 import { workspaceDomainSpec } from './spec.ts'
 import type { WorkspaceDomainState, WorkspaceRecord } from './spec.ts'
-import type { SessionActivity, Workspace, WorkspaceId as WorkspaceIdBrand } from './types.ts'
+import type {
+  GroupId as GroupIdBrand, SessionActivity, Workspace, WorkspaceId as WorkspaceIdBrand,
+} from './types.ts'
 
+export { WorkspaceMoveInvalidError } from './entity.ts'
+export {
+  GROUP_COLORS, GROUP_TITLE_MAX_LENGTH, RESERVED_GROUP_TITLES, SYNTHETIC_GROUP_COLORS,
+  WorkspaceGroupInvalidTitleError, WorkspaceGroupMoveInvalidError, WorkspaceGroupNameConflictError,
+  WorkspaceGroupNotFoundError, WorkspaceGroupReorderInvalidError,
+  cloneWorkspaceGroupsLayout, deriveWorkspaceGroupsLayout, normalizeGroupTitle,
+  reconcileWorkspaceGroupsLayout, sameWorkspaceGroupsLayout,
+} from './groups.ts'
+export type { GroupColor, WorkspaceGroupRecord, WorkspaceGroupsLayout } from './groups.ts'
 export type {
   SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, Workspace,
 } from './types.ts'
-export { workspaceDomainState, workspaceRecord, workspaceDomainSpec } from './spec.ts'
+export { workspaceDomainState, workspaceRecord, workspaceGroupRecord, workspaceDomainSpec } from './spec.ts'
 export type { WorkspaceDomainState, WorkspaceRecord } from './spec.ts'
 export { realpathNormalize } from './paths.ts'
 
 /** Identifies one workspace record (see `src/types.ts` for the brand rationale). */
 export type WorkspaceId = WorkspaceIdBrand
+
+/** Identifies one durable Workspace group (see `src/types.ts` for the brand rationale). */
+export type GroupId = GroupIdBrand
 
 /**
  * Brand a string as a {@link WorkspaceId}.
@@ -40,6 +67,15 @@ export type WorkspaceId = WorkspaceIdBrand
  */
 export function WorkspaceId(id: string): WorkspaceId {
   return id as WorkspaceId
+}
+
+/**
+ * Brand a string as a {@link GroupId}.
+ * @param id - Raw group id string.
+ * @returns the same string, branded at compile time.
+ */
+export function GroupId(id: string): GroupId {
+  return id as GroupId
 }
 
 /**
@@ -319,6 +355,7 @@ export class WorkspaceRegistry extends Service {
     await this.indexLiveSessions()
     this.validateStoredState(this.requireState())
     this.rebuildEntities()
+    await this.normalizeStoredLayout()
     this.reportFilteredCandidates()
   }
 
@@ -399,6 +436,196 @@ export class WorkspaceRegistry extends Service {
         throw new Error(`workspace registry order references missing workspace '${id}'`)
       }
       return entity
+    })
+  }
+
+  /**
+   * Current durable group layout, detached from registry state.
+   * @returns ordered groups and the ordered ungrouped Workspace list.
+   */
+  layout(): WorkspaceGroupsLayout {
+    return this.layoutOf(this.requireState())
+  }
+
+  /**
+   * Create an empty group at the end of the group order. The host assigns the
+   * first unused palette color, or wraps to `palette[groupCount % 8]` once all
+   * eight colors are taken.
+   * @param rawTitle - proposed title; trimmed and validated against 1..40 code points and reserved names.
+   * @returns the created group and the resulting layout.
+   * @throws {WorkspaceGroupInvalidTitleError} for blank, too-long, or reserved titles.
+   * @throws {WorkspaceGroupNameConflictError} when another group has that title.
+   */
+  createGroup(rawTitle: string): Promise<{ group: WorkspaceGroupRecord; layout: WorkspaceGroupsLayout }> {
+    return this.enqueueOperation(async () => {
+      const state = this.requireState()
+      const current = this.layoutOf(state)
+      const title = normalizeGroupTitle(rawTitle)
+      if (current.groups.some(group => group.title === title)) {
+        throw new WorkspaceGroupNameConflictError(title)
+      }
+      const used = new Set(current.groups.map(group => group.color))
+      const free = GROUP_COLORS.find(color => !used.has(color))
+      const color: GroupColor = free ?? (GROUP_COLORS[current.groups.length % GROUP_COLORS.length] as GroupColor)
+      const group: WorkspaceGroupRecord = {
+        groupId: brandString<GroupId>(randomUUID()),
+        title,
+        color,
+        workspaceIds: [],
+      }
+      const layout: WorkspaceGroupsLayout = {
+        groups: [...current.groups, group],
+        ungroupedWorkspaceIds: current.ungroupedWorkspaceIds,
+      }
+      await this.setState({ ...state, ...layoutFields(layout) })
+      return { group: cloneGroup(group), layout: cloneWorkspaceGroupsLayout(layout) }
+    })
+  }
+
+  /**
+   * Rename one group without touching its order, color, or membership. A title
+   * equal to the trimmed current title is a write-free no-op.
+   * @param groupId - group to rename.
+   * @param rawTitle - proposed title.
+   * @returns the resulting group and layout.
+   * @throws {WorkspaceGroupNotFoundError} for an unknown group.
+   * @throws {WorkspaceGroupInvalidTitleError} for blank, too-long, or reserved titles.
+   * @throws {WorkspaceGroupNameConflictError} when another group has that title.
+   */
+  renameGroup(
+    groupId: GroupId,
+    rawTitle: string,
+  ): Promise<{ group: WorkspaceGroupRecord; layout: WorkspaceGroupsLayout }> {
+    return this.enqueueOperation(async () => {
+      const state = this.requireState()
+      const current = this.layoutOf(state)
+      const existing = current.groups.find(group => group.groupId === groupId)
+      if (existing === undefined) throw new WorkspaceGroupNotFoundError(groupId)
+      const title = normalizeGroupTitle(rawTitle)
+      if (current.groups.some(group => group.groupId !== groupId && group.title === title)) {
+        throw new WorkspaceGroupNameConflictError(title)
+      }
+      if (existing.title === title) {
+        return { group: cloneGroup(existing), layout: cloneWorkspaceGroupsLayout(current) }
+      }
+      const updated: WorkspaceGroupRecord = { ...existing, title }
+      const layout: WorkspaceGroupsLayout = {
+        groups: current.groups.map(group => group.groupId === groupId ? updated : group),
+        ungroupedWorkspaceIds: current.ungroupedWorkspaceIds,
+      }
+      await this.setState({ ...state, ...layoutFields(layout) })
+      return { group: cloneGroup(updated), layout: cloneWorkspaceGroupsLayout(layout) }
+    })
+  }
+
+  /**
+   * Delete one group, appending its Workspaces to the end of the ungrouped
+   * list in their prior order. Workspace registrations and their files stay.
+   * @param groupId - group to delete.
+   * @returns the resulting layout.
+   * @throws {WorkspaceGroupNotFoundError} for an unknown group.
+   */
+  deleteGroup(groupId: GroupId): Promise<WorkspaceGroupsLayout> {
+    return this.enqueueOperation(async () => {
+      const state = this.requireState()
+      const current = this.layoutOf(state)
+      const existing = current.groups.find(group => group.groupId === groupId)
+      if (existing === undefined) throw new WorkspaceGroupNotFoundError(groupId)
+      const layout: WorkspaceGroupsLayout = {
+        groups: current.groups.filter(group => group.groupId !== groupId),
+        ungroupedWorkspaceIds: [...current.ungroupedWorkspaceIds, ...existing.workspaceIds],
+      }
+      await this.setState({ ...state, ...layoutFields(layout) })
+      return cloneWorkspaceGroupsLayout(layout)
+    })
+  }
+
+  /**
+   * Move one Workspace into a target group (or ungrouped when `groupId` is
+   * null), before an anchor or to the end when no anchor is given. Moving to
+   * the current place is a write-free no-op.
+   * @param workspaceId - registered Workspace to move.
+   * @param groupId - target group, or null for ungrouped.
+   * @param beforeWorkspaceId - optional anchor in the target list.
+   * @returns the resulting layout.
+   * @throws {WorkspaceGroupMoveInvalidError} for an unknown Workspace or group, or an anchor outside the target list
+   *   or equal to the moved Workspace.
+   */
+  moveWorkspace(
+    workspaceId: WorkspaceId,
+    groupId: GroupId | null | undefined,
+    beforeWorkspaceId?: WorkspaceId,
+  ): Promise<WorkspaceGroupsLayout> {
+    return this.enqueueOperation(async () => {
+      const state = this.requireState()
+      const current = this.layoutOf(state)
+      const invalid = (): WorkspaceGroupMoveInvalidError =>
+        new WorkspaceGroupMoveInvalidError(workspaceId, groupId ?? null, beforeWorkspaceId)
+      if (groupId === undefined) throw invalid()
+      if (!state.workspaceIds.includes(workspaceId)) throw invalid()
+      if (groupId !== null && !current.groups.some(group => group.groupId === groupId)) throw invalid()
+      if (beforeWorkspaceId !== undefined) {
+        if (beforeWorkspaceId === workspaceId || !state.workspaceIds.includes(beforeWorkspaceId)) {
+          throw invalid()
+        }
+      }
+      const target = groupId === null
+        ? current.ungroupedWorkspaceIds
+        : current.groups.find(group => group.groupId === groupId)?.workspaceIds
+      if (target === undefined) throw invalid()
+      if (beforeWorkspaceId !== undefined && !target.includes(beforeWorkspaceId)) throw invalid()
+      const groups = current.groups.map(group => ({ ...group, workspaceIds: [...group.workspaceIds] }))
+      const ungrouped = [...current.ungroupedWorkspaceIds]
+      let removed = false
+      for (const group of groups) {
+        if (!group.workspaceIds.includes(workspaceId)) continue
+        group.workspaceIds = group.workspaceIds.filter(id => id !== workspaceId)
+        removed = true
+        break
+      }
+      if (!removed) ungrouped.splice(ungrouped.indexOf(workspaceId), 1)
+      const destination = groupId === null
+        ? ungrouped
+        : groups.find(group => group.groupId === groupId)?.workspaceIds
+      /* v8 ignore next 3 -- the target group was found above and removal never deletes a group. */
+      if (destination === undefined) throw invalid()
+      if (beforeWorkspaceId === undefined) destination.push(workspaceId)
+      else destination.splice(destination.indexOf(beforeWorkspaceId), 0, workspaceId)
+      const layout: WorkspaceGroupsLayout = { groups, ungroupedWorkspaceIds: ungrouped }
+      if (sameWorkspaceGroupsLayout(current, layout)) return cloneWorkspaceGroupsLayout(current)
+      await this.setState({ ...state, ...layoutFields(layout) })
+      return cloneWorkspaceGroupsLayout(layout)
+    })
+  }
+
+  /**
+   * Reorder one group before an anchor, or to the end when no anchor is given.
+   * Moving to the current place is a write-free no-op.
+   * @param groupId - group to move.
+   * @param beforeGroupId - optional anchor group.
+   * @returns the resulting layout.
+   * @throws {WorkspaceGroupNotFoundError} for an unknown group.
+   * @throws {WorkspaceGroupReorderInvalidError} when the anchor equals the moved group or names an unknown group.
+   */
+  moveGroup(groupId: GroupId, beforeGroupId?: GroupId): Promise<WorkspaceGroupsLayout> {
+    return this.enqueueOperation(async () => {
+      const state = this.requireState()
+      const current = this.layoutOf(state)
+      const existing = current.groups.find(group => group.groupId === groupId)
+      if (existing === undefined) throw new WorkspaceGroupNotFoundError(groupId)
+      if (beforeGroupId !== undefined
+        && (beforeGroupId === groupId || !current.groups.some(group => group.groupId === beforeGroupId))) {
+        throw new WorkspaceGroupReorderInvalidError(groupId, beforeGroupId)
+      }
+      const without = current.groups.filter(group => group.groupId !== groupId)
+      const at = beforeGroupId === undefined
+        ? without.length
+        : without.findIndex(group => group.groupId === beforeGroupId)
+      const groups = [...without.slice(0, at), existing, ...without.slice(at)]
+      const layout: WorkspaceGroupsLayout = { groups, ungroupedWorkspaceIds: current.ungroupedWorkspaceIds }
+      if (sameWorkspaceGroupsLayout(current, layout)) return cloneWorkspaceGroupsLayout(current)
+      await this.setState({ ...state, ...layoutFields(layout) })
+      return cloneWorkspaceGroupsLayout(layout)
     })
   }
 
@@ -734,12 +961,14 @@ export class WorkspaceRegistry extends Service {
     }
 
     try {
+      const layout = appendUngroupedWorkspace(this.layoutOf(state), id)
       await this.setState({
         ...state,
         pendingMutation: undefined,
         initialized: true,
         ...(firstUse ? { defaultWorkspaceId: id } : {}),
         workspaceIds: [id, ...state.workspaceIds],
+        ...layoutFields(layout),
       })
     } catch (error) {
       this.entities.delete(id)
@@ -768,11 +997,13 @@ export class WorkspaceRegistry extends Service {
     const entity = this.entities.get(id)
     if (entity === undefined) return false
     const state = this.requireState()
+    const layout = removeWorkspaceFromGroupsLayout(this.layoutOf(state), id)
     const nextState = {
       ...state,
       pendingMutation: undefined,
       initialized: true,
       workspaceIds: state.workspaceIds.filter(workspaceId => workspaceId !== id),
+      ...layoutFields(layout),
     }
     await this.setState({
       ...nextState,
@@ -826,7 +1057,11 @@ export class WorkspaceRegistry extends Service {
       )
     }
     await this.requireTable().delete(pending.workspaceId)
-    await this.setState({ ...state, pendingMutation: undefined })
+    const layout = reconcileWorkspaceGroupsLayout(
+      removeWorkspaceFromGroupsLayout(this.layoutOf(state), pending.workspaceId),
+      state.workspaceIds,
+    ).layout
+    await this.setState({ ...state, pendingMutation: undefined, ...layoutFields(layout) })
   }
 
   private async bootstrap(headers: readonly SessionHeader[]): Promise<void> {
@@ -921,6 +1156,42 @@ export class WorkspaceRegistry extends Service {
       archivedSessionIds: state.archivedSessionIds,
       pinnedSessionIds: state.pinnedSessionIds,
     })
+  }
+
+  /** Read the layout current for one state; absent fields are derived from registry order. */
+  private layoutOf(state: WorkspaceDomainState): WorkspaceGroupsLayout {
+    const stored = state.groups !== undefined || state.ungroupedWorkspaceIds !== undefined
+      ? {
+        groups: state.groups ?? [],
+        ungroupedWorkspaceIds: state.ungroupedWorkspaceIds ?? [],
+      }
+      : deriveWorkspaceGroupsLayout(state.workspaceIds)
+    return cloneWorkspaceGroupsLayout(stored)
+  }
+
+  /**
+   * Materialize the layout for old state or repair a stored layout that
+   * diverged from the registry. Divergence is logged and persisted; a missing
+   * layout is derived without a warning and persisted on the next write.
+   */
+  private async normalizeStoredLayout(): Promise<void> {
+    const state = this.requireState()
+    const stored = state.groups !== undefined || state.ungroupedWorkspaceIds !== undefined
+    const current = this.layoutOf(state)
+    const { layout, changed } = reconcileWorkspaceGroupsLayout(current, state.workspaceIds)
+    if (!stored) {
+      this.state = { ...state, ...layoutFields(layout) }
+      return
+    }
+    if (!changed) {
+      this.state = { ...state, ...layoutFields(layout) }
+      return
+    }
+    this.ctx.logger.warn(
+      'workspace group layout diverged from the workspace registry; repaired by removing unknown and duplicate ids '
+      + 'and appending missing workspaces to the ungrouped list',
+    )
+    await this.setState({ ...state, ...layoutFields(layout) })
   }
 
   private validateStoredState(state: WorkspaceDomainState): void {
@@ -1091,5 +1362,13 @@ export class WorkspaceRegistry extends Service {
 
 const sameSessionIds = (left: readonly SessionId[], right: readonly SessionId[]): boolean =>
   left.length === right.length && left.every((id, index) => id === right[index])
+
+function cloneGroup(group: WorkspaceGroupRecord): WorkspaceGroupRecord {
+  return { ...group, workspaceIds: [...group.workspaceIds] }
+}
+
+function layoutFields(layout: WorkspaceGroupsLayout): Pick<WorkspaceDomainState, 'groups' | 'ungroupedWorkspaceIds'> {
+  return { groups: layout.groups.map(cloneGroup), ungroupedWorkspaceIds: [...layout.ungroupedWorkspaceIds] }
+}
 
 export default WorkspaceRegistry
