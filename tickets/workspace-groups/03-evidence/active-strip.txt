@@ -1,0 +1,94 @@
+# К3.2 — полоса активных вкладок (probe tickets/workspace-groups/03-evidence/active-strip.txt)
+
+Тикет 03, критерий К3.2 (Г6, Г7). Прогон 2026-12-18 в worktree workspace-groups-03,
+базовый коммит 603a3f6d9d, срез HEAD b85e7131ac.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx
+Test Files  1 passed (1)
+Tests       7 passed (7)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 passed (1)
+Tests       29 passed (29)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/apply.client.spec.ts
+Test Files  1 passed (1)
+Tests       42 passed (42)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+Test Files  1 passed (1)
+Tests       16 passed (16)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+Test Files  1 passed (1)
+Tests       3 passed (3)
+
+$ pnpm exec vitest run packages/client/ui-layout/tests/app-frame.client.spec.tsx
+Test Files  1 passed (1)
+Tests       59 passed (59)
+
+$ pnpm exec vitest run packages/client/ui-layout/tests/apply.client.spec.ts
+Test Files  1 passed (1)
+Tests       11 passed (11)
+
+$ pnpm run verify-client-catalog
+gen-client-catalog: packages/extensions/cordis-client-runner/src/client/slot-catalog.ts is up to date.
+
+$ pnpm run verify-export-jsdoc
+verify-export-jsdoc: every exported name in each package API is documented.
+```
+
+`active-tabs.client.spec.tsx` покрывает: фильтр активных
+(`pendingInteraction !== undefined` или `running`), исключение архивных и
+скрытых `origin`, сироты в активных вкладках, сортировку по `updatedAt` и
+порядку раскладки, цвета реальных и синтетических групп, клик открывает
+сессию без раскрытия панели, клавиатуру (стрелки, Home/End, Enter/Space),
+горизонтальную прокрутку в CSS, агрегированную пилюлю «Ждёт ввода», подпись
+ожидания, «обновлено …», tooltip, отметку выбранной и прокрутку её в видимую
+область, видимость пустой полосы и на страницах плагинов и задач. Новый слот
+`main.tabs` в `ui-layout` над основной панелью; каталог слотов перегенерирован.
+
+## Красное на базовом коммите
+
+Изменённые спеки скопированы в чистый worktree базового коммита 603a3f6d9d:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx
+Test Files  1 failed (1)
+Error: Failed to resolve import "../src/client/groups/ActiveTabs.tsx" ... Does the file exist?
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/apply.client.spec.ts
+Test Files  1 failed (1)
+Error: Cannot find module '../src/client/groups/ActiveTabs.tsx'
+
+$ pnpm exec vitest run packages/client/ui-layout/tests/app-frame.client.spec.tsx
+Test Files  1 failed (1)
+Tests       1 failed | 58 passed (59)
+AssertionError: expected undefined to deeply equal { key: 'main.tabs', props: {}, …(1) }
+
+$ pnpm exec vitest run packages/client/ui-layout/tests/apply.client.spec.ts
+Test Files  1 failed (1)
+Tests       1 failed | 10 passed (11)
+AssertionError: expected undefined to deeply equal { kind: 'single', scope: 'root' }
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+Test Files  1 failed (1)
+Error: ENOENT ... ActiveTabs.module.css
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+Test Files  1 failed (1)
+Tests       2 failed | 1 passed (3)
+AssertionError: zh status.waitingInput: expected undefined to be truthy
+```
+
+## Пробелы
+
+- Keyless web-сценарий (К3.3) добавлен, но не запускался: пересборка web
+  отложена в тикет 04 по решению оператора. Прогон и обновление ожиданий —
+  тикет 04.
+- Полный `test:gui` — тикет 04.
