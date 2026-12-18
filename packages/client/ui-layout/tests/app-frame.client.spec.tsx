@@ -246,6 +246,32 @@ describe('AppFrame', () => {
     expect(overlay?.previousElementSibling?.contains(getByTestId('main-content'))).toBe(true)
   })
 
+  it('mounts the main.tabs strip above the selected main panel in the center column', () => {
+    const { getByTestId, slotCalls } = mountFrame()
+    expect(slotCalls.find(c => c.key === 'main.tabs')).toEqual({
+      key: 'main.tabs', props: {}, options: undefined,
+    })
+    const tabs = getByTestId('main.tabs-content').closest('[data-main-tabs]')
+    const main = getByTestId('main-content')
+    expect(tabs).not.toBeNull()
+    expect(tabs?.nextElementSibling?.contains(main)).toBe(true)
+    // The strip stays outside every main-panel choice, so it renders on global pages too.
+    expect(tabs?.parentElement?.contains(getByTestId('main.sessions-content'))).toBe(true)
+  })
+
+  it('keeps the main.tabs strip mounted above plugin and task global panels', () => {
+    const { instance, getByTestId } = mountFrame()
+    const tabs = getByTestId('main.tabs-content')
+    for (const panelId of ['plugins', 'schedules'] as MainPanelId[]) {
+      act(() => { instance.actions.selectPanel(panelId) })
+      expect(getByTestId('main-content').getAttribute('data-entry-key')).toBe(panelId)
+      expect(getByTestId('main.tabs-content')).toBe(tabs)
+      const seat = tabs.closest('[data-main-tabs]')
+      expect(seat?.parentElement?.contains(getByTestId('main-content'))).toBe(true)
+      expect(seat?.nextElementSibling?.contains(getByTestId('main-content'))).toBe(true)
+    }
+  })
+
   it('renders the column and bottom outlets without a current Session', () => {
     selectedSession = undefined
     const { frame, getByTestId } = mountFrame()

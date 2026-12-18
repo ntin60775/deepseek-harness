@@ -4,7 +4,7 @@
  * blank Session remains visible.
  */
 import {
-  type SessionListState, type SessionSearchResultItem, type SessionSummary,
+  type SessionListState, type SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import { selectSessionDirectory } from '@deepseek-ai/dsh-api-session-controller/client/directories'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -12,7 +12,6 @@ import type {
   SessionStatusSnapshot,
 } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { workspaceTitleOf } from '@deepseek-ai/dsh-util-workspace-path'
 
@@ -103,31 +102,6 @@ export interface GroupNode {
   containsRunning: boolean
   /** Visible session rows (empty while the group is folded). */
   sessions: readonly SessionNode[]
-}
-
-/** One flat search row combining list metadata with an optional content match. */
-export interface SearchResultNode {
-  id: SessionId
-  title: string
-  workspace: string
-  /** A Session-scoped UI consumer is awaiting this user. */
-  pendingInteraction?: SessionPendingInteractionStatus
-  running: boolean
-  /** Running direct children in the loaded subagent catalog. */
-  runningSubagentCount: number
-  /** Host-confirmed unread completion or explicit unread mark. */
-  completed: boolean
-  /** Latest unread completion ended with an execution error. */
-  failed: boolean
-  /** In the registry-global archive set: shown grayed and not openable. */
-  archived: boolean
-  snippet?: string
-}
-
-/** Bounded merged search projection plus the refine-query hint bit. */
-export interface SearchResultSet {
-  items: readonly SearchResultNode[]
-  hasMore: boolean
 }
 
 /** Viewing state consumed by the derivation. */
@@ -237,8 +211,8 @@ export function pinCurrentBlank(
 
 /**
  * Archived-row visibility choice: the default hides archived rows, `show`
- * mixes them into their kept slots, and `only` restricts the view (and
- * search) to archived rows.
+ * mixes them into their kept slots, and `only` restricts the view to
+ * archived rows.
  */
 export type ArchivedFilter = 'default' | 'show' | 'only'
 
@@ -277,7 +251,7 @@ export interface SessionRowState {
   pinnedSessionIds: readonly SessionId[]
   /** Archive set; members keep their slots and show grayed while visible. */
   archivedSessionIds: readonly SessionId[]
-  /** Archived-row visibility choice applied to lists and search alike. */
+  /** Archived-row visibility choice applied to lists. */
   archivedFilter: ArchivedFilter
 }
 
@@ -303,9 +277,8 @@ function sectionMembers(
 
 /**
  * A blank session is the selected Workspace's provisional New Session row;
- * its canonical title never enters search (blank rows are query-excluded)
- * and the renderer localizes its display label. Unnamed history also yields an
- * empty title for localization and does not match a directory-name title search.
+ * its canonical title is empty and the renderer localizes its display label.
+ * Unnamed history also yields an empty title for localization.
  */
 function sessionTitle(session: SessionSummary): string {
   return session.blank ? '' : (session.title?.trim() ?? '')
@@ -454,8 +427,7 @@ function sessionNode(
  * without visible members; sessions populate under expanded groups with
  * pinned rows leading in the selected local order. Blank sessions are
  * excluded except for the selected provisional New Session row; archived
- * sessions keep their slots and appear per the archived filter. Content
- * search lives outside this derivation (see {@link deriveSearchResults}).
+ * sessions keep their slots and appear per the archived filter.
  * @param list - sessions list snapshot (`mainView` retention feeds containsCurrent).
  * @param workspaces - real Workspaces in Host group order with caller-projected Session order.
  * @param rowState - registry-global pin and archive sets plus the archived filter.
@@ -555,122 +527,6 @@ export function deriveFlat(
   })
   return sectionMembers(members, pinned, archived)
     .map(session => sessionNode(session, list, statuses, pinned, archived))
-}
-
-/** Display label of each Session's Workspace: its first Workspace's title, else its cwd label. */
-function workspaceLabels(workspaces: readonly WorkspaceView[]): (summary: SessionSummary) => string {
-  const workspaceBySession = new Map<SessionId, string>()
-  for (const workspace of workspaces) {
-    for (const sessionId of workspace.sessionIds) {
-      if (!workspaceBySession.has(sessionId)) workspaceBySession.set(sessionId, workspace.title)
-    }
-  }
-  return summary => workspaceBySession.get(summary.id) ?? workspaceLabel(summary.cwd)
-}
-
-/**
- * Search index over the Sessions sidebar search can show, newest first: title
- * and Workspace match fuzzily, the Session id as a substring. Blank placeholders
- * are left out because their canonical title displays localized.
- * @param list - session metadata authority.
- * @param workspaces - Workspace membership and display labels.
- * @param archivedSessionIds - registry-global archive set (members match per the archived filter).
- * @param archivedFilter - archived-row visibility choice; search follows it.
- * @param previous - the index of an earlier list; its prepared titles, labels, and ids are reused.
- * @returns the index {@link deriveSearchResults} searches.
- */
-export function sessionSearchIndex(
-  list: SessionListState,
-  workspaces: readonly WorkspaceView[],
-  archivedSessionIds: readonly SessionId[],
-  archivedFilter: ArchivedFilter,
-  previous?: TextSearchIndex<SessionSummary>,
-): TextSearchIndex<SessionSummary> {
-  const archived = new Set(archivedSessionIds)
-  const current = currentRowSessionId(list)
-  const labelOf = workspaceLabels(workspaces)
-  const visible = list.ids.filter((id) => {
-    const summary = list.byId[id]
-    return summary !== undefined && !summary.blank && sessionVisible(summary, current, archived, archivedFilter)
-  })
-  const sessions = orderByRecency(visible, list.byId).map(id => list.byId[id] as SessionSummary)
-  const keys = (summary: SessionSummary): SearchKeys => ({ fuzzy: [sessionTitle(summary), labelOf(summary)], substring: [summary.id] })
-  return previous === undefined ? new TextSearchIndex(sessions, keys) : previous.update(sessions, keys)
-}
-
-/**
- * Merge immediate title/Workspace/Session id fuzzy matches with ranked Host content
- * matches. Local rows lead best match first, newest first among equal matches;
- * content-only rows retain backend order, and duplicate sessions receive the
- * backend snippet in place.
- * @param list - session metadata authority.
- * @param workspaces - Workspace membership and display labels.
- * @param query - caller text; surrounding whitespace is ignored.
- * @param archivedSessionIds - registry-global archive set (members match per the archived filter).
- * @param archivedFilter - archived-row visibility choice; search follows it.
- * @param statuses - unified UI status by Session.
- * @param content - ranked Host content-search page.
- * @param limit - protocol-owned maximum merged row count.
- * @param index - {@link sessionSearchIndex} of the same list, Workspaces, and archive choice.
- * @returns bounded deduplicated flat rows and a refine-query hint bit.
- */
-export function deriveSearchResults(
-  list: SessionListState,
-  workspaces: readonly WorkspaceView[],
-  query: string,
-  archivedSessionIds: readonly SessionId[],
-  archivedFilter: ArchivedFilter,
-  statuses: SessionStatuses,
-  content: { items: readonly SessionSearchResultItem[]; hasMore: boolean },
-  limit: number,
-  index: TextSearchIndex<SessionSummary>,
-): SearchResultSet {
-  if (query.trim() === '') return { items: [], hasMore: false }
-  const archived = new Set(archivedSessionIds)
-  const current = currentRowSessionId(list)
-  const labelOf = workspaceLabels(workspaces)
-  const contentBySession = new Map<SessionId, SessionSearchResultItem>()
-  for (const item of content.items) {
-    if (!contentBySession.has(item.sessionId)) contentBySession.set(item.sessionId, item)
-  }
-
-  const orderedLocal = index.search(query)
-
-  const ordered: SessionSummary[] = []
-  const included = new Set<SessionId>()
-  const include = (summary: SessionSummary): void => {
-    if (included.has(summary.id)) return
-    included.add(summary.id)
-    ordered.push(summary)
-  }
-  for (const summary of orderedLocal) include(summary)
-  for (const item of content.items) {
-    const summary = list.byId[item.sessionId]
-    if (summary !== undefined && !summary.blank && sessionVisible(summary, current, archived, archivedFilter)) include(summary)
-  }
-
-  return {
-    items: ordered.slice(0, limit).map((summary) => {
-      const match = contentBySession.get(summary.id)
-      const status = statuses.get(summary.id)
-      const pendingInteraction = visiblePendingKind(status?.pendingInteraction?.kind)
-      return {
-        id: summary.id,
-        title: sessionTitle(summary),
-        workspace: labelOf(summary),
-        running: status?.running ?? summary.running,
-        runningSubagentCount: runningChildCount(list, summary.id, statuses),
-        ...(pendingInteraction === undefined
-          ? {}
-          : { pendingInteraction }),
-        completed: status?.completionUnread === true,
-        failed: status?.completionFailed === true,
-        archived: archived.has(summary.id),
-        ...match === undefined ? {} : { snippet: match.snippet },
-      }
-    }),
-    hasMore: content.hasMore || ordered.length > limit,
-  }
 }
 
 /** Normalize separators for comparison without interpreting POSIX backslashes as separators. */

@@ -1,9 +1,9 @@
 /**
  * Group sidebar filling `sidebar.workspaces`: durable group cards with
  * synthetic "No group" and "Ungrouped sessions", Workspace cards with counts
- * and context menu, inline group rename, group/Workspace drag, name search,
- * and the existing directory flow. Session rows live in the separate left
- * session panel.
+ * and context menu, inline group rename, group/Workspace drag, title and
+ * content search, and the existing directory flow. Session rows live in the
+ * separate left session panel.
  */
 import {
   type CSSProperties, type Dispatch, type SetStateAction, useCallback, useEffect, useId, useMemo, useRef, useState,
@@ -15,14 +15,15 @@ import {
   IconSearchOutlineRegular, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { GroupId, WorkspaceGroupsLayout, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import { GROUP_TITLE_MAX_LENGTH, abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path'
 import type { DirectoryFlowOwnerProps, WorkspaceGroupsBrowserProps } from '../contract/slots.ts'
 import {
-  LOOSE_GROUP_COLOR, LOOSE_SPACE_KEY, UNGROUPED_GROUP_COLOR, UNGROUPED_GROUP_KEY, isActiveSession,
-  localTitleMatches, nextGroupTitle, orphanSessionSummaries, sessionRowTitle, sortPanelSessions,
-  workspaceSessionSummaries, type SessionPanelSpaceId,
+  LOOSE_GROUP_COLOR, LOOSE_SPACE_KEY, SEARCH_DEBOUNCE_MS, UNGROUPED_GROUP_COLOR, UNGROUPED_GROUP_KEY,
+  isActiveSession, mergeSearchResults, nextGroupTitle, orphanSessionSummaries, sanitizeSearchQuery,
+  sessionRowTitle, sortPanelSessions, workspaceSessionSummaries, type SessionPanelSpaceId,
 } from '../groups.ts'
 import { WorkspacePickFlow } from '../WorkspacePicker.tsx'
 import { WorkspaceDialogs } from '../rows/WorkspaceDialogs.tsx'
@@ -39,6 +40,15 @@ interface GroupDrag {
   readonly groupId: GroupId
   target: { readonly beforeGroupId?: GroupId; readonly overId?: GroupId }
 }
+
+interface RemoteSearchState {
+  query: string
+  status: 'idle' | 'loading' | 'ready' | 'error'
+  items: readonly SessionSearchResultItem[]
+  hasMore: boolean
+}
+
+const EMPTY_REMOTE_SEARCH: RemoteSearchState = { query: '', status: 'idle', items: [], hasMore: false }
 
 /** Clamp a title draft by Unicode code points, not UTF-16 code units. */
 function clampGroupTitle(value: string): string {
@@ -246,6 +256,8 @@ export function WorkspaceGroupsBrowser({
   wide,
   expandSidebar,
   settleWorkspaceAction,
+  searchSessions,
+  searchResultLimit,
   renameWorkspace,
   deleteWorkspace,
   useWorkspaceActionRequest,
@@ -306,6 +318,7 @@ export function WorkspaceGroupsBrowser({
   const home = useHostInfo(info => info.home)
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const [query, setQuery] = useState('')
+  const [remoteSearch, setRemoteSearch] = useState<RemoteSearchState>(EMPTY_REMOTE_SEARCH)
   const [spaceDrag, setSpaceDrag] = useState<SpaceDrag | null>(null)
   const [groupDrag, setGroupDrag] = useState<GroupDrag | null>(null)
   const searchInput = useRef<HTMLInputElement>(null)
@@ -316,11 +329,26 @@ export function WorkspaceGroupsBrowser({
   const pinned = useMemo(() => new Set(pinnedSessionIds), [pinnedSessionIds])
   const ungroupedTitle = t('group.noGroup')
   const looseTitle = t('group.loose')
-  const normalizedQuery = query.trim().toLowerCase()
+  const searchQuery = sanitizeSearchQuery(query).trim()
+  const normalizedQuery = searchQuery.toLowerCase()
   const searchResults = useMemo(
-    () => localTitleMatches(normalizedQuery, layout, workspaces, list, archived),
-    [normalizedQuery, layout, workspaces, list, archived],
+    () => mergeSearchResults(
+      normalizedQuery,
+      layout,
+      workspaces,
+      list,
+      archived,
+      remoteSearch.query === searchQuery
+        ? { items: remoteSearch.items, hasMore: remoteSearch.hasMore }
+        : { items: [], hasMore: false },
+      searchResultLimit,
+    ),
+    [normalizedQuery, layout, workspaces, list, archived, remoteSearch, searchQuery, searchResultLimit],
   )
+  const searchPending = searchQuery !== ''
+    && (remoteSearch.query !== searchQuery || remoteSearch.status === 'loading')
+  const searchFailed = searchQuery !== ''
+    && remoteSearch.query === searchQuery && remoteSearch.status === 'error'
   const workspaceById = useMemo(
     () => new Map(workspaces.map(workspace => [workspace.workspaceId, workspace])),
     [workspaces],
@@ -349,6 +377,30 @@ export function WorkspaceGroupsBrowser({
     if (!wide) expandSidebar()
     window.setTimeout(() => { searchInput.current?.focus() }, 0)
   }, [shortcutState.searchRequest, wide, expandSidebar])
+
+  useEffect(() => {
+    if (searchQuery === '') {
+      setRemoteSearch(current => current.status === 'idle' && current.query === '' ? current : EMPTY_REMOTE_SEARCH)
+      return
+    }
+    const controller = new AbortController()
+    setRemoteSearch({ query: searchQuery, status: 'loading', items: [], hasMore: false })
+    const timer = window.setTimeout(() => {
+      searchSessions(searchQuery, controller.signal).then((result) => {
+        if (controller.signal.aborted) return
+        setRemoteSearch({
+          query: searchQuery, status: 'ready', items: result.items, hasMore: result.hasMore,
+        })
+      }).catch(() => {
+        if (controller.signal.aborted) return
+        setRemoteSearch({ query: searchQuery, status: 'error', items: [], hasMore: false })
+      })
+    }, SEARCH_DEBOUNCE_MS)
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [searchQuery, searchSessions])
 
   const toggleCollapse = useCallback((key: string): void => {
     setCollapsed((current) => {
@@ -900,33 +952,62 @@ export function WorkspaceGroupsBrowser({
         />
       </div>
       <div className={css.scroll} data-groups-scroll="">
-        {normalizedQuery !== ''
-          ? (searchResults.length === 0
-            ? <div className={css.emptyHint}>{t('search.noMatches')}</div>
-            : searchResults.map(result => (
-              <button
-                key={result.session.id}
-                type="button"
-                className={css.searchResult}
-                data-space-id={result.spaceId}
-                data-session-id={result.session.id}
-                onClick={() => { openSearchResult(result.spaceId, result.session.id) }}
-              >
-                <span className={css.searchResultIcon} aria-hidden="true">
-                  {isActiveSession(result.session, statuses.get(result.session.id))
-                    ? <span className={css.miniSpinner} />
-                    : <span className={css.searchDot} />}
-                </span>
-                <span className={css.searchResultMain}>
-                  <span className={css.searchResultTitle}>{sessionRowTitle(result.session, t)}</span>
-                  <span className={css.searchResultSpace}>
-                    {result.spaceId === LOOSE_SPACE_KEY
-                      ? looseTitle
-                      : workspaceById.get(result.spaceId)?.title ?? ''}
-                  </span>
-                </span>
-              </button>
-            )))
+        {searchQuery !== ''
+          ? (searchResults.items.length === 0
+            ? (searchPending
+              ? (
+                <div className={css.emptyHint} role="status" aria-label={t('search.pending')}>
+                  {t('search.pending')}
+                </div>
+              )
+              : (
+                <>
+                  {searchFailed && <div className={css.searchStatus} role="status">{t('search.error')}</div>}
+                  <div className={css.emptyHint}>{t('search.noMatches')}</div>
+                </>
+              ))
+            : (
+              <>
+                {searchResults.items.map(result => (
+                  <button
+                    key={result.session.id}
+                    type="button"
+                    className={css.searchResult}
+                    data-space-id={result.spaceId}
+                    data-session-id={result.session.id}
+                    onClick={() => { openSearchResult(result.spaceId, result.session.id) }}
+                  >
+                    <span className={css.searchResultIcon} aria-hidden="true">
+                      {isActiveSession(result.session, statuses.get(result.session.id))
+                        ? <span className={css.miniSpinner} />
+                        : <span className={css.searchDot} />}
+                    </span>
+                    <span className={css.searchResultMain}>
+                      <span className={css.searchResultTitle}>{sessionRowTitle(result.session, t)}</span>
+                      <span className={css.searchResultSpace}>
+                        {result.spaceId === LOOSE_SPACE_KEY
+                          ? looseTitle
+                          : workspaceById.get(result.spaceId)?.title ?? ''}
+                      </span>
+                      {result.snippet !== undefined && result.snippet !== '' && (
+                        <span className={css.searchResultSnippet}>{result.snippet}</span>
+                      )}
+                    </span>
+                  </button>
+                ))}
+                {searchPending && (
+                  <div className={css.searchStatus} role="status" aria-label={t('search.pending')}>
+                    {t('search.pending')}
+                  </div>
+                )}
+                {searchFailed && (
+                  <div className={css.searchStatus} role="status">{t('search.error')}</div>
+                )}
+                {searchResults.hasMore && (
+                  <div className={css.searchStatus}>{t('search.hasMore', { n: searchResultLimit })}</div>
+                )}
+              </>
+            ))
           : (
             <>
               {groupWorkspaces.groups.map(entry => renderGroup(entry.group))}

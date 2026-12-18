@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Group sidebar component behavior.
- * spec: docs/plans/workspace-groups.md (Г3, Г4, Г7)
+ * spec: docs/plans/workspace-groups.md (Г3, Г4, Г6, Г7)
  * invariant: synthetic groups are always present with reserved colors and no
  * mutation controls; every card/group action reaches the corresponding command.
  */
@@ -77,6 +77,8 @@ interface HarnessOverrides {
   renderSlot?: WorkspaceGroupsBrowserProps['renderSlot']
   renderFactorySlot?: WorkspaceGroupsBrowserProps['renderFactorySlot']
   useWorkspaceAccess?: WorkspaceGroupsBrowserProps['useWorkspaceAccess']
+  searchSessions?: WorkspaceGroupsBrowserProps['searchSessions']
+  searchResultLimit?: number
 }
 
 function mount(overrides: HarnessOverrides = {}) {
@@ -192,8 +194,8 @@ function mount(overrides: HarnessOverrides = {}) {
     actions: createWorkspaceViewStore().create().actions,
     startSession,
     open,
-    searchSessions: vi.fn(async () => ({ items: [], hasMore: false })),
-    searchResultLimit: 20,
+    searchSessions: overrides.searchSessions ?? vi.fn(async () => ({ items: [], hasMore: false })),
+    searchResultLimit: overrides.searchResultLimit ?? 20,
     notifyArchivedNotOpenable: vi.fn(),
     renameWorkspace,
     deleteWorkspace,
@@ -661,5 +663,202 @@ describe('Workspace group sidebar', () => {
     fireEvent.click(document.querySelector('[data-session-id="s1"]')!)
     expect(b.openSessionPanel).toHaveBeenCalledWith('a', 's1')
     expect(screen.queryByText('Alpha task')).toBeNull()
+  })
+
+  it('merges local title matches in layout order with host content hits, dedupes snippets, and filters hidden rows', async () => {
+    vi.useFakeTimers()
+    try {
+      const searchSessions = vi.fn(async () => ({
+        items: [
+          { sessionId: sid('local-dup'), snippet: 'host snippet dup' },
+          { sessionId: sid('host-only'), snippet: 'snippet host' },
+          { sessionId: sid('content-only'), snippet: 'snippet content' },
+          { sessionId: sid('orphan'), snippet: 'snippet orphan' },
+          { sessionId: sid('archived'), snippet: 'snippet archived' },
+          { sessionId: sid('hidden'), snippet: 'snippet hidden' },
+          { sessionId: sid('side-hidden'), snippet: 'snippet side' },
+          { sessionId: sid('mission-hidden'), snippet: 'snippet mission' },
+          { sessionId: sid('blank'), snippet: 'snippet blank' },
+        ],
+        hasMore: false,
+      }))
+      const b = mount({
+        workspaces: [
+          workspace('a', ['local-dup', 'local-only', 'rewind', 'archived', 'hidden', 'side-hidden', 'mission-hidden', 'blank']),
+          workspace('b', ['host-only', 'content-only']),
+        ],
+        sessions: [
+          summary('local-dup', 10, { title: 'Needle duplicate' }),
+          summary('local-only', 20, { title: 'Needle local' }),
+          summary('rewind', 25, { title: 'Needle rewind', origin: 'rewind' }),
+          summary('archived', 30, { title: 'Needle archived' }),
+          summary('hidden', 40, { title: 'Needle hidden', origin: 'subagent' }),
+          summary('side-hidden', 41, { title: 'Needle side', origin: 'side' }),
+          summary('mission-hidden', 42, { title: 'Needle mission', origin: 'mission' }),
+          summary('blank', 50, { title: 'Needle blank', blank: true }),
+          summary('host-only', 60, { title: 'Unrelated title' }),
+          summary('content-only', 70, { title: 'Content hit' }),
+          summary('orphan', 80, { title: 'Needle orphan' }),
+        ],
+        layout: {
+          groups: [group('g1', ['a'], 'Alpha'), group('g2', ['b'], 'Beta')],
+          ungroupedWorkspaceIds: [],
+        },
+        archived: ['archived'],
+        searchSessions,
+      })
+      fireEvent.change(screen.getByPlaceholderText('搜索会话名称'), { target: { value: 'needle' } })
+      await act(async () => {
+        vi.advanceTimersByTime(250)
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(searchSessions).toHaveBeenCalledWith('needle', expect.any(AbortSignal))
+      // Local title matches follow the layout order (group g1 -> a, then the
+      // orphan group); content-only rows follow in host order.
+      expect(Array.from(document.querySelectorAll('[data-session-id]'))
+        .map(el => el.getAttribute('data-session-id'))).toEqual([
+        'local-dup', 'local-only', 'rewind', 'orphan', 'host-only', 'content-only',
+      ])
+      expect(document.querySelector('[data-session-id="local-dup"]')?.textContent).toContain('host snippet dup')
+      expect(document.querySelector('[data-session-id="orphan"]')?.textContent).toContain('snippet orphan')
+      expect(document.querySelector('[data-session-id="host-only"]')?.textContent).toContain('snippet host')
+      expect(document.querySelector('[data-session-id="hidden"]')).toBeNull()
+      expect(document.querySelector('[data-session-id="side-hidden"]')).toBeNull()
+      expect(document.querySelector('[data-session-id="mission-hidden"]')).toBeNull()
+      expect(document.querySelector('[data-session-id="archived"]')).toBeNull()
+      expect(document.querySelector('[data-session-id="blank"]')).toBeNull()
+      fireEvent.click(document.querySelector('[data-session-id="host-only"]')!)
+      expect(b.openSessionPanel).toHaveBeenLastCalledWith('b', 'host-only')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('debounces host search by 250 ms, cancels the previous request, and keeps only the latest response', async () => {
+    vi.useFakeTimers()
+    try {
+      const calls: {
+        query: string
+        signal: AbortSignal
+        resolve: (value: {
+          items: { sessionId: SessionId; snippet: string }[]
+          hasMore: boolean
+        }) => void
+      }[] = []
+      const searchSessions = vi.fn((query: string, signal: AbortSignal) => new Promise<{
+        items: { sessionId: SessionId; snippet: string }[]
+        hasMore: boolean
+      }>((resolve) => { calls.push({ query, signal, resolve }) }))
+      mount({
+        workspaces: [workspace('a', [])],
+        sessions: [summary('new-hit', 1, { title: 'Other new' }), summary('old-hit', 2, { title: 'Other old' })],
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+        searchSessions,
+      })
+      const input = screen.getByPlaceholderText('搜索会话名称')
+      fireEvent.change(input, { target: { value: 'first' } })
+      await act(async () => { vi.advanceTimersByTime(100) })
+      expect(searchSessions).not.toHaveBeenCalled()
+      await act(async () => {
+        vi.advanceTimersByTime(150)
+        await Promise.resolve()
+      })
+      expect(searchSessions).toHaveBeenCalledTimes(1)
+      expect(calls[0]?.query).toBe('first')
+      expect(calls[0]?.signal.aborted).toBe(false)
+
+      fireEvent.change(input, { target: { value: 'second' } })
+      expect(calls[0]?.signal.aborted).toBe(true)
+      await act(async () => {
+        vi.advanceTimersByTime(250)
+        await Promise.resolve()
+      })
+      expect(searchSessions).toHaveBeenCalledTimes(2)
+      expect(calls[1]?.query).toBe('second')
+      await act(async () => {
+        calls[1]?.resolve({ items: [{ sessionId: sid('new-hit'), snippet: 'second snippet' }], hasMore: false })
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(document.querySelector('[data-session-id="new-hit"]')).not.toBeNull()
+
+      await act(async () => {
+        calls[0]?.resolve({ items: [{ sessionId: sid('old-hit'), snippet: 'stale snippet' }], hasMore: false })
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(document.querySelector('[data-session-id="old-hit"]')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('leaves local title matches visible when the host content search fails', async () => {
+    vi.useFakeTimers()
+    try {
+      const searchSessions = vi.fn(async () => { throw new Error('index unavailable') })
+      mount({
+        workspaces: [workspace('a', ['s1'])],
+        sessions: [summary('s1', 1, { title: 'Needle local' })],
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+        searchSessions,
+      })
+      fireEvent.change(screen.getByPlaceholderText('搜索会话名称'), { target: { value: 'needle' } })
+      await act(async () => {
+        vi.advanceTimersByTime(250)
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(document.querySelector('[data-session-id="s1"]')?.textContent).toContain('Needle local')
+      expect(screen.queryByText('无匹配会话')).toBeNull()
+      expect(screen.getByRole('status').textContent).toContain('文本搜索失败，仅显示标题匹配')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows the localized search error when the host fails with no local title match', async () => {
+    vi.useFakeTimers()
+    try {
+      const searchSessions = vi.fn(async () => { throw new Error('index unavailable') })
+      mount({
+        workspaces: [workspace('a', ['s1'])],
+        sessions: [summary('s1', 1, { title: 'Ordinary title' })],
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+        searchSessions,
+      })
+      fireEvent.change(screen.getByPlaceholderText('搜索会话名称'), { target: { value: 'missing' } })
+      await act(async () => {
+        vi.advanceTimersByTime(250)
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(screen.getByText('文本搜索失败，仅显示标题匹配')).toBeTruthy()
+      expect(screen.getByText('无匹配会话')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('caps sidebar search results at the 20-row limit and shows the refine hint', async () => {
+    vi.useFakeTimers()
+    try {
+      const ids = Array.from({ length: 25 }, (_, index) => `s${String(index + 1).padStart(2, '0')}`)
+      mount({
+        workspaces: [workspace('a', ids)],
+        sessions: ids.map((id, index) => summary(id, index + 1, { title: `Needle ${id}` })),
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+      })
+      fireEvent.change(screen.getByPlaceholderText('搜索会话名称'), { target: { value: 'needle' } })
+      await act(async () => {
+        vi.advanceTimersByTime(250)
+        await Promise.resolve()
+      })
+      expect(document.querySelectorAll('[data-session-id]')).toHaveLength(20)
+      expect(screen.getByText('仅显示前 20 条结果，请缩小搜索范围。')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

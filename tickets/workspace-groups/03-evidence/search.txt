@@ -1,0 +1,54 @@
+# К3.1 — поиск в сайдбаре (probe tickets/workspace-groups/03-evidence/search.txt)
+
+Тикет 03, критерий К3.1 (Г3). Прогон 2026-12-18 в worktree workspace-groups-03,
+базовый коммит 603a3f6d9d, срез HEAD 0f4e1a9167 (после доработки панели).
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 passed (1)
+Tests       30 passed (30)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+Test Files  1 passed (1)
+Tests       3 passed (3)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/tree.client.spec.ts
+Test Files  1 passed (1)
+Tests       73 passed (73)
+
+$ pnpm run verify-client-ui-i18n
+verify-client-ui-i18n: 1650 Client UI source file(s) use locale-owned copy.
+```
+
+`groups-browser.client.spec.tsx` покрывает: локальные совпадения по названию
+в порядке раскладки, затем ответ хоста `session/search`; дебаунс 250 мс,
+отмена предыдущего запроса (`AbortSignal`), ошибка хоста оставляет локальные
+совпадения и показывает локализованное состояние ошибки (`search.error` во
+всех восьми словарях), в том числе без локальных совпадений; исключены blank,
+архивные и скрытые `subagent`/`side`/`mission`, включены сессии без
+пространства и `rewind`; дубликат получает сниппет хоста; общий лимит
+`searchResultLimit` (20) и локализованная подсказка о превышении; выбор
+результата открывает пространство и сессию. Мёртвый старый поиск из `tree.ts`
+удалён, один путь — `mergeSearchResults`.
+
+## Красное на базовом коммите
+
+Изменённая спека скопирована в чистый worktree базового коммита 603a3f6d9d:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 failed (1)
+Tests       5 failed | 25 passed (30)
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'needle', Any<AbortSignal> ]
+```
+
+Пять тестов поиска (вызов `session/search` с сигналом отмены и новое состояние
+ошибки) на базе красные.
+
+## Пробелы
+
+- Полный `test:gui` и обновление web-ожиданий — тикет 04.

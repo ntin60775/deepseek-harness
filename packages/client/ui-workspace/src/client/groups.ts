@@ -1,6 +1,6 @@
 /** Client derivation for Workspace groups, synthetic groups, and panel rows. */
 import type {
-  SessionListState, SessionSummary,
+  SessionListState, SessionSearchResultItem, SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {
   WorkspaceGroupsLayout, WorkspaceView,
@@ -8,6 +8,7 @@ import type {
 import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import { relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SYNTHETIC_GROUP_COLORS } from '@deepseek-ai/dsh-util-workspace-path'
 import type { WorkspaceBrowserProps } from './contract/slots.ts'
 
@@ -19,6 +20,10 @@ export const UNGROUPED_GROUP_COLOR = SYNTHETIC_GROUP_COLORS.ungrouped
 export const LOOSE_GROUP_COLOR = SYNTHETIC_GROUP_COLORS.loose
 /** UI-only key of the synthetic "No group" Workspace group. */
 export const UNGROUPED_GROUP_KEY = '__ungrouped' as const
+/** Pause between the latest search keystroke and the Host content-search request. */
+export const SEARCH_DEBOUNCE_MS = 250
+/** `session/search` query bound, measured in JavaScript UTF-16 code units. */
+export const SEARCH_QUERY_MAX_CODE_UNITS = 500
 
 /** A panel space: a real Workspace or the synthetic ungrouped-sessions group. */
 export type SessionPanelSpaceId = WorkspaceId | typeof LOOSE_SPACE_KEY
@@ -52,6 +57,41 @@ export function isActiveSession(summary: SessionSummary, status: SessionStatus |
   return status?.pendingInteraction !== undefined || (status?.running ?? summary.running)
 }
 
+/** One merged search row: the Session and the panel space that owns it. */
+export interface SessionSearchHit {
+  readonly spaceId: SessionPanelSpaceId
+  readonly session: SessionSummary
+  /** Host content-search snippet, present for content hits and duplicated title hits. */
+  readonly snippet?: string
+}
+
+/** Merged sidebar search results, bounded by the Host result limit. */
+export interface SessionSearchResults {
+  readonly items: readonly SessionSearchHit[]
+  readonly hasMore: boolean
+}
+
+/** One active-tab entry: an active visible Session and its owning panel space. */
+export interface ActiveTabEntry {
+  readonly spaceId: SessionPanelSpaceId
+  readonly session: SessionSummary
+}
+
+/**
+ * Keep a sidebar search query inside the `session/search` wire contract.
+ * @param value - raw input value.
+ * @returns the value without NUL characters, cut at the wire bound without splitting a surrogate pair.
+ */
+export function sanitizeSearchQuery(value: string): string {
+  const withoutNul = value.replaceAll('\0', '')
+  if (withoutNul.length <= SEARCH_QUERY_MAX_CODE_UNITS) return withoutNul
+  let end = SEARCH_QUERY_MAX_CODE_UNITS
+  const last = withoutNul.charCodeAt(end - 1)
+  const next = withoutNul.charCodeAt(end)
+  if (last >= 0xD800 && last <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF) end--
+  return withoutNul.slice(0, end)
+}
+
 /**
  * Display title of one session row: blank new-session label, stored title, or untitled label.
  * @param summary - Session catalog row.
@@ -62,6 +102,30 @@ export function sessionRowTitle(summary: SessionSummary, t: WorkspaceBrowserProp
   if (summary.blank) return t('session.new')
   const title = summary.title?.trim()
   return title === undefined || title === '' ? t('session.untitled') : title
+}
+
+/**
+ * Localized compact relative time for a Session row or active tab.
+ * @param updatedAt - Session update timestamp in milliseconds.
+ * @param now - current timestamp in milliseconds.
+ * @param t - workspace namespace translator.
+ * @returns localized relative time.
+ */
+export function sessionTimeLabel(updatedAt: number, now: number, t: WorkspaceBrowserProps['t']): string {
+  const { unit, n } = relativeTime(updatedAt, now)
+  return unit === 'now' ? t('time.now') : t(`time.${unit}`, { n })
+}
+
+/**
+ * Hover-card variant: distances wrap in the ago template; the now bucket stays bare.
+ * @param updatedAt - Session update timestamp in milliseconds.
+ * @param now - current timestamp in milliseconds.
+ * @param t - workspace namespace translator.
+ * @returns localized hover-card relative time.
+ */
+export function sessionHoverTimeLabel(updatedAt: number, now: number, t: WorkspaceBrowserProps['t']): string {
+  const { unit, n } = relativeTime(updatedAt, now)
+  return unit === 'now' ? t('time.now') : t('time.ago', { t: t(`time.${unit}`, { n }) })
 }
 
 /**
@@ -255,4 +319,161 @@ export function localTitleMatches(
 
 function workspaceSessionIds(workspaces: readonly WorkspaceView[], workspaceId: WorkspaceId): readonly SessionId[] {
   return workspaces.find(workspace => workspace.workspaceId === workspaceId)?.sessionIds ?? []
+}
+
+/**
+ * Merge local title matches in layout order with the Host content-search page.
+ * Local rows lead, content-only rows keep Host order, a duplicated row takes
+ * the Host snippet, and blank, archived, and origin-hidden rows never appear.
+ * @param query - trimmed lower-case query for local title matching.
+ * @param layout - durable group layout.
+ * @param workspaces - registered Workspaces.
+ * @param list - Session catalog snapshot.
+ * @param archived - registry-global archive set.
+ * @param content - current Host content result page.
+ * @param limit - maximum merged row count.
+ * @returns bounded deduplicated rows and whether more matches exist.
+ */
+export function mergeSearchResults(
+  query: string,
+  layout: WorkspaceGroupsLayout,
+  workspaces: readonly WorkspaceView[],
+  list: SessionListState,
+  archived: ReadonlySet<SessionId>,
+  content: { readonly items: readonly SessionSearchResultItem[]; readonly hasMore: boolean },
+  limit: number,
+): SessionSearchResults {
+  if (query === '') return { items: [], hasMore: false }
+  const spaceBySession = new Map<SessionId, SessionPanelSpaceId>()
+  const ordered = orderedWorkspaceSpaces(layout, workspaces)
+  const register = (workspaceId: WorkspaceId): void => {
+    const workspace = workspaces.find(candidate => candidate.workspaceId === workspaceId)
+    if (workspace === undefined) return
+    for (const sessionId of workspace.sessionIds) {
+      if (!spaceBySession.has(sessionId)) spaceBySession.set(sessionId, workspaceId)
+    }
+  }
+  for (const group of ordered.groups) for (const workspaceId of group.workspaceIds) register(workspaceId)
+  for (const workspaceId of ordered.ungroupedWorkspaceIds) register(workspaceId)
+  for (const workspace of workspaces) register(workspace.workspaceId)
+
+  const seen = new Set<SessionId>()
+  const bySession = new Map<SessionId, { spaceId: SessionPanelSpaceId; session: SessionSummary; snippet?: string }>()
+  const items: SessionSearchHit[] = []
+  let total = 0
+  const include = (spaceId: SessionPanelSpaceId, session: SessionSummary, snippet: string | undefined): void => {
+    if (seen.has(session.id)) return
+    seen.add(session.id)
+    total += 1
+    if (items.length >= limit) return
+    const hit: { spaceId: SessionPanelSpaceId; session: SessionSummary; snippet?: string } = {
+      spaceId, session, ...snippet === undefined ? {} : { snippet },
+    }
+    bySession.set(session.id, hit)
+    items.push(hit)
+  }
+  for (const match of localTitleMatches(query, layout, workspaces, list, archived)) {
+    include(match.spaceId, match.session, undefined)
+  }
+  const snippetBySession = new Map<SessionId, string>()
+  for (const item of content.items) {
+    if (!snippetBySession.has(item.sessionId)) snippetBySession.set(item.sessionId, item.snippet)
+    if (seen.has(item.sessionId)) {
+      const hit = bySession.get(item.sessionId)
+      if (hit !== undefined && hit.snippet === undefined) hit.snippet = item.snippet
+      continue
+    }
+    const summary = list.byId[item.sessionId]
+    if (summary === undefined || !isVisibleSession(summary, archived) || summary.blank) continue
+    include(spaceBySession.get(item.sessionId) ?? LOOSE_SPACE_KEY, summary, snippetBySession.get(item.sessionId))
+  }
+  return { items, hasMore: content.hasMore || total > items.length }
+}
+
+/**
+ * Color reserved for a panel space: the real group's color, or the synthetic
+ * "No group" color for ungrouped Workspaces.
+ * @param layout - durable group layout.
+ * @param workspaceId - real Workspace id.
+ * @returns the color of the group that owns the Workspace.
+ */
+export function workspaceGroupColor(layout: WorkspaceGroupsLayout, workspaceId: WorkspaceId): string {
+  return layout.groups.find(group => group.workspaceIds.includes(workspaceId))?.color ?? UNGROUPED_GROUP_COLOR
+}
+
+/**
+ * Color of one active tab: its group color, or the reserved synthetic color
+ * for the "Ungrouped" sessions group.
+ * @param layout - durable group layout.
+ * @param spaceId - panel space owning the Session.
+ * @returns the tab border color.
+ */
+export function activeTabColor(layout: WorkspaceGroupsLayout, spaceId: SessionPanelSpaceId): string {
+  return spaceId === LOOSE_SPACE_KEY ? LOOSE_GROUP_COLOR : workspaceGroupColor(layout, spaceId)
+}
+
+/**
+ * Active visible tabs in display order: pending interaction or running, with
+ * archived and origin-hidden rows excluded. Descending `updatedAt` leads; the
+ * layout order (groups, ungrouped, then ungrouped sessions, with membership
+ * order last) resolves equal timestamps.
+ * @param layout - durable group layout.
+ * @param workspaces - registered Workspaces.
+ * @param list - Session catalog snapshot.
+ * @param archived - registry-global archive set.
+ * @param statuses - current Session UI status by id.
+ * @returns active entries sorted for the tab strip.
+ */
+export function activeTabEntries(
+  layout: WorkspaceGroupsLayout,
+  workspaces: readonly WorkspaceView[],
+  list: SessionListState,
+  archived: ReadonlySet<SessionId>,
+  statuses: SessionStatusSnapshot,
+): ActiveTabEntry[] {
+  const workspaceById = new Map(workspaces.map(workspace => [workspace.workspaceId, workspace]))
+  const ordered = orderedWorkspaceSpaces(layout, workspaces)
+  const workspaceIds: WorkspaceId[] = []
+  const listed = new Set<WorkspaceId>()
+  for (const group of ordered.groups) {
+    for (const workspaceId of group.workspaceIds) {
+      if (listed.has(workspaceId)) continue
+      listed.add(workspaceId)
+      workspaceIds.push(workspaceId)
+    }
+  }
+  for (const workspaceId of ordered.ungroupedWorkspaceIds) {
+    if (listed.has(workspaceId)) continue
+    listed.add(workspaceId)
+    workspaceIds.push(workspaceId)
+  }
+  for (const workspace of workspaces) {
+    if (listed.has(workspace.workspaceId)) continue
+    listed.add(workspace.workspaceId)
+    workspaceIds.push(workspace.workspaceId)
+  }
+  const entries: (ActiveTabEntry & { readonly order: number })[] = []
+  const seen = new Set<SessionId>()
+  const include = (spaceId: SessionPanelSpaceId, summary: SessionSummary): void => {
+    if (seen.has(summary.id)) return
+    seen.add(summary.id)
+    if (!isVisibleSession(summary, archived)) return
+    if (!isActiveSession(summary, statuses.get(summary.id))) return
+    entries.push({ spaceId, session: summary, order: entries.length })
+  }
+  for (const workspaceId of workspaceIds) {
+    const workspace = workspaceById.get(workspaceId)
+    if (workspace === undefined) continue
+    for (const sessionId of workspace.sessionIds) {
+      const summary = list.byId[sessionId]
+      if (summary !== undefined) include(workspaceId, summary)
+    }
+  }
+  const accounted = new Set<SessionId>(workspaces.flatMap(workspace => workspace.sessionIds))
+  for (const summary of orphanSessionSummaries(workspaces, list, archived)) {
+    if (accounted.has(summary.id) || seen.has(summary.id)) continue
+    include(LOOSE_SPACE_KEY, summary)
+  }
+  entries.sort((left, right) => right.session.updatedAt - left.session.updatedAt || left.order - right.order)
+  return entries.map(({ spaceId, session }) => ({ spaceId, session }))
 }

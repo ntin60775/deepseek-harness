@@ -401,7 +401,8 @@
 }
 
 .searchResultTitle,
-.searchResultSpace {
+.searchResultSpace,
+.searchResultSnippet {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -414,6 +415,18 @@
 .searchResultSpace {
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
+}
+
+.searchResultSnippet {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.searchStatus {
+  padding: 8px 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  text-align: center;
 }
 
 @keyframes spin {

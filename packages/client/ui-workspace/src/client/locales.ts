@@ -73,6 +73,7 @@ export const zh = {
   'search.pending': '正在搜索会话历史…',
   'search.noMatches': '无匹配会话',
   'search.hasMore': '仅显示前 {n} 条结果，请缩小搜索范围。',
+  'search.error': '文本搜索失败，仅显示标题匹配',
   'menu.addWorkspace': '添加工作区…',
   'picker.loading': '正在加载工作区…',
   'picker.search': '搜索工作区',
@@ -158,6 +159,7 @@ export const zh = {
   'status.waitingApproval': '等待审批',
   'status.planReview': '计划待审',
   'status.waitingAnswer': '等待回答',
+  'status.waitingInput': '等待输入',
   'status.compact.approval': '待审批',
   'status.compact.planReview': '计划待审',
   'status.compact.answer': '待回答',
@@ -177,6 +179,8 @@ export const zh = {
   'time.months': '{n}个月',
   'time.years': '{n}年',
   'time.ago': '{t}前',
+  'tab.aria': '活动会话',
+  'tab.updated': '更新于 {t}',
 } satisfies Record<string, string>
 
 /** The workspace namespace key union. */
@@ -251,6 +255,7 @@ export const en = {
   'search.pending': 'Searching session history…',
   'search.noMatches': 'No matching sessions',
   'search.hasMore': 'Showing the first {n} results. Narrow your search.',
+  'search.error': 'Text search failed; showing title matches only.',
   'menu.addWorkspace': 'Add workspace…',
   'picker.loading': 'Loading workspaces…',
   'picker.search': 'Search workspaces',
@@ -336,6 +341,7 @@ export const en = {
   'status.waitingApproval': 'Waiting for approval',
   'status.planReview': 'Plan awaiting review',
   'status.waitingAnswer': 'Waiting for answer',
+  'status.waitingInput': 'Waiting for input',
   'status.compact.approval': 'Approval',
   'status.compact.planReview': 'Plan review',
   'status.compact.answer': 'Answer',
@@ -355,6 +361,8 @@ export const en = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': '{t} ago',
+  'tab.aria': 'Active sessions',
+  'tab.updated': 'Updated {t}',
 } satisfies Record<WorkspaceKey, string>
 
 /** Japanese copy, checked against the English keys. */
@@ -426,6 +434,7 @@ export const ja = {
   'search.pending': 'セッション履歴を検索中…',
   'search.noMatches': '一致するセッションはありません',
   'search.hasMore': '最初の{n}件の結果を表示しています。検索を絞り込んでください。',
+  'search.error': '本文検索に失敗しました。タイトルの一致のみ表示しています。',
   'menu.addWorkspace': 'ワークスペースを追加…',
   'picker.loading': 'ワークスペースを読み込み中…',
   'picker.search': 'ワークスペースを検索',
@@ -511,6 +520,7 @@ export const ja = {
   'status.waitingApproval': '承認待ち',
   'status.planReview': '計画のレビュー待ち',
   'status.waitingAnswer': '回答待ち',
+  'status.waitingInput': '入力待ち',
   'status.compact.approval': '承認',
   'status.compact.planReview': '計画レビュー',
   'status.compact.answer': '回答',
@@ -530,6 +540,8 @@ export const ja = {
   'time.months': '{n}か月',
   'time.years': '{n}年',
   'time.ago': '{t}前',
+  'tab.aria': 'アクティブなセッション',
+  'tab.updated': '更新 {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -601,6 +613,7 @@ export const es = {
   'search.pending': 'Buscando el historial de sesiones…',
   'search.noMatches': 'No hay sesiones coincidentes',
   'search.hasMore': 'Mostrando los primeros resultados de {n}. Limita tu búsqueda.',
+  'search.error': 'La búsqueda por texto falló; se muestran solo las coincidencias de título.',
   'menu.addWorkspace': 'Agregar espacio de trabajo…',
   'picker.loading': 'Cargando espacios de trabajo…',
   'picker.search': 'Buscar espacios de trabajo',
@@ -686,6 +699,7 @@ export const es = {
   'status.waitingApproval': 'Esperando aprobación',
   'status.planReview': 'Plan pendiente de revisión',
   'status.waitingAnswer': 'esperando respuesta',
+  'status.waitingInput': 'esperando entrada',
   'status.compact.approval': 'Aprobación',
   'status.compact.planReview': 'Revisión del plan',
   'status.compact.answer': 'respuesta',
@@ -705,6 +719,8 @@ export const es = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': 'Hace {t}',
+  'tab.aria': 'Sesiones activas',
+  'tab.updated': 'Actualizado {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -776,6 +792,7 @@ export const fr = {
   'search.pending': "Recherche dans l'historique des sessions…",
   'search.noMatches': 'Aucune session correspondante',
   'search.hasMore': 'Affichage des premiers résultats {n}. Affinez votre recherche.',
+  'search.error': 'La recherche dans le texte a échoué ; seules les correspondances de titre sont affichées.',
   'menu.addWorkspace': 'Ajouter un espace de travail…',
   'picker.loading': 'Chargement des espaces de travail…',
   'picker.search': 'Rechercher des espaces de travail',
@@ -861,6 +878,7 @@ export const fr = {
   'status.waitingApproval': "En attente d'approbation",
   'status.planReview': "Plan en attente d'examen",
   'status.waitingAnswer': 'En attente de réponse',
+  'status.waitingInput': 'En attente de saisie',
   'status.compact.approval': 'Approbation',
   'status.compact.planReview': 'Révision des plans',
   'status.compact.answer': 'Réponse',
@@ -880,6 +898,8 @@ export const fr = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': 'Il y a {t}',
+  'tab.aria': 'Séances actives',
+  'tab.updated': 'Mis à jour {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -951,6 +971,7 @@ export const de = {
   'search.pending': 'Sitzungsverlauf wird durchsucht…',
   'search.noMatches': 'Keine passenden Sitzungen',
   'search.hasMore': 'Zeigt die ersten {n}-Ergebnisse. Grenzen Sie Ihre Suche ein.',
+  'search.error': 'Die Textsuche ist fehlgeschlagen; nur Titelübereinstimmungen werden angezeigt.',
   'menu.addWorkspace': 'Arbeitsbereich hinzufügen…',
   'picker.loading': 'Arbeitsbereiche werden geladen…',
   'picker.search': 'Arbeitsbereiche suchen',
@@ -1036,6 +1057,7 @@ export const de = {
   'status.waitingApproval': 'Warten auf Genehmigung',
   'status.planReview': 'Plan wartet auf Überprüfung',
   'status.waitingAnswer': 'Warte auf Antwort',
+  'status.waitingInput': 'Wartet auf Eingabe',
   'status.compact.approval': 'Zustimmung',
   'status.compact.planReview': 'Planüberprüfung',
   'status.compact.answer': 'Antwort',
@@ -1055,6 +1077,8 @@ export const de = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': 'Vor {t}',
+  'tab.aria': 'Aktive Sitzungen',
+  'tab.updated': 'Aktualisiert {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -1126,6 +1150,7 @@ export const ru = {
   'search.pending': 'Поиск истории сеансов…',
   'search.noMatches': 'Нет подходящих сеансов',
   'search.hasMore': 'Показаны первые результаты {n}. Сузьте область поиска.',
+  'search.error': 'Поиск по тексту не удался; показаны только совпадения по названию.',
   'menu.addWorkspace': 'Добавить рабочее пространство…',
   'picker.loading': 'Загрузка рабочих областей…',
   'picker.search': 'Поиск рабочих областей',
@@ -1211,6 +1236,7 @@ export const ru = {
   'status.waitingApproval': 'Ожидание одобрения',
   'status.planReview': 'План ожидает рассмотрения',
   'status.waitingAnswer': 'Ожидание ответа',
+  'status.waitingInput': 'Ждёт ввода',
   'status.compact.approval': 'Одобрение',
   'status.compact.planReview': 'Обзор плана',
   'status.compact.answer': 'Ответ',
@@ -1230,6 +1256,8 @@ export const ru = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': '{t} назад',
+  'tab.aria': 'Активные сессии',
+  'tab.updated': 'обновлено {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -1301,6 +1329,7 @@ export const pt = {
   'search.pending': 'Pesquisando histórico da sessão…',
   'search.noMatches': 'Nenhuma sessão correspondente',
   'search.hasMore': 'Mostrando os primeiros {n} resultados. Restrinja sua pesquisa.',
+  'search.error': 'A busca por texto falhou; mostrando apenas correspondências de título.',
   'menu.addWorkspace': 'Adicionar espaço de trabalho…',
   'picker.loading': 'Carregando áreas de trabalho…',
   'picker.search': 'Buscar espaços de trabalho',
@@ -1386,6 +1415,7 @@ export const pt = {
   'status.waitingApproval': 'Aguardando aprovação',
   'status.planReview': 'Plano aguardando revisão',
   'status.waitingAnswer': 'Esperando por resposta',
+  'status.waitingInput': 'Aguardando entrada',
   'status.compact.approval': 'Aprovação',
   'status.compact.planReview': 'Revisão do plano',
   'status.compact.answer': 'Resposta',
@@ -1405,4 +1435,6 @@ export const pt = {
   'time.months': '{n} mês',
   'time.years': '{n}s',
   'time.ago': '{t} atrás',
+  'tab.aria': 'Sessões ativas',
+  'tab.updated': 'Atualizado {t}',
 } satisfies Record<keyof typeof en, string>
