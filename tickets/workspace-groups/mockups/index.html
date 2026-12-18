@@ -1083,8 +1083,8 @@
     Кнопка «⋯» у пространства — быстрое перемещение в группу. Активные сессии вынесены
     отдельной полосой над основной областью: вкладка сразу открывает сессию. Сайдбар
     оставлен только для пространств; при выборе пространства слева поверх основной области
-    открывается дополнительная панель его сессий. Штатная шапка чата показана схематично.
-    Проценты и фазы прогресса убраны: в DSH для них нет данных.
+    открывается дополнительная панель его сессий; клик вне панели закрывает её. Штатная
+    шапка чата показана схематично. Проценты и фазы прогресса убраны: в DSH для них нет данных.
   </p>
 </header>
 
@@ -2173,6 +2173,14 @@
     if (spaceMenu.classList.contains('open') && !spaceMenu.contains(e.target)) {
       closeSpaceMenu();
     }
+  });
+
+  document.addEventListener('pointerdown', function (e) {
+    if (!state.detailOpen) return;
+    if (detailPanel.contains(e.target)) return;
+    if (e.target.closest('.space-card')) return;
+    state.detailOpen = false;
+    renderDetail();
   });
 
   sidebarScrollEl.addEventListener('scroll', closeSpaceMenu, { passive: true });
