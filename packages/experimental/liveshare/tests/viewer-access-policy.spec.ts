@@ -46,7 +46,7 @@ const GLOBAL_ACTIONS = [
   'session/control', 'session/list', 'models/catalog', 'pluginEvents/follow',
   'productAnalytics/enabled', 'productAnalytics/report', 'productAnalytics/watchPolicy',
   'speech/cancelPreparation', 'speech/catalog', 'speech/follow', 'speech/prepare', 'speech/transcribe',
-  'workspace/follow',
+  'workspace/follow', 'workspaceGroups/follow',
 ] as const
 /** Session reads the served page's startup and render paths need; see {@link GLOBAL_ACTIONS}. */
 const SESSION_READS = [
@@ -303,6 +303,13 @@ describe('share reader access policy', () => {
     expect(decide('workspace/follow', workspace('private-ws'))).toEqual(deny('liveshare/read-only'))
     expect(decide('workspace/follow', workspace('missing-ws'))).toEqual(deny('liveshare/read-only'))
     expect(decide('workspace/rename', workspace('shared-ws'))).toEqual(deny('liveshare/read-only'))
+    // The group layout follows the same Workspace visibility rule; its mutations stay owner-only.
+    expect(decide('workspaceGroups/follow', workspace('shared-ws'))).toEqual(ALLOW)
+    expect(decide('workspaceGroups/follow', workspace('private-ws'))).toEqual(deny('liveshare/read-only'))
+    for (const action of ['workspaceGroups/create', 'workspaceGroups/rename', 'workspaceGroups/delete',
+      'workspaceGroups/moveWorkspace', 'workspaceGroups/moveGroup'] as const) {
+      expect(decide(action, workspace('shared-ws'))).toEqual(deny('liveshare/read-only'))
+    }
   })
 
   it('allows forking the shared Session and the reader’s own active fork while the share’s switch is on', async () => {
@@ -408,8 +415,8 @@ describe('share reader access policy', () => {
         'session/rename'].sort() },
       // A revoked fork stays readable, so the page states it as read-only rather than unknown.
       { resource: session('revoked-child'), actions: [...reads].sort() },
-      { resource: workspace('shared-ws'), actions: ['workspace/follow'] },
-      { resource: workspace('child-ws'), actions: ['workspace/follow'] },
+      { resource: workspace('shared-ws'), actions: ['workspace/follow', 'workspaceGroups/follow'] },
+      { resource: workspace('child-ws'), actions: ['workspace/follow', 'workspaceGroups/follow'] },
     ])
     // Another reader of the same share holds its own forks, not this reader's.
     expect(grants(shareViewerPrincipal('share', other)).map(grant => grant.resource)).toEqual([

@@ -85,6 +85,7 @@ export const VIEWER_ENDPOINT_CLASSES = {
 
   // ── reader-workspace-read ─────────────────────────────────────────────────────────────
   'workspace/follow': 'reader-workspace-read', // the page follows a Workspace holding a visible Session (also granted globally)
+  'workspaceGroups/follow': 'reader-workspace-read', // the page reads the group layout of Workspaces it can see
 
   // ── reader-session-input ─────────────────────────────────────────────────────────────
   'session/prompt': 'reader-session-input', // the reader prompts the confined source (either tier) or its own child under its ceiling
@@ -159,6 +160,11 @@ export const VIEWER_ENDPOINT_CLASSES = {
   'workspace/rename': 'owner-only', // owner renames a Workspace
   'workspace/unarchiveSession': 'owner-only', // owner unarchives a Session
   'workspace/unpinSession': 'owner-only', // owner unpins a Session
+  'workspaceGroups/create': 'owner-only', // owner creates a Workspace group
+  'workspaceGroups/delete': 'owner-only', // owner deletes a Workspace group
+  'workspaceGroups/moveGroup': 'owner-only', // owner reorders Workspace groups
+  'workspaceGroups/moveWorkspace': 'owner-only', // owner moves a Workspace between groups
+  'workspaceGroups/rename': 'owner-only', // owner renames a Workspace group
   'workspaceFiles/changes': 'owner-only', // owner Workspace file access
   'workspaceFiles/list': 'owner-only', // owner Workspace file access'
   'workspaceFiles/read': 'owner-only', // absolute paths reach files outside the Workspace, so no share offers it

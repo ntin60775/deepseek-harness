@@ -6,9 +6,10 @@
  */
 
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SessionActivity, WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+import type { GroupColor, GroupId, SessionActivity, WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
 
 export type { WorkspaceId } from '@deepseek-ai/dsh-workspace/types'
+export type { GroupColor, GroupId } from '@deepseek-ai/dsh-workspace/types'
 export type {
   SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap,
 } from '@deepseek-ai/dsh-workspace/types'
@@ -61,6 +62,23 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
       readonly workspaceId: WorkspaceId
       readonly sessionId: SessionId
       readonly beforeSessionId?: SessionId
+    }
+    /** No durable group carries that identity. */
+    'workspace-group/not-found': { readonly groupId: GroupId }
+    /** The requested title is blank, longer than 40 code points, or reserved for a synthetic group. */
+    'workspace-group/invalid-title': { readonly title: string; readonly maxLength: 40 }
+    /** Another durable group already uses the trimmed title. */
+    'workspace-group/name-conflict': { readonly title: string }
+    /** The Workspace, target group, or anchor cannot satisfy the move. */
+    'workspace-group/move-invalid': {
+      readonly workspaceId: WorkspaceId
+      readonly groupId: GroupId | null
+      readonly beforeWorkspaceId?: WorkspaceId
+    }
+    /** The group or its anchor cannot satisfy the reorder. */
+    'workspace-group/group-move-invalid': {
+      readonly groupId: GroupId
+      readonly beforeGroupId?: GroupId
     }
     /** The verb needs an interaction the composed backend does not serve. */
     'directory-picker/unavailable': { readonly capability: string }
@@ -197,3 +215,84 @@ export type WorkspaceFollowIncrement =
 export type WorkspaceFollowFrame =
   | { readonly type: 'baseline'; readonly value: WorkspaceBaseline }
   | WorkspaceFollowIncrement
+
+/** One durable group projected for browser consumers. */
+export interface WorkspaceGroupView {
+  readonly groupId: GroupId
+  /** Trimmed title, 1..40 Unicode code points, unique among groups. */
+  readonly title: string
+  /** Host-assigned color fixed at creation. */
+  readonly color: GroupColor
+  /** Ordered Workspace members. */
+  readonly workspaceIds: readonly WorkspaceId[]
+}
+
+/** Complete durable group layout. */
+export interface WorkspaceGroupsLayout {
+  readonly groups: readonly WorkspaceGroupView[]
+  readonly ungroupedWorkspaceIds: readonly WorkspaceId[]
+}
+
+/** Workspace group layout stream; every generation starts with exactly one baseline. */
+export type WorkspaceGroupsFollowFrame =
+  | { readonly type: 'baseline'; readonly value: WorkspaceGroupsLayout }
+  | { readonly type: 'layout'; readonly value: WorkspaceGroupsLayout }
+
+/** Group creation request; the host assigns identity and color. */
+export interface WorkspaceGroupsCreateRequest {
+  readonly title: string
+}
+
+/** Created group and the complete resulting layout. */
+export interface WorkspaceGroupsCreateValue {
+  readonly group: WorkspaceGroupView
+  readonly layout: WorkspaceGroupsLayout
+}
+
+/** Group title mutation. */
+export interface WorkspaceGroupsRenameRequest {
+  readonly groupId: GroupId
+  readonly title: string
+}
+
+/** Renamed group and the complete resulting layout. */
+export interface WorkspaceGroupsRenameValue {
+  readonly group: WorkspaceGroupView
+  readonly layout: WorkspaceGroupsLayout
+}
+
+/** Group deletion request. */
+export interface WorkspaceGroupsDeleteRequest {
+  readonly groupId: GroupId
+}
+
+/** Complete layout after deleting a group. */
+export interface WorkspaceGroupsDeleteValue {
+  readonly layout: WorkspaceGroupsLayout
+}
+
+/** Workspace move request within the group layout. */
+export interface WorkspaceGroupsMoveWorkspaceRequest {
+  readonly workspaceId: WorkspaceId
+  /** Target group, or null for the synthetic ungrouped list. */
+  readonly groupId: GroupId | null
+  /** Optional anchor in the target list; omitted appends. */
+  readonly beforeWorkspaceId?: WorkspaceId
+}
+
+/** Complete layout after moving a Workspace. */
+export interface WorkspaceGroupsMoveWorkspaceValue {
+  readonly layout: WorkspaceGroupsLayout
+}
+
+/** Group reorder request. */
+export interface WorkspaceGroupsMoveGroupRequest {
+  readonly groupId: GroupId
+  /** Optional anchor group; omitted appends. */
+  readonly beforeGroupId?: GroupId
+}
+
+/** Complete layout after reordering a group. */
+export interface WorkspaceGroupsMoveGroupValue {
+  readonly layout: WorkspaceGroupsLayout
+}
