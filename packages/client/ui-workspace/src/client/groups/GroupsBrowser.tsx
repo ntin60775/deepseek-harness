@@ -6,18 +6,18 @@
  * session panel.
  */
 import {
-  type CSSProperties, useCallback, useEffect, useMemo, useRef, useState,
+  type CSSProperties, type Dispatch, type SetStateAction, useCallback, useEffect, useId, useMemo, useRef, useState,
 } from 'react'
 import clsx from 'clsx'
 import {
-  IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconCloseFillRegular, IconDragHandleOutlineRegular,
-  IconFolderCloseRegular, IconPlusOutlineRegular, IconProjectAddOutlineRegular, IconSearchOutlineRegular,
-  Tooltip,
+  HoverCard, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconCloseFillRegular,
+  IconDragHandleOutlineRegular, IconFolderCloseRegular, IconPlusOutlineRegular, IconProjectAddOutlineRegular,
+  IconSearchOutlineRegular, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { GroupId, WorkspaceGroupsLayout, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
-import { GROUP_TITLE_MAX_LENGTH } from '@deepseek-ai/dsh-util-workspace-path'
+import { GROUP_TITLE_MAX_LENGTH, abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path'
 import type { DirectoryFlowOwnerProps, WorkspaceGroupsBrowserProps } from '../contract/slots.ts'
 import {
   LOOSE_GROUP_COLOR, LOOSE_SPACE_KEY, UNGROUPED_GROUP_COLOR, UNGROUPED_GROUP_KEY, isActiveSession,
@@ -26,6 +26,7 @@ import {
 } from '../groups.ts'
 import { WorkspacePickFlow } from '../WorkspacePicker.tsx'
 import { WorkspaceDialogs } from '../rows/WorkspaceDialogs.tsx'
+import rowCss from '../rows/Rows.module.css'
 import css from './GroupsBrowser.module.css'
 
 interface SpaceDrag {
@@ -87,6 +88,233 @@ function GroupTitleEditor({ initial, label, groupId, commit, cancel }: {
   )
 }
 
+/** Inline Workspace title editor: Enter/blur commits, Escape cancels. */
+function WorkspaceTitleEditor({ targetId, initial, label, commit, cancel }: {
+  targetId: WorkspaceId
+  initial: string
+  label: string
+  commit: (workspaceId: WorkspaceId, value: string) => void
+  cancel: () => void
+}) {
+  const [value, setValue] = useState(initial)
+  const ref = useRef<HTMLInputElement>(null)
+  const finished = useRef(false)
+  useEffect(() => {
+    ref.current?.focus()
+    ref.current?.select()
+  }, [])
+  const finish = (save: boolean): void => {
+    if (finished.current) return
+    finished.current = true
+    if (save) commit(targetId, value)
+    else cancel()
+  }
+  return (
+    <input
+      ref={ref}
+      className={css.spaceNameInput}
+      value={value}
+      aria-label={label}
+      onClick={(event) => { event.stopPropagation() }}
+      onDoubleClick={(event) => { event.stopPropagation() }}
+      onChange={(event) => { setValue(event.target.value) }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          finish(true)
+        } else if (event.key === 'Escape') {
+          event.preventDefault()
+          finish(false)
+        }
+      }}
+      onBlur={() => { finish(true) }}
+    />
+  )
+}
+
+/** Hover-card body of one Workspace: display title, directory path, absolute creation time. */
+function WorkspaceHoverContent({ label, cwd, createdAt, t }: {
+  label: string
+  cwd: string
+  createdAt: number | undefined
+  t: WorkspaceGroupsBrowserProps['t']
+}) {
+  let time: string | undefined
+  if (createdAt !== undefined && !Number.isNaN(createdAt)) {
+    const date = new Date(createdAt)
+    const pad2 = (value: number): string => String(value).padStart(2, '0')
+    const day = t('date.ymd', { y: date.getFullYear(), m: date.getMonth() + 1, d: date.getDate() })
+    time = t('hover.created', { time: `${day} ${pad2(date.getHours())}:${pad2(date.getMinutes())}` })
+  }
+  return (
+    <div className={rowCss.hoverContent}>
+      <div className={rowCss.hoverTitle}>{label}</div>
+      <div className={rowCss.hoverPath}>{cwd}</div>
+      {time !== undefined && <div className={rowCss.hoverTime}>{time}</div>}
+    </div>
+  )
+}
+
+interface SpaceCardProps {
+  workspace: WorkspaceView
+  orderedIds: readonly WorkspaceId[]
+  groupId: GroupId | null
+  selected: boolean
+  activeCount: number
+  visibleCount: number
+  canMoveWorkspace: boolean
+  editingRequested: boolean
+  spaceDrag: SpaceDrag | null
+  setSpaceDrag: Dispatch<SetStateAction<SpaceDrag | null>>
+  clearGroupDrag: () => void
+  endDrag: () => void
+  moveSpace: (workspaceId: WorkspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId) => void
+  onSelect: (workspaceId: WorkspaceId) => void
+  onStartRename: (workspaceId: WorkspaceId) => void
+  onCommitRename: (workspaceId: WorkspaceId, value: string) => void
+  onCancelRename: () => void
+  home: string | undefined
+  t: WorkspaceGroupsBrowserProps['t']
+  renderFactorySlot: WorkspaceGroupsBrowserProps['renderFactorySlot']
+  useContextMenu: WorkspaceGroupsBrowserProps['useContextMenu']
+  useContextMenuOpener: WorkspaceGroupsBrowserProps['useContextMenuOpener']
+  useWorkspaceAccess: WorkspaceGroupsBrowserProps['useWorkspaceAccess']
+}
+
+/** One Workspace card with counts, group menu, inline rename, drag wiring, and hover card. */
+function SpaceCard({
+  workspace, orderedIds, groupId, selected, activeCount, visibleCount, canMoveWorkspace, editingRequested,
+  spaceDrag, setSpaceDrag, clearGroupDrag, endDrag, moveSpace, onSelect, onStartRename, onCommitRename, onCancelRename,
+  home, t, renderFactorySlot, useContextMenu, useContextMenuOpener, useWorkspaceAccess,
+}: SpaceCardProps) {
+  const { getTriggerProps } = useContextMenu()
+  const canRename = useWorkspaceAccess(workspace.workspaceId, 'workspace/rename')
+  const menuOpener = useId()
+  const menuOpen = useContextMenuOpener(opener => opener === menuOpener)
+  const editing = editingRequested && canRename
+  const menuTarget = {
+    kind: 'workspace' as const,
+    value: { workspaceId: workspace.workspaceId, path: workspace.path, displayTitle: workspace.title },
+  }
+  const index = orderedIds.indexOf(workspace.workspaceId)
+  const nextId = orderedIds[index + 1]
+  const dropBefore = spaceDrag !== null
+    && spaceDrag.target.overId === workspace.workspaceId && spaceDrag.target.groupId === groupId
+  const ownCard = (
+    <div
+      className={clsx(css.spaceCard, selected && css.spaceSelected, dropBefore && css.dropBefore)}
+      data-space-id={workspace.workspaceId}
+      draggable={canMoveWorkspace && !editing}
+      role="button"
+      aria-label={workspace.title}
+      onClick={() => { if (!editing) onSelect(workspace.workspaceId) }}
+      {...getTriggerProps(menuTarget, {
+        onKeyDown: (event) => {
+          if (event.target !== event.currentTarget) return
+          if (event.key !== 'Enter' && event.key !== ' ') return
+          event.preventDefault()
+          onSelect(workspace.workspaceId)
+        },
+      }, menuOpener)}
+      onDragStart={(event) => {
+        if (!canMoveWorkspace || editing || (event.target as HTMLElement).closest('input') !== null) {
+          event.preventDefault()
+          return
+        }
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', workspace.workspaceId)
+        clearGroupDrag()
+        setSpaceDrag({ workspaceId: workspace.workspaceId, target: { groupId } })
+      }}
+      onDragOver={(event) => {
+        if (spaceDrag === null || !canMoveWorkspace) return
+        event.preventDefault()
+        event.stopPropagation()
+        const rect = event.currentTarget.getBoundingClientRect()
+        const before = event.clientY < rect.top + rect.height / 2
+        const beforeWorkspaceId = before ? workspace.workspaceId : nextId
+        setSpaceDrag(current => current === null ? current : {
+          ...current,
+          target: {
+            groupId,
+            ...(beforeWorkspaceId === undefined ? {} : { beforeWorkspaceId }),
+            overId: workspace.workspaceId,
+          },
+        })
+        const same = spaceDrag.workspaceId === workspace.workspaceId
+        event.dataTransfer.dropEffect = same ? 'none' : 'move'
+      }}
+      onDrop={(event) => {
+        if (spaceDrag === null) return
+        event.preventDefault()
+        event.stopPropagation()
+        const target = spaceDrag.target
+        endDrag()
+        if (target.overId === spaceDrag.workspaceId) return
+        moveSpace(spaceDrag.workspaceId, target.groupId, target.beforeWorkspaceId)
+      }}
+      onDragEnd={endDrag}
+    >
+      <span className={css.folder} aria-hidden="true"><IconFolderCloseRegular size={15} /></span>
+      {editing
+        ? (
+          <WorkspaceTitleEditor
+            key={`${workspace.workspaceId}:${workspace.title}`}
+            targetId={workspace.workspaceId}
+            initial={workspace.title}
+            label={t('field.workspaceName')}
+            commit={onCommitRename}
+            cancel={onCancelRename}
+          />
+        )
+        : (
+          <span
+            className={css.spaceTitle}
+            title={workspace.title}
+            onDoubleClick={(event) => {
+              event.stopPropagation()
+              if (canRename) onStartRename(workspace.workspaceId)
+            }}
+          >
+            {workspace.title}
+          </span>
+        )}
+      {activeCount > 0 && (
+        <span className={css.activeCount} title={t('group.activeSessions', { n: activeCount })}>
+          <span className={css.miniSpinner} aria-hidden="true" />
+          {activeCount}
+        </span>
+      )}
+      <span className={css.count}>{visibleCount}</span>
+      <span className={css.cardMenu}>
+        {renderFactorySlot('contextMenu.button', {
+          target: menuTarget,
+          label: t('actions.workspace.aria', { name: workspace.title }),
+          size: 'row',
+          opener: menuOpener,
+        })}
+      </span>
+    </div>
+  )
+  return (
+    <HoverCard
+      anchor={ownCard}
+      content={<WorkspaceHoverContent
+        label={workspace.title}
+        cwd={abbreviateHomePath(workspace.path, home)}
+        createdAt={Date.parse(workspace.createdAt)}
+        t={t}
+      />}
+      openDelayMs={800}
+      grouped
+      disabled={menuOpen}
+      copyText={workspace.path}
+      copyLabel={t('copy')}
+      copiedLabel={t('hover.copied')}
+    />
+  )
+}
+
 /** Display title of a space, using the picker's default-workspace fallback. */
 function spaceTitle(workspace: WorkspaceView, defaultName: string): string {
   return workspaceDisplayTitle(workspace.title, defaultName)
@@ -110,9 +338,14 @@ export function WorkspaceGroupsBrowser({
   useWorkspaceGroups,
   useSessionPanel,
   useGroupEditTarget,
+  useWorkspaceEditTarget,
   useWorkspaceShortcuts,
   useDirectoryFlow,
+  useContextMenuOpener,
+  useContextMenu,
+  useHostInfo,
   useRemoteAccess,
+  useWorkspaceAccess,
   createGroup,
   renameGroup,
   deleteGroup,
@@ -120,14 +353,15 @@ export function WorkspaceGroupsBrowser({
   moveGroup,
   openSessionPanel,
   setGroupEditTarget,
+  setWorkspaceEditTarget,
   notifyGroupFailed,
+  notifyWorkspaceRenameFailed,
   createWorkspace,
   requestAddWorkspace,
   closeAddWorkspace,
   setDirectoryBusy,
   renderSlot,
   renderFactorySlot,
-  useContextMenu,
   t,
 }: WorkspaceGroupsBrowserProps) {
   const defaultWorkspaceName = t('workspace.defaultName')
@@ -143,6 +377,7 @@ export function WorkspaceGroupsBrowser({
   const statuses = useSessionStatus(state => state)
   const panel = useSessionPanel(state => state)
   const editTarget = useGroupEditTarget(value => value)
+  const workspaceEditTarget = useWorkspaceEditTarget(value => value)
   const shortcutState = useWorkspaceShortcuts(state => state)
   const workspaceActionRequest = useWorkspaceActionRequest(value => value)
   const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
@@ -151,7 +386,7 @@ export function WorkspaceGroupsBrowser({
   const canDeleteGroup = useRemoteAccess('workspaceGroups/delete')
   const canMoveWorkspace = useRemoteAccess('workspaceGroups/moveWorkspace')
   const canMoveGroup = useRemoteAccess('workspaceGroups/moveGroup')
-  const { getTriggerProps } = useContextMenu()
+  const home = useHostInfo(info => info.home)
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const [query, setQuery] = useState('')
   const [spaceDrag, setSpaceDrag] = useState<SpaceDrag | null>(null)
@@ -255,6 +490,32 @@ export function WorkspaceGroupsBrowser({
 
   const clearGroupEdit = useCallback((): void => { setGroupEditTarget(null) }, [setGroupEditTarget])
 
+  const commitWorkspaceTitle = useCallback((workspaceId: WorkspaceId, value: string): void => {
+    setWorkspaceEditTarget(null)
+    const workspace = workspaceById.get(workspaceId)
+    const title = value.trim()
+    if (workspace === undefined || title === '' || title === workspace.title) return
+    renameWorkspace(workspaceId, title).catch((reason: unknown) => {
+      console.warn('workspace rename rejected:', reason)
+      notifyWorkspaceRenameFailed()
+    })
+  }, [workspaceById, renameWorkspace, setWorkspaceEditTarget, notifyWorkspaceRenameFailed])
+
+  const clearWorkspaceEdit = useCallback((): void => { setWorkspaceEditTarget(null) }, [setWorkspaceEditTarget])
+
+  useEffect(() => {
+    if (workspaceEditTarget === null) return
+    const group = layout.groups.find(candidate => candidate.workspaceIds.includes(workspaceEditTarget))
+    if (group === undefined) return
+    setCollapsed((current) => {
+      const key = String(group.groupId)
+      if (!current.has(key)) return current
+      const next = new Set(current)
+      next.delete(key)
+      return next
+    })
+  }, [workspaceEditTarget, layout.groups])
+
   const removeGroup = useCallback((groupId: GroupId): void => {
     deleteGroup(groupId).catch((reason: unknown) => {
       console.warn('workspace group delete rejected:', reason)
@@ -291,8 +552,9 @@ export function WorkspaceGroupsBrowser({
     setSpaceDrag(null)
     setGroupDrag(null)
   }, [])
+  const clearGroupDrag = useCallback((): void => { setGroupDrag(null) }, [])
 
-  const addSpaceCard = (
+  const renderSpaceCard = (
     workspace: WorkspaceView,
     orderedIds: readonly WorkspaceId[],
     groupId: GroupId | null,
@@ -301,86 +563,33 @@ export function WorkspaceGroupsBrowser({
     const activeCount = cardSessions.filter(session => isActiveSession(session, statuses.get(session.id))).length
     const visibleCount = cardSessions.length
     const selected = panel.open && panel.spaceId === workspace.workspaceId
-    const menuTarget = {
-      kind: 'workspace' as const,
-      value: { workspaceId: workspace.workspaceId, path: workspace.path, displayTitle: workspace.title },
-    }
-    const index = orderedIds.indexOf(workspace.workspaceId)
-    const nextId = orderedIds[index + 1]
-    const dropBefore = spaceDrag?.target.overId === workspace.workspaceId && spaceDrag.target.groupId === groupId
-    const marker = dropBefore ? 'before' : null
     return (
-      <div
+      <SpaceCard
         key={workspace.workspaceId}
-        className={clsx(css.spaceCard, selected && css.spaceSelected, marker && css.dropBefore)}
-        data-space-id={workspace.workspaceId}
-        draggable={canMoveWorkspace}
-        role="button"
-        aria-label={workspace.title}
-        onClick={() => { selectSpace(workspace.workspaceId) }}
-        {...getTriggerProps(menuTarget, {
-          onKeyDown: (event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return
-            event.preventDefault()
-            selectSpace(workspace.workspaceId)
-          },
-        })}
-        onDragStart={(event) => {
-          if (!canMoveWorkspace) {
-            event.preventDefault()
-            return
-          }
-          event.dataTransfer.effectAllowed = 'move'
-          event.dataTransfer.setData('text/plain', workspace.workspaceId)
-          setGroupDrag(null)
-          setSpaceDrag({ workspaceId: workspace.workspaceId, target: { groupId } })
-        }}
-        onDragOver={(event) => {
-          if (spaceDrag === null || !canMoveWorkspace) return
-          event.preventDefault()
-          event.stopPropagation()
-          const rect = event.currentTarget.getBoundingClientRect()
-          const before = event.clientY < rect.top + rect.height / 2
-          const beforeWorkspaceId = before ? workspace.workspaceId : nextId
-          setSpaceDrag(current => current === null ? current : {
-            ...current,
-            target: {
-              groupId,
-              ...(beforeWorkspaceId === undefined ? {} : { beforeWorkspaceId }),
-              overId: workspace.workspaceId,
-            },
-          })
-          const same = spaceDrag.workspaceId === workspace.workspaceId
-          event.dataTransfer.dropEffect = same ? 'none' : 'move'
-        }}
-        onDrop={(event) => {
-          if (spaceDrag === null) return
-          event.preventDefault()
-          event.stopPropagation()
-          const target = spaceDrag.target
-          endDrag()
-          if (target.overId === spaceDrag.workspaceId) return
-          moveSpace(spaceDrag.workspaceId, target.groupId, target.beforeWorkspaceId)
-        }}
-        onDragEnd={endDrag}
-      >
-        <span className={css.folder} aria-hidden="true"><IconFolderCloseRegular size={15} /></span>
-        <span className={css.spaceTitle} title={workspace.title}>{workspace.title}</span>
-        {activeCount > 0 && (
-          <span className={css.activeCount} title={t('group.activeSessions', { n: activeCount })}>
-            <span className={css.miniSpinner} aria-hidden="true" />
-            {activeCount}
-          </span>
-        )}
-        <span className={css.count}>{visibleCount}</span>
-        <span className={css.cardMenu}>
-          {renderFactorySlot('contextMenu.button', {
-            target: menuTarget,
-            label: t('actions.workspace.aria', { name: workspace.title }),
-            size: 'row',
-          })}
-        </span>
-      </div>
+        workspace={workspace}
+        orderedIds={orderedIds}
+        groupId={groupId}
+        selected={selected}
+        activeCount={activeCount}
+        visibleCount={visibleCount}
+        canMoveWorkspace={canMoveWorkspace}
+        editingRequested={workspaceEditTarget === workspace.workspaceId}
+        spaceDrag={spaceDrag}
+        setSpaceDrag={setSpaceDrag}
+        clearGroupDrag={clearGroupDrag}
+        endDrag={endDrag}
+        moveSpace={moveSpace}
+        onSelect={selectSpace}
+        onStartRename={setWorkspaceEditTarget}
+        onCommitRename={commitWorkspaceTitle}
+        onCancelRename={clearWorkspaceEdit}
+        home={home}
+        t={t}
+        renderFactorySlot={renderFactorySlot}
+        useContextMenu={useContextMenu}
+        useContextMenuOpener={useContextMenuOpener}
+        useWorkspaceAccess={useWorkspaceAccess}
+      />
     )
   }
 
@@ -502,7 +711,8 @@ export function WorkspaceGroupsBrowser({
         {!isCollapsed && (
           <div
             className={clsx(css.groupBody,
-              spaceDrag?.target.groupId === group.groupId && spaceDrag.target.overId === undefined && css.dragOver)}
+              spaceDrag !== null && spaceDrag.target.groupId === group.groupId
+              && spaceDrag.target.overId === undefined && css.dragOver)}
             onDragOver={(event) => {
               if (spaceDrag === null || !canMoveWorkspace) return
               event.preventDefault()
@@ -520,7 +730,7 @@ export function WorkspaceGroupsBrowser({
               moveSpace(drag.workspaceId, group.groupId, drag.target.beforeWorkspaceId)
             }}
           >
-            {spaces.map(workspace => addSpaceCard(workspace, orderedIds, group.groupId))}
+            {spaces.map(workspace => renderSpaceCard(workspace, orderedIds, group.groupId))}
             {spaces.length === 0 && <div className={css.groupEmpty}>{t('group.empty')}</div>}
           </div>
         )}
@@ -589,7 +799,9 @@ export function WorkspaceGroupsBrowser({
         </div>
         {!isCollapsed && (
           <div
-            className={clsx(css.groupBody, spaceDrag?.target.groupId === null && spaceDrag.target.overId === undefined && css.dragOver)}
+            className={clsx(css.groupBody,
+              spaceDrag !== null && spaceDrag.target.groupId === null
+              && spaceDrag.target.overId === undefined && css.dragOver)}
             onDragOver={(event) => {
               if (spaceDrag === null || !canMoveWorkspace) return
               event.preventDefault()
@@ -607,7 +819,7 @@ export function WorkspaceGroupsBrowser({
               moveSpace(drag.workspaceId, null, drag.target.beforeWorkspaceId)
             }}
           >
-            {workspacesInGroup.map(workspace => addSpaceCard(workspace, orderedIds, null))}
+            {workspacesInGroup.map(workspace => renderSpaceCard(workspace, orderedIds, null))}
             {workspacesInGroup.length === 0 && <div className={css.groupEmpty}>{t('group.ungroupedEmpty')}</div>}
           </div>
         )}
@@ -699,7 +911,6 @@ export function WorkspaceGroupsBrowser({
             key={`${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`}
             request={workspaceActionRequest}
             workspaces={workspaces}
-            renameWorkspace={renameWorkspace}
             deleteWorkspace={deleteWorkspace}
             settleWorkspaceAction={settleWorkspaceAction}
             t={t}
@@ -823,7 +1034,6 @@ export function WorkspaceGroupsBrowser({
           key={`${workspaceActionRequest.action}/${workspaceActionRequest.workspaceId}`}
           request={workspaceActionRequest}
           workspaces={workspaces}
-          renameWorkspace={renameWorkspace}
           deleteWorkspace={deleteWorkspace}
           settleWorkspaceAction={settleWorkspaceAction}
           t={t}

@@ -26,14 +26,12 @@ import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts
 import type {
   RowToast, RowToastState, SessionArchiveConfirmInjected, SessionArchiveConfirmRequest,
   SessionDeleteConfirmInjected, SessionDeleteConfirmRequest, SessionDeleteOutcome,
-  SessionRenameDialogInjected, SessionRenameTarget,
 } from '../src/client/contract/slots.ts'
 import {
   ArchiveSessionRowButton, SessionArchiveConfirmDialog,
 } from '../src/client/session-actions/ArchiveSession.tsx'
 import { DeleteSessionRowButton, SessionDeleteConfirmDialog } from '../src/client/session-actions/DeleteSession.tsx'
 import { PinSessionRowButton } from '../src/client/session-actions/PinSession.tsx'
-import { SessionRenameDialog } from '../src/client/session-actions/RenameSession.tsx'
 import { RowActionToast } from '../src/client/session-actions/RowActionToast.tsx'
 import { createWorkspaceViewStore } from '../src/client/stores.ts'
 import { en, zh } from '../src/client/locales.ts'
@@ -164,147 +162,6 @@ describe('archive action', () => {
     fireEvent.click(screen.getByRole('button', { name: '取消归档' }))
     expect(archive.unarchiveSession).toHaveBeenCalledWith(sid('one'))
     expect(archive.archiveSession).toHaveBeenCalledOnce()
-  })
-})
-
-describe('SessionRenameDialog', () => {
-  /** The dialog over a test-owned request source; settling clears the request the way apply does. */
-  function renameDialog(renameSession: SessionRenameDialogInjected['renameSession']) {
-    const request = createSnapshotStore<SessionRenameTarget | null>(null)
-    const settleSessionRename = vi.fn(() => { request.set(null) })
-    render(
-      <SessionRenameDialog
-        {...overlay}
-        useRenameRequest={bindSnapshotSelector(request)}
-        settleSessionRename={settleSessionRename}
-        renameSession={renameSession}
-      />,
-    )
-    const ask = (sessionId: string, currentTitle: string): void => {
-      act(() => { request.set({ sessionId: sid(sessionId), currentTitle }) })
-    }
-    return { settleSessionRename, ask }
-  }
-
-  it('renders nothing until a rename is requested', () => {
-    renameDialog(vi.fn(async () => {}))
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.body.textContent).toBe('')
-  })
-
-  it('restores composer focus and selection after cancelling and accepting a rename', async () => {
-    const renameSession = vi.fn(async () => {})
-    const { ask } = renameDialog(renameSession)
-    render(<textarea aria-label="Composer" defaultValue="Keep this draft" />)
-    const composer = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Composer' })
-    composer.focus()
-    composer.setSelectionRange(5, 9)
-
-    ask('one', 'Session title')
-    const firstInput = screen.getByLabelText<HTMLInputElement>('会话名称')
-    expect(document.activeElement).toBe(firstInput)
-    expect([firstInput.selectionStart, firstInput.selectionEnd]).toEqual([0, 'Session title'.length])
-    fireEvent.keyDown(firstInput, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(composer)
-    expect([composer.selectionStart, composer.selectionEnd]).toEqual([5, 9])
-    expect(renameSession).not.toHaveBeenCalled()
-
-    ask('one', 'Session title')
-    const secondInput = screen.getByLabelText<HTMLInputElement>('会话名称')
-    expect(document.activeElement).toBe(secondInput)
-    fireEvent.change(secondInput, { target: { value: 'Renamed session' } })
-    await act(async () => { fireEvent.keyDown(secondInput, { key: 'Enter' }) })
-    expect(renameSession).toHaveBeenCalledWith(sid('one'), 'Renamed session')
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(composer)
-    expect(composer.value).toBe('Keep this draft')
-    expect([composer.selectionStart, composer.selectionEnd]).toEqual([5, 9])
-  })
-
-  it('seeds the draft from the request, renames with the trimmed title, and settles on acceptance', async () => {
-    const pending = Promise.withResolvers<undefined>()
-    const renameSession = vi.fn(() => pending.promise)
-    const { settleSessionRename, ask } = renameDialog(renameSession)
-    ask('one', '旧标题')
-    expect(screen.getByRole('dialog', { name: '重命名会话' })).toBeTruthy()
-    const input = screen.getByLabelText<HTMLInputElement>('会话名称')
-    expect(input.value).toBe('旧标题')
-    // Confirming the current title is allowed (that gesture pins an automatic
-    // title); a blank draft is not, by button or by Enter.
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '重命名' }).disabled).toBe(false)
-    fireEvent.change(input, { target: { value: '   ' } })
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '重命名' }).disabled).toBe(true)
-    fireEvent.keyDown(input, { key: 'Enter' })
-    expect(renameSession).not.toHaveBeenCalled()
-    fireEvent.change(input, { target: { value: '  新标题  ' } })
-    fireEvent.click(screen.getByRole('button', { name: '重命名' }))
-    expect(renameSession).toHaveBeenCalledWith(sid('one'), '新标题')
-    // While the Host call is pending the input locks and closing is blocked.
-    expect(input.disabled).toBe(true)
-    fireEvent.keyDown(document, { key: 'Escape' })
-    fireEvent.click(screen.getByRole('button', { name: '取消' }))
-    expect(settleSessionRename).not.toHaveBeenCalled()
-    await act(async () => { pending.resolve(undefined) })
-    expect(settleSessionRename).toHaveBeenCalledOnce()
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('Enter confirms only outside an IME composition', () => {
-    const renameSession = vi.fn(async () => {})
-    const { ask } = renameDialog(renameSession)
-    ask('one', 'Old')
-    const input = screen.getByLabelText<HTMLInputElement>('会话名称')
-    fireEvent.change(input, { target: { value: 'New' } })
-    // Enter that commits a composition must not submit.
-    fireEvent.compositionStart(input)
-    fireEvent.keyDown(input, { key: 'Enter' })
-    expect(renameSession).not.toHaveBeenCalled()
-    fireEvent.compositionEnd(input)
-    fireEvent.keyDown(input, { key: 'a' })
-    fireEvent.keyDown(input, { key: 'Enter' })
-    expect(renameSession).toHaveBeenCalledWith(sid('one'), 'New')
-  })
-
-  it('keeps the dialog open with the rejection surfaced, clears it on edit, and reports a non-Error reason as text', async () => {
-    const renameSession = vi.fn<SessionRenameDialogInjected['renameSession']>()
-      .mockRejectedValueOnce(new Error('title write failed'))
-      .mockRejectedValueOnce('denied')
-    const { settleSessionRename, ask } = renameDialog(renameSession)
-    ask('one', 'Old')
-    const input = screen.getByLabelText<HTMLInputElement>('会话名称')
-    fireEvent.change(input, { target: { value: 'New' } })
-    fireEvent.click(screen.getByRole('button', { name: '重命名' }))
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('title write failed') })
-    expect(input.disabled).toBe(false)
-    expect(settleSessionRename).not.toHaveBeenCalled()
-    fireEvent.change(input, { target: { value: 'Newer' } })
-    expect(screen.queryByRole('alert')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: '重命名' }))
-    await waitFor(() => { expect(screen.getByRole('alert').textContent).toBe('denied') })
-    expect(screen.getByRole('dialog', { name: '重命名会话' })).toBeTruthy()
-  })
-
-  it('Cancel, Escape, and Close settle without renaming; a request for another Session starts a fresh draft', () => {
-    const renameSession = vi.fn(async () => {})
-    const { settleSessionRename, ask } = renameDialog(renameSession)
-    ask('one', 'Old')
-    fireEvent.change(screen.getByLabelText('会话名称'), { target: { value: 'Draft' } })
-    fireEvent.click(screen.getByRole('button', { name: '取消' }))
-    expect(settleSessionRename).toHaveBeenCalledOnce()
-    expect(screen.queryByRole('dialog')).toBeNull()
-    ask('one', 'Old')
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(settleSessionRename).toHaveBeenCalledTimes(2)
-    ask('one', 'Old')
-    fireEvent.click(screen.getByRole('button', { name: '关闭' }))
-    expect(settleSessionRename).toHaveBeenCalledTimes(3)
-    expect(renameSession).not.toHaveBeenCalled()
-
-    ask('one', 'First')
-    fireEvent.change(screen.getByLabelText('会话名称'), { target: { value: 'Edited' } })
-    ask('two', 'Second')
-    expect(screen.getByLabelText<HTMLInputElement>('会话名称').value).toBe('Second')
   })
 })
 

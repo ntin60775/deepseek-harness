@@ -9,7 +9,7 @@ import { contextMenuHook, responsiveHooks, themeHooks, allowAllAccess, bindSnaps
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {
   WorkspaceId, WorkspaceSnapshot, WorkspaceView,
@@ -17,7 +17,7 @@ import type {
 import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
-import type { SessionPanelProps, SessionPanelState } from '../src/client/contract/slots.ts'
+import type { SessionPanelProps, SessionPanelState, SessionRenameTarget } from '../src/client/contract/slots.ts'
 import { LOOSE_SPACE_KEY } from '../src/client/groups.ts'
 import { SessionPanel } from '../src/client/groups/SessionPanel.tsx'
 import { zh } from '../src/client/locales.ts'
@@ -60,6 +60,10 @@ function mount(options: {
   archived?: readonly string[]
   pinned?: readonly string[]
   statuses?: SessionStatusSnapshot
+  renderSlot?: SessionPanelProps['renderSlot']
+  renderFactorySlot?: SessionPanelProps['renderFactorySlot']
+  useSessionAccess?: SessionPanelProps['useSessionAccess']
+  contextMenuOpen?: Parameters<typeof contextMenuHook>[0]
 } = {}) {
   const sessions = createSnapshotStore<SessionListState>(sessionState(options.sessions ?? []))
   const workspaces = createSnapshotStore<WorkspaceSnapshot>(workspaceState(
@@ -67,27 +71,49 @@ function mount(options: {
   ))
   const statuses = createSnapshotStore<SessionStatusSnapshot>(options.statuses ?? new Map())
   const panel = createSnapshotStore<SessionPanelState>(options.panel ?? { spaceId: null, open: false })
+  const renameTarget = createSnapshotStore<SessionRenameTarget | null>(null)
   const closeSessionPanel = vi.fn(() => { panel.set({ ...panel.getSnapshot(), open: false }) })
   const openSession = vi.fn()
   const startSession = vi.fn()
+  const requestSessionRename = vi.fn((sessionId: SessionId, currentTitle: string) => {
+    renameTarget.set({ sessionId, currentTitle })
+  })
+  const settleSessionRename = vi.fn(() => { renameTarget.set(null) })
+  const renameSession = vi.fn(async () => {})
+  const notifySessionRenameFailed = vi.fn()
+  const notifyArchivedNotOpenable = vi.fn()
   const props: SessionPanelProps = {
     useSessions: bindSnapshotSelector(sessions),
     useSessionStatus: bindSnapshotSelector(statuses),
     useWorkspaces: bindSnapshotSelector(workspaces),
+    useSessionRenameTarget: bindSnapshotSelector(renameTarget),
+    useContextMenuOpener: selector => selector(null),
+    useHostInfo: selector => selector({ home: undefined, isLoopback: true }),
     ...allowAllAccess,
+    ...(options.useSessionAccess === undefined ? {} : { useSessionAccess: options.useSessionAccess }),
     useSessionRetainInfo: () => undefined,
     usePanelInfo,
-    useContextMenu: contextMenuHook(),
+    useContextMenu: contextMenuHook(options.contextMenuOpen),
     ...responsiveHooks(), ...themeHooks(),
     useResource,
     useSessionPanel: bindSnapshotSelector(panel),
     closeSessionPanel,
     openSession,
     startSession,
+    requestSessionRename,
+    settleSessionRename,
+    renameSession,
+    notifySessionRenameFailed,
+    notifyArchivedNotOpenable,
+    renderSlot: options.renderSlot ?? vi.fn(() => null),
+    renderFactorySlot: options.renderFactorySlot ?? vi.fn(() => null),
     t,
   }
   const view = render(<SessionPanel {...props} />)
-  return { view, props, sessions, workspaces, statuses, panel, closeSessionPanel, openSession, startSession }
+  return {
+    view, props, sessions, workspaces, statuses, panel, renameTarget, closeSessionPanel, openSession, startSession,
+    requestSessionRename, settleSessionRename, renameSession, notifySessionRenameFailed, notifyArchivedNotOpenable,
+  }
 }
 
 function rowIds(): (string | null)[] {
@@ -178,6 +204,13 @@ describe('Session panel', () => {
     })
     fireEvent.click(screen.getByLabelText('关闭面板'))
     expect(b.closeSessionPanel).toHaveBeenCalledTimes(1)
+    const menu = document.createElement('div')
+    menu.setAttribute('role', 'menu')
+    document.body.appendChild(menu)
+    act(() => { b.panel.set({ spaceId: wid('alpha'), open: true }) })
+    fireEvent.pointerDown(menu)
+    expect(b.closeSessionPanel).toHaveBeenCalledTimes(1)
+    menu.remove()
     act(() => { b.panel.set({ spaceId: wid('alpha'), open: true }) })
     fireEvent.pointerDown(document.body)
     expect(b.closeSessionPanel).toHaveBeenCalledTimes(2)
@@ -219,5 +252,228 @@ describe('Session panel', () => {
     act(() => { b.workspaces.set({ ...b.workspaces.getSnapshot(), items: [] }) })
     await waitFor(() => { expect(b.closeSessionPanel).toHaveBeenCalled() })
     expect(document.querySelector('[data-session-panel]')).toBeNull()
+  })
+
+  it('shows the quick action strip and row seats for non-blank rows, hides blocked origins, and omits actions for blank rows', () => {
+    const slotCalls: { key: string; owner: { sessionId: SessionId; displayTitle?: string } }[] = []
+    const renderSlot = ((key: string, owner: { sessionId: SessionId; displayTitle?: string }) => {
+      slotCalls.push({ key, owner })
+      if (key === 'sidebar.session.row.leading') return <span data-testid={`leading-${owner.sessionId}`}>lead</span>
+      if (key === 'sidebar.session.row.trailing') return <span data-testid={`trailing-${owner.sessionId}`}>trail</span>
+      if (key === 'sidebar.workspaces.session.row.action') {
+        return <button type="button" aria-label={`slot action ${owner.sessionId}`}>action</button>
+      }
+      return null
+    }) as SessionPanelProps['renderSlot']
+    const factoryCalls: { name: string; props: { target: unknown; label: string } }[] = []
+    const renderFactorySlot = ((name: string, props: { target: unknown; label: string }) => {
+      factoryCalls.push({ name, props })
+      if (name !== 'contextMenu.button') return null
+      return <button type="button" aria-label={props.label}>menu</button>
+    }) as SessionPanelProps['renderFactorySlot']
+    mount({
+      workspaces: [workspace('alpha', ['normal', 'blank', 'sub', 'side', 'mission', 'rewind'])],
+      sessions: [
+        summary('normal', 1, { title: 'Normal title' }), summary('blank', 2, { title: '', blank: true }),
+        summary('sub', 3, { origin: 'subagent' }), summary('side', 4, { origin: 'side' }),
+        summary('mission', 5, { origin: 'mission' }), summary('rewind', 6, { origin: 'rewind' }),
+      ],
+      panel: { spaceId: wid('alpha'), open: true },
+      renderSlot,
+      renderFactorySlot,
+    })
+    expect(new Set(rowIds())).toEqual(new Set(['normal', 'blank', 'rewind']))
+    const normalRow = document.querySelector('[data-session-id="normal"]') as HTMLElement
+    expect(within(normalRow).getByRole('button', { name: 'slot action normal' })).toBeTruthy()
+    expect(within(normalRow).getByRole('button', { name: '会话“Normal title”的操作' })).toBeTruthy()
+    expect(within(normalRow).getByTestId('leading-normal')).toBeTruthy()
+    expect(within(normalRow).getByTestId('trailing-normal')).toBeTruthy()
+    const blankRow = document.querySelector('[data-session-id="blank"]') as HTMLElement
+    expect(within(blankRow).queryByRole('button')).toBeNull()
+    expect(slotCalls).toContainEqual({
+      key: 'sidebar.workspaces.session.row.action',
+      owner: { sessionId: sid('normal'), displayTitle: 'Normal title' },
+    })
+    expect(slotCalls.some(call => call.key === 'sidebar.workspaces.session.row.action'
+      && call.owner.sessionId === sid('blank'))).toBe(false)
+    expect(factoryCalls).toContainEqual({
+      name: 'contextMenu.button',
+      props: expect.objectContaining({
+        target: { kind: 'session', value: { sessionId: sid('normal'), displayTitle: 'Normal title' } },
+      }),
+    })
+    expect(factoryCalls.some(call => call.name === 'contextMenu.button'
+      && (call.props.target as { value?: { sessionId?: SessionId } }).value?.sessionId === sid('blank'))).toBe(false)
+  })
+
+  it('binds the shared context menu target to non-blank Session rows only', () => {
+    const open = vi.fn()
+    mount({
+      workspaces: [workspace('alpha', ['normal', 'blank'])],
+      sessions: [summary('normal', 1, { title: 'Normal' }), summary('blank', 2, { title: '', blank: true })],
+      panel: { spaceId: wid('alpha'), open: true },
+      contextMenuOpen: open,
+    })
+    fireEvent.contextMenu(document.querySelector('[data-session-id="normal"]') as HTMLElement)
+    expect(open).toHaveBeenCalledWith(
+      { kind: 'session', value: { sessionId: sid('normal'), displayTitle: 'Normal' } },
+      expect.any(Object),
+      expect.any(String),
+    )
+    fireEvent.contextMenu(document.querySelector('[data-session-id="blank"]') as HTMLElement)
+    expect(open).toHaveBeenCalledTimes(1)
+  })
+
+  it('renames a Session inline on Enter/blur, cancels Escape, skips blank and unchanged values, and reports host rejection', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const b = mount({
+        workspaces: [workspace('alpha', ['s1'])],
+        sessions: [summary('s1', 1, { title: 'Old title' })],
+        panel: { spaceId: wid('alpha'), open: true },
+      })
+      const title = () => screen.getByText('Old title')
+      fireEvent.doubleClick(title())
+      const input = screen.getByLabelText<HTMLInputElement>('会话名称')
+      expect(input.value).toBe('Old title')
+      fireEvent.change(input, { target: { value: '  New title  ' } })
+      await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }) })
+      expect(b.renameSession).toHaveBeenLastCalledWith(sid('s1'), 'New title')
+      expect(b.settleSessionRename).toHaveBeenCalled()
+
+      fireEvent.doubleClick(title())
+      const blurInput = screen.getByLabelText<HTMLInputElement>('会话名称')
+      fireEvent.change(blurInput, { target: { value: 'Blur title' } })
+      fireEvent.blur(blurInput)
+      expect(b.renameSession).toHaveBeenLastCalledWith(sid('s1'), 'Blur title')
+
+      const renameCalls = b.renameSession.mock.calls.length
+      fireEvent.doubleClick(title())
+      const escapeInput = screen.getByLabelText<HTMLInputElement>('会话名称')
+      fireEvent.change(escapeInput, { target: { value: 'Discard me' } })
+      fireEvent.keyDown(escapeInput, { key: 'Escape' })
+      expect(b.renameSession).toHaveBeenCalledTimes(renameCalls)
+      expect(screen.queryByLabelText('会话名称')).toBeNull()
+
+      fireEvent.doubleClick(title())
+      const emptyInput = screen.getByLabelText<HTMLInputElement>('会话名称')
+      fireEvent.change(emptyInput, { target: { value: '   ' } })
+      fireEvent.blur(emptyInput)
+      fireEvent.doubleClick(title())
+      fireEvent.blur(screen.getByLabelText<HTMLInputElement>('会话名称'))
+      expect(b.renameSession).toHaveBeenCalledTimes(renameCalls)
+
+      b.renameSession.mockRejectedValueOnce(new Error('host refused'))
+      fireEvent.doubleClick(title())
+      const failingInput = screen.getByLabelText<HTMLInputElement>('会话名称')
+      fireEvent.change(failingInput, { target: { value: 'Rejected title' } })
+      await act(async () => { fireEvent.keyDown(failingInput, { key: 'Enter' }) })
+      await waitFor(() => { expect(b.notifySessionRenameFailed).toHaveBeenCalled() })
+      expect(screen.getByText('Old title')).toBeTruthy()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('opens the inline editor from a shared rename request and refuses double-click rename without access', () => {
+    const denied = mount({
+      workspaces: [workspace('alpha', ['s1'])],
+      sessions: [summary('s1', 1, { title: 'Old title' })],
+      panel: { spaceId: wid('alpha'), open: true },
+      useSessionAccess: (_id, action: string) => action !== 'session/rename',
+    })
+    fireEvent.doubleClick(screen.getByText('Old title'))
+    expect(screen.queryByLabelText('会话名称')).toBeNull()
+    act(() => { denied.renameTarget.set({ sessionId: sid('s1'), currentTitle: 'Old title' }) })
+    expect(screen.getByLabelText<HTMLInputElement>('会话名称').value).toBe('Old title')
+  })
+
+  it('toggles the archive view, excludes archived Sessions from the normal list and name search, and returns to sessions', () => {
+    const renderSlot = vi.fn(() => null)
+    mount({
+      workspaces: [workspace('alpha', ['live', 'gone', 'hidden'])],
+      sessions: [
+        summary('live', 1, { title: 'Live session' }), summary('gone', 2, { title: 'Gone session' }),
+        summary('hidden', 3, { title: 'Hidden session', origin: 'subagent' }),
+      ],
+      archived: ['gone', 'hidden'],
+      panel: { spaceId: wid('alpha'), open: true },
+      renderSlot,
+    })
+    expect(rowIds()).toEqual(['live'])
+    expect(screen.getByText('alpha').parentElement?.textContent).toContain('2')
+    const toggle = screen.getByRole('button', { name: '归档 1' })
+    const search = screen.getByPlaceholderText('搜索会话名称')
+    fireEvent.change(search, { target: { value: 'Gone' } })
+    expect(rowIds()).toEqual([])
+    expect(screen.getByText('没有匹配的会话')).toBeTruthy()
+    fireEvent.change(search, { target: { value: '' } })
+    fireEvent.click(toggle)
+    expect(rowIds()).toEqual(['gone'])
+    expect(screen.getByRole('button', { name: '返回会话' })).toBeTruthy()
+    expect(renderSlot).toHaveBeenCalledWith('sidebar.workspaces.session.row.action', {
+      sessionId: sid('gone'), displayTitle: 'Gone session',
+    })
+    expect(screen.queryByText('Hidden session')).toBeNull()
+    expect(screen.getByText('alpha').parentElement?.textContent).toContain('2')
+    fireEvent.click(screen.getByRole('button', { name: '返回会话' }))
+    expect(rowIds()).toEqual(['live'])
+    fireEvent.click(screen.getByRole('button', { name: '归档 1' }))
+    expect(rowIds()).toEqual(['gone'])
+  })
+
+  it('shows archived orphan Sessions only in the loose archive toggle, hides origin-hidden rows everywhere, and counts visible sessions', () => {
+    mount({
+      workspaces: [],
+      sessions: [
+        summary('o1', 3, { title: 'Orphan one' }), summary('o2', 2, { title: 'Orphan two' }),
+        summary('archived', 1, { title: 'Archived orphan' }),
+        summary('hidden-archive', 4, { title: 'Hidden archived', origin: 'mission' }),
+        summary('hidden-live', 5, { title: 'Hidden live', origin: 'subagent' }),
+      ],
+      archived: ['archived', 'hidden-archive'],
+      panel: { spaceId: LOOSE_SPACE_KEY, open: true },
+    })
+    expect(rowIds()).toEqual(['o1', 'o2'])
+    expect(screen.getByText('未分组').parentElement?.textContent).toContain('3')
+    expect(screen.getByRole('button', { name: '归档 1' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '归档 1' }))
+    expect(rowIds()).toEqual(['archived'])
+    expect(screen.queryByText('Hidden archived')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '返回会话' }))
+    expect(rowIds()).toEqual(['o1', 'o2'])
+  })
+
+  it('shows the unread marker without making the row active or changing its sorted position', () => {
+    const statuses: SessionStatusSnapshot = new Map([
+      [sid('unread'), {
+        running: false, pendingInteraction: undefined, completionUnread: true, completionFailed: false,
+      }],
+    ])
+    mount({
+      workspaces: [workspace('alpha', ['unread', 'newer'])],
+      sessions: [summary('unread', 1, { title: 'Older unread' }), summary('newer', 2, { title: 'Newer' })],
+      statuses,
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    expect(rowIds()).toEqual(['newer', 'unread'])
+    const unreadRow = document.querySelector('[data-session-id="unread"]') as HTMLElement
+    expect(within(unreadRow).getByText('未读')).toBeTruthy()
+    expect(unreadRow.querySelector('[data-state="done"]')).not.toBeNull()
+  })
+
+  it('opens the Session hover card with the hover seat and directory', async () => {
+    const renderSlot = vi.fn(() => null)
+    mount({
+      workspaces: [workspace('alpha', ['s1'])],
+      sessions: [summary('s1', 1, { title: 'Hover me', cwd: '/projects/alpha' })],
+      panel: { spaceId: wid('alpha'), open: true },
+      renderSlot,
+    })
+    fireEvent.pointerEnter(document.querySelector('[data-session-id="s1"]') as HTMLElement)
+    await waitFor(() => {
+      expect(renderSlot).toHaveBeenCalledWith('sidebar.session.row.hover', { sessionId: sid('s1') })
+    }, { timeout: 2500 })
+    expect(screen.getByText('/projects/alpha')).toBeTruthy()
   })
 })

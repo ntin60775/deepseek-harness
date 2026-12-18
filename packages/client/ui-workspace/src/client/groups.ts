@@ -100,6 +100,17 @@ function visibleSummaries(
   })
 }
 
+function archivedSummaries(
+  ids: readonly SessionId[],
+  list: SessionListState,
+  archived: ReadonlySet<SessionId>,
+): SessionSummary[] {
+  return ids.flatMap((id) => {
+    const summary = list.byId[id]
+    return summary !== undefined && archived.has(id) && !isHiddenOrigin(summary.origin) ? [summary] : []
+  })
+}
+
 /**
  * Visible non-archived sessions of one Workspace in membership order.
  * @param workspace - owning Workspace.
@@ -113,6 +124,21 @@ export function workspaceSessionSummaries(
   archived: ReadonlySet<SessionId>,
 ): SessionSummary[] {
   return visibleSummaries(workspace.sessionIds, list, archived)
+}
+
+/**
+ * Archived visible sessions of one Workspace in membership order.
+ * @param workspace - owning Workspace.
+ * @param list - Session catalog snapshot.
+ * @param archived - registry-global archive set.
+ * @returns the archived member sessions present in the catalog.
+ */
+export function workspaceArchivedSessionSummaries(
+  workspace: WorkspaceView,
+  list: SessionListState,
+  archived: ReadonlySet<SessionId>,
+): SessionSummary[] {
+  return archivedSummaries(workspace.sessionIds, list, archived)
 }
 
 /**
@@ -133,6 +159,27 @@ export function orphanSessionSummaries(
     if (accounted.has(id)) return []
     const summary = list.byId[id]
     return summary !== undefined && isVisibleSession(summary, archived) ? [summary] : []
+  })
+}
+
+/**
+ * Archived visible sessions outside every Workspace, computed from the visible
+ * catalog in host list order.
+ * @param workspaces - registered Workspaces.
+ * @param list - Session catalog snapshot.
+ * @param archived - registry-global archive set.
+ * @returns the archived orphan sessions.
+ */
+export function orphanArchivedSessionSummaries(
+  workspaces: readonly WorkspaceView[],
+  list: SessionListState,
+  archived: ReadonlySet<SessionId>,
+): SessionSummary[] {
+  const accounted = new Set<SessionId>(workspaces.flatMap(workspace => workspace.sessionIds))
+  return list.ids.flatMap((id) => {
+    if (accounted.has(id)) return []
+    const summary = list.byId[id]
+    return summary !== undefined && archived.has(id) && !isHiddenOrigin(summary.origin) ? [summary] : []
   })
 }
 

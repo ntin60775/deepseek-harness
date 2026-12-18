@@ -76,6 +76,7 @@ interface HarnessOverrides {
   archived?: readonly string[]
   renderSlot?: WorkspaceGroupsBrowserProps['renderSlot']
   renderFactorySlot?: WorkspaceGroupsBrowserProps['renderFactorySlot']
+  useWorkspaceAccess?: WorkspaceGroupsBrowserProps['useWorkspaceAccess']
 }
 
 function mount(overrides: HarnessOverrides = {}) {
@@ -105,6 +106,7 @@ function mount(overrides: HarnessOverrides = {}) {
   const statuses = createSnapshotStore<SessionStatusSnapshot>(overrides.statuses ?? new Map())
   const panel = createSnapshotStore<SessionPanelState>(overrides.panel ?? { spaceId: null, open: false })
   const edit = createSnapshotStore<GroupId | null>(overrides.edit ?? null)
+  const workspaceEdit = createSnapshotStore<WorkspaceId | null>(null)
   const directory = createSnapshotStore(overrides.directoryOccupied ?? true)
   const actionRequest = createSnapshotStore<WorkspaceActionRequest | null>(null)
   const open = vi.fn()
@@ -116,6 +118,10 @@ function mount(overrides: HarnessOverrides = {}) {
   })
   const closeSessionPanel = vi.fn(() => { panel.set({ ...panel.getSnapshot(), open: false }) })
   const setGroupEditTarget = vi.fn((groupId: GroupId | null) => { edit.set(groupId) })
+  const setWorkspaceEditTarget = vi.fn((workspaceId: WorkspaceId | null) => { workspaceEdit.set(workspaceId) })
+  const notifyWorkspaceRenameFailed = vi.fn()
+  const renameWorkspace = vi.fn(async () => {})
+  const deleteWorkspace = vi.fn(async () => {})
   const createGroup = vi.fn(async (title: string) => {
     const created = group(`group-${groups.getSnapshot().layout.groups.length + 1}`, [], title)
     updateLayout((layout) => { layout.groups = [...layout.groups, created] })
@@ -181,6 +187,7 @@ function mount(overrides: HarnessOverrides = {}) {
     useResource,
     useWorkspaces: bindSnapshotSelector(workspaces),
     ...allowAllAccess,
+    ...(overrides.useWorkspaceAccess === undefined ? {} : { useWorkspaceAccess: overrides.useWorkspaceAccess }),
     useStore: bindSnapshotSelector(createWorkspaceViewStore().create()),
     actions: createWorkspaceViewStore().create().actions,
     startSession,
@@ -188,8 +195,8 @@ function mount(overrides: HarnessOverrides = {}) {
     searchSessions: vi.fn(async () => ({ items: [], hasMore: false })),
     searchResultLimit: 20,
     notifyArchivedNotOpenable: vi.fn(),
-    renameWorkspace: vi.fn(async () => {}),
-    deleteWorkspace: vi.fn(async () => {}),
+    renameWorkspace,
+    deleteWorkspace,
     unarchiveSession: vi.fn(async () => {}),
     insertWorkspaceBefore: vi.fn(async () => {}),
     createWorkspace: vi.fn(async () => workspace('created', [])),
@@ -207,15 +214,19 @@ function mount(overrides: HarnessOverrides = {}) {
     closeSessionPanel,
     setGroupEditTarget,
     notifyGroupFailed,
+    setWorkspaceEditTarget,
+    notifyWorkspaceRenameFailed,
     useWorkspaceGroups: bindSnapshotSelector(groups),
     useSessionPanel: bindSnapshotSelector(panel),
     useGroupEditTarget: bindSnapshotSelector(edit),
+    useWorkspaceEditTarget: bindSnapshotSelector(workspaceEdit),
   }
   const view = render(<WorkspaceGroupsBrowser {...props} />)
   return {
-    view, props, sessions, workspaces, groups, statuses, panel, edit, directory,
+    view, props, sessions, workspaces, groups, statuses, panel, edit, workspaceEdit, directory,
     open, openSessionPanel, closeSessionPanel, createGroup, renameGroup, deleteGroup,
-    moveWorkspaceToGroup, moveGroup, setGroupEditTarget, notifyGroupFailed, actionRequest, controls,
+    moveWorkspaceToGroup, moveGroup, setGroupEditTarget, setWorkspaceEditTarget, notifyGroupFailed,
+    notifyWorkspaceRenameFailed, renameWorkspace, deleteWorkspace, actionRequest, controls,
   }
 }
 
@@ -319,23 +330,90 @@ describe('Workspace group sidebar', () => {
     expect(b.openSessionPanel).toHaveBeenCalledWith('a', 's1')
   })
 
-  it('mounts the Workspace rename and delete dialogs on the shared request', async () => {
+  it('mounts the Workspace delete dialog on the shared request', async () => {
     const b = mount({
       workspaces: [workspace('a', [], 'Alpha')],
       layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
     })
     act(() => {
       b.actionRequest.set({
-        action: 'rename', workspaceId: wid('a'), displayTitle: 'Alpha', storedTitle: 'a',
-      })
-    })
-    expect(await screen.findByText('重命名工作区')).toBeTruthy()
-    act(() => {
-      b.actionRequest.set({
-        action: 'delete', workspaceId: wid('a'), displayTitle: 'Alpha', storedTitle: 'a',
+        action: 'delete', workspaceId: wid('a'), displayTitle: 'Alpha',
       })
     })
     expect((await screen.findAllByText('删除工作区')).length).toBeGreaterThan(0)
+  })
+
+  it('renames a Workspace inline on double click, Enter/blur commit, Escape cancels, and host rejection keeps the title', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const b = mount({
+        workspaces: [workspace('a', [], 'Alpha')],
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+      })
+      fireEvent.doubleClick(screen.getByText('Alpha'))
+      const input = screen.getByLabelText<HTMLInputElement>('工作区名称')
+      expect(input.value).toBe('Alpha')
+      fireEvent.change(input, { target: { value: '  Renamed  ' } })
+      await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }) })
+      expect(b.renameWorkspace).toHaveBeenCalledWith(wid('a'), 'Renamed')
+      expect(b.setWorkspaceEditTarget).toHaveBeenCalledWith(null)
+
+      fireEvent.doubleClick(screen.getByText('Alpha'))
+      const blurInput = screen.getByLabelText<HTMLInputElement>('工作区名称')
+      fireEvent.change(blurInput, { target: { value: 'Blurred' } })
+      fireEvent.blur(blurInput)
+      expect(b.renameWorkspace).toHaveBeenLastCalledWith(wid('a'), 'Blurred')
+
+      const calls = b.renameWorkspace.mock.calls.length
+      fireEvent.doubleClick(screen.getByText('Alpha'))
+      const escapeInput = screen.getByLabelText<HTMLInputElement>('工作区名称')
+      fireEvent.change(escapeInput, { target: { value: 'Discard' } })
+      fireEvent.keyDown(escapeInput, { key: 'Escape' })
+      expect(b.renameWorkspace).toHaveBeenCalledTimes(calls)
+      expect(screen.queryByLabelText('工作区名称')).toBeNull()
+
+      fireEvent.doubleClick(screen.getByText('Alpha'))
+      fireEvent.blur(screen.getByLabelText<HTMLInputElement>('工作区名称'))
+      expect(b.renameWorkspace).toHaveBeenCalledTimes(calls)
+
+      b.renameWorkspace.mockRejectedValueOnce(new Error('name-conflict'))
+      fireEvent.doubleClick(screen.getByText('Alpha'))
+      const failingInput = screen.getByLabelText<HTMLInputElement>('工作区名称')
+      fireEvent.change(failingInput, { target: { value: 'Conflict' } })
+      await act(async () => { fireEvent.keyDown(failingInput, { key: 'Enter' }) })
+      await waitFor(() => { expect(b.notifyWorkspaceRenameFailed).toHaveBeenCalled() })
+      expect(screen.getByText('Alpha')).toBeTruthy()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('starts inline Workspace rename from a shared edit target and keeps it hidden without rename access', () => {
+    const b = mount({
+      workspaces: [workspace('a', [], 'Alpha')],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+    })
+    act(() => {
+      b.workspaceEdit.set(wid('a'))
+    })
+    expect(screen.getByLabelText<HTMLInputElement>('工作区名称').value).toBe('Alpha')
+    cleanup()
+    mount({
+      workspaces: [workspace('a', [], 'Alpha')],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+      useWorkspaceAccess: (_id: WorkspaceId, action: string) => action !== 'workspace/rename',
+    })
+    fireEvent.doubleClick(screen.getByText('Alpha'))
+    expect(screen.queryByLabelText('工作区名称')).toBeNull()
+  })
+
+  it('opens the Workspace hover card with its directory path', async () => {
+    mount({
+      workspaces: [workspace('a', [], 'Alpha')],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+    })
+    fireEvent.pointerEnter(card('a'))
+    expect(await screen.findByText('/projects/a', undefined, { timeout: 2500 })).toBeTruthy()
   })
 
   it('raises the localized group-failure notice when a group command rejects', async () => {
