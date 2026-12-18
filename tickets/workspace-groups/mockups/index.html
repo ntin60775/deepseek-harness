@@ -213,7 +213,13 @@
   /* ===== Активно сейчас ===== */
   .active-section {
     padding: 8px 8px 2px;
-    flex-shrink: 0;
+  }
+
+  .active-section > .section-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--bg-sidebar);
   }
 
   .active-section.collapsed .caret { transform: rotate(-90deg); }
@@ -223,11 +229,7 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
-    max-height: 330px;
-    overflow-y: auto;
     padding-right: 2px;
-    scrollbar-width: thin;
-    scrollbar-color: #3d3d42 transparent;
   }
 
   .active-card {
@@ -406,14 +408,17 @@
 
   /* ===== Пространства и группы ===== */
   .spaces-section {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    padding: 0 8px;
+    padding: 0 8px 8px;
   }
 
   .spaces-head { padding-top: 6px; }
+
+  .spaces-top {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--bg-sidebar);
+  }
 
   .section-actions {
     margin-left: auto;
@@ -460,20 +465,20 @@
   }
   .search-input:focus { border-color: var(--accent); }
 
-  .spaces-scroll {
+  .sidebar-scroll {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 0 0 8px;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #3d3d42 transparent;
   }
 
-  .spaces-scroll::-webkit-scrollbar,
-  .active-cards::-webkit-scrollbar,
+  .sidebar-scroll::-webkit-scrollbar,
   .detail-list::-webkit-scrollbar {
     width: 6px;
   }
-  .spaces-scroll::-webkit-scrollbar-thumb,
-  .active-cards::-webkit-scrollbar-thumb,
+  .sidebar-scroll::-webkit-scrollbar-thumb,
   .detail-list::-webkit-scrollbar-thumb {
     background: #3d3d42;
     border-radius: 3px;
@@ -1013,34 +1018,36 @@
       <div class="nav-item">⋯ Ещё</div>
     </nav>
 
-    <!-- Активно сейчас -->
-    <section class="active-section">
-      <div class="section-head js-active-head" title="Свернуть / развернуть">
-        <span>Активно сейчас</span>
-        <span class="count js-active-count">3</span>
-        <span class="caret">▾</span>
-      </div>
-      <div class="active-cards" id="activeCards"></div>
-    </section>
-
-    <!-- Пространства -->
-    <section class="spaces-section">
-      <div class="section-head spaces-head">
-        <span>Рабочие пространства</span>
-        <div class="section-actions">
-          <button class="icon-btn js-space-search-toggle" title="Поиск пространства">🔍</button>
-          <button class="icon-btn js-new-group" title="Новая группа">＋</button>
+    <div class="sidebar-scroll">
+      <!-- Активно сейчас -->
+      <section class="active-section">
+        <div class="section-head js-active-head" title="Свернуть / развернуть">
+          <span>Активно сейчас</span>
+          <span class="count js-active-count">3</span>
+          <span class="caret">▾</span>
         </div>
-      </div>
+        <div class="active-cards" id="activeCards"></div>
+      </section>
 
-      <div class="space-search-row js-space-search-row">
-        <input class="search-input js-space-search" placeholder="Фильтр пространств..." aria-label="Фильтр пространств" />
-      </div>
+      <!-- Пространства -->
+      <section class="spaces-section">
+        <div class="spaces-top">
+          <div class="section-head spaces-head">
+            <span>Рабочие пространства</span>
+            <div class="section-actions">
+              <button class="icon-btn js-space-search-toggle" title="Поиск пространства">🔍</button>
+              <button class="icon-btn js-new-group" title="Новая группа">＋</button>
+            </div>
+          </div>
 
-      <div class="spaces-scroll">
+          <div class="space-search-row js-space-search-row">
+            <input class="search-input js-space-search" placeholder="Фильтр пространств..." aria-label="Фильтр пространств" />
+          </div>
+        </div>
+
         <div class="groups-list" id="groupsList"></div>
-      </div>
-    </section>
+      </section>
+    </div>
 
     <footer class="app-footer">
       <span class="dot-online"></span>
@@ -1180,7 +1187,8 @@
   const activeCardsEl = document.getElementById('activeCards');
   const activeCountEl = document.querySelector('.js-active-count');
   const groupsListEl = document.getElementById('groupsList');
-  const spacesScrollEl = document.querySelector('.spaces-scroll');
+  const sidebarScrollEl = document.querySelector('.sidebar-scroll');
+  const spacesTopEl = document.querySelector('.spaces-top');
   const detailPanel = document.getElementById('detailPanel');
   const detailSpaceNameEl = document.querySelector('.js-detail-space-name');
   const detailCountEl = document.querySelector('.js-detail-count');
@@ -1456,7 +1464,7 @@
   }
 
   function renderGroups() {
-    const top = spacesScrollEl ? spacesScrollEl.scrollTop : 0;
+    const top = sidebarScrollEl ? sidebarScrollEl.scrollTop : 0;
     const q = state.spaceQuery.trim().toLowerCase();
 
     let html = '';
@@ -1466,45 +1474,48 @@
 
     groupsListEl.innerHTML = html || '<div class="empty-hint">Пространства не найдены</div>';
 
-    if (spacesScrollEl) spacesScrollEl.scrollTop = top;
+    if (sidebarScrollEl) sidebarScrollEl.scrollTop = top;
   }
 
   function scrollSelectedSpaceIntoView() {
     const el = groupsListEl.querySelector('.space-card.selected');
-    if (!el || !spacesScrollEl) return;
+    if (!el || !sidebarScrollEl) return;
     const r = el.getBoundingClientRect();
-    const c = spacesScrollEl.getBoundingClientRect();
+    const c = sidebarScrollEl.getBoundingClientRect();
+    const topInset = spacesTopEl ? spacesTopEl.offsetHeight : 0;
 
-    if (r.top < c.top + 4) {
-      spacesScrollEl.scrollTop -= (c.top - r.top) + 4;
+    if (r.top < c.top + topInset + 4) {
+      sidebarScrollEl.scrollTop -= (c.top + topInset - r.top) + 4;
     } else if (r.bottom > c.bottom - 4) {
-      spacesScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
+      sidebarScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
     }
   }
 
   function scrollSpaceIntoView(spaceId) {
     const el = groupsListEl.querySelector('.space-card[data-space-id="' + spaceId + '"]');
-    if (!el || !spacesScrollEl) return;
+    if (!el || !sidebarScrollEl) return;
     const r = el.getBoundingClientRect();
-    const c = spacesScrollEl.getBoundingClientRect();
+    const c = sidebarScrollEl.getBoundingClientRect();
+    const topInset = spacesTopEl ? spacesTopEl.offsetHeight : 0;
 
-    if (r.top < c.top + 4) {
-      spacesScrollEl.scrollTop -= (c.top - r.top) + 4;
+    if (r.top < c.top + topInset + 4) {
+      sidebarScrollEl.scrollTop -= (c.top + topInset - r.top) + 4;
     } else if (r.bottom > c.bottom - 4) {
-      spacesScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
+      sidebarScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
     }
   }
 
   function scrollGroupIntoView(groupId) {
     const el = groupsListEl.querySelector('.group-card[data-group-id="' + groupId + '"]');
-    if (!el || !spacesScrollEl) return;
+    if (!el || !sidebarScrollEl) return;
     const r = el.getBoundingClientRect();
-    const c = spacesScrollEl.getBoundingClientRect();
+    const c = sidebarScrollEl.getBoundingClientRect();
+    const topInset = spacesTopEl ? spacesTopEl.offsetHeight : 0;
 
-    if (r.top < c.top + 4) {
-      spacesScrollEl.scrollTop -= (c.top - r.top) + 4;
+    if (r.top < c.top + topInset + 4) {
+      sidebarScrollEl.scrollTop -= (c.top + topInset - r.top) + 4;
     } else if (r.bottom > c.bottom - 4) {
-      spacesScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
+      sidebarScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
     }
   }
 
@@ -1860,13 +1871,13 @@
   }
 
   function refreshAfterStateChange() {
-    const sTop = spacesScrollEl ? spacesScrollEl.scrollTop : 0;
+    const sTop = sidebarScrollEl ? sidebarScrollEl.scrollTop : 0;
     const dTop = detailListEl.scrollTop;
 
     renderActiveCards();
     renderGroups();
 
-    if (spacesScrollEl) spacesScrollEl.scrollTop = sTop;
+    if (sidebarScrollEl) sidebarScrollEl.scrollTop = sTop;
 
     renderDetail();
     detailListEl.scrollTop = dTop;
@@ -2035,7 +2046,7 @@
     }
   });
 
-  spacesScrollEl.addEventListener('scroll', closeSpaceMenu, { passive: true });
+  sidebarScrollEl.addEventListener('scroll', closeSpaceMenu, { passive: true });
   window.addEventListener('resize', closeSpaceMenu);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeSpaceMenu();
