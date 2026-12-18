@@ -2,10 +2,11 @@ import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, Ic
 import { SessionMenu } from './session-actions/SessionMenu.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /**
- * Workspace plugin, browser half. Three registrations: WorkspaceGroupsBrowser
+ * Workspace plugin, browser half. Four registrations: WorkspaceGroupsBrowser
  * fills the sidebar shell's `sidebar.workspaces` hole (the group and Workspace
  * browsing region), SessionPanel fills the left session-panel overlay hole
- * (`main.sessions`), and WorkspacePicker fills the conversation hero's picker
+ * (`main.sessions`), ActiveTabs fills `main.tabs` above the selected main
+ * panel, and WorkspacePicker fills the conversation hero's picker
  * hole (`conversation.hero.workspace` — both hero forms). The `workspace.picker`
  * Component Factory renders the same picker for other plugins. Each picker
  * surface declares its own `single` directory-flow child hole for the composed
@@ -43,6 +44,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 // Type-only: pulls the useSessionStatus root standard-hook merge.
 import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import {
+  type ActiveTabsInjected,
   type ArchiveSessionInjected, type DeleteSessionInjected, type DirectoryFlowSlotName, type ForkSessionInjected,
   menuOpenStateFactory, type PinSessionInjected,
   type SessionArchiveConfirmInjected, type SessionArchiveConfirmRequest,
@@ -56,6 +58,7 @@ import { UiWorkspaceService } from './navigation.ts'
 import { createWorkspaceViewStore } from './stores.ts'
 import { LOOSE_SPACE_KEY, nextGroupTitle } from './groups.ts'
 import { WorkspaceGroupsBrowser } from './groups/GroupsBrowser.tsx'
+import { ActiveTabs } from './groups/ActiveTabs.tsx'
 import { SessionPanel } from './groups/SessionPanel.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from './session-actions/ArchiveSession.tsx'
 import { DeleteSessionRowButton, SessionDeleteConfirmDialog } from './session-actions/DeleteSession.tsx'
@@ -69,6 +72,7 @@ import { en, ja, es, fr, de, ru, pt, zh, type WorkspaceKey } from './locales.ts'
 
 export type { StartSessionOptions, UiWorkspace } from './navigation.ts'
 export type {
+  ActiveTabsInjected, ActiveTabsProps,
   DirectoryFlowOwnerProps, DirectoryFlowSlotName, DirectoryPickingHooks, DirectoryPickingInjected,
   MenuOpenState, RowToast, SessionDragType, SessionPanelInjected, SessionPanelProps, SessionPanelState,
   SessionRenameTarget, SessionRowOwnerProps, UseMenuOpenState, WorkspaceBrowserInjected,
@@ -223,6 +227,10 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const openSessionPanel: WorkspaceGroupsBrowserInjected['openSessionPanel'] = (spaceId, sessionId) => {
     sessionPanel.set({ spaceId, open: true })
     if (sessionId !== undefined) uiWorkspace.openSession(sessionId)
+  }
+  const selectSessionSpace = (spaceId: Parameters<ActiveTabsInjected['selectSessionSpace']>[0]): void => {
+    const state = sessionPanel.getSnapshot()
+    if (state.spaceId !== spaceId) sessionPanel.set({ ...state, spaceId })
   }
   const setGroupEditTarget: WorkspaceGroupsBrowserInjected['setGroupEditTarget'] = (groupId) => {
     groupEditTarget.set(groupId)
@@ -543,6 +551,16 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     notifySessionRenameFailed: () => { notify({ kind: 'sessionRenameFailed' }) },
     notifyArchivedNotOpenable: () => { notify({ kind: 'archivedNotOpenable' }) },
   })
+  const activeTabsInjected = (): ActiveTabsInjected => ({
+    hooks: { workspaceGroups: workspaceGroups.list },
+    openSession,
+    selectSessionSpace,
+  })
+  ctx.slots.inject('main.tabs', () => ctx.slots.register({
+    name: 'main.tabs',
+    locale: NS,
+    inject: activeTabsInjected,
+  }, ActiveTabs))
   ctx.slots.inject('main.sessions', () => ctx.slots.register({
     name: 'main.sessions',
     children: {

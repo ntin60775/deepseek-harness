@@ -246,6 +246,19 @@ describe('AppFrame', () => {
     expect(overlay?.previousElementSibling?.contains(getByTestId('main-content'))).toBe(true)
   })
 
+  it('mounts the main.tabs strip above the selected main panel in the center column', () => {
+    const { getByTestId, slotCalls } = mountFrame()
+    expect(slotCalls.find(c => c.key === 'main.tabs')).toEqual({
+      key: 'main.tabs', props: {}, options: undefined,
+    })
+    const tabs = getByTestId('main.tabs-content').closest('[data-main-tabs]')
+    const main = getByTestId('main-content')
+    expect(tabs).not.toBeNull()
+    expect(tabs?.nextElementSibling?.contains(main)).toBe(true)
+    // The strip stays outside every main-panel choice, so it renders on global pages too.
+    expect(tabs?.parentElement?.contains(getByTestId('main.sessions-content'))).toBe(true)
+  })
+
   it('renders the column and bottom outlets without a current Session', () => {
     selectedSession = undefined
     const { frame, getByTestId } = mountFrame()

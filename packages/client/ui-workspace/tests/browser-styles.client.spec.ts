@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync(fileURLToPath(new URL('../src/client/rows/WorkspaceBrowser.module.css', import.meta.url)), 'utf8')
 const rowsCss = readFileSync(fileURLToPath(new URL('../src/client/rows/Rows.module.css', import.meta.url)), 'utf8')
 const panelCss = readFileSync(fileURLToPath(new URL('../src/client/groups/SessionPanel.module.css', import.meta.url)), 'utf8')
+const activeTabsCss = readFileSync(fileURLToPath(new URL('../src/client/groups/ActiveTabs.module.css', import.meta.url)), 'utf8')
 
 /**
  * Declarations of one selector rule, keyed by property with whitespace collapsed.
@@ -222,5 +223,13 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(actions?.get('display')).toBe('inline-flex')
     expect(panelCss).not.toMatch(/\.row:hover\s+\.rowActions/)
     expect(panelCss).not.toMatch(/\.row\.menuOpen\s+\.rowActions/)
+  })
+
+  it('keeps the active-session tab row horizontally scrollable', () => {
+    const tabs = declarationsFrom(activeTabsCss, '.tabs')
+    expect(tabs?.get('display')).toBe('flex')
+    expect(tabs?.get('overflow-x')).toBe('auto')
+    expect(tabs?.get('min-width')).toBe('0')
+    expect(declarationsFrom(activeTabsCss, '.tab')?.get('flex')).toBe('0 0 180px')
   })
 })

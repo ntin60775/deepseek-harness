@@ -36,7 +36,7 @@ export interface AppFrameInjected {
 /** Full composed props: runtime, child slots, store, locale, and injected posture. */
 export type AppFrameProps =
   & PropsRuntime<'root'>
-  & PropsRenderSlots<'sidebar' | 'main.sessions' | 'main' | 'rightbar' | 'shell.bottom' | 'shell.overlay' | 'shell.leading'>
+  & PropsRenderSlots<'sidebar' | 'main.tabs' | 'main.sessions' | 'main' | 'rightbar' | 'shell.bottom' | 'shell.overlay' | 'shell.leading'>
   & PropsStore<ReturnType<typeof createLayoutStore>>
   & PropsLocale<'common'>
   & InjectFace<AppFrameInjected>
@@ -301,6 +301,7 @@ export function AppFrame({
   const main = useMemo(() => (
     <MainPanel usePanelInfo={usePanelInfo} renderSlot={renderSlot} />
   ), [usePanelInfo, renderSlot])
+  const mainTabs = useMemo(() => renderSlot('main.tabs', {}), [renderSlot])
   const overlays = useMemo(() => renderSlot('shell.overlay', {}), [renderSlot])
   // The leading seat serves drawers and fully hidden macOS sidebars.
   // Windows native captions keep their controls in the caption row instead.
@@ -341,6 +342,7 @@ export function AppFrame({
       </div>
       <>
         <CenterColumn inert={drawerOpen}>
+          <div className={css.mainTabs} data-main-tabs>{mainTabs}</div>
           {main}
           <div className={css.mainSessions} data-main-sessions>{renderSlot('main.sessions', {})}</div>
         </CenterColumn>

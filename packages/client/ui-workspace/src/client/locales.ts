@@ -158,6 +158,7 @@ export const zh = {
   'status.waitingApproval': '等待审批',
   'status.planReview': '计划待审',
   'status.waitingAnswer': '等待回答',
+  'status.waitingInput': '等待输入',
   'status.compact.approval': '待审批',
   'status.compact.planReview': '计划待审',
   'status.compact.answer': '待回答',
@@ -177,6 +178,8 @@ export const zh = {
   'time.months': '{n}个月',
   'time.years': '{n}年',
   'time.ago': '{t}前',
+  'tab.aria': '活动会话',
+  'tab.updated': '更新于 {t}',
 } satisfies Record<string, string>
 
 /** The workspace namespace key union. */
@@ -336,6 +339,7 @@ export const en = {
   'status.waitingApproval': 'Waiting for approval',
   'status.planReview': 'Plan awaiting review',
   'status.waitingAnswer': 'Waiting for answer',
+  'status.waitingInput': 'Waiting for input',
   'status.compact.approval': 'Approval',
   'status.compact.planReview': 'Plan review',
   'status.compact.answer': 'Answer',
@@ -355,6 +359,8 @@ export const en = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': '{t} ago',
+  'tab.aria': 'Active sessions',
+  'tab.updated': 'Updated {t}',
 } satisfies Record<WorkspaceKey, string>
 
 /** Japanese copy, checked against the English keys. */
@@ -511,6 +517,7 @@ export const ja = {
   'status.waitingApproval': '承認待ち',
   'status.planReview': '計画のレビュー待ち',
   'status.waitingAnswer': '回答待ち',
+  'status.waitingInput': '入力待ち',
   'status.compact.approval': '承認',
   'status.compact.planReview': '計画レビュー',
   'status.compact.answer': '回答',
@@ -530,6 +537,8 @@ export const ja = {
   'time.months': '{n}か月',
   'time.years': '{n}年',
   'time.ago': '{t}前',
+  'tab.aria': 'アクティブなセッション',
+  'tab.updated': '更新 {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -686,6 +695,7 @@ export const es = {
   'status.waitingApproval': 'Esperando aprobación',
   'status.planReview': 'Plan pendiente de revisión',
   'status.waitingAnswer': 'esperando respuesta',
+  'status.waitingInput': 'esperando entrada',
   'status.compact.approval': 'Aprobación',
   'status.compact.planReview': 'Revisión del plan',
   'status.compact.answer': 'respuesta',
@@ -705,6 +715,8 @@ export const es = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': 'Hace {t}',
+  'tab.aria': 'Sesiones activas',
+  'tab.updated': 'Actualizado {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -861,6 +873,7 @@ export const fr = {
   'status.waitingApproval': "En attente d'approbation",
   'status.planReview': "Plan en attente d'examen",
   'status.waitingAnswer': 'En attente de réponse',
+  'status.waitingInput': 'En attente de saisie',
   'status.compact.approval': 'Approbation',
   'status.compact.planReview': 'Révision des plans',
   'status.compact.answer': 'Réponse',
@@ -880,6 +893,8 @@ export const fr = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': 'Il y a {t}',
+  'tab.aria': 'Séances actives',
+  'tab.updated': 'Mis à jour {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -1036,6 +1051,7 @@ export const de = {
   'status.waitingApproval': 'Warten auf Genehmigung',
   'status.planReview': 'Plan wartet auf Überprüfung',
   'status.waitingAnswer': 'Warte auf Antwort',
+  'status.waitingInput': 'Wartet auf Eingabe',
   'status.compact.approval': 'Zustimmung',
   'status.compact.planReview': 'Planüberprüfung',
   'status.compact.answer': 'Antwort',
@@ -1055,6 +1071,8 @@ export const de = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': 'Vor {t}',
+  'tab.aria': 'Aktive Sitzungen',
+  'tab.updated': 'Aktualisiert {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -1211,6 +1229,7 @@ export const ru = {
   'status.waitingApproval': 'Ожидание одобрения',
   'status.planReview': 'План ожидает рассмотрения',
   'status.waitingAnswer': 'Ожидание ответа',
+  'status.waitingInput': 'Ждёт ввода',
   'status.compact.approval': 'Одобрение',
   'status.compact.planReview': 'Обзор плана',
   'status.compact.answer': 'Ответ',
@@ -1230,6 +1249,8 @@ export const ru = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': '{t} назад',
+  'tab.aria': 'Активные сессии',
+  'tab.updated': 'обновлено {t}',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -1386,6 +1407,7 @@ export const pt = {
   'status.waitingApproval': 'Aguardando aprovação',
   'status.planReview': 'Plano aguardando revisão',
   'status.waitingAnswer': 'Esperando por resposta',
+  'status.waitingInput': 'Aguardando entrada',
   'status.compact.approval': 'Aprovação',
   'status.compact.planReview': 'Revisão do plano',
   'status.compact.answer': 'Resposta',
@@ -1405,4 +1427,6 @@ export const pt = {
   'time.months': '{n} mês',
   'time.years': '{n}s',
   'time.ago': '{t} atrás',
+  'tab.aria': 'Sessões ativas',
+  'tab.updated': 'Atualizado {t}',
 } satisfies Record<keyof typeof en, string>

@@ -10,6 +10,7 @@ const NEW_KEYS = [
   'group.noGroup', 'group.loose', 'group.new', 'group.newNumbered', 'group.nameField', 'group.delete',
   'group.drag', 'group.empty', 'group.ungroupedEmpty', 'group.activeSessions', 'group.renameHint',
   'group.moveTo', 'panel.aria', 'panel.close', 'panel.empty', 'panel.noMatches', 'toast.groupFailed',
+  'status.waitingInput', 'tab.aria', 'tab.updated',
 ] as const
 
 /** Synthetic group names required by the spec in each shipped locale. */
@@ -41,5 +42,12 @@ describe('workspace group and panel dictionaries', () => {
       expect(dictionary['group.noGroup'], language).not.toBe(dictionary['group.loose'])
       expect(dictionary['group.new']).not.toBe(dictionary['group.noGroup'])
     }
+  })
+
+  it('names the aggregated pending tab status in all eight dictionaries', () => {
+    for (const [language, dictionary] of Object.entries(dictionaries)) {
+      expect(dictionary['status.waitingInput'], `${language} status.waitingInput`).toBeTruthy()
+    }
+    expect(ru['status.waitingInput']).toBe('Ждёт ввода')
   })
 })

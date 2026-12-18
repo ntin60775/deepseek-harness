@@ -1,5 +1,5 @@
 /**
- * ui-workspace contracts. Two registrations and one Component Factory share
+ * ui-workspace contracts. Three registrations and one Component Factory share
  * this package:
  *
  * - WorkspaceGroupsBrowser fills the sidebar shell's `sidebar.workspaces` hole —
@@ -8,6 +8,8 @@
  *   consumes the shell's two-fact owner share (wide / expandSidebar).
  * - WorkspacePicker fills the conversation empty-state hole (menu + error
  *   dialog shared with the browser).
+ * - ActiveTabs fills the layout frame's `main.tabs` hole above the selected
+ *   main panel.
  * - The `workspace.picker` Factory renders the same picker for other
  *   plugins' surfaces (see `SlotFactoryMap` below).
  *
@@ -347,6 +349,18 @@ export interface SessionPanelState {
   readonly open: boolean
 }
 
+/** Injected share of the active-session strip occupying `main.tabs`. */
+export interface ActiveTabsInjected {
+  hooks: {
+    /** Current durable group layout snapshot. */
+    workspaceGroups: HostObservable<WorkspaceGroupsSnapshot>
+  }
+  /** Open a Session, returning the main area to its Conversation without opening the session panel. */
+  openSession: (sessionId: SessionId) => void
+  /** Select a panel space while preserving whether the session panel is open. */
+  selectSessionSpace: (spaceId: SessionPanelSpaceId) => void
+}
+
 /**
  * Browser-private injected share for the group sidebar: the legacy browser
  * callbacks plus Workspace group commands, shared panel state, and inline
@@ -439,6 +453,13 @@ export type SessionPanelProps =
   >
   & Omit<SessionPanelInjected, 'hooks'>
   & PropsHooks<SessionPanelInjected['hooks']>
+  & PropsLocale<'workspace'>
+
+/** Full props of the active-session strip occupying `main.tabs`. */
+export type ActiveTabsProps =
+  PropsRuntime<'main.tabs'>
+  & Omit<ActiveTabsInjected, 'hooks'>
+  & PropsHooks<ActiveTabsInjected['hooks']>
   & PropsLocale<'workspace'>
 
 /** The browser's declared viewing store handle, shared with the row actions that write view state. */

@@ -71,6 +71,13 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
      */
     'sidebar': { kind: 'single'; scope: 'root'; owner: SidebarOwnerProps }
     /**
+     * Horizontal strip inside the central column above the selected main
+     * panel, visible with the Conversation and every global panel. The
+     * occupant owns its height and visibility and remains mounted across
+     * main-panel navigation. It receives no Session binding.
+     */
+    'main.tabs': { kind: 'single'; scope: 'root' }
+    /**
      * Left overlay sheet inside the central column, above the selected main
      * panel. An occupant renders nothing while its own surface is closed, so
      * the seat stays mounted across main-panel navigation.
@@ -213,6 +220,7 @@ export function apply(ctx: ClientContext): void {
       locale: 'common',
       children: {
         'sidebar': { kind: 'single', scope: 'root' },
+        'main.tabs': { kind: 'single', scope: 'root' },
         'main.sessions': { kind: 'single', scope: 'root' },
         'main': { kind: 'keyed', scope: 'root' },
         'rightbar': { kind: 'single', scope: 'root' },

@@ -16,11 +16,12 @@ import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { WorkspaceBrowserInjected, WorkspaceGroupsBrowserInjected, WorkspacePickerInjected } from '@deepseek-ai/dsh-client-ui-workspace/client'
 import {
-  type ArchiveSessionInjected, type DeleteSessionInjected, menuOpenStateFactory, type PinSessionInjected,
+  type ActiveTabsInjected, type ArchiveSessionInjected, type DeleteSessionInjected, menuOpenStateFactory, type PinSessionInjected,
   type RowToastInjected, type SessionArchiveConfirmInjected, type SessionDeleteConfirmInjected, type SessionPanelInjected,
   type WorkspaceViewStoreHandle,
 } from '../src/client/contract/slots.ts'
 import { WorkspaceGroupsBrowser } from '../src/client/groups/GroupsBrowser.tsx'
+import { ActiveTabs } from '../src/client/groups/ActiveTabs.tsx'
 import { SessionPanel } from '../src/client/groups/SessionPanel.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from '../src/client/session-actions/ArchiveSession.tsx'
 import { DeleteSessionRowButton, SessionDeleteConfirmDialog } from '../src/client/session-actions/DeleteSession.tsx'
@@ -198,7 +199,7 @@ async function bench(access: 'fake' | 'static' = 'fake') {
   }
 }
 
-type HoleName = 'sidebar.workspaces' | 'main.sessions' | 'conversation.hero.workspace' | 'conversation.empty.workspace' | 'shell.overlay'
+type HoleName = 'sidebar.workspaces' | 'main.tabs' | 'main.sessions' | 'conversation.hero.workspace' | 'conversation.empty.workspace' | 'shell.overlay'
 
 const MENU_ITEM = 'sidebar.workspaces.session.menu.item'
 const ROW_ACTION = 'sidebar.workspaces.session.row.action'
@@ -311,9 +312,10 @@ describe('ui-workspace apply', () => {
 
   it('registers browser and pickers for declarations arriving before or after apply', async () => {
     const before = await bench()
-    declare(before.slots, 'sidebar.workspaces', 'main.sessions')
+    declare(before.slots, 'sidebar.workspaces', 'main.tabs', 'main.sessions')
     await before.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
     expect(before.slots.entries('sidebar.workspaces')[0]!.component).toBe(WorkspaceGroupsBrowser)
+    expect(before.slots.entries('main.tabs')[0]!.component).toBe(ActiveTabs)
     expect(before.slots.entries('main.sessions')[0]!.component).toBe(SessionPanel)
     // Copy rides the standard locale seat: the entry declares the namespace
     // and apply registered both dictionaries.
@@ -322,13 +324,36 @@ describe('ui-workspace apply', () => {
 
     const after = await bench()
     await after.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
-    declare(after.slots, 'sidebar.workspaces', 'main.sessions', 'conversation.hero.workspace', 'conversation.empty.workspace', 'shell.overlay')
+    declare(after.slots, 'sidebar.workspaces', 'main.tabs', 'main.sessions', 'conversation.hero.workspace', 'conversation.empty.workspace', 'shell.overlay')
     await Promise.resolve()
+    expect(after.slots.entries('main.tabs')[0]!.component).toBe(ActiveTabs)
     expect(after.slots.entries('conversation.hero.workspace')[0]!.component).toBe(WorkspacePicker)
     // The row actions follow the session panel's own declaration, whenever it lands.
     expect(after.slots.entries(MENU_ITEM)).toHaveLength(0)
     expect(after.slots.entries(ROW_ACTION)).toHaveLength(3)
     expect(after.slots.entries('shell.overlay')).toHaveLength(3)
+  })
+
+  it('registers the active-session strip in main.tabs and opens Sessions without expanding the panel', async () => {
+    const b = await bench()
+    declare(b.slots, 'sidebar.workspaces', 'main.tabs', 'main.sessions')
+    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
+    const tabs = faceOf(b.slots.entries('main.tabs')[0]!) as ActiveTabsInjected
+    const panel = faceOf(b.slots.entries('main.sessions')[0]!) as SessionPanelInjected
+    expect(panel.hooks.sessionPanel.getSnapshot()).toEqual({ spaceId: null, open: false })
+    b.retain.mockClear()
+    tabs.openSession('session' as never)
+    expect(b.retain).toHaveBeenCalledWith('session', { source: 'mainView', facets: { conversation: true } })
+    expect(b.selectPanel).toHaveBeenCalledWith(null)
+    expect(panel.hooks.sessionPanel.getSnapshot()).toEqual({ spaceId: null, open: false })
+    tabs.selectSessionSpace('ws' as never)
+    expect(panel.hooks.sessionPanel.getSnapshot()).toEqual({ spaceId: 'ws', open: false })
+    // Selecting the space while the panel is already open preserves that state.
+    const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceGroupsBrowserInjected
+    browser.openSessionPanel('other' as never)
+    expect(panel.hooks.sessionPanel.getSnapshot()).toEqual({ spaceId: 'other', open: true })
+    tabs.selectSessionSpace('ws' as never)
+    expect(panel.hooks.sessionPanel.getSnapshot()).toEqual({ spaceId: 'ws', open: true })
   })
 
   it('declares the two Session row lists and registers the shipped actions and overlay surfaces into them', async () => {
@@ -1005,7 +1030,7 @@ describe('ui-workspace apply', () => {
 
   it('unregisters every entry on teardown', async () => {
     const b = await bench()
-    declare(b.slots, 'sidebar.workspaces', 'main.sessions', 'conversation.hero.workspace', 'conversation.empty.workspace', 'shell.overlay')
+    declare(b.slots, 'sidebar.workspaces', 'main.tabs', 'main.sessions', 'conversation.hero.workspace', 'conversation.empty.workspace', 'shell.overlay')
     const fiber = b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 }))
     await fiber.await()
     expect(b.slots.entries(MENU_ITEM)).toHaveLength(0)
@@ -1013,6 +1038,7 @@ describe('ui-workspace apply', () => {
     expect(b.slots.entries('shell.overlay')).toHaveLength(3)
     await fiber.dispose()
     expect(b.slots.entries('sidebar.workspaces')).toHaveLength(0)
+    expect(b.slots.entries('main.tabs')).toHaveLength(0)
     expect(b.slots.entries('main.sessions')).toHaveLength(0)
     expect(b.slots.entries('conversation.hero.workspace')).toHaveLength(0)
     // The row lists collapse with the session panel declaration; the overlay
