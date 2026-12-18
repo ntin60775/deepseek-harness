@@ -3667,84 +3667,6 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-message-feedback -->
 
-<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-mission -->
-<a id="deepseek-aidsh-mission"></a>
-
-## `@deepseek-ai/dsh-mission`
-
-- `inject`: `storageDomain` · `sessionController` · `sessions` · `agentDefaultModel` · `sessionProjections` · `worktrees` · `sandboxPolicy` · `workspaceRegistry`
-- `refs`: [`SandboxMode`](subsystems/sandbox.zh.md) · `Volatile` (`@deepseek-ai/cordis`)
-- `source`: [`packages/experimental/mission/src/config.ts`](../packages/experimental/mission/src/config.ts)
-
-```ts config-catalog
-/**
- * Mission mode configuration as the running Loader hands it to the service.
- *
- * Every group is a settings field, so the row's Configure page can edit it
- * without remounting the plugin; the service resolves the values once at load.
- */
-export interface Config {
-  /** Absolute repository root every application path resolves against. */
-  readonly repository: Volatile<string>
-  /** Application registry the Mission slice is chosen from. */
-  readonly applications: Volatile<readonly MissionApplicationConfig[]>
-  /** Route per mode role. */
-  readonly roles: Volatile<MissionRoles>
-  /** Executor policy. */
-  readonly executor: Volatile<MissionExecutorConfig>
-  /** Projection-validation pool: exactly three distinct routes. */
-  readonly validationPool: Volatile<readonly MissionRoute[]>
-}
-
-/** Registry entry declaring one application the mode may change. */
-export interface MissionApplicationConfig {
-  /** Registry name, unique inside the configuration. */
-  name: string
-  /** Repository-relative or absolute path of the application root. */
-  path: string
-  /** Agent preset the application's executor Session runs; the mode default when absent. */
-  preset?: string
-}
-
-/** Roles the mode spawns, each pinned to one route. */
-export interface MissionRoles {
-  /** Verdict and design role. */
-  architect: MissionRoute
-  /** Slicing and merge-driving role. */
-  lead: MissionRoute
-  /** One Session per application. */
-  executor: MissionRoute
-}
-
-/** Policy the mode writes into every executor Session and its checkout. */
-export interface MissionExecutorConfig {
-  /** Sandbox mode recorded on the executor Session and used for its checkout. */
-  sandboxMode: SandboxMode
-  /** Step limit the Mission domain enforces; unlimited when absent. */
-  maxSteps?: number
-  /** Duration limit in minutes the Mission domain enforces; unlimited when absent. */
-  maxMinutes?: number
-  /** Extra writable roots recorded on the executor Session, such as a dependency store outside the checkout. */
-  writableRoots?: readonly string[]
-  /**
-   * Argv commands that prepare each fresh checkout, run in order before its
-   * Session starts; the deployment names its package manager here.
-   */
-  bootstrap?: readonly (readonly string[])[]
-}
-
-/** One model route a mode role or the projection-validation pool runs on. */
-export interface MissionRoute {
-  /** LLM provider id. */
-  provider: string
-  /** Model id inside that provider. */
-  model: string
-  /** Reasoning effort id the route selects; absent for models without effort tiers. */
-  reasoningEffort?: string
-}
-```
-<!-- END GENERATED config-catalog:@deepseek-ai/dsh-mission -->
-
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-notion -->
 <a id="deepseek-aidsh-notion"></a>
 
@@ -6929,7 +6851,6 @@ export interface Config {
 | `@deepseek-ai/dsh-llm-deepseek` | — | [`packages/llm/llm-deepseek/src/index.ts`](../packages/llm/llm-deepseek/src/index.ts) |
 | `@deepseek-ai/dsh-llm-mock-server` | — | [`packages/test-support/llm-mock-server/src/index.ts`](../packages/test-support/llm-mock-server/src/index.ts) |
 | `@deepseek-ai/dsh-loader-smoke` | — | [`packages/test-support/loader-smoke/src/index.ts`](../packages/test-support/loader-smoke/src/index.ts) |
-| `@deepseek-ai/dsh-mission-bundle` | — | [`packages/experimental/mission-bundle/src/index.ts`](../packages/experimental/mission-bundle/src/index.ts) |
 | `@deepseek-ai/dsh-native-command` | — | [`packages/util/native-command/src/index.ts`](../packages/util/native-command/src/index.ts) |
 | `@deepseek-ai/dsh-office-frame-forwarding-bundle` | — | [`packages/experimental/office-frame-forwarding-bundle/src/index.ts`](../packages/experimental/office-frame-forwarding-bundle/src/index.ts) |
 | `@deepseek-ai/dsh-official-bundles` | — | [`packages/util/official-bundles/src/index.ts`](../packages/util/official-bundles/src/index.ts) |

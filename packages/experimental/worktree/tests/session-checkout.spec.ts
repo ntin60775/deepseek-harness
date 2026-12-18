@@ -1,6 +1,6 @@
 /**
- * Acceptance K6.2 of the Mission mode slice: the worktree runtime allocates a
- * checkout for a Session that does not exist yet — a branch from the local
+ * The worktree runtime allocates a checkout for a Session that does not exist
+ * yet — a branch from the local
  * revision, a bootstrap that installs dependencies within the caller's policy
  * and links the skills the checkout does not carry — and releases it later
  * without deleting the branch.
