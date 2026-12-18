@@ -88,6 +88,20 @@ function mount(overrides: HarnessOverrides = {}) {
     archivedSessionIds: (overrides.archived ?? []).map(sid),
   })
   const groups = createSnapshotStore<WorkspaceGroupsSnapshot>(groupsState(overrides.layout ?? emptyLayout()))
+  const updateLayout = (mutate: (layout: {
+    groups: { groupId: GroupId; title: string; color: GroupColor; workspaceIds: WorkspaceId[] }[]
+    ungroupedWorkspaceIds: WorkspaceId[]
+  }) => void): void => {
+    const current = groups.getSnapshot()
+    const next = {
+      groups: current.layout.groups.map(item => ({
+        ...item, workspaceIds: [...item.workspaceIds],
+      })),
+      ungroupedWorkspaceIds: [...current.layout.ungroupedWorkspaceIds],
+    }
+    mutate(next)
+    groups.set({ ...current, layout: next })
+  }
   const statuses = createSnapshotStore<SessionStatusSnapshot>(overrides.statuses ?? new Map())
   const panel = createSnapshotStore<SessionPanelState>(overrides.panel ?? { spaceId: null, open: false })
   const edit = createSnapshotStore<GroupId | null>(overrides.edit ?? null)
@@ -102,31 +116,31 @@ function mount(overrides: HarnessOverrides = {}) {
   const setGroupEditTarget = vi.fn((groupId: GroupId | null) => { edit.set(groupId) })
   const createGroup = vi.fn(async (title: string) => {
     const created = group(`group-${groups.getSnapshot().layout.groups.length + 1}`, [], title)
-    groups.update((draft) => { draft.layout.groups = [...draft.layout.groups, created] })
+    updateLayout((layout) => { layout.groups = [...layout.groups, created] })
     return created
   })
   const renameGroup = vi.fn(async (groupId: GroupId, title: string) => {
-    groups.update((draft) => {
-      draft.layout.groups = draft.layout.groups.map(item => item.groupId === groupId ? { ...item, title } : item)
+    updateLayout((layout) => {
+      layout.groups = layout.groups.map(item => item.groupId === groupId ? { ...item, title } : item)
     })
     return groups.getSnapshot().layout.groups.find(item => item.groupId === groupId)!
   })
   const deleteGroup = vi.fn(async (groupId: GroupId) => {
-    groups.update((draft) => {
-      const target = draft.layout.groups.find(item => item.groupId === groupId)
-      draft.layout.groups = draft.layout.groups.filter(item => item.groupId !== groupId)
-      if (target !== undefined) draft.layout.ungroupedWorkspaceIds = [...draft.layout.ungroupedWorkspaceIds, ...target.workspaceIds]
+    updateLayout((layout) => {
+      const target = layout.groups.find(item => item.groupId === groupId)
+      layout.groups = layout.groups.filter(item => item.groupId !== groupId)
+      if (target !== undefined) layout.ungroupedWorkspaceIds = [...layout.ungroupedWorkspaceIds, ...target.workspaceIds]
     })
   })
   const moveWorkspaceToGroup = vi.fn(async (workspaceId: WorkspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId) => {
-    groups.update((draft) => {
-      draft.layout.groups = draft.layout.groups.map(item => ({
+    updateLayout((layout) => {
+      layout.groups = layout.groups.map(item => ({
         ...item, workspaceIds: item.workspaceIds.filter(id => id !== workspaceId),
       }))
-      draft.layout.ungroupedWorkspaceIds = draft.layout.ungroupedWorkspaceIds.filter(id => id !== workspaceId)
+      layout.ungroupedWorkspaceIds = layout.ungroupedWorkspaceIds.filter(id => id !== workspaceId)
       const target = groupId === null
-        ? draft.layout.ungroupedWorkspaceIds
-        : draft.layout.groups.find(item => item.groupId === groupId)?.workspaceIds
+        ? layout.ungroupedWorkspaceIds
+        : layout.groups.find(item => item.groupId === groupId)?.workspaceIds
       if (target === undefined) return
       const at = beforeWorkspaceId === undefined ? target.length : target.indexOf(beforeWorkspaceId)
       if (at === -1) target.push(workspaceId)
@@ -134,13 +148,13 @@ function mount(overrides: HarnessOverrides = {}) {
     })
   })
   const moveGroup = vi.fn(async (groupId: GroupId, beforeGroupId?: GroupId) => {
-    groups.update((draft) => {
-      const target = draft.layout.groups.find(item => item.groupId === groupId)
+    updateLayout((layout) => {
+      const target = layout.groups.find(item => item.groupId === groupId)
       if (target === undefined) return
-      const without = draft.layout.groups.filter(item => item.groupId !== groupId)
+      const without = layout.groups.filter(item => item.groupId !== groupId)
       const at = beforeGroupId === undefined ? without.length : without.findIndex(item => item.groupId === beforeGroupId)
       const index = at === -1 ? without.length : at
-      draft.layout.groups = [...without.slice(0, index), target, ...without.slice(index)]
+      layout.groups = [...without.slice(0, index), target, ...without.slice(index)]
     })
   })
   const props: WorkspaceGroupsBrowserProps = {
@@ -241,12 +255,12 @@ describe('Workspace group sidebar', () => {
     fireEvent.click(card('a'))
     expect(b.openSessionPanel).toHaveBeenCalledWith('a', 'active')
     b.openSessionPanel.mockClear()
-    act(() => { b.panel.set({ spaceId: 'a', open: true }) })
+    act(() => { b.panel.set({ spaceId: wid('a'), open: true }) })
     fireEvent.click(card('a'))
     expect(b.openSessionPanel).toHaveBeenCalledWith('a', undefined)
 
     b.openSessionPanel.mockClear()
-    act(() => { b.panel.set({ spaceId: 'other', open: true }) })
+    act(() => { b.panel.set({ spaceId: wid('other'), open: true }) })
     fireEvent.click(card('a'))
     expect(b.openSessionPanel).toHaveBeenCalledWith('a', 'active')
   })
@@ -374,7 +388,7 @@ describe('Workspace group sidebar', () => {
 
   it('opens the existing directory flow from the add button and adopts a picked workspace', async () => {
     let picked = ''
-    const renderSlot = ((name: string, owner: DirectoryFlowOwnerProps) => owner.open
+    const renderSlot = ((_name: string, owner: DirectoryFlowOwnerProps) => owner.open
       ? (
         <button type="button" onClick={() => {
           picked = '/picked'

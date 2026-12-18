@@ -98,7 +98,7 @@ describe('Session panel', () => {
   it('renders nothing while closed and opens with the selected space title, count, and search field', () => {
     const b = mount({ workspaces: [workspace('alpha', ['s1'])], sessions: [summary('s1', 1)] })
     expect(document.querySelector('[data-session-panel]')).toBeNull()
-    act(() => { b.panel.set({ spaceId: 'alpha', open: true }) })
+    act(() => { b.panel.set({ spaceId: wid('alpha'), open: true }) })
     expect(document.querySelector('[data-session-panel]')).not.toBeNull()
     expect(screen.getByText('alpha')).toBeTruthy()
     expect(screen.getByText('1')).toBeTruthy()
@@ -119,7 +119,7 @@ describe('Session panel', () => {
       ],
       pinned: ['idle-pinned', 'active-run-pinned'],
       statuses,
-      panel: { spaceId: 'alpha', open: true },
+      panel: { spaceId: wid('alpha'), open: true },
     })
     expect(rowIds()).toEqual([
       'active-run-pinned', 'active-wait', 'active-run',
@@ -131,7 +131,7 @@ describe('Session panel', () => {
     const b = mount({
       workspaces: [workspace('alpha', ['a', 'b', 'blank'])],
       sessions: [summary('a', 1, { title: 'Alpha task' }), summary('b', 2, { title: 'Beta task' }), summary('blank', 3, { title: '', blank: true })],
-      panel: { spaceId: 'alpha', open: true },
+      panel: { spaceId: wid('alpha'), open: true },
     })
     const input = screen.getByPlaceholderText('搜索会话名称')
     fireEvent.change(input, { target: { value: 'ALPHA' } })
@@ -142,8 +142,8 @@ describe('Session panel', () => {
     expect(rowIds()).toEqual(['blank', 'b', 'a'])
     // A space with no sessions shows its own localized empty state.
     act(() => {
-      b.workspaces.update((draft) => { draft.items = [workspace('empty', [])] })
-      b.panel.set({ spaceId: 'empty', open: true })
+      b.workspaces.set({ ...b.workspaces.getSnapshot(), items: [workspace('empty', [])] })
+      b.panel.set({ spaceId: wid('empty'), open: true })
     })
     expect(screen.getByText('此工作区还没有会话')).toBeTruthy()
   })
@@ -152,7 +152,7 @@ describe('Session panel', () => {
     const b = mount({
       workspaces: [workspace('alpha', ['unnamed'])],
       sessions: [summary('unnamed', 1, { title: '' })],
-      panel: { spaceId: 'alpha', open: true },
+      panel: { spaceId: wid('alpha'), open: true },
     })
     expect(screen.getByText('未命名')).toBeTruthy()
     fireEvent.click(screen.getByText('未命名'))
@@ -165,14 +165,14 @@ describe('Session panel', () => {
     const b = mount({
       workspaces: [workspace('alpha', ['s1'])],
       sessions: [summary('s1', 1)],
-      panel: { spaceId: 'alpha', open: true },
+      panel: { spaceId: wid('alpha'), open: true },
     })
     fireEvent.click(screen.getByLabelText('关闭面板'))
     expect(b.closeSessionPanel).toHaveBeenCalledTimes(1)
-    act(() => { b.panel.set({ spaceId: 'alpha', open: true }) })
+    act(() => { b.panel.set({ spaceId: wid('alpha'), open: true }) })
     fireEvent.pointerDown(document.body)
     expect(b.closeSessionPanel).toHaveBeenCalledTimes(2)
-    act(() => { b.panel.set({ spaceId: 'alpha', open: true }) })
+    act(() => { b.panel.set({ spaceId: wid('alpha'), open: true }) })
     fireEvent.pointerDown(screen.getByPlaceholderText('搜索会话名称'))
     expect(b.closeSessionPanel).toHaveBeenCalledTimes(2)
   })
@@ -204,10 +204,10 @@ describe('Session panel', () => {
     const b = mount({
       workspaces: [workspace('gone', ['s1'])],
       sessions: [summary('s1', 1)],
-      panel: { spaceId: 'gone', open: true },
+      panel: { spaceId: wid('gone'), open: true },
     })
     expect(rowIds()).toEqual(['s1'])
-    act(() => { b.workspaces.update((draft) => { draft.items = [] }) })
+    act(() => { b.workspaces.set({ ...b.workspaces.getSnapshot(), items: [] }) })
     await waitFor(() => { expect(b.closeSessionPanel).toHaveBeenCalled() })
     expect(document.querySelector('[data-session-panel]')).toBeNull()
   })

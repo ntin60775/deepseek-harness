@@ -442,7 +442,7 @@ const FIXTURE_GLOBAL_READS = [
   'productAnalytics/enabled', 'productAnalytics/report', 'productAnalytics/watchPolicy',
   'speech/cancelPreparation', 'speech/catalog', 'speech/follow', 'speech/prepare', 'speech/transcribe',
   'desktopFiles/canOpen', 'session/control', 'session/list', 'models/catalog', 'pluginEvents/follow',
-  'workspace/follow',
+  'workspace/follow', 'workspaceGroups/follow',
 ] as const
 
 type FixtureControlFrame =
@@ -558,6 +558,15 @@ type WorkspaceFollowFrame =
   | { readonly type: 'order'; readonly workspaceIds: readonly WorkspaceId[] }
   | { readonly type: 'archived'; readonly archivedSessionIds: readonly SessionId[] }
   | { readonly type: 'pinned'; readonly pinnedSessionIds: readonly SessionId[] }
+
+interface FixtureWorkspaceGroupsLayout {
+  readonly groups: readonly unknown[]
+  readonly ungroupedWorkspaceIds: readonly WorkspaceId[]
+}
+
+type WorkspaceGroupsFollowFrame =
+  | { readonly type: 'baseline'; readonly value: FixtureWorkspaceGroupsLayout }
+  | { readonly type: 'layout'; readonly value: FixtureWorkspaceGroupsLayout }
 
 interface FixtureWorkspaceApi {
   create(request: WorkspaceCreateRequest): Promise<ConnectionRpcResult<WorkspaceCreateValue>>
@@ -3729,6 +3738,22 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
     }
   }
 
+  async function* openWorkspaceGroups(signal: AbortSignal): AsyncGenerator<WorkspaceGroupsFollowFrame> {
+    signal.throwIfAborted()
+    const conn = new FxInbox<WorkspaceGroupsFollowFrame>()
+    const breakNow = (): void => { conn.breakNow() }
+    streamBreakers.add(breakNow)
+    try {
+      yield {
+        type: 'baseline',
+        value: { groups: [], ungroupedWorkspaceIds: workspaces.map(workspace => workspace.workspaceId) },
+      }
+      yield* conn.drain(signal)
+    } finally {
+      streamBreakers.delete(breakNow)
+    }
+  }
+
   async function* openRemoteEvents(
     signal: AbortSignal,
   ): AsyncGenerator<FixtureRemoteEventReadyFrame | FixtureRemoteEventFrame> {
@@ -4217,6 +4242,7 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
         case 'remoteAccess/follow': return openAccess(signal)
         case 'session/follow': return openFollow(args.request as FixtureFollowRequest, signal)
         case 'workspace/follow': return openWorkspace(signal)
+        case 'workspaceGroups/follow': return openWorkspaceGroups(signal)
         default:
           throw new Error(`fixture connection stream endpoint ${JSON.stringify(endpoint)} is unavailable`)
       }

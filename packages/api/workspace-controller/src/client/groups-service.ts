@@ -88,28 +88,54 @@ export class WorkspaceGroupsController extends Service implements IWorkspaceGrou
     this.list = model
   }
 
+  /**
+   * Create an empty group.
+   * @param title - proposed group title.
+   * @returns the created group.
+   */
   async create(title: string): Promise<WorkspaceGroupValue> {
     const result = await this.model.create(title)
     if (!result.ok) throw new WorkspaceGroupsCommandError('create', result.error)
     return result.value.group
   }
 
+  /**
+   * Rename one group.
+   * @param groupId - target group.
+   * @param title - new title.
+   * @returns the renamed group.
+   */
   async rename(groupId: GroupId, title: string): Promise<WorkspaceGroupValue> {
     const result = await this.model.rename(groupId, title)
     if (!result.ok) throw new WorkspaceGroupsCommandError('rename', result.error)
     return result.value.group
   }
 
+  /**
+   * Delete one group.
+   * @param groupId - target group.
+   */
   async delete(groupId: GroupId): Promise<void> {
     const result = await this.model.delete(groupId)
     if (!result.ok) throw new WorkspaceGroupsCommandError('delete', result.error)
   }
 
+  /**
+   * Move a Workspace between groups or within a group.
+   * @param workspaceId - moved Workspace.
+   * @param groupId - target group, or null for ungrouped.
+   * @param beforeWorkspaceId - optional anchor in the target list.
+   */
   async moveWorkspace(workspaceId: WorkspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId): Promise<void> {
     const result = await this.model.moveWorkspace(workspaceId, groupId, beforeWorkspaceId)
     if (!result.ok) throw new WorkspaceGroupsCommandError('moveWorkspace', result.error)
   }
 
+  /**
+   * Reorder a group before an anchor or to the end.
+   * @param groupId - moved group.
+   * @param beforeGroupId - optional anchor group.
+   */
   async moveGroup(groupId: GroupId, beforeGroupId?: GroupId): Promise<void> {
     const result = await this.model.moveGroup(groupId, beforeGroupId)
     if (!result.ok) throw new WorkspaceGroupsCommandError('moveGroup', result.error)

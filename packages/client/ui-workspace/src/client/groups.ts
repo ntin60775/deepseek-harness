@@ -22,22 +22,41 @@ export const UNGROUPED_GROUP_KEY = '__ungrouped' as const
 /** A panel space: a real Workspace or the synthetic ungrouped-sessions group. */
 export type SessionPanelSpaceId = WorkspaceId | typeof LOOSE_SPACE_KEY
 
-/** Origin classes hidden from every sidebar and panel surface; `rewind` stays visible. */
+/**
+ * Whether one Session origin is hidden from every sidebar and panel surface.
+ * @param origin - durable Session origin.
+ * @returns true for `subagent`, `side`, and `mission`; `rewind` stays visible.
+ */
 export function isHiddenOrigin(origin: SessionSummary['origin']): boolean {
   return origin === 'subagent' || origin === 'side' || origin === 'mission'
 }
 
-/** Whether a session is visible in normal lists (not archived, not origin-hidden). */
+/**
+ * Whether a Session is visible in normal lists: not archived and not origin-hidden.
+ * @param summary - Session catalog row.
+ * @param archived - registry-global archive set.
+ * @returns true when the row may appear in ordinary lists and counts.
+ */
 export function isVisibleSession(summary: SessionSummary, archived: ReadonlySet<SessionId>): boolean {
   return !archived.has(summary.id) && !isHiddenOrigin(summary.origin)
 }
 
-/** Whether a session is active for ordering: awaiting input or running. */
+/**
+ * Whether a Session is active for ordering: awaiting input or running.
+ * @param summary - Session catalog row.
+ * @param status - current UI status, when known.
+ * @returns true when pending interaction is set or the Session runs.
+ */
 export function isActiveSession(summary: SessionSummary, status: SessionStatus | undefined): boolean {
   return status?.pendingInteraction !== undefined || (status?.running ?? summary.running)
 }
 
-/** Display title of one session row: blank new-session label, stored title, or untitled label. */
+/**
+ * Display title of one session row: blank new-session label, stored title, or untitled label.
+ * @param summary - Session catalog row.
+ * @param t - workspace namespace translator.
+ * @returns the localized row title.
+ */
 export function sessionRowTitle(summary: SessionSummary, t: WorkspaceBrowserProps['t']): string {
   if (summary.blank) return t('session.new')
   const title = summary.title?.trim()
@@ -117,7 +136,7 @@ export function orphanSessionSummaries(
 }
 
 /**
- * The ordered spaces of the layout: real groups, then ungrouped, then loose.
+ * The ordered spaces of the layout: real groups, then ungrouped.
  * @param layout - durable group layout.
  * @param workspaces - registered Workspaces.
  * @returns Workspaces in group order and group id per Workspace.
@@ -139,7 +158,12 @@ export function orderedWorkspaceSpaces(
   }
 }
 
-/** Workspace ids in full layout order (groups, then ungrouped, then loose key). */
+/**
+ * Workspace ids in full layout order: groups, then ungrouped, then the loose key.
+ * @param layout - durable group layout.
+ * @param workspaces - registered Workspaces.
+ * @returns ordered panel space ids.
+ */
 export function orderedSpaceIds(
   layout: WorkspaceGroupsLayout,
   workspaces: readonly WorkspaceView[],
@@ -152,7 +176,12 @@ export function orderedSpaceIds(
   return ids
 }
 
-/** Client-generated temporary name for a new group, avoiding current titles. */
+/**
+ * Client-generated temporary name for a new group, avoiding current titles.
+ * @param groups - current groups whose titles are taken.
+ * @param t - workspace namespace translator.
+ * @returns the first unused temporary group name.
+ */
 export function nextGroupTitle(groups: readonly { readonly title: string }[], t: WorkspaceBrowserProps['t']): string {
   const used = new Set(groups.map(group => group.title))
   const base = t('group.new')
