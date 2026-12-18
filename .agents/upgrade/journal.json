@@ -1,29 +1,33 @@
 {
   "schema": "ontoship-upgrade-journal/1",
-  "base0": "5487b622ac88362a7e750a42e6f0ad8ffb55260b",
-  "head": "a4d910b4a1df3e348b950e6ee4f67ec6c529445e",
-  "target": "v3.1.0",
+  "base0": "5660471bddc284f68ae5603dc6ed1eccf8b587ff",
+  "head": "5660471bddc284f68ae5603dc6ed1eccf8b587ff",
+  "target": "v3.2.0",
   "packages": [
     {
       "id": "continue-state",
       "verdict": "skip",
-      "reason": "предикат не выполнен: test -f docs/ops/continue.md"
+      "reason": "пакет пройден: запись v1.0.0 не новее версии потребителя v3.1.0"
     },
     {
       "id": "roles-layout",
-      "verdict": "applicable"
+      "verdict": "skip",
+      "reason": "предикат не выполнен: test -f .agents/config.toml"
     },
     {
       "id": "kb-dry-contract",
-      "verdict": "applicable"
+      "verdict": "skip",
+      "reason": "пакет пройден: запись v1.0.0 не новее версии потребителя v3.1.0"
     },
     {
       "id": "kb-plan-format",
-      "verdict": "applicable"
+      "verdict": "skip",
+      "reason": "пакет пройден: запись v2.0.0 не новее версии потребителя v3.1.0"
     },
     {
       "id": "operator-text-rule",
-      "verdict": "applicable"
+      "verdict": "skip",
+      "reason": "пакет пройден: запись v3.0.0 не новее версии потребителя v3.1.0"
     }
   ],
   "steps": [
@@ -38,77 +42,11 @@
       "index": 2,
       "type": "agent",
       "status": "done"
-    },
-    {
-      "package": "roles-layout",
-      "index": 1,
-      "type": "run",
-      "status": "done"
-    },
-    {
-      "package": "roles-layout",
-      "index": 2,
-      "type": "run",
-      "status": "done",
-      "artifacts": [
-        "/home/prog7/.dsh/state/ontoship/layouts.20261217T130629Z.yaml"
-      ]
-    },
-    {
-      "package": "roles-layout",
-      "index": 3,
-      "type": "run",
-      "status": "done"
-    },
-    {
-      "package": "kb-dry-contract",
-      "index": 1,
-      "type": "run",
-      "status": "done"
-    },
-    {
-      "package": "kb-dry-contract",
-      "index": 2,
-      "type": "agent",
-      "status": "done"
-    },
-    {
-      "package": "kb-dry-contract",
-      "index": 3,
-      "type": "check",
-      "status": "done"
-    },
-    {
-      "package": "kb-plan-format",
-      "index": 1,
-      "type": "run",
-      "status": "done"
-    },
-    {
-      "package": "kb-plan-format",
-      "index": 2,
-      "type": "run",
-      "status": "done"
-    },
-    {
-      "package": "kb-plan-format",
-      "index": 3,
-      "type": "check",
-      "status": "done"
-    },
-    {
-      "package": "operator-text-rule",
-      "index": 1,
-      "type": "run",
-      "status": "done"
-    },
-    {
-      "package": "operator-text-rule",
-      "index": 2,
-      "type": "check",
-      "status": "done"
     }
   ],
   "supply_channel": "link",
-  "finished": true
+  "touched": [
+    ".agents/ontoship.json"
+  ],
+  "finished": false
 }

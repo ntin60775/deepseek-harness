@@ -1,13 +1,8 @@
 {
   "schema": "ontoship-stamp/1",
-  "version": "v3.1.0",
+  "version": "v3.2.0",
   "channel": "link",
   "layout": "fresh",
-  "packages": [
-    "roles-layout",
-    "kb-dry-contract",
-    "kb-plan-format",
-    "operator-text-rule"
-  ],
-  "date": "2026-12-17"
+  "packages": [],
+  "date": "2026-12-18"
 }
