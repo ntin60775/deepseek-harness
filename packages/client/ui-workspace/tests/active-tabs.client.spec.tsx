@@ -15,7 +15,8 @@ import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-sess
 import type {
   GroupColor, GroupId, WorkspaceGroupsLayout, WorkspaceGroupsSnapshot, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type { SessionPendingInteraction } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import type { ActiveTabsProps } from '../src/client/contract/slots.ts'
@@ -60,14 +61,10 @@ const groupsState = (layout: WorkspaceGroupsLayout): WorkspaceGroupsSnapshot => 
 const group = (id: string, workspaceIds: readonly string[], title = id, color: GroupColor = '#e08b46') => ({
   groupId: gid(id), title, color, workspaceIds: workspaceIds.map(wid),
 })
-const status = (overrides: Partial<{
-  running: boolean
-  pendingInteraction: { readonly kind: string } | undefined
-  completionUnread: boolean
-  completionFailed: boolean
-}> = {}) => ({
+const status = (overrides: Partial<SessionStatus> = {}): SessionStatus => ({
   running: false, pendingInteraction: undefined, completionUnread: false, completionFailed: false, ...overrides,
 })
+const pendingApproval = (id: SessionId) => ({ key: 'approval:1', kind: 'approval', sessionId: id }) as SessionPendingInteraction
 
 function mount(options: {
   workspaces?: WorkspaceView[]
@@ -119,7 +116,7 @@ describe('Active session strip', () => {
   it('lists only pending or running visible Sessions and includes orphan Sessions', () => {
     const statuses: SessionStatusSnapshot = new Map([
       [sid('run'), status({ running: true })],
-      [sid('wait'), status({ pendingInteraction: { kind: 'approval' } })],
+      [sid('wait'), status({ pendingInteraction: pendingApproval(sid('wait')) })],
       [sid('idle'), status()],
       [sid('archived'), status({ running: true })],
       [sid('sub'), status({ running: true })],
@@ -199,7 +196,7 @@ describe('Active session strip', () => {
   it('shows title, aggregated status pill, space, specific pending label, updated time, and the full tooltip', () => {
     const now = Date.now()
     const statuses: SessionStatusSnapshot = new Map([
-      [sid('wait'), status({ pendingInteraction: { kind: 'approval' } })],
+      [sid('wait'), status({ pendingInteraction: pendingApproval(sid('wait')) })],
       [sid('run'), status({ running: true })],
     ])
     mount({
