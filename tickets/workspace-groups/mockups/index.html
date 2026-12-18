@@ -65,6 +65,13 @@
     margin: 0 auto;
   }
 
+  .main-stack {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    height: 800px;
+  }
+
   /* ===== Основная область и полоса активных вкладок ===== */
   .main-frame {
     flex: 1;
@@ -881,6 +888,10 @@
     overflow: hidden;
     box-shadow: 0 12px 32px rgba(0,0,0,0.45);
     flex-shrink: 0;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
     transition: width 0.25s ease, opacity 0.2s ease,
                 margin-left 0.25s ease, border-width 0.25s ease,
                 height 0.25s ease;
@@ -1047,6 +1058,10 @@
       gap: 12px;
     }
     .sidebar-frame { width: 300px; }
+    .main-stack {
+      width: 300px;
+      height: 600px;
+    }
     .main-frame {
       width: 300px;
       height: 600px;
@@ -1054,13 +1069,6 @@
     .detail-panel {
       width: 300px;
       height: 600px;
-    }
-    .detail-panel.closed {
-      width: 300px;
-      height: 0;
-      margin-left: 0;
-      margin-top: -12px;
-      border-width: 0;
     }
   }
 </style>
@@ -1074,8 +1082,8 @@
     и менять их порядок; группы можно сворачивать, переименовывать и перетаскивать.
     Кнопка «⋯» у пространства — быстрое перемещение в группу. Активные сессии вынесены
     отдельной полосой над основной областью: вкладка сразу открывает сессию. Сайдбар
-    оставлен только для пространств; при выборе пространства слева открывается дополнительная
-    панель его сессий. Штатная шапка чата показана схематично.
+    оставлен только для пространств; при выборе пространства слева поверх основной области
+    открывается дополнительная панель его сессий. Штатная шапка чата показана схематично.
     Проценты и фазы прогресса убраны: в DSH для них нет данных.
   </p>
 </header>
@@ -1130,6 +1138,8 @@
       <span>Вошёл в DeepSeek</span>
     </footer>
   </aside>
+
+  <div class="main-stack">
 
   <!-- ================= Дополнительная панель сессий слева ================= -->
   <section class="detail-panel" id="detailPanel">
@@ -1190,6 +1200,8 @@
       </div>
     </div>
   </section>
+
+  </div>
 
 </div>
 
