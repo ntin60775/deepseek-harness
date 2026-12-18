@@ -49,10 +49,13 @@ import type { EmptyWorkspaceOwnerProps } from '@deepseek-ai/dsh-client-ui-conver
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
-import type { SessionActivity, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type {
+  GroupId, SessionActivity, WorkspaceGroupView, WorkspaceGroupsSnapshot, WorkspaceId, WorkspaceView,
+} from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { WorkspaceShortcutState } from '../shortcuts.ts'
+import type { SessionPanelSpaceId } from '../groups.ts'
 import type { StartSessionOptions } from '../navigation.ts'
 import type {} from './toast.ts'
 import type { createWorkspaceViewStore } from '../stores.ts'
@@ -337,6 +340,76 @@ export type WorkspaceBrowserInjected = {
   /** Adopt a picked host directory as a real Workspace before targeting a Session. */
   createWorkspace: (input: { path: string }) => Promise<WorkspaceView>
 }
+
+/** Whether the left session panel is open and which space it shows. */
+export interface SessionPanelState {
+  /** Real Workspace id, synthetic ungrouped-sessions key, or null before any selection. */
+  readonly spaceId: SessionPanelSpaceId | null
+  readonly open: boolean
+}
+
+/**
+ * Browser-private injected share for the group sidebar: the legacy browser
+ * callbacks plus Workspace group commands, shared panel state, and inline
+ * group renaming control.
+ */
+export type WorkspaceGroupsBrowserInjected = WorkspaceBrowserInjected & {
+  hooks: {
+    /** Current durable group layout snapshot. */
+    workspaceGroups: HostObservable<WorkspaceGroupsSnapshot>
+    /** Shared left session panel state. */
+    sessionPanel: HostObservable<SessionPanelState>
+    /** Group whose title awaits inline rename, or null. */
+    groupEditTarget: HostObservable<GroupId | null>
+  }
+  /** Create a group with a client-generated temporary title. */
+  createGroup: (title: string) => Promise<WorkspaceGroupView>
+  /** Rename a group. */
+  renameGroup: (groupId: GroupId, title: string) => Promise<WorkspaceGroupView>
+  /** Delete a group. */
+  deleteGroup: (groupId: GroupId) => Promise<void>
+  /** Move a Workspace into a group (or ungrouped) before an anchor. */
+  moveWorkspaceToGroup: (workspaceId: WorkspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId) => Promise<void>
+  /** Reorder a group before an anchor. */
+  moveGroup: (groupId: GroupId, beforeGroupId?: GroupId) => Promise<void>
+  /** Open the session panel for one space and optionally select its session. */
+  openSessionPanel: (spaceId: SessionPanelSpaceId, sessionId?: SessionId) => void
+  /** Close the session panel. */
+  closeSessionPanel: () => void
+  /** Request or clear inline rename of one real group. */
+  setGroupEditTarget: (groupId: GroupId | null) => void
+}
+
+/** Injected share of the left session panel occupying `main.sessions`. */
+export interface SessionPanelInjected {
+  hooks: {
+    /** Shared left session panel state. */
+    sessionPanel: HostObservable<SessionPanelState>
+  }
+  /** Hide the panel. */
+  closeSessionPanel: () => void
+  /** Select an existing Session in the main view. */
+  openSession: (sessionId: SessionId) => void
+  /** Run the existing new-or-reused blank Session logic for one Workspace. */
+  startSession: (workspaceId?: WorkspaceId, options?: StartSessionOptions) => void
+}
+
+/** Full props of the group sidebar occupying `sidebar.workspaces`. */
+export type WorkspaceGroupsBrowserProps =
+  PropsRuntime<'sidebar.workspaces'>
+  & PropsRenderFactories
+  & PropsRenderSlots<'sidebar.workspaces.directoryFlow'>
+  & PropsStore<WorkspaceViewStoreHandle>
+  & Omit<WorkspaceGroupsBrowserInjected, 'hooks'>
+  & PropsHooks<WorkspaceGroupsBrowserInjected['hooks']>
+  & PropsLocale<'workspace'>
+
+/** Full props of the left session panel occupying `main.sessions`. */
+export type SessionPanelProps =
+  PropsRuntime<'main.sessions'>
+  & Omit<SessionPanelInjected, 'hooks'>
+  & PropsHooks<SessionPanelInjected['hooks']>
+  & PropsLocale<'workspace'>
 
 /** The browser's declared viewing store handle, shared with the row actions that write view state. */
 export type WorkspaceViewStoreHandle = ReturnType<typeof createWorkspaceViewStore>

@@ -21,7 +21,7 @@ import {
   type SessionRenameDialogInjected,
   type WorkspaceViewStoreHandle,
 } from '../src/client/contract/slots.ts'
-import { WorkspaceBrowser } from '../src/client/rows/WorkspaceBrowser.tsx'
+import { WorkspaceGroupsBrowser } from '../src/client/groups/GroupsBrowser.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from '../src/client/session-actions/ArchiveSession.tsx'
 import { DeleteSessionRowButton, SessionDeleteConfirmDialog } from '../src/client/session-actions/DeleteSession.tsx'
 import { PinSessionRowButton } from '../src/client/session-actions/PinSession.tsx'
@@ -146,6 +146,22 @@ async function bench(access: 'fake' | 'static' = 'fake') {
     unpinSession,
     insertSessionBefore: vi.fn(async () => ({})),
   } as never)
+  let workspaceGroupsSnapshot = {
+    layout: { groups: [], ungroupedWorkspaceIds: [] },
+    state: 'idle' as const,
+    phase: 'ready' as const,
+    error: null,
+  }
+  ctx.provide('workspaceGroups', {
+    list: { getSnapshot: () => workspaceGroupsSnapshot, subscribe },
+    create: vi.fn(async (title: string) => ({
+      groupId: `group-${title}` as never, title, color: '#e08b46', workspaceIds: [],
+    })),
+    rename: vi.fn(async (groupId: never, title: string) => ({ groupId, title, color: '#e08b46', workspaceIds: [] })),
+    delete: vi.fn(async () => undefined),
+    moveWorkspace: vi.fn(async () => undefined),
+    moveGroup: vi.fn(async () => undefined),
+  } as never)
   ctx.provide('sessions', {
     list: { getSnapshot: () => sessionSnapshot, subscribe },
     create: vi.fn(async () => 'created' as never),
@@ -176,6 +192,7 @@ async function bench(access: 'fake' | 'static' = 'fake') {
     retain, using, selectPanel, search, renameSession, binding, fork, pickDirectory, pinSession, unpinSession,
     workspacesSubscribe, initializeDefault, history, scope, sessionOf,
     setWorkspaces: (snapshot: WorkspaceSnapshot): void => { workspaceSnapshot = snapshot },
+    setWorkspaceGroups: (snapshot: typeof workspaceGroupsSnapshot): void => { workspaceGroupsSnapshot = snapshot },
     setSessions: (snapshot: SessionListState): void => { sessionSnapshot = snapshot },
   }
 }
@@ -241,8 +258,8 @@ const settled = (): Promise<void> => new Promise((resolve) => { setTimeout(resol
 describe('ui-workspace apply', () => {
   it('declares the services it drives', () => {
     expect(inject).toEqual(['contextMenus',
-      'slots', 'sessions', 'workspaces', 'locale', 'remote', 'remote.directoryPicker', 'layout', 'shortcuts', 'remoteAccess',
-      'uiSession', 'uiSession.sessionStatus',
+      'slots', 'sessions', 'workspaces', 'workspaceGroups', 'locale', 'remote', 'remote.directoryPicker', 'layout',
+      'shortcuts', 'remoteAccess', 'uiSession', 'uiSession.sessionStatus',
     ])
   })
 
@@ -295,7 +312,7 @@ describe('ui-workspace apply', () => {
     const before = await bench()
     declare(before.slots, 'sidebar.workspaces')
     await before.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
-    expect(before.slots.entries('sidebar.workspaces')[0]!.component).toBe(WorkspaceBrowser)
+    expect(before.slots.entries('sidebar.workspaces')[0]!.component).toBe(WorkspaceGroupsBrowser)
     // Copy rides the standard locale seat: the entry declares the namespace
     // and apply registered both dictionaries.
     expect(before.slots.entries('sidebar.workspaces')[0]!.locale).toBe('workspace')
@@ -1076,8 +1093,10 @@ it('captures Workspace menu requests, rechecks mutable access, and withdraws reg
   const target = { kind: 'workspace' as const, value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } }
   const menu = b.ctx.contextMenus.resolve(target)
   await menu.ready
-  expect(menu.source.getSnapshot().map(item => item.id))
-    .toEqual(['workspace.rename/rename', 'workspace.archiveAllSessions/archiveAllSessions', 'workspace.delete/delete'])
+  expect(menu.source.getSnapshot().map(item => item.id)).toEqual([
+    'workspace.group/group', 'workspace.newGroup/newGroup', 'workspace.newSession/newSession',
+    'workspace.rename/rename', 'workspace.archiveAllSessions/archiveAllSessions', 'workspace.delete/delete',
+  ])
   menu.select('workspace.rename/rename')
   expect(browser.hooks.workspaceActionRequest.getSnapshot()).toEqual({ action: 'rename', workspaceId: 'alpha', displayTitle: 'Alpha', storedTitle: 'alpha' })
   browser.settleWorkspaceAction()

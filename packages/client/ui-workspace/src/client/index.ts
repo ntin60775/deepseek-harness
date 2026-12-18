@@ -1,4 +1,4 @@
-import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, IconPinOutlineRegular, IconUnarchiveOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconMailReadOutlineRegular, IconMailUnreadOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconEditOutlineRegular, IconTrashOutlineRegular, IconPinFillRegular, IconPinOutlineRegular, IconUnarchiveOutlineRegular, IconArchiveOutlineRegular, IconBranchOutlineRegular, IconCopyOutlineRegular, IconMailReadOutlineRegular, IconMailUnreadOutlineRegular, IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SessionMenu } from './session-actions/SessionMenu.tsx'
 import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
 /**
@@ -25,7 +25,7 @@ import type { WorkspaceNavigationConfig } from '../types.ts'
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ISessions, SessionForkError } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {
-  IWorkspaces, SessionActivity, WorkspaceArchiveError, WorkspaceId, WorkspaceSnapshot,
+  GroupId, IWorkspaces, IWorkspaceGroups, SessionActivity, WorkspaceArchiveError, WorkspaceId, WorkspaceSnapshot,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { RemoteEndpoint } from '@deepseek-ai/dsh-api-remote-access/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -50,12 +50,15 @@ import {
   type SessionArchiveConfirmInjected, type SessionArchiveConfirmRequest,
   type SessionDeleteConfirmInjected, type SessionDeleteConfirmRequest,
   type RenameSessionInjected, type RowToast, type RowToastInjected, type RowToastState, type SessionRenameDialogInjected,
-  type WorkspaceActionRequest, type SessionIdInjected, type WorkspaceBrowserInjected, type WorkspacePickerInjected,
+  type SessionPanelInjected, type SessionPanelState, type WorkspaceActionRequest, type SessionIdInjected,
+  type WorkspaceBrowserInjected, type WorkspaceGroupsBrowserInjected, type WorkspacePickerInjected,
 } from './contract/slots.ts'
 import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from './shortcuts.ts'
 import { UiWorkspaceService } from './navigation.ts'
 import { createWorkspaceViewStore } from './stores.ts'
-import { WorkspaceBrowser } from './rows/WorkspaceBrowser.tsx'
+import { nextGroupTitle } from './groups.ts'
+import { WorkspaceGroupsBrowser } from './groups/GroupsBrowser.tsx'
+import { SessionPanel } from './groups/SessionPanel.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from './session-actions/ArchiveSession.tsx'
 import { DeleteSessionRowButton, SessionDeleteConfirmDialog } from './session-actions/DeleteSession.tsx'
 import { derive } from './session-actions/derived.ts'
@@ -70,9 +73,10 @@ import { en, ja, es, fr, de, ru, pt, zh, type WorkspaceKey } from './locales.ts'
 export type { StartSessionOptions, UiWorkspace } from './navigation.ts'
 export type {
   DirectoryFlowOwnerProps, DirectoryFlowSlotName, DirectoryPickingHooks, DirectoryPickingInjected,
-  MenuOpenState, RowToast, SessionDragType, SessionRenameTarget, SessionRowOwnerProps, UseMenuOpenState, WorkspaceBrowserInjected,
+  MenuOpenState, RowToast, SessionDragType, SessionPanelInjected, SessionPanelProps, SessionPanelState,
+  SessionRenameTarget, SessionRowOwnerProps, UseMenuOpenState, WorkspaceBrowserInjected,
   SessionRowScheduleOwnerProps,
-  WorkspaceBrowserProps,
+  WorkspaceBrowserProps, WorkspaceGroupsBrowserInjected, WorkspaceGroupsBrowserProps,
   WorkspacePickerInjected, WorkspacePickerInput, WorkspacePickerProps,
 } from './contract/slots.ts'
 export type { WorkspaceKey } from './locales.ts'
@@ -152,8 +156,8 @@ const NS = 'workspace'
  * and reloads with it.
  */
 export const inject = ['contextMenus',
-  'slots', 'sessions', 'workspaces', 'locale', 'remote', 'remote.directoryPicker', 'layout', 'shortcuts', 'remoteAccess',
-  'uiSession', 'uiSession.sessionStatus',
+  'slots', 'sessions', 'workspaces', 'workspaceGroups', 'locale', 'remote', 'remote.directoryPicker', 'layout', 'shortcuts',
+  'remoteAccess', 'uiSession', 'uiSession.sessionStatus',
 ]
 
 /**
@@ -166,6 +170,7 @@ export const inject = ['contextMenus',
 export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConfig>): void {
   const sessions = ctx.get('sessions') as ISessions
   const workspaces = ctx.get('workspaces') as IWorkspaces
+  const workspaceGroups = ctx.get('workspaceGroups') as IWorkspaceGroups
   // One viewing-store instance, created here as ui-layout does for its layout
   // store: the browser declares the handle, and the UiWorkspace service writes
   // view order through the same instance the renderer hands the browser.
@@ -173,6 +178,8 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const viewInstance = viewHandle.create()
   const viewStore: typeof viewHandle = { ...viewHandle, create: () => viewInstance }
   const rowToast = createSnapshotStore<RowToastState | null>(null)
+  const sessionPanel = createSnapshotStore<SessionPanelState>({ spaceId: null, open: false })
+  const groupEditTarget = createSnapshotStore<GroupId | null>(null)
   let toastSeq = 0
   const notify = (toast: RowToast): void => { rowToast.set({ ...toast, seq: ++toastSeq }) }
   const uiWorkspace = new UiWorkspaceService(
@@ -210,6 +217,17 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const factoryFlowSource = flowSource('workspace.picker.directoryFlow')
   const openSession: WorkspaceBrowserInjected['open'] = (sessionId) => {
     uiWorkspace.openSession(sessionId)
+  }
+  const closeSessionPanel = (): void => {
+    const state = sessionPanel.getSnapshot()
+    if (state.open) sessionPanel.set({ ...state, open: false })
+  }
+  const openSessionPanel: WorkspaceGroupsBrowserInjected['openSessionPanel'] = (spaceId, sessionId) => {
+    sessionPanel.set({ spaceId, open: true })
+    if (sessionId !== undefined) uiWorkspace.openSession(sessionId)
+  }
+  const setGroupEditTarget: WorkspaceGroupsBrowserInjected['setGroupEditTarget'] = (groupId) => {
+    groupEditTarget.set(groupId)
   }
   // Registry-global sets as Sets, rebuilt only when the Workspace snapshot changes.
   const pinnedSet = derive(workspaces.list, snapshot => new Set<SessionId>(snapshot.pinnedSessionIds))
@@ -357,6 +375,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
       'workspace.archive': IconArchiveOutlineRegular, 'workspace.unarchive': IconUnarchiveOutlineRegular,
       'workspace.fork': IconBranchOutlineRegular, 'workspace.copy': IconCopyOutlineRegular,
       'workspace.markRead': IconMailReadOutlineRegular, 'workspace.markUnread': IconMailUnreadOutlineRegular,
+      'workspace.newSession': IconNewChatOutlineRegular,
     })) yield ctx.slots.register({ name: 'contextMenu.icon', key }, Icon)
   })
   ctx.effect(() => ctx.contextMenus.register({
@@ -401,7 +420,59 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
         run: () => { archiveAllSessions(workspaceId) } }]
     },
   }), 'workspace: archive sessions menu action')
-  const browserInjected = (): WorkspaceBrowserInjected => ({
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'workspace.group', target: 'workspace', order: 10,
+    observe: ({ workspaceId }) => [
+      workspaceGroups.list, ctx.locale,
+      ctx.remoteAccess.source('workspace', workspaceId, 'workspaceGroups/moveWorkspace'),
+    ],
+    resolve: ({ workspaceId }) => {
+      if (!ctx.remoteAccess.source('workspace', workspaceId, 'workspaceGroups/moveWorkspace').getSnapshot()) return []
+      const layout = workspaceGroups.list.getSnapshot().layout
+      const t = ctx.locale.bind(NS)
+      const currentGroup = layout.groups.find(group => group.workspaceIds.includes(workspaceId))
+      const inUngrouped = layout.ungroupedWorkspaceIds.includes(workspaceId)
+      return [{
+        id: 'group', label: t('group.moveTo'), children: [
+          {
+            id: 'ungrouped', label: t('group.noGroup'), disabled: currentGroup === undefined && inUngrouped,
+            run: () => workspaceGroups.moveWorkspace(workspaceId, null),
+          },
+          ...layout.groups.map(group => ({
+            id: `group:${group.groupId}`, label: group.title, disabled: currentGroup?.groupId === group.groupId,
+            run: () => workspaceGroups.moveWorkspace(workspaceId, group.groupId),
+          })),
+        ],
+      }]
+    },
+  }), 'workspace: move to group menu')
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'workspace.newGroup', target: 'workspace', order: 20,
+    observe: ({ workspaceId }) => [
+      workspaceGroups.list, ctx.locale,
+      ctx.remoteAccess.source('workspace', workspaceId, 'workspaceGroups/moveWorkspace'),
+    ],
+    resolve: ({ workspaceId }) => ctx.remoteAccess.source('workspace', workspaceId, 'workspaceGroups/moveWorkspace').getSnapshot()
+      ? [{
+        id: 'newGroup', label: ctx.locale.bind(NS)('group.new'),
+        run: async () => {
+          const t = ctx.locale.bind(NS)
+          const group = await workspaceGroups.create(nextGroupTitle(workspaceGroups.list.getSnapshot().layout.groups, t))
+          setGroupEditTarget(group.groupId)
+          await workspaceGroups.moveWorkspace(workspaceId, group.groupId)
+        },
+      }] : [],
+  }), 'workspace: new group menu')
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'workspace.newSession', target: 'workspace', order: 30,
+    observe: ({ workspaceId }) => [ctx.locale, ctx.remoteAccess.source('workspace', workspaceId, 'session/create')],
+    resolve: ({ workspaceId }) => ctx.remoteAccess.source('workspace', workspaceId, 'session/create').getSnapshot()
+      ? [{
+        id: 'newSession', label: ctx.locale.bind(NS)('actions.newSession'), icon: { key: 'workspace.newSession' },
+        run: () => { uiWorkspace.startSession(workspaceId) },
+      }] : [],
+  }), 'workspace: new session menu')
+  const browserInjected = (): WorkspaceGroupsBrowserInjected => ({
     settleWorkspaceAction: () => { workspaceActionRequest.set(null) },
     // Explicit group actions keep their target; unscoped New Session inherits
     // the current Session Workspace before the recent-Workspace fallback.
@@ -418,17 +489,38 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     },
     unarchiveSession: async (sessionId) => { await uiWorkspace.unarchiveSession(sessionId) },
     createWorkspace: input => workspaces.create(input),
+    createGroup: title => workspaceGroups.create(title),
+    renameGroup: (groupId, title) => workspaceGroups.rename(groupId, title),
+    deleteGroup: groupId => workspaceGroups.delete(groupId),
+    moveWorkspaceToGroup: (workspaceId, groupId, beforeWorkspaceId) =>
+      workspaceGroups.moveWorkspace(workspaceId, groupId, beforeWorkspaceId),
+    moveGroup: (groupId, beforeGroupId) => workspaceGroups.moveGroup(groupId, beforeGroupId),
+    openSessionPanel,
+    closeSessionPanel,
+    setGroupEditTarget,
     requestSearch: shortcutControls.search,
     requestAddWorkspace: shortcutControls.add,
     closeAddWorkspace: shortcutControls.closeAdd,
     setDirectoryBusy: shortcutControls.directoryBusy,
     hooks: { workspaceActionRequest, contextMenuOpener: ctx.contextMenus.opener, directoryFlow: browserFlowSource, hostInfo,
-      workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog },
+      workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog,
+      workspaceGroups: workspaceGroups.list, sessionPanel, groupEditTarget },
   })
   const pickerInjected = (directoryFlow: HostObservable<boolean>) => (): WorkspacePickerInjected => ({
     createWorkspace: input => workspaces.create(input),
     hooks: { directoryFlow },
   })
+  const panelInjected = (): SessionPanelInjected => ({
+    hooks: { sessionPanel },
+    closeSessionPanel,
+    openSession,
+    startSession: (workspaceId, options) => { uiWorkspace.startSession(workspaceId, options) },
+  })
+  ctx.slots.inject('main.sessions', () => ctx.slots.register({
+    name: 'main.sessions',
+    locale: NS,
+    inject: panelInjected,
+  }, SessionPanel))
   // Each registration declares its owned children in the same call; slot
   // injection follows both the owner and declaration HMR lifetimes.
   ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register(
@@ -445,7 +537,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
       inject: browserInjected,
       locale: NS,
     },
-    WorkspaceBrowser,
+    WorkspaceGroupsBrowser,
   ))
   ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
     name: 'contextMenu.content', key: 'session',

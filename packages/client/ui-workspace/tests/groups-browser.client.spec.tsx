@@ -1,0 +1,460 @@
+// @vitest-environment jsdom
+/**
+ * Group sidebar component behavior.
+ * spec: docs/plans/workspace-groups.md (Г3, Г4, Г7)
+ * invariant: synthetic groups are always present with reserved colors and no
+ * mutation controls; every card/group action reaches the corresponding command.
+ */
+import { contextMenuHook, responsiveHooks, themeHooks, allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
+import type {
+  GroupColor, GroupId, WorkspaceGroupsLayout, WorkspaceGroupsSnapshot, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
+} from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
+import type {
+  DirectoryFlowOwnerProps, SessionPanelState, WorkspaceGroupsBrowserProps, WorkspaceActionRequest,
+} from '../src/client/contract/slots.ts'
+import { createWorkspaceShortcutControls } from '../src/client/shortcuts.ts'
+import { createWorkspaceViewStore } from '../src/client/stores.ts'
+import { LOOSE_SPACE_KEY, LOOSE_GROUP_COLOR, UNGROUPED_GROUP_COLOR } from '../src/client/groups.ts'
+import { WorkspaceGroupsBrowser } from '../src/client/groups/GroupsBrowser.tsx'
+import { renderMenuButton } from './menu-button.tsx'
+import { zh } from '../src/client/locales.ts'
+
+const useResource = (() => ({ status: 'none' as const, value: undefined, failure: undefined, reload: () => {} })) as GlobalStandardProps['useResource']
+const usePanelInfo: GlobalStandardProps['usePanelInfo'] = selector => selector({ activePanelId: null })
+const t: WorkspaceGroupsBrowserProps['t'] = makeTranslate(zh, commonZh)
+const sid = (id: string) => id as SessionId
+const wid = (id: string) => id as WorkspaceId
+const gid = (id: string) => id as GroupId
+
+afterEach(cleanup)
+beforeEach(() => { localStorage.clear() })
+
+const summary = (id: string, updatedAt: number, overrides: Partial<SessionSummary> = {}): SessionSummary => ({
+  id: sid(id), title: id, displayTitle: id, running: false, blank: false, updatedAt,
+  retainedBy: {}, ...overrides,
+})
+const sessionState = (items: readonly SessionSummary[]): SessionListState => ({
+  ids: items.map(item => item.id),
+  byId: Object.fromEntries(items.map(item => [item.id, item])),
+  phase: 'ready',
+  projectionsBySession: {},
+})
+const workspace = (id: string, sessionIds: readonly string[], title = id): WorkspaceView => ({
+  workspaceId: wid(id), path: `/projects/${id}`, title, sessionIds: sessionIds.map(sid),
+  createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
+})
+const workspaceState = (items: readonly WorkspaceView[]): WorkspaceSnapshot => ({
+  items, archivedSessionIds: [], pinnedSessionIds: [], state: 'idle', phase: 'ready', error: null,
+})
+const emptyLayout = (ungrouped: readonly string[] = []): WorkspaceGroupsLayout => ({
+  groups: [], ungroupedWorkspaceIds: ungrouped.map(wid),
+})
+const groupsState = (layout: WorkspaceGroupsLayout): WorkspaceGroupsSnapshot => ({
+  layout, state: 'idle', phase: 'ready', error: null,
+})
+const group = (id: string, workspaceIds: readonly string[], title = id, color: GroupColor = '#e08b46') => ({
+  groupId: gid(id), title, color, workspaceIds: workspaceIds.map(wid),
+})
+
+interface HarnessOverrides {
+  workspaces?: WorkspaceView[]
+  layout?: WorkspaceGroupsLayout
+  sessions?: SessionSummary[]
+  statuses?: SessionStatusSnapshot
+  panel?: SessionPanelState
+  edit?: GroupId | null
+  directoryOccupied?: boolean
+  pinned?: readonly string[]
+  archived?: readonly string[]
+  renderSlot?: WorkspaceGroupsBrowserProps['renderSlot']
+  renderFactorySlot?: WorkspaceGroupsBrowserProps['renderFactorySlot']
+}
+
+function mount(overrides: HarnessOverrides = {}) {
+  const controls = createWorkspaceShortcutControls()
+  const sessions = createSnapshotStore<SessionListState>(sessionState(overrides.sessions ?? []))
+  const workspaceSnapshot = workspaceState(overrides.workspaces ?? [])
+  const workspaces = createSnapshotStore<WorkspaceSnapshot>({
+    ...workspaceSnapshot,
+    pinnedSessionIds: (overrides.pinned ?? []).map(sid),
+    archivedSessionIds: (overrides.archived ?? []).map(sid),
+  })
+  const groups = createSnapshotStore<WorkspaceGroupsSnapshot>(groupsState(overrides.layout ?? emptyLayout()))
+  const statuses = createSnapshotStore<SessionStatusSnapshot>(overrides.statuses ?? new Map())
+  const panel = createSnapshotStore<SessionPanelState>(overrides.panel ?? { spaceId: null, open: false })
+  const edit = createSnapshotStore<GroupId | null>(overrides.edit ?? null)
+  const directory = createSnapshotStore(overrides.directoryOccupied ?? true)
+  const open = vi.fn()
+  const startSession = vi.fn()
+  const openSessionPanel = vi.fn((spaceId, sessionId?: SessionId) => {
+    panel.set({ spaceId, open: true })
+    if (sessionId !== undefined) open(sessionId)
+  })
+  const closeSessionPanel = vi.fn(() => { panel.set({ ...panel.getSnapshot(), open: false }) })
+  const setGroupEditTarget = vi.fn((groupId: GroupId | null) => { edit.set(groupId) })
+  const createGroup = vi.fn(async (title: string) => {
+    const created = group(`group-${groups.getSnapshot().layout.groups.length + 1}`, [], title)
+    groups.update((draft) => { draft.layout.groups = [...draft.layout.groups, created] })
+    return created
+  })
+  const renameGroup = vi.fn(async (groupId: GroupId, title: string) => {
+    groups.update((draft) => {
+      draft.layout.groups = draft.layout.groups.map(item => item.groupId === groupId ? { ...item, title } : item)
+    })
+    return groups.getSnapshot().layout.groups.find(item => item.groupId === groupId)!
+  })
+  const deleteGroup = vi.fn(async (groupId: GroupId) => {
+    groups.update((draft) => {
+      const target = draft.layout.groups.find(item => item.groupId === groupId)
+      draft.layout.groups = draft.layout.groups.filter(item => item.groupId !== groupId)
+      if (target !== undefined) draft.layout.ungroupedWorkspaceIds = [...draft.layout.ungroupedWorkspaceIds, ...target.workspaceIds]
+    })
+  })
+  const moveWorkspaceToGroup = vi.fn(async (workspaceId: WorkspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId) => {
+    groups.update((draft) => {
+      draft.layout.groups = draft.layout.groups.map(item => ({
+        ...item, workspaceIds: item.workspaceIds.filter(id => id !== workspaceId),
+      }))
+      draft.layout.ungroupedWorkspaceIds = draft.layout.ungroupedWorkspaceIds.filter(id => id !== workspaceId)
+      const target = groupId === null
+        ? draft.layout.ungroupedWorkspaceIds
+        : draft.layout.groups.find(item => item.groupId === groupId)?.workspaceIds
+      if (target === undefined) return
+      const at = beforeWorkspaceId === undefined ? target.length : target.indexOf(beforeWorkspaceId)
+      if (at === -1) target.push(workspaceId)
+      else target.splice(at, 0, workspaceId)
+    })
+  })
+  const moveGroup = vi.fn(async (groupId: GroupId, beforeGroupId?: GroupId) => {
+    groups.update((draft) => {
+      const target = draft.layout.groups.find(item => item.groupId === groupId)
+      if (target === undefined) return
+      const without = draft.layout.groups.filter(item => item.groupId !== groupId)
+      const at = beforeGroupId === undefined ? without.length : without.findIndex(item => item.groupId === beforeGroupId)
+      const index = at === -1 ? without.length : at
+      draft.layout.groups = [...without.slice(0, index), target, ...without.slice(index)]
+    })
+  })
+  const props: WorkspaceGroupsBrowserProps = {
+    useWorkspaceActionRequest: bindSnapshotSelector(createSnapshotStore<WorkspaceActionRequest | null>(null)),
+    settleWorkspaceAction: vi.fn(),
+    useContextMenuOpener: selector => selector(null),
+    useShortcuts: select => select([]),
+    useWorkspaceShortcuts: bindSnapshotSelector(controls.state),
+    requestSearch: controls.search,
+    requestAddWorkspace: controls.add,
+    closeAddWorkspace: controls.closeAdd,
+    setDirectoryBusy: controls.directoryBusy,
+    requestSessionRename: controls.rename,
+    wide: true,
+    expandSidebar: vi.fn(),
+    useSessions: bindSnapshotSelector(sessions),
+    useSessionStatus: bindSnapshotSelector(statuses),
+    useSessionRetainInfo: () => undefined,
+    usePanelInfo,
+    useContextMenu: contextMenuHook(),
+    ...responsiveHooks(), ...themeHooks(),
+    useResource,
+    useWorkspaces: bindSnapshotSelector(workspaces),
+    ...allowAllAccess,
+    useStore: bindSnapshotSelector(createWorkspaceViewStore().create()),
+    actions: createWorkspaceViewStore().create().actions,
+    startSession,
+    open,
+    searchSessions: vi.fn(async () => ({ items: [], hasMore: false })),
+    searchResultLimit: 20,
+    notifyArchivedNotOpenable: vi.fn(),
+    renameWorkspace: vi.fn(async () => {}),
+    deleteWorkspace: vi.fn(async () => {}),
+    unarchiveSession: vi.fn(async () => {}),
+    insertWorkspaceBefore: vi.fn(async () => {}),
+    createWorkspace: vi.fn(async () => workspace('created', [])),
+    useDirectoryFlow: bindSnapshotSelector(directory),
+    useHostInfo: selector => selector({ home: undefined, isLoopback: true }),
+    renderSlot: overrides.renderSlot ?? (() => null),
+    renderFactorySlot: overrides.renderFactorySlot ?? renderMenuButton,
+    t,
+    createGroup,
+    renameGroup,
+    deleteGroup,
+    moveWorkspaceToGroup,
+    moveGroup,
+    openSessionPanel,
+    closeSessionPanel,
+    setGroupEditTarget,
+    useWorkspaceGroups: bindSnapshotSelector(groups),
+    useSessionPanel: bindSnapshotSelector(panel),
+    useGroupEditTarget: bindSnapshotSelector(edit),
+  }
+  const view = render(<WorkspaceGroupsBrowser {...props} />)
+  return {
+    view, props, sessions, workspaces, groups, statuses, panel, edit, directory,
+    open, openSessionPanel, closeSessionPanel, createGroup, renameGroup, deleteGroup,
+    moveWorkspaceToGroup, moveGroup, setGroupEditTarget, controls,
+  }
+}
+
+function card(workspaceId: string): HTMLElement {
+  return document.querySelector(`[data-space-id="${workspaceId}"]`) as HTMLElement
+}
+
+describe('Workspace group sidebar', () => {
+  it('renders real groups in layout order, then both synthetic groups, with cards and counts', () => {
+    mount({
+      workspaces: [workspace('a', ['s1', 's2']), workspace('b', [])],
+      sessions: [summary('s1', 10), summary('s2', 20, { running: true })],
+      layout: {
+        groups: [group('g1', ['a'], 'Alpha', '#e08b46'), group('g2', ['b'], 'Beta', '#4fb3a5')],
+        ungroupedWorkspaceIds: [],
+      },
+    })
+    const groups = Array.from(document.querySelectorAll('[data-group-id], [data-group-key]')).map(el => el.getAttribute('data-group-id') ?? el.getAttribute('data-group-key'))
+    expect(groups).toEqual(['g1', 'g2', '__ungrouped', '__loose'])
+    expect(within(card('a')).getByText('a')).toBeTruthy()
+    expect(card('a').textContent).toContain('2')
+    expect(within(card('a')).getByTitle('活动会话数：1')).toBeTruthy()
+    expect(screen.getByText('无分组')).toBeTruthy()
+    expect(screen.getByText('未分组')).toBeTruthy()
+  })
+
+  it('selects the top session of a space and opens the panel; preserves the current session on the same space', () => {
+    const sessions = [
+      summary('idle-old', 1),
+      summary('pinned-idle', 2),
+      summary('active', 3, { running: true, retainedBy: { mainView: 1 } }),
+    ]
+    const b = mount({
+      workspaces: [workspace('a', ['idle-old', 'pinned-idle', 'active'])],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+      sessions,
+      pinned: ['pinned-idle'],
+    })
+    // Pinned idle still sorts after every active session.
+    fireEvent.click(card('a'))
+    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 'active')
+    b.openSessionPanel.mockClear()
+    act(() => { b.panel.set({ spaceId: 'a', open: true }) })
+    fireEvent.click(card('a'))
+    expect(b.openSessionPanel).toHaveBeenCalledWith('a', undefined)
+
+    b.openSessionPanel.mockClear()
+    act(() => { b.panel.set({ spaceId: 'other', open: true }) })
+    fireEvent.click(card('a'))
+    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 'active')
+  })
+
+  it('shows a localized empty state for a space without sessions while still selecting the space', () => {
+    const b = mount({
+      workspaces: [workspace('empty', [])],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('empty')] },
+    })
+    fireEvent.click(card('empty'))
+    expect(b.openSessionPanel).toHaveBeenCalledWith('empty', undefined)
+  })
+
+  it('collapses a real group and the No group bucket by their headers', () => {
+    mount({
+      workspaces: [workspace('a', []), workspace('b', [])],
+      layout: { groups: [group('g1', ['a'])], ungroupedWorkspaceIds: [wid('b')] },
+    })
+    expect(card('a')).toBeTruthy()
+    fireEvent.click(screen.getByText('g1'))
+    expect(card('a')).toBeNull()
+    fireEvent.click(screen.getByText('g1'))
+    expect(card('a')).toBeTruthy()
+    fireEvent.click(screen.getByText('无分组'))
+    expect(card('b')).toBeNull()
+    fireEvent.click(screen.getByText('无分组'))
+    expect(card('b')).toBeTruthy()
+  })
+
+  it('renames a group inline on double click, committing Enter/blur and cancelling Escape without blank writes', async () => {
+    const b = mount({
+      workspaces: [workspace('a', [])],
+      layout: { groups: [group('g1', ['a'], 'Alpha')], ungroupedWorkspaceIds: [] },
+    })
+    fireEvent.doubleClick(screen.getByText('Alpha'))
+    const input = screen.getByLabelText('分组名称') as HTMLInputElement
+    fireEvent.change(input, { target: { value: '  Renamed  ' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => { expect(b.renameGroup).toHaveBeenCalledWith('g1', 'Renamed') })
+
+    fireEvent.doubleClick(screen.getByText('Renamed'))
+    const second = screen.getByLabelText('分组名称') as HTMLInputElement
+    fireEvent.change(second, { target: { value: '   ' } })
+    fireEvent.blur(second)
+    expect(b.renameGroup).toHaveBeenCalledTimes(1)
+
+    fireEvent.doubleClick(screen.getByText('Renamed'))
+    const third = screen.getByLabelText('分组名称') as HTMLInputElement
+    fireEvent.change(third, { target: { value: 'Never' } })
+    fireEvent.keyDown(third, { key: 'Escape' })
+    expect(b.renameGroup).toHaveBeenCalledTimes(1)
+  })
+
+  it('deletes a real group but offers no delete, drag, or rename controls on synthetic groups', () => {
+    const b = mount({
+      workspaces: [workspace('a', []), workspace('b', [])],
+      layout: { groups: [group('g1', ['a'])], ungroupedWorkspaceIds: [wid('b')] },
+    })
+    expect(screen.getAllByLabelText('删除分组')).toHaveLength(1)
+    fireEvent.click(screen.getByLabelText('删除分组'))
+    expect(b.deleteGroup).toHaveBeenCalledWith('g1')
+    expect(screen.queryByLabelText('删除分组')).toBeNull()
+    const ungrouped = document.querySelector('[data-group-key="__ungrouped"]') as HTMLElement
+    const loose = document.querySelector('[data-group-key="__loose"]') as HTMLElement
+    expect(ungrouped.firstElementChild?.getAttribute('draggable')).toBeNull()
+    expect(loose.firstElementChild?.getAttribute('draggable')).toBeNull()
+    fireEvent.doubleClick(screen.getByText('无分组'))
+    expect(screen.queryByLabelText('分组名称')).toBeNull()
+  })
+
+  it('creates a new group with the client temporary name and opens inline rename', async () => {
+    const b = mount({
+      workspaces: [workspace('a', [])],
+      layout: { groups: [group('g1', [], '新分组')], ungroupedWorkspaceIds: [] },
+    })
+    fireEvent.click(screen.getByLabelText('新分组'))
+    await waitFor(() => { expect(b.createGroup).toHaveBeenCalledWith('新分组 2') })
+    await waitFor(() => { expect(b.setGroupEditTarget).toHaveBeenCalledWith('group-2') })
+    await waitFor(() => { expect(screen.getByLabelText('分组名称')).toBeTruthy() })
+  })
+
+  it('applies the reserved synthetic colors and excludes hidden-origin or archived sessions from counters', () => {
+    mount({
+      workspaces: [workspace('a', ['normal', 'hidden', 'archived', 'rewind'])],
+      sessions: [
+        summary('normal', 1),
+        summary('hidden', 2, { origin: 'subagent' }),
+        summary('archived', 3),
+        summary('rewind', 4, { origin: 'rewind' }),
+        summary('orphan', 5, { running: true }),
+      ],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+      archived: ['archived'],
+    })
+    const ungrouped = document.querySelector('[data-group-key="__ungrouped"]') as HTMLElement
+    const loose = document.querySelector('[data-group-key="__loose"]') as HTMLElement
+    expect(ungrouped.style.getPropertyValue('--gc')).toBe(UNGROUPED_GROUP_COLOR)
+    expect(loose.style.getPropertyValue('--gc')).toBe(LOOSE_GROUP_COLOR)
+    // Normal + rewind are visible; subagent and archived do not count.
+    expect(ungrouped.textContent).toContain('2')
+    expect(loose.textContent).toContain('1')
+  })
+
+  it('selects the ungrouped-sessions header and opens its panel with the top orphan session', () => {
+    const b = mount({
+      workspaces: [workspace('a', ['owned'])],
+      sessions: [summary('owned', 1), summary('orphan-old', 2), summary('orphan-new', 3)],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+    })
+    fireEvent.click(screen.getByText('未分组'))
+    expect(b.openSessionPanel).toHaveBeenCalledWith(LOOSE_SPACE_KEY, 'orphan-new')
+  })
+
+  it('computes orphan sessions from the visible catalog after the owning workspace disappears', () => {
+    const b = mount({
+      workspaces: [],
+      sessions: [summary('left-behind', 1), summary('hidden', 2, { origin: 'side' })],
+      layout: emptyLayout(),
+    })
+    const loose = document.querySelector('[data-group-key="__loose"]') as HTMLElement
+    expect(loose.textContent).toContain('1')
+    fireEvent.click(screen.getByText('未分组'))
+    expect(b.openSessionPanel).toHaveBeenCalledWith(LOOSE_SPACE_KEY, 'left-behind')
+  })
+
+  it('opens the existing directory flow from the add button and adopts a picked workspace', async () => {
+    let picked = ''
+    const renderSlot = ((name: string, owner: DirectoryFlowOwnerProps) => owner.open
+      ? (
+        <button type="button" onClick={() => {
+          picked = '/picked'
+          owner.onPicked(picked)
+        }}>
+          pick
+        </button>
+      )
+      : null) as WorkspaceGroupsBrowserProps['renderSlot']
+    const b = mount({ renderSlot })
+    fireEvent.click(screen.getByLabelText('添加工作区'))
+    fireEvent.click(await screen.findByRole('button', { name: 'pick' }))
+    await waitFor(() => { expect(b.props.createWorkspace).toHaveBeenCalledWith({ path: '/picked' }) })
+    await waitFor(() => { expect(b.openSessionPanel).toHaveBeenCalledWith('created') })
+    expect(picked).toBe('/picked')
+  })
+
+  it('renders the workspace context-menu button and passes the workspace target', () => {
+    let capturedTarget: unknown
+    const renderFactorySlot = ((_name: string, owner: unknown) => {
+      capturedTarget = (owner as { target: unknown }).target
+      return <button type="button" aria-label="space menu" />
+    }) as WorkspaceGroupsBrowserProps['renderFactorySlot']
+    mount({
+      workspaces: [workspace('alpha', [], 'Alpha Workspace')],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('alpha')] },
+      renderFactorySlot,
+    })
+    expect(screen.getByLabelText('space menu')).toBeTruthy()
+    expect(capturedTarget).toEqual({
+      kind: 'workspace',
+      value: { workspaceId: 'alpha', path: '/projects/alpha', displayTitle: 'Alpha Workspace' },
+    })
+  })
+
+  it('moves a workspace by dragging its card onto another group', async () => {
+    const b = mount({
+      workspaces: [workspace('a', []), workspace('b', [])],
+      layout: { groups: [group('g1', ['a']), group('g2', ['b'])], ungroupedWorkspaceIds: [] },
+    })
+    const transfer = { effectAllowed: '', dropEffect: '', setData: vi.fn() }
+    fireEvent.dragStart(card('a'), { dataTransfer: transfer })
+    const target = document.querySelector('[data-group-id="g2"]') as HTMLElement
+    fireEvent.dragOver(target, { dataTransfer: transfer })
+    fireEvent.drop(target, { dataTransfer: transfer })
+    await waitFor(() => { expect(b.moveWorkspaceToGroup).toHaveBeenCalledWith('a', 'g2', undefined) })
+    expect(transfer.setData).toHaveBeenCalledWith('text/plain', 'a')
+  })
+
+  it('reorders groups by dragging a group header onto another group', async () => {
+    const b = mount({
+      workspaces: [workspace('a', []), workspace('b', [])],
+      layout: { groups: [group('g1', ['a']), group('g2', ['b'])], ungroupedWorkspaceIds: [] },
+    })
+    const transfer = { effectAllowed: '', dropEffect: '', setData: vi.fn() }
+    const header = screen.getByText('g1').closest('[data-group-id="g1"]')!.querySelector('[draggable="true"]') as HTMLElement
+    fireEvent.dragStart(header, { dataTransfer: transfer })
+    const target = document.querySelector('[data-group-id="g2"]') as HTMLElement
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue({ top: 0, height: 40 } as DOMRect)
+    fireEvent.dragOver(target, { dataTransfer: transfer, clientY: 35 })
+    fireEvent.drop(target, { dataTransfer: transfer, clientY: 35 })
+    await waitFor(() => { expect(b.moveGroup).toHaveBeenCalledWith('g1', undefined) })
+  })
+
+  it('shows a localized sidebar search for session names and opens the matching session on pick', () => {
+    const b = mount({
+      workspaces: [workspace('a', ['s1']), workspace('b', ['s2'])],
+      sessions: [
+        summary('s1', 1, { title: 'Alpha task' }),
+        summary('s2', 2, { title: 'Alpha other' }),
+        summary('blank', 3, { title: '', blank: true }),
+      ],
+      layout: { groups: [group('g1', ['b']), group('g2', ['a'])], ungroupedWorkspaceIds: [] },
+    })
+    fireEvent.change(screen.getByPlaceholderText('搜索会话名称'), { target: { value: 'alpha' } })
+    const results = Array.from(document.querySelectorAll('[data-session-id]')).map(el => el.getAttribute('data-session-id'))
+    // Layout order: group g1 (b → s2), then group g2 (a → s1).
+    expect(results).toEqual(['s2', 's1'])
+    fireEvent.click(document.querySelector('[data-session-id="s1"]')!)
+    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 's1')
+    expect(screen.queryByText('Alpha task')).toBeNull()
+  })
+})

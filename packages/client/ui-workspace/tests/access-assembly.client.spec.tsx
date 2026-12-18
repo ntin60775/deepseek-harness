@@ -14,7 +14,6 @@ import type { AccessEffect, RemoteEndpoint, TypertResourceKind } from '@deepseek
 import { ClientAccessState } from '@deepseek-ai/dsh-api-remote-access/src/client/state.ts'
 import { whenAllowed } from '@deepseek-ai/dsh-api-remote-access/src/client/when-allowed.ts'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -40,7 +39,7 @@ const WORKSPACE = 'w1' as WorkspaceId
  * @param access - Snapshot owner the page's access Hooks read.
  * @returns The runtime.
  */
-async function bench(access: ClientAccessState, options: { ungroupedSession?: SessionId } = {}) {
+async function bench(access: ClientAccessState) {
   const runtime = await SlotTestRuntime.create()
   await Promise.all([...runtime.ctx.registry.get(allowAllAccessPlugin)?.fibers ?? []].map(fiber => fiber.dispose()))
   await runtime.ctx.plugin({
@@ -63,17 +62,14 @@ async function bench(access: ClientAccessState, options: { ungroupedSession?: Se
   const locale = new LocaleRuntime(runtime.ctx)
   runtime.ctx.provide('locale', locale)
   runtime.slots.installLocale(locale)
-  if (options.ungroupedSession !== undefined) {
-    await runtime.sessions.add({
-      id: options.ungroupedSession,
-      summary: { title: 'Loose', displayTitle: 'Loose', cwd: '/elsewhere' },
-    })
-  }
   await runtime.workspaces.update((draft) => {
     draft.items = [{
       workspaceId: WORKSPACE, title: 'Project', path: '/projects/project',
       sessionIds: [], createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z',
     }] as never
+  })
+  await runtime.workspaceGroups.update((draft) => {
+    draft.ungroupedWorkspaceIds = [WORKSPACE]
   })
   await runtime.root.declare(
     { 'sidebar.workspaces': { kind: 'single', scope: 'root' } } as never,
@@ -84,8 +80,8 @@ async function bench(access: ClientAccessState, options: { ungroupedSession?: Se
   return runtime
 }
 
-describe('Workspace header actions under the page access snapshot', () => {
-  it('offers New Session, the Workspace menu, and the drag handle only where the snapshot grants them', async () => {
+describe('Workspace card actions under the page access snapshot', () => {
+  it('offers Workspace menu actions and group mutations only where the snapshot grants them', async () => {
     const access = new ClientAccessState({
       type: 'baseline',
       owner: false,
@@ -94,17 +90,17 @@ describe('Workspace header actions under the page access snapshot', () => {
     const runtime = await bench(access)
     try {
       runtime.renderRoot()
-      const header = await screen.findByRole('treeitem')
-      expect(screen.queryByRole('button', { name: '在“Project”中新建会话' })).toBeNull()
+      const card = await screen.findByRole('button', { name: 'Project' })
       expect(screen.getByRole('button', { name: '工作区“Project”的操作' })).toBeTruthy()
+      expect(screen.queryByLabelText('新分组')).toBeNull()
       const target = { kind: 'workspace' as const, value: { workspaceId: WORKSPACE, path: '/projects/project', displayTitle: 'Project' } }
       const deniedMenu = runtime.ctx.contextMenus.resolve(target)
       await deniedMenu.ready
       expect(deniedMenu.source.getSnapshot()).toEqual([])
       deniedMenu.dispose()
-      expect(header.getAttribute('draggable')).toBe('false')
+      expect(card.getAttribute('draggable')).toBe('false')
 
-      // The Workspace's own grant moves its actions; the global answer is never consulted for them.
+      // The Workspace's own grant moves its Workspace-scoped actions; group mutations stay owner-only.
       act(() => {
         access.update({
           type: 'upsert',
@@ -114,37 +110,23 @@ describe('Workspace header actions under the page access snapshot', () => {
           },
         })
       })
-      expect(screen.getByRole('button', { name: '在“Project”中新建会话' })).toBeTruthy()
       expect(screen.getByRole('button', { name: '工作区“Project”的操作' })).toBeTruthy()
-      expect(screen.getByRole('treeitem').getAttribute('draggable')).toBe('true')
+      expect(card.getAttribute('draggable')).toBe('false')
 
       const grantedMenu = runtime.ctx.contextMenus.resolve(target)
       await grantedMenu.ready
-      expect(grantedMenu.source.getSnapshot().map(item => item.id)).toEqual(['workspace.rename/rename'])
+      expect(grantedMenu.source.getSnapshot().map(item => item.id)).toEqual([
+        'workspace.newSession/newSession', 'workspace.rename/rename',
+      ])
       act(() => { access.replace({ type: 'baseline', owner: false, grants: [] }) })
       grantedMenu.select('workspace.rename/rename')
       expect(screen.queryByRole('dialog')).toBeNull()
       grantedMenu.dispose()
 
-      // The owner's snapshot answers every action.
+      // The owner's snapshot answers group mutations and makes cards draggable.
       act(() => { access.replace({ type: 'baseline', owner: true }) })
-      expect(screen.getByRole('button', { name: '在“Project”中新建会话' })).toBeTruthy()
-    } finally {
-      await runtime.dispose()
-    }
-  })
-
-  it('never offers New Session on the Ungrouped header, even under a global grant', async () => {
-    const access = new ClientAccessState({ type: 'baseline', owner: false, grants: [] })
-    const runtime = await bench(access, { ungroupedSession: 'loose' as SessionId })
-    try {
-      runtime.renderRoot()
-      await screen.findByText('未分组')
-      expect(screen.queryByRole('button', { name: '在“未分组”中新建会话' })).toBeNull()
-      act(() => {
-        access.update({ type: 'upsert', grant: { resource: { kind: 'global' }, actions: ['session/create'] } })
-      })
-      expect(screen.queryByRole('button', { name: '在“未分组”中新建会话' })).toBeNull()
+      expect(card.getAttribute('draggable')).toBe('true')
+      expect(screen.getByLabelText('新分组')).toBeTruthy()
     } finally {
       await runtime.dispose()
     }
