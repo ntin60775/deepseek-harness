@@ -1,0 +1,58 @@
+# К2.2 — действия панели и inline-переименование (probe tickets/workspace-groups/02-evidence/panel-actions.txt)
+
+Тикет 02, критерий К2.2 (Г4). Прогон 2026-12-18 в worktree workspace-groups-02,
+базовый коммит 68827e2974, срез HEAD 9d1307a96c.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+Test Files  1 passed (1)
+Tests       16 passed (16)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 passed (1)
+Tests       24 passed (24)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-actions.client.spec.tsx
+Test Files  1 passed (1)
+Tests       52 passed (52)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/apply.client.spec.ts
+Test Files  1 passed (1)
+Tests       41 passed (41)
+```
+
+`session-panel.client.spec.tsx` покрывает «Архив N» / «К сессиям», возврат из
+архива, исключение архивных из обычного списка и поиска, сброс архивного вида
+при смене выбранного пространства, inline-переименование сессии (Enter/blur
+коммитит, Escape отменяет, пустое и неизменённое не пишется, ошибка хоста
+оставляет название и показывает локальный тост). `groups-browser` покрывает
+inline-переименование пространства и меню; удаление пространства и сессии идёт
+через существующие подтверждения и stop-and-archive.
+
+## Красное на базовом коммите
+
+Изменённые спеки скопированы в чистый worktree базового коммита 68827e2974:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+Test Files  1 failed (1)
+Tests       9 failed | 7 passed (16)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 failed (1)
+Tests       3 failed | 21 passed (24)
+Unable to find a label with the text of: 工作区名称
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/apply.client.spec.ts
+Test Files  1 failed (1)
+Tests       5 failed | 36 passed (41)
+```
+
+## Пробелы
+
+- Полоса активных вкладок и текстовый поиск — тикет 03.
+- Документация пакетов — тикет 04.
