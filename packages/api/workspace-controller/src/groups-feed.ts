@@ -35,7 +35,7 @@ export class WorkspaceGroupsFeed {
   private current: WorkspaceGroupsLayout
 
   /** @param ctx - Host context containing the authoritative Workspace registry. */
-  constructor(private readonly ctx: Context) {
+  constructor(ctx: Context) {
     this.current = cloneWorkspaceGroupsLayout(ctx.workspaceRegistry.layout())
     ctx.on('domain/changed', (change: DomainChanged) => { this.changed(change) })
     ctx.effect(() => () => {

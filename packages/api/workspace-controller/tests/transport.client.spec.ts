@@ -146,6 +146,34 @@ describe('Workspace Controller Client apply', () => {
   })
 })
 
+describe('Workspace groups state stream', () => {
+  pluginTest('provides ctx.workspaceGroups and cancels its follow generation with the plugin fiber', async ({ mock, start }) => {
+    mock.stream('workspaceGroups/follow', openStream([{
+      type: 'baseline',
+      value: {
+        groups: [{
+          groupId: 'group-one', title: 'Alpha', color: '#e08b46', workspaceIds: ['workspace-one'],
+        }],
+        ungroupedWorkspaceIds: [],
+      },
+    }]))
+    const client = await pluginClient(mock, start, openStream([baseline('mounted')]))
+    await vi.waitFor(() => {
+      expect(client.ctx.workspaceGroups.list.getSnapshot()).toMatchObject({
+        phase: 'ready',
+        state: 'idle',
+        layout: {
+          groups: [{ groupId: 'group-one', title: 'Alpha', workspaceIds: ['workspace-one'] }],
+          ungroupedWorkspaceIds: [],
+        },
+      })
+    })
+    await client.unload(SELF)
+    expect(mock.log.streams('workspaceGroups/follow').map(row => row.state)).toEqual(['cancelled'])
+    expect(client.ctx.get('workspaceGroups')).toBeUndefined()
+  }, COLD_BOOT_TIMEOUT_MS)
+})
+
 describe('Workspace state stream', () => {
   it('delivers one baseline followed by increments', async ({ mock, start }) => {
     const { remote } = await gatewayClient(mock, start)

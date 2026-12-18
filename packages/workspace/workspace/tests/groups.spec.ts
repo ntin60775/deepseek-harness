@@ -26,6 +26,7 @@ import {
   WorkspaceGroupNameConflictError,
   WorkspaceGroupNotFoundError,
   WorkspaceGroupReorderInvalidError,
+  type GroupId,
   type WorkspaceId,
 } from '../src/index.ts'
 import type { WorkspaceDomainState, WorkspaceRecord } from '../src/index.ts'
@@ -139,8 +140,8 @@ describe('Workspace group layout durability', () => {
       archivedSessionIds: [],
       pinnedSessionIds: [],
       groups: [
-        { groupId: brandString('g-keep'), title: 'Kept', color: GROUP_COLORS[0], workspaceIds: [keptId, unknownId] },
-        { groupId: brandString('g-empty'), title: 'Empty', color: GROUP_COLORS[1], workspaceIds: [] },
+        { groupId: brandString<GroupId>('g-keep'), title: 'Kept', color: GROUP_COLORS[0], workspaceIds: [keptId, unknownId] },
+        { groupId: brandString<GroupId>('g-empty'), title: 'Empty', color: GROUP_COLORS[1], workspaceIds: [] },
       ],
       ungroupedWorkspaceIds: [unknownId],
     })
@@ -169,7 +170,7 @@ describe('Workspace group layout durability', () => {
       archivedSessionIds: [],
       pinnedSessionIds: [],
       pendingMutation: { operation: 'delete', workspaceId: deleteId },
-      groups: [{ groupId: brandString('g'), title: 'Group', color: GROUP_COLORS[0], workspaceIds: [deleteId] }],
+      groups: [{ groupId: brandString<GroupId>('g'), title: 'Group', color: GROUP_COLORS[0], workspaceIds: [deleteId] }],
       ungroupedWorkspaceIds: [],
     })
     const { registry } = await harness({ pool })
@@ -223,7 +224,7 @@ describe('Workspace group CRUD and ordering', () => {
     expect(layout.groups.map(item => item.title)).toEqual(['Other'])
     expect(layout.ungroupedWorkspaceIds).toEqual([workspaces[2]!.id, workspaces[0]!.id, workspaces[1]!.id])
     await expect(registry.deleteGroup(group.group.groupId)).rejects.toBeInstanceOf(WorkspaceGroupNotFoundError)
-    await expect(registry.renameGroup(brandString('missing'), 'x')).rejects.toBeInstanceOf(WorkspaceGroupNotFoundError)
+    await expect(registry.renameGroup(brandString<GroupId>('missing'), 'x')).rejects.toBeInstanceOf(WorkspaceGroupNotFoundError)
   })
 
   it('moves groups before an anchor or to the end and treats a current-position move as a write-free no-op', async () => {
@@ -238,7 +239,7 @@ describe('Workspace group CRUD and ordering', () => {
     expect(unchanged.groups.map(group => group.title)).toEqual(['A', 'B', 'C'])
     expect(changes.length).toBe(before)
     await expect(registry.moveGroup(a.groupId, a.groupId)).rejects.toBeInstanceOf(WorkspaceGroupReorderInvalidError)
-    await expect(registry.moveGroup(a.groupId, brandString('missing'))).rejects.toBeInstanceOf(WorkspaceGroupReorderInvalidError)
+    await expect(registry.moveGroup(a.groupId, brandString<GroupId>('missing'))).rejects.toBeInstanceOf(WorkspaceGroupReorderInvalidError)
   })
 
   it('moves Workspaces between groups and within a group with validation and no-op detection', async () => {
@@ -264,8 +265,8 @@ describe('Workspace group CRUD and ordering', () => {
     await registry.moveWorkspace(w1.id, null, w3.id)
     expect(changes.length).toBe(before)
 
-    await expect(registry.moveWorkspace(brandString('missing'), null)).rejects.toBeInstanceOf(WorkspaceGroupMoveInvalidError)
-    await expect(registry.moveWorkspace(w1.id, brandString('missing'))).rejects.toBeInstanceOf(WorkspaceGroupMoveInvalidError)
+    await expect(registry.moveWorkspace(brandString<WorkspaceId>('missing'), null)).rejects.toBeInstanceOf(WorkspaceGroupMoveInvalidError)
+    await expect(registry.moveWorkspace(w1.id, brandString<GroupId>('missing'))).rejects.toBeInstanceOf(WorkspaceGroupMoveInvalidError)
     await expect(registry.moveWorkspace(w1.id, null, w1.id)).rejects.toBeInstanceOf(WorkspaceGroupMoveInvalidError)
     await expect(registry.moveWorkspace(w1.id, group.groupId, w3.id)).rejects.toBeInstanceOf(WorkspaceGroupMoveInvalidError)
     await expect(registry.moveWorkspace(w1.id, undefined)).rejects.toBeInstanceOf(WorkspaceGroupMoveInvalidError)
@@ -285,8 +286,8 @@ describe('Workspace group CRUD and ordering', () => {
     }
     expect(groups.slice(0, 8).map(group => group.color)).toEqual([...GROUP_COLORS])
     expect(groups[8]?.color).toBe(GROUP_COLORS[0])
-    expect(groups.every(group => group.color !== SYNTHETIC_GROUP_COLORS.ungrouped
-      && group.color !== SYNTHETIC_GROUP_COLORS.loose)).toBe(true)
+    expect(groups.every(group => String(group.color) !== SYNTHETIC_GROUP_COLORS.ungrouped
+      && String(group.color) !== SYNTHETIC_GROUP_COLORS.loose)).toBe(true)
   })
 
   it('persists the layout across a restart and leaves layout independent from registry order', async () => {

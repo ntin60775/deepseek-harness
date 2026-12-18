@@ -292,8 +292,8 @@ describe('workspaceGroups controller commands', () => {
     }
     expect(groups.slice(0, 8).map(group => group.color)).toEqual([...GROUP_COLORS])
     expect(groups[8]?.color).toBe(GROUP_COLORS[0])
-    expect(groups.every(group => group.color !== SYNTHETIC_GROUP_COLORS.loose
-      && group.color !== SYNTHETIC_GROUP_COLORS.ungrouped)).toBe(true)
+    expect(groups.every(group => String(group.color) !== SYNTHETIC_GROUP_COLORS.loose
+      && String(group.color) !== SYNTHETIC_GROUP_COLORS.ungrouped)).toBe(true)
   })
 })
 
