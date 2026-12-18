@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DSH · Рабочие пространства — группы + микс</title>
+<title>DSH · Рабочие пространства — группы + активные вкладки</title>
 <link rel="icon" href="data:," />
 <style>
   :root {
@@ -40,7 +40,7 @@
   }
 
   .page-header {
-    max-width: 760px;
+    max-width: 1320px;
     margin: 0 auto 18px;
   }
   .page-header h1 {
@@ -49,17 +49,163 @@
     font-weight: 600;
   }
   .page-header p {
+    max-width: 820px;
     margin: 0;
     color: var(--text-muted);
     font-size: 12.5px;
   }
 
-  /* ===== Оболочка: сайдбар + выезжающая панель ===== */
+  /* ===== Оболочка: сайдбар + основная область + панель сессий ===== */
   .app-shell {
     display: flex;
     align-items: flex-start;
     justify-content: center;
     gap: 10px;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+
+  /* ===== Основная область и полоса активных вкладок ===== */
+  .main-frame {
+    flex: 1;
+    min-width: 0;
+    height: 800px;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+
+  .active-strip {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 8px 10px;
+    background: #232326;
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+    min-width: 0;
+  }
+  .active-strip[hidden] { display: none; }
+
+  .active-strip-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    user-select: none;
+    white-space: nowrap;
+  }
+  .active-strip-label .count {
+    font-size: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 99px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .active-strip .active-tabs {
+    min-width: 0;
+    padding: 0 0 3px;
+  }
+
+  .conversation-head {
+    padding: 10px 12px 0;
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+    background: var(--bg-sidebar);
+  }
+  .conversation-head-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .conversation-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .conversation-mode {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  .conversation-tabs {
+    display: flex;
+    gap: 2px;
+    margin-top: 7px;
+  }
+  .conv-tab {
+    padding: 5px 8px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    cursor: default;
+  }
+  .conv-tab.on {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+
+  .conversation-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px;
+    background: #19191b;
+  }
+  .conversation-empty {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    text-align: center;
+  }
+  .conversation-empty-kicker {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+  }
+  .conversation-empty-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .conversation-empty-meta {
+    max-width: 100%;
+    font-size: 11px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .conversation-empty-note {
+    max-width: 340px;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.45;
   }
 
   /* ===== Сайдбар ===== */
@@ -210,21 +356,7 @@
     transition: transform 0.15s;
   }
 
-  /* ===== Активно сейчас ===== */
-  .active-section {
-    padding: 8px 8px 2px;
-  }
-
-  .active-section > .section-head {
-    position: sticky;
-    top: 0;
-    z-index: 3;
-    background: var(--bg-sidebar);
-  }
-
-  .active-section.collapsed .caret { transform: rotate(-90deg); }
-  .active-section.collapsed .active-tabs { display: none; }
-
+  /* ===== Активные вкладки ===== */
   .active-tabs {
     display: flex;
     gap: 5px;
@@ -240,7 +372,7 @@
   }
 
   .active-tab {
-    flex: 0 0 230px;
+    flex: 0 0 180px;
     max-width: 100%;
     display: block;
     background: var(--bg-panel);
@@ -264,13 +396,6 @@
     box-shadow: inset 0 0 0 1px rgba(224,139,70,0.35);
   }
   .active-tab.status-waiting { --tc: var(--yellow); }
-  .active-tab.status-waiting .progress-fill {
-    background: linear-gradient(90deg, #b89635, var(--yellow));
-  }
-  .active-tab.status-paused { --tc: #8a8a92; }
-  .active-tab.status-paused .progress-fill {
-    background: linear-gradient(90deg, #5c5c64, #8a8a92);
-  }
 
   .active-tab-head {
     display: flex;
@@ -309,14 +434,13 @@
   }
   .pill-running { background: var(--accent-soft); color: var(--accent); }
   .pill-waiting { background: var(--yellow-soft); color: var(--yellow); }
-  .pill-paused { background: rgba(138,138,146,0.18); color: #b0b0b8; }
   .pill-done { background: var(--green-soft); color: var(--green); }
 
   .active-meta {
     display: flex;
     align-items: center;
     gap: 4px;
-    margin: 3px 0 4px;
+    margin: 3px 0 0;
     font-size: 10.5px;
     color: var(--text-muted);
     white-space: nowrap;
@@ -324,7 +448,7 @@
   }
   .active-space { font-weight: 500; }
   .meta-sep { color: var(--text-dim); }
-  .active-phase {
+  .active-pending {
     flex: 1;
     min-width: 0;
     color: var(--text-dim);
@@ -332,46 +456,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .active-elapsed {
+  .active-foot {
+    margin-top: 4px;
+    font-size: 10px;
     color: var(--text-dim);
-    flex-shrink: 0;
-  }
-
-  .active-progress-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .active-progress-row .progress-track {
-    flex: 1;
-    height: 4px;
-  }
-
-  .progress-track {
-    display: block;
-    height: 5px;
-    background: #1a1a1d;
-    border-radius: 99px;
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .progress-fill {
-    display: block;
-    height: 100%;
-    background: linear-gradient(90deg, #c97432, var(--accent));
-    border-radius: 99px;
-    transition: width 0.35s ease;
-  }
-
-  .active-pct {
-    width: 32px;
-    text-align: right;
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--accent);
-    flex-shrink: 0;
-  }
-  .status-waiting .active-pct { color: var(--yellow); }
-  .status-paused .active-pct { color: #b0b0b8; }
 
   .mini-btn {
     width: 18px;
@@ -402,10 +494,6 @@
     display: inline-block;
     animation: spin 1s linear infinite;
     flex-shrink: 0;
-  }
-  .spinner.paused {
-    animation-play-state: paused;
-    border-top-color: var(--text-muted);
   }
   @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -925,36 +1013,6 @@
     overflow: hidden;
   }
 
-  .session-progress {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-top: 5px;
-  }
-  .session-progress .progress-track {
-    flex: 1;
-    height: 3px;
-  }
-
-  .session-pct {
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--accent);
-    width: 30px;
-    text-align: right;
-    flex-shrink: 0;
-  }
-
-  .session-row.status-waiting .progress-fill {
-    background: linear-gradient(90deg, #b89635, var(--yellow));
-  }
-  .session-row.status-waiting .session-pct { color: var(--yellow); }
-
-  .session-row.status-paused .progress-fill {
-    background: linear-gradient(90deg, #5c5c64, #8a8a92);
-  }
-  .session-row.status-paused .session-pct { color: #b0b0b8; }
-
   .empty-hint {
     padding: 14px 10px;
     color: var(--text-dim);
@@ -976,11 +1034,22 @@
     }
   }
 
+  @media (max-width: 1200px) {
+    .sidebar-frame { width: 260px; }
+    .detail-panel { width: 300px; }
+    .detail-panel.closed { width: 0; }
+  }
+
   @media (max-width: 720px) {
     .app-shell {
       flex-direction: column;
       align-items: center;
       gap: 12px;
+    }
+    .sidebar-frame { width: 300px; }
+    .main-frame {
+      width: 300px;
+      height: 600px;
     }
     .detail-panel {
       width: 300px;
@@ -999,12 +1068,14 @@
 <body>
 
 <header class="page-header">
-  <h1>DSH · Рабочие пространства — группы + микс</h1>
+  <h1>DSH · Рабочие пространства — группы + активные вкладки</h1>
   <p>
     Пространства объединены в цветные группы. Пространства можно перетаскивать между группами
     и менять их порядок; группы можно сворачивать, переименовывать и перетаскивать.
-    Кнопка «⋯» у пространства — быстрое перемещение в группу. Вкладка в «Активно сейчас»
-    сразу открывает активную сессию.
+    Кнопка «⋯» у пространства — быстрое перемещение в группу. Активные сессии вынесены
+    отдельной полосой над основной областью: вкладка сразу открывает сессию. Сайдбар
+    оставлен только для пространств, а штатная шапка чата показана схематично.
+    Проценты и фазы прогресса убраны: в DSH для них нет данных.
   </p>
 </header>
 
@@ -1033,16 +1104,6 @@
     </nav>
 
     <div class="sidebar-scroll">
-      <!-- Активно сейчас -->
-      <section class="active-section">
-        <div class="section-head js-active-head" title="Свернуть / развернуть">
-          <span>Активно сейчас</span>
-          <span class="count js-active-count">3</span>
-          <span class="caret">▾</span>
-        </div>
-        <div class="active-tabs" id="activeTabs"></div>
-      </section>
-
       <!-- Пространства -->
       <section class="spaces-section">
         <div class="spaces-top">
@@ -1068,6 +1129,39 @@
       <span>Вошёл в DeepSeek</span>
     </footer>
   </aside>
+
+  <!-- ================= Основная область ================= -->
+  <section class="main-frame">
+
+    <div class="active-strip" id="activeStrip">
+      <div class="active-strip-label">
+        <span>Активно сейчас</span>
+        <span class="count js-active-count">3</span>
+      </div>
+      <div class="active-tabs" id="activeTabs"></div>
+    </div>
+
+    <header class="conversation-head">
+      <div class="conversation-head-row">
+        <span class="conversation-title js-main-title">Новая сессия</span>
+        <span class="conversation-mode">Режим автора</span>
+      </div>
+      <div class="conversation-tabs">
+        <span class="conv-tab on">Чат</span>
+        <span class="conv-tab">Траектория</span>
+        <span class="conv-tab">Статистика</span>
+      </div>
+    </header>
+
+    <div class="conversation-body">
+      <div class="conversation-empty">
+        <div class="conversation-empty-kicker">Штатная область чата</div>
+        <div class="conversation-empty-title">Сессия открыта</div>
+        <div class="conversation-empty-meta js-main-meta">Новая сессия · deepseek-harness</div>
+        <div class="conversation-empty-note">Вкладки активных сессий над шапкой переключают выбранную сессию без перехода в сайдбар.</div>
+      </div>
+    </div>
+  </section>
 
   <!-- ================= Выезжающая панель сессий ================= -->
   <section class="detail-panel" id="detailPanel">
@@ -1105,6 +1199,11 @@
   const PALETTE = ['#e08b46','#4fb3a5','#6b9ff0','#b07cf0','#4ea86b','#e0729a','#e6c15a','#52b8d8'];
   const UNGROUPED_ID = '__ungrouped';
   const ACTIVE_ORDER = ['1c-update', 'ds-check', 'erp-pub'];
+  const PENDING_LABELS = {
+    approval: 'Ждёт подтверждения',
+    'plan-review': 'Ждёт проверки плана',
+    question: 'Ждёт ответа'
+  };
 
   const state = {
     groups: [
@@ -1117,7 +1216,7 @@
       {
         id: 'erp-mini', name: 'erp-mini',
         sessions: [
-          { id: 'erp-pub', title: 'Публикация базы 1С через ibcmd', status: 'waiting', progress: 82, phase: 'Ждёт подтверждения', elapsed: 307 },
+          { id: 'erp-pub', title: 'Публикация базы 1С через ibcmd', status: 'waiting', pending: 'approval' },
           { id: 'erp-exchange', title: 'Обмен с сайтом новый', time: 'вчера' }
         ]
       },
@@ -1162,7 +1261,7 @@
       {
         id: '1C-DSH', name: '1C-DSH',
         sessions: [
-          { id: '1c-update', title: 'Обновление плагина Unica и загрузка…', status: 'running', progress: 64, phase: 'Загрузка ассетов', elapsed: 134 },
+          { id: '1c-update', title: 'Обновление плагина Unica и загрузка…', status: 'running', remaining: 72 },
           { id: '1c-pub', title: 'Публикация базы 1С через ibcmd', time: 'вчера' }
         ]
       },
@@ -1182,7 +1281,7 @@
         id: 'deepseek-harness', name: 'deepseek-harness',
         sessions: [
           { id: 'ds-new', title: 'Новая сессия', time: '12:40' },
-          { id: 'ds-check', title: 'Проверка обновлений DSH', status: 'running', progress: 38, phase: 'Сборка индекса', elapsed: 42 },
+          { id: 'ds-check', title: 'Проверка обновлений DSH', status: 'running', remaining: 124 },
           { id: 'ds-bugs', title: 'Баги UI и выбор ASR для русского', time: 'вчера' },
           { id: 'ds-roy', title: 'рой по типу кодди', time: 'пн' },
           { id: 'ds-feat', title: 'анализ новых фич', time: 'вс' },
@@ -1199,7 +1298,10 @@
   };
 
   const activeTabsEl = document.getElementById('activeTabs');
+  const activeStripEl = document.getElementById('activeStrip');
   const activeCountEl = document.querySelector('.js-active-count');
+  const mainTitleEl = document.querySelector('.js-main-title');
+  const mainMetaEl = document.querySelector('.js-main-meta');
   const groupsListEl = document.getElementById('groupsList');
   const sidebarScrollEl = document.querySelector('.sidebar-scroll');
   const spacesTopEl = document.querySelector('.spaces-top');
@@ -1234,10 +1336,14 @@
     return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
   }
 
-  function formatTime(sec) {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  function formatAgo(ms) {
+    const diff = Math.max(0, Date.now() - (ms || 0));
+    if (diff < 60000) return 'сейчас';
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 60) return minutes + ' мин назад';
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + ' ч назад';
+    return Math.floor(hours / 24) + ' дн назад';
   }
 
   function parseActivity(label, now) {
@@ -1267,14 +1373,17 @@
   }
 
   function isActiveStatus(s) {
-    return s && ['running', 'waiting', 'paused'].indexOf(s.status) !== -1;
+    return s && ['running', 'waiting'].indexOf(s.status) !== -1;
   }
 
   function statusLabel(st) {
     if (st === 'running') return 'Работает';
     if (st === 'waiting') return 'Ждёт ввода';
-    if (st === 'paused') return 'Пауза';
     return 'Готово';
+  }
+
+  function pendingLabel(s) {
+    return s && s.pending ? (PENDING_LABELS[s.pending] || '') : '';
   }
 
   function getSpace(id) {
@@ -1348,9 +1457,10 @@
     const left = activeTabsEl.scrollLeft;
     const entries = getActiveEntries();
     activeCountEl.textContent = entries.length;
+    activeStripEl.hidden = entries.length === 0;
 
     if (!entries.length) {
-      activeTabsEl.innerHTML = '<div class="empty-hint">Нет активных сессий</div>';
+      activeTabsEl.innerHTML = '';
       activeTabsEl.scrollLeft = 0;
       return;
     }
@@ -1363,11 +1473,13 @@
       let icon = '<span class="spinner"></span>';
       if (s.status === 'waiting') {
         icon = '<span class="wait-ico" title="Ожидает действия">⏳</span>';
-      } else if (s.status === 'paused') {
-        icon = '<span class="spinner paused"></span>';
       }
 
-      const tooltip = s.title + ' · ' + sp.name + ' · ' + (s.phase || '') + ' · ' + s.progress + '%';
+      const pending = pendingLabel(s);
+      const updated = 'обновлено ' + formatAgo(s.lastActiveAt);
+      const tooltip = [s.title, sp.name, statusLabel(s.status), pending, updated]
+        .filter(Boolean)
+        .join(' · ');
 
       return (
         '<button class="active-tab status-' + s.status + (selected ? ' selected' : '') + '" ' +
@@ -1380,13 +1492,12 @@
           '</span>' +
           '<span class="active-meta">' +
             '<span class="active-space">' + esc(sp.name) + '</span>' +
-            '<span class="meta-sep">·</span>' +
-            '<span class="active-phase">' + esc(s.phase || '') + '</span>' +
-            '<span class="active-elapsed js-active-elapsed">' + formatTime(s.elapsed) + '</span>' +
+            (pending
+              ? '<span class="meta-sep">·</span><span class="active-pending">' + esc(pending) + '</span>'
+              : '') +
           '</span>' +
-          '<span class="active-progress-row">' +
-            '<span class="progress-track"><span class="progress-fill js-active-fill" style="width:' + s.progress + '%"></span></span>' +
-            '<span class="active-pct js-active-pct">' + s.progress + '%</span>' +
+          '<span class="active-foot">' +
+            '<span class="js-active-updated">' + esc(updated) + '</span>' +
           '</span>' +
         '</button>'
       );
@@ -1707,18 +1818,14 @@
 
       let body = '';
       if (active) {
+        const pending = pendingLabel(s);
         body =
-          '<div class="session-progress">' +
-            '<div class="progress-track"><div class="progress-fill js-session-fill" ' +
-              'data-session-id="' + s.id + '" style="width:' + s.progress + '%"></div></div>' +
-            '<span class="session-pct js-session-pct" data-session-id="' + s.id + '">' +
-              s.progress + '%</span>' +
-          '</div>' +
           '<div class="session-meta-line">' +
-            '<span>' + esc(s.phase || '') + '</span>' +
-            '<span class="meta-sep">·</span>' +
-            '<span class="js-session-elapsed" data-session-id="' + s.id + '">' +
-              formatTime(s.elapsed) + '</span>' +
+            (pending
+              ? '<span>' + esc(pending) + '</span><span class="meta-sep">·</span>'
+              : '') +
+            '<span class="js-session-updated" data-session-id="' + s.id + '">' +
+              'обновлено ' + formatAgo(s.lastActiveAt) + '</span>' +
           '</div>';
       } else {
         body = '<div class="session-meta-line">' + esc(s.time || '') + '</div>';
@@ -1734,11 +1841,6 @@
               (active
                 ? '<span class="status-pill pill-' + s.status + '">' + statusLabel(s.status) + '</span>'
                 : '') +
-              (active && s.status !== 'waiting'
-                ? '<button class="mini-btn pause-btn" type="button" data-session-id="' + s.id + '" title="' +
-                  (s.status === 'paused' ? 'Продолжить' : 'Пауза') + '">' +
-                  (s.status === 'paused' ? '▶' : '⏸') + '</button>'
-                : '') +
             '</div>' +
             body +
           '</div>' +
@@ -1751,13 +1853,7 @@
         state.selectedSessionId = row.dataset.sessionId;
         updateSelectionHighlight();
         scrollActiveTabIntoView(row.dataset.sessionId);
-      });
-    });
-
-    detailListEl.querySelectorAll('.pause-btn').forEach(function (btn) {
-      btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        togglePause(btn.dataset.sessionId);
+        renderMain();
       });
     });
   }
@@ -1772,6 +1868,30 @@
     groupsListEl.querySelectorAll('.space-card').forEach(function (c) {
       c.classList.toggle('selected', c.dataset.spaceId === state.selectedSpaceId);
     });
+  }
+
+  function renderMain() {
+    const found = state.selectedSessionId ? findSessionById(state.selectedSessionId) : null;
+    const session = found ? found.session : null;
+    const space = found ? found.space : getSpace(state.selectedSpaceId);
+    const title = session ? session.title : 'Сессия не выбрана';
+
+    mainTitleEl.textContent = title;
+    mainTitleEl.title = title;
+
+    if (!session) {
+      mainMetaEl.textContent = 'Выберите пространство и сессию';
+      mainMetaEl.title = '';
+      return;
+    }
+
+    const status = isActiveStatus(session)
+      ? (pendingLabel(session) || statusLabel(session.status))
+      : (session.time || '');
+    const meta = [title, space ? space.name : '', status].filter(Boolean).join(' · ');
+
+    mainMetaEl.textContent = meta;
+    mainMetaEl.title = meta;
   }
 
   /* ===== Выбор пространства / сессии ===== */
@@ -1820,6 +1940,7 @@
     renderGroups();
     renderDetail();
     updateSelectionHighlight();
+    renderMain();
 
     requestAnimationFrame(function () {
       scrollSelectedSpaceIntoView();
@@ -1847,6 +1968,7 @@
     renderGroups();
     renderDetail();
     updateSelectionHighlight();
+    renderMain();
 
     requestAnimationFrame(function () {
       scrollSelectedSpaceIntoView();
@@ -1880,6 +2002,7 @@
     renderGroups();
     renderDetail();
     updateSelectionHighlight();
+    renderMain();
 
     requestAnimationFrame(function () {
       scrollSelectedSpaceIntoView();
@@ -1906,76 +2029,46 @@
     renderDetail();
     detailListEl.scrollTop = dTop;
     updateSelectionHighlight();
+    renderMain();
   }
 
-  function togglePause(id) {
-    const found = findSessionById(id);
-    if (!found) return;
-
-    const s = found.session;
-    if (s.status === 'running') s.status = 'paused';
-    else if (s.status === 'paused') s.status = 'running';
-    else return;
-
-    s.lastActiveAt = Date.now();
-    refreshAfterStateChange();
-  }
-
-  /* ===== Точечное обновление прогресса ===== */
+  /* ===== Точечное обновление времени активности ===== */
   function patchActiveDOM() {
     const entries = getActiveEntries();
 
     entries.forEach(function (entry) {
       const s = entry.session;
+      const updated = 'обновлено ' + formatAgo(s.lastActiveAt);
 
-      const tab = activeTabsEl.querySelector('.active-tab[data-session-id="' + s.id + '"]');
-      if (tab) {
-        const fill = tab.querySelector('.js-active-fill');
-        if (fill) fill.style.width = s.progress + '%';
+      const tabUpdated = activeTabsEl.querySelector(
+        '.active-tab[data-session-id="' + s.id + '"] .js-active-updated'
+      );
+      if (tabUpdated) tabUpdated.textContent = updated;
 
-        const pct = tab.querySelector('.js-active-pct');
-        if (pct) pct.textContent = s.progress + '%';
-
-        const elapsed = tab.querySelector('.js-active-elapsed');
-        if (elapsed) elapsed.textContent = formatTime(s.elapsed);
-      }
-
-      const row = detailListEl.querySelector('.session-row[data-session-id="' + s.id + '"]');
-      if (row) {
-        const fill = row.querySelector('.js-session-fill');
-        if (fill) fill.style.width = s.progress + '%';
-
-        const pct = row.querySelector('.js-session-pct');
-        if (pct) pct.textContent = s.progress + '%';
-
-        const elapsed = row.querySelector('.js-session-elapsed');
-        if (elapsed) elapsed.textContent = formatTime(s.elapsed);
-      }
+      const rowUpdated = detailListEl.querySelector(
+        '.session-row[data-session-id="' + s.id + '"] .js-session-updated'
+      );
+      if (rowUpdated) rowUpdated.textContent = updated;
     });
+
+    renderMain();
   }
 
   /* ===== Тикер ===== */
-  let tickCount = 0;
-
   setInterval(function () {
-    tickCount += 1;
     let needFullRefresh = false;
 
     state.spaces.forEach(function (sp) {
       sp.sessions.forEach(function (s) {
-        if (s.status === 'running') {
-          s.elapsed += 1;
-          if (tickCount % 2 === 0 && s.progress < 100) s.progress += 1;
+        if (s.status !== 'running') return;
 
-          if (s.progress >= 100) {
-            s.status = 'done';
-            s.phase = 'Готово';
-            s.time = 'только что';
-            s.lastActiveAt = Date.now();
-            needFullRefresh = true;
-          }
-        } else if (s.status === 'waiting') {
-          s.elapsed += 1;
+        s.remaining = (s.remaining || 0) - 1;
+        s.lastActiveAt = Date.now();
+        if (s.remaining <= 0) {
+          s.status = 'done';
+          s.pending = undefined;
+          s.time = 'только что';
+          needFullRefresh = true;
         }
       });
     });
@@ -2327,10 +2420,6 @@
   });
 
   /* ===== Остальные события интерфейса ===== */
-  document.querySelector('.js-active-head').addEventListener('click', function () {
-    document.querySelector('.active-section').classList.toggle('collapsed');
-  });
-
   document.querySelector('.js-close-detail').addEventListener('click', function () {
     state.detailOpen = false;
     renderDetail();
@@ -2390,6 +2479,7 @@
   renderGroups();
   renderDetail();
   updateSelectionHighlight();
+  renderMain();
 
   requestAnimationFrame(function () {
     scrollSelectedSpaceIntoView();
