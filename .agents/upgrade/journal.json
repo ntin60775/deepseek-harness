@@ -1,7 +1,7 @@
 {
   "schema": "ontoship-upgrade-journal/1",
   "base0": "5660471bddc284f68ae5603dc6ed1eccf8b587ff",
-  "head": "5660471bddc284f68ae5603dc6ed1eccf8b587ff",
+  "head": "d2591ef17b0ddd11efb21eebb0c399ba4a7df39d",
   "target": "v3.2.0",
   "packages": [
     {
@@ -45,8 +45,5 @@
     }
   ],
   "supply_channel": "link",
-  "touched": [
-    ".agents/ontoship.json"
-  ],
-  "finished": false
+  "finished": true
 }
