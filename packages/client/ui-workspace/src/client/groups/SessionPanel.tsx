@@ -477,7 +477,7 @@ export function SessionPanel({
     <section
       ref={panelRef}
       className={css.panel}
-      data-session-panel=""
+      data-workspace-session-panel=""
       aria-label={t('panel.aria')}
     >
       <header className={css.head}>
