@@ -868,7 +868,7 @@
     margin: 4px 2px;
   }
 
-  /* ===== Выезжающая панель сессий ===== */
+  /* ===== Дополнительная панель сессий слева ===== */
   .detail-panel {
     width: 340px;
     min-width: 0;
@@ -1074,7 +1074,8 @@
     и менять их порядок; группы можно сворачивать, переименовывать и перетаскивать.
     Кнопка «⋯» у пространства — быстрое перемещение в группу. Активные сессии вынесены
     отдельной полосой над основной областью: вкладка сразу открывает сессию. Сайдбар
-    оставлен только для пространств, а штатная шапка чата показана схематично.
+    оставлен только для пространств; при выборе пространства слева открывается дополнительная
+    панель его сессий. Штатная шапка чата показана схематично.
     Проценты и фазы прогресса убраны: в DSH для них нет данных.
   </p>
 </header>
@@ -1130,6 +1131,33 @@
     </footer>
   </aside>
 
+  <!-- ================= Дополнительная панель сессий слева ================= -->
+  <section class="detail-panel" id="detailPanel">
+
+    <header class="detail-head">
+      <div class="detail-title">
+        <span class="folder-ico">📁</span>
+        <span class="name js-detail-space-name">deepseek-harness</span>
+        <span class="badge badge-count js-detail-count">6</span>
+      </div>
+      <div class="detail-actions">
+        <button class="icon-btn js-detail-new-session" title="Новая сессия" aria-label="Новая сессия">＋</button>
+        <button class="icon-btn js-close-detail" title="Закрыть панель" aria-label="Закрыть панель">✕</button>
+      </div>
+    </header>
+
+    <div class="detail-search-row">
+      <input class="search-input js-detail-search" placeholder="Поиск сессий..." aria-label="Поиск сессий" />
+    </div>
+
+    <div class="detail-sub">
+      <span>Сессии</span>
+      <span>по активности</span>
+    </div>
+
+    <div class="detail-list" id="detailList"></div>
+  </section>
+
   <!-- ================= Основная область ================= -->
   <section class="main-frame">
 
@@ -1161,33 +1189,6 @@
         <div class="conversation-empty-note">Вкладки активных сессий над шапкой переключают выбранную сессию без перехода в сайдбар.</div>
       </div>
     </div>
-  </section>
-
-  <!-- ================= Выезжающая панель сессий ================= -->
-  <section class="detail-panel" id="detailPanel">
-
-    <header class="detail-head">
-      <div class="detail-title">
-        <span class="folder-ico">📁</span>
-        <span class="name js-detail-space-name">deepseek-harness</span>
-        <span class="badge badge-count js-detail-count">6</span>
-      </div>
-      <div class="detail-actions">
-        <button class="icon-btn js-detail-new-session" title="Новая сессия" aria-label="Новая сессия">＋</button>
-        <button class="icon-btn js-close-detail" title="Закрыть панель" aria-label="Закрыть панель">✕</button>
-      </div>
-    </header>
-
-    <div class="detail-search-row">
-      <input class="search-input js-detail-search" placeholder="Поиск сессий..." aria-label="Поиск сессий" />
-    </div>
-
-    <div class="detail-sub">
-      <span>Сессии</span>
-      <span>по активности</span>
-    </div>
-
-    <div class="detail-list" id="detailList"></div>
   </section>
 
 </div>
@@ -1958,7 +1959,6 @@
     const prev = state.selectedSpaceId;
     state.selectedSpaceId = spaceId;
     state.selectedSessionId = sessionId;
-    state.detailOpen = true;
 
     if (prev !== spaceId) {
       state.detailQuery = '';
