@@ -50,6 +50,7 @@ describe('web e2e: active-session strip across main pages', () => {
     // The empty strip is intentionally minimal but still present.
     await expect.poll(() => tabs.count(), { timeout: 10_000 }).toBe(0)
     expect(await strip.isVisible()).toBe(true)
+    await page.locator('[data-conversation-session]').waitFor({ timeout: 15_000 })
     const aboveConversation = await page.evaluate(() => {
       const stripElement = document.querySelector<HTMLElement>('[data-active-strip]')
       const conversation = document.querySelector<HTMLElement>('[data-conversation-session]')

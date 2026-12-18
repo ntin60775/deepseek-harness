@@ -812,31 +812,51 @@ describe('Workspace group sidebar', () => {
       })
       expect(document.querySelector('[data-session-id="s1"]')?.textContent).toContain('Needle local')
       expect(screen.queryByText('无匹配会话')).toBeNull()
+      expect(screen.getByRole('status').textContent).toContain('文本搜索失败，仅显示标题匹配')
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it('caps merged sidebar search results at the injected search limit', async () => {
+  it('shows the localized search error when the host fails with no local title match', async () => {
     vi.useFakeTimers()
     try {
-      const b = mount({
-        workspaces: [workspace('a', ['s1', 's2', 's3'])],
-        sessions: [
-          summary('s1', 1, { title: 'Needle one' }),
-          summary('s2', 2, { title: 'Needle two' }),
-          summary('s3', 3, { title: 'Needle three' }),
-        ],
+      const searchSessions = vi.fn(async () => { throw new Error('index unavailable') })
+      mount({
+        workspaces: [workspace('a', ['s1'])],
+        sessions: [summary('s1', 1, { title: 'Ordinary title' })],
         layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
-        searchResultLimit: 2,
+        searchSessions,
+      })
+      fireEvent.change(screen.getByPlaceholderText('搜索会话名称'), { target: { value: 'missing' } })
+      await act(async () => {
+        vi.advanceTimersByTime(250)
+        await Promise.resolve()
+        await Promise.resolve()
+      })
+      expect(screen.getByText('文本搜索失败，仅显示标题匹配')).toBeTruthy()
+      expect(screen.getByText('无匹配会话')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('caps sidebar search results at the 20-row limit and shows the refine hint', async () => {
+    vi.useFakeTimers()
+    try {
+      const ids = Array.from({ length: 25 }, (_, index) => `s${String(index + 1).padStart(2, '0')}`)
+      mount({
+        workspaces: [workspace('a', ids)],
+        sessions: ids.map((id, index) => summary(id, index + 1, { title: `Needle ${id}` })),
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
       })
       fireEvent.change(screen.getByPlaceholderText('搜索会话名称'), { target: { value: 'needle' } })
       await act(async () => {
         vi.advanceTimersByTime(250)
         await Promise.resolve()
       })
-      expect(document.querySelectorAll('[data-session-id]')).toHaveLength(2)
-      expect(b.props.searchResultLimit).toBe(2)
+      expect(document.querySelectorAll('[data-session-id]')).toHaveLength(20)
+      expect(screen.getByText('仅显示前 20 条结果，请缩小搜索范围。')).toBeTruthy()
     } finally {
       vi.useRealTimers()
     }

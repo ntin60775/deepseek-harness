@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useId, type MouseEve
 import clsx from 'clsx'
 import {
   HoverCard, IconArchiveOutlineRegular, IconCloseFillRegular, IconFolderCloseRegular, IconNewChatOutlineRegular,
-  IconPinFillRegular, IconSearchOutlineRegular, MarqueeText, StateDot, relativeTime, useHoverMarquee,
+  IconPinFillRegular, IconSearchOutlineRegular, MarqueeText, StateDot, useHoverMarquee,
   type StateDotState,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { abbreviateHomePath } from '@deepseek-ai/dsh-util-workspace-path'
@@ -20,23 +20,11 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionPanelProps } from '../contract/slots.ts'
 import {
   LOOSE_SPACE_KEY, orphanArchivedSessionSummaries, orphanSessionSummaries, sessionRowTitle,
-  sortPanelSessions, workspaceArchivedSessionSummaries, workspaceSessionSummaries,
+  sessionTimeLabel, sessionHoverTimeLabel, sortPanelSessions, workspaceArchivedSessionSummaries, workspaceSessionSummaries,
 } from '../groups.ts'
 import { currentRowSessionId, runningChildCount, visiblePendingKind } from '../tree.ts'
 import { InlineTitleEditor } from './InlineTitleEditor.tsx'
 import css from './SessionPanel.module.css'
-
-/** Localized compact relative time. */
-function timeLabel(updatedAt: number, now: number, t: SessionPanelProps['t']): string {
-  const { unit, n } = relativeTime(updatedAt, now)
-  return unit === 'now' ? t('time.now') : t(`time.${unit}`, { n })
-}
-
-/** Hover-card variant: distances wrap in the ago template; the now bucket stays bare. */
-function hoverTimeLabel(updatedAt: number, now: number, t: SessionPanelProps['t']): string {
-  const { unit, n } = relativeTime(updatedAt, now)
-  return unit === 'now' ? t('time.now') : t('time.ago', { t: t(`time.${unit}`, { n }) })
-}
 
 /** One row's status presentation; pending interaction is primary and live activity outranks unread. */
 interface SessionRowStatus {
@@ -160,7 +148,7 @@ function SessionHoverContent({ summary, statuses, archived, cwd, now, renderSlot
     <div className={css.hoverContent}>
       <div className={css.hoverTitle}>{title}</div>
       {cwd !== undefined && <div className={css.hoverPath}>{cwd}</div>}
-      {!summary.blank && <div className={css.hoverTime}>{hoverTimeLabel(summary.updatedAt, now, t)}</div>}
+      {!summary.blank && <div className={css.hoverTime}>{sessionHoverTimeLabel(summary.updatedAt, now, t)}</div>}
       {renderSlot('sidebar.session.row.hover', { sessionId: summary.id })}
       {statuses.map(status => (
         <div className={css.hoverStatus} key={status.label}>
@@ -303,7 +291,7 @@ function SessionRow({
         <div className={css.rowMeta}>
           {!summary.blank && (
             <span className={css.rowResting}>
-              <span className={css.time}>{timeLabel(summary.updatedAt, now, t)}</span>
+              <span className={css.time}>{sessionTimeLabel(summary.updatedAt, now, t)}</span>
               {renderSlot('sidebar.session.row.trailing', { sessionId: summary.id })}
               {pinned && !archived && <PinnedIndicator t={t} />}
             </span>

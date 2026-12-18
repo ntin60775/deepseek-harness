@@ -347,6 +347,8 @@ export function WorkspaceGroupsBrowser({
   )
   const searchPending = searchQuery !== ''
     && (remoteSearch.query !== searchQuery || remoteSearch.status === 'loading')
+  const searchFailed = searchQuery !== ''
+    && remoteSearch.query === searchQuery && remoteSearch.status === 'error'
   const workspaceById = useMemo(
     () => new Map(workspaces.map(workspace => [workspace.workspaceId, workspace])),
     [workspaces],
@@ -958,7 +960,12 @@ export function WorkspaceGroupsBrowser({
                   {t('search.pending')}
                 </div>
               )
-              : <div className={css.emptyHint}>{t('search.noMatches')}</div>)
+              : (
+                <>
+                  {searchFailed && <div className={css.searchStatus} role="status">{t('search.error')}</div>}
+                  <div className={css.emptyHint}>{t('search.noMatches')}</div>
+                </>
+              ))
             : (
               <>
                 {searchResults.items.map(result => (
@@ -992,6 +999,9 @@ export function WorkspaceGroupsBrowser({
                   <div className={css.searchStatus} role="status" aria-label={t('search.pending')}>
                     {t('search.pending')}
                   </div>
+                )}
+                {searchFailed && (
+                  <div className={css.searchStatus} role="status">{t('search.error')}</div>
                 )}
                 {searchResults.hasMore && (
                   <div className={css.searchStatus}>{t('search.hasMore', { n: searchResultLimit })}</div>

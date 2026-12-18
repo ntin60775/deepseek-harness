@@ -11,6 +11,7 @@ const NEW_KEYS = [
   'group.drag', 'group.empty', 'group.ungroupedEmpty', 'group.activeSessions', 'group.renameHint',
   'group.moveTo', 'panel.aria', 'panel.close', 'panel.empty', 'panel.noMatches', 'toast.groupFailed',
   'status.waitingInput', 'tab.aria', 'tab.updated',
+  'search.error',
 ] as const
 
 /** Synthetic group names required by the spec in each shipped locale. */

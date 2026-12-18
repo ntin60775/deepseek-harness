@@ -162,8 +162,8 @@ describe('Active session strip', () => {
         workspace('w3', ['c1']),
       ],
       sessions: [
-        summary('a1', 100), summary('a2', 100), summary('b1', 500),
-        summary('c1', 500), summary('o1', 100), summary('o2', 100),
+        summary('c1', 500), summary('b1', 500), summary('o1', 100),
+        summary('o2', 100), summary('a2', 100), summary('a1', 100),
       ],
       statuses,
       layout: {

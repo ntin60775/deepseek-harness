@@ -259,6 +259,19 @@ describe('AppFrame', () => {
     expect(tabs?.parentElement?.contains(getByTestId('main.sessions-content'))).toBe(true)
   })
 
+  it('keeps the main.tabs strip mounted above plugin and task global panels', () => {
+    const { instance, getByTestId } = mountFrame()
+    const tabs = getByTestId('main.tabs-content')
+    for (const panelId of ['plugins', 'schedules'] as MainPanelId[]) {
+      act(() => { instance.actions.selectPanel(panelId) })
+      expect(getByTestId('main-content').getAttribute('data-entry-key')).toBe(panelId)
+      expect(getByTestId('main.tabs-content')).toBe(tabs)
+      const seat = tabs.closest('[data-main-tabs]')
+      expect(seat?.parentElement?.contains(getByTestId('main-content'))).toBe(true)
+      expect(seat?.nextElementSibling?.contains(getByTestId('main-content'))).toBe(true)
+    }
+  })
+
   it('renders the column and bottom outlets without a current Session', () => {
     selectedSession = undefined
     const { frame, getByTestId } = mountFrame()

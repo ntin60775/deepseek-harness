@@ -8,6 +8,7 @@ import type {
 import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import { relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SYNTHETIC_GROUP_COLORS } from '@deepseek-ai/dsh-util-workspace-path'
 import type { WorkspaceBrowserProps } from './contract/slots.ts'
 
@@ -101,6 +102,30 @@ export function sessionRowTitle(summary: SessionSummary, t: WorkspaceBrowserProp
   if (summary.blank) return t('session.new')
   const title = summary.title?.trim()
   return title === undefined || title === '' ? t('session.untitled') : title
+}
+
+/**
+ * Localized compact relative time for a Session row or active tab.
+ * @param updatedAt - Session update timestamp in milliseconds.
+ * @param now - current timestamp in milliseconds.
+ * @param t - workspace namespace translator.
+ * @returns localized relative time.
+ */
+export function sessionTimeLabel(updatedAt: number, now: number, t: WorkspaceBrowserProps['t']): string {
+  const { unit, n } = relativeTime(updatedAt, now)
+  return unit === 'now' ? t('time.now') : t(`time.${unit}`, { n })
+}
+
+/**
+ * Hover-card variant: distances wrap in the ago template; the now bucket stays bare.
+ * @param updatedAt - Session update timestamp in milliseconds.
+ * @param now - current timestamp in milliseconds.
+ * @param t - workspace namespace translator.
+ * @returns localized hover-card relative time.
+ */
+export function sessionHoverTimeLabel(updatedAt: number, now: number, t: WorkspaceBrowserProps['t']): string {
+  const { unit, n } = relativeTime(updatedAt, now)
+  return unit === 'now' ? t('time.now') : t('time.ago', { t: t(`time.${unit}`, { n }) })
 }
 
 /**

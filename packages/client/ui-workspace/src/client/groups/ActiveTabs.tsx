@@ -6,21 +6,15 @@
  */
 import { useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react'
 import clsx from 'clsx'
-import { StateDot, relativeTime } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { StateDot } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { ActiveTabsProps } from '../contract/slots.ts'
 import {
-  LOOSE_SPACE_KEY, activeTabColor, activeTabEntries, sessionRowTitle, type SessionPanelSpaceId,
+  LOOSE_SPACE_KEY, activeTabColor, activeTabEntries, sessionRowTitle, sessionTimeLabel, type SessionPanelSpaceId,
 } from '../groups.ts'
 import { currentRowSessionId, visiblePendingKind } from '../tree.ts'
 import css from './ActiveTabs.module.css'
-
-/** Localized compact relative time. */
-function timeLabel(updatedAt: number, now: number, t: ActiveTabsProps['t']): string {
-  const { unit, n } = relativeTime(updatedAt, now)
-  return unit === 'now' ? t('time.now') : t(`time.${unit}`, { n })
-}
 
 /** Specific pending-interaction label, or nothing for an unknown kind. */
 function pendingLabel(kind: string | undefined, t: ActiveTabsProps['t']): string | undefined {
@@ -124,7 +118,7 @@ export function ActiveTabs({
           const spaceTitle = spaceId === LOOSE_SPACE_KEY
             ? t('group.loose')
             : workspaceById.get(spaceId)?.title ?? ''
-          const updated = t('tab.updated', { t: timeLabel(session.updatedAt, now, t) })
+          const updated = t('tab.updated', { t: sessionTimeLabel(session.updatedAt, now, t) })
           const tooltip = [title, spaceTitle, statusText, pending, updated].filter(Boolean).join(' · ')
           const selected = session.id === currentId
           return (
