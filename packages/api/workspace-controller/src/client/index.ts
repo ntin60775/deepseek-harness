@@ -7,20 +7,31 @@ import {
   type ClientRemote,
   type RemoteStreamCarrierFailure,
 } from '@deepseek-ai/dsh-api-gateway/client'
-import type { WorkspaceFollowFrame, WorkspaceFollowIncrement } from '../types.ts'
+import type {
+  WorkspaceFollowFrame, WorkspaceFollowIncrement, WorkspaceGroupsFollowFrame,
+} from '../types.ts'
 import type { WorkspaceFollowSink } from './model.ts'
 import { ClientWorkspaceModel } from './model.ts'
+import { ClientWorkspaceGroupsModel } from './groups-model.ts'
+import type { WorkspaceGroupsFollowSink } from './groups-model.ts'
 import { WorkspaceController } from './service.ts'
+import { WorkspaceGroupsController } from './groups-service.ts'
 
 export { ClientWorkspaceModel } from './model.ts'
 export type {
   WorkspaceFollowSink, WorkspaceListPhase, WorkspaceRemote, WorkspaceSnapshot,
 } from './model.ts'
+export { ClientWorkspaceGroupsModel } from './groups-model.ts'
+export type {
+  WorkspaceGroupsFollowSink, WorkspaceGroupsListPhase, WorkspaceGroupsRemote, WorkspaceGroupsSnapshot,
+} from './groups-model.ts'
 export { WorkspaceArchiveError, WorkspaceController, WorkspaceCreateError } from './service.ts'
 export type { IWorkspaces, WorkspaceSource } from './service.ts'
+export { WorkspaceGroupsCommandError, WorkspaceGroupsController } from './groups-service.ts'
+export type { IWorkspaceGroups, WorkspaceGroupValue, WorkspaceGroupsSource } from './groups-service.ts'
 export type {
-  SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, WorkspaceId,
-  WorkspaceView,
+  GroupColor, GroupId, SessionActivity, SessionActivityItem, SessionActivityKind, SessionActivityKindMap, WorkspaceId,
+  WorkspaceGroupView, WorkspaceGroupsLayout, WorkspaceGroupsFollowFrame, WorkspaceView,
 } from '../types.ts'
 
 type WorkspaceBaselineFrame = Extract<WorkspaceFollowFrame, { type: 'baseline' }>
@@ -35,11 +46,13 @@ declare module '@deepseek-ai/cordis' {
   interface Context {
     /** React-free Client Workspace state and commands. */
     workspaces: import('./service.ts').IWorkspaces
+    /** React-free Client Workspace group layout state and commands. */
+    workspaceGroups: import('./groups-service.ts').IWorkspaceGroups
   }
 }
 
 /** Required Client Remote services. */
-export const inject = ['remote', 'remote.workspace']
+export const inject = ['remote', 'remote.workspace', 'remote.workspaceGroups']
 
 /**
  * Install Client Workspace state, commands, and reconnecting follow control.
@@ -57,6 +70,18 @@ export function apply(ctx: Context): void {
   ctx.effect(
     () => async () => { await control.dispose() },
     'workspace-controller.client.control',
+  )
+  const groupsModel = new ClientWorkspaceGroupsModel(ctx.remote.workspaceGroups)
+  new WorkspaceGroupsController(ctx, groupsModel)
+  const groupsControl = createWorkspaceGroupsStateStream(ctx.remote, {
+    accept: groupsModel,
+    carrierFailed: () => { groupsModel.handleCarrierFailure() },
+    failed: (error) => { groupsModel.handleStreamFailure(error) },
+  })
+  groupsControl.start()
+  ctx.effect(
+    () => async () => { await groupsControl.dispose() },
+    'workspace-controller.client.groups-control',
   )
 }
 
@@ -93,6 +118,46 @@ export function createWorkspaceStateStream(
     isSnapshot: (frame): frame is WorkspaceBaselineFrame => frame.type === 'baseline',
     replace: (frame) => { options.accept.replaceBaseline(frame.value) },
     update: (frame) => { acceptIncrement(options.accept, frame) },
+    failed: options.failed,
+  })
+}
+
+/** Domain sinks used by the Workspace groups layout stream. */
+export interface WorkspaceGroupsStateStreamOptions {
+  /** Destination for decoded complete layouts. */
+  readonly accept: WorkspaceGroupsFollowSink
+  /** Observe a retryable carrier loss before reconnection. */
+  readonly carrierFailed?: (error: RemoteStreamCarrierFailure) => void
+  /** Publish a terminal business or protocol failure. */
+  readonly failed: (error: unknown) => void
+}
+
+type WorkspaceGroupsBaselineFrame = Extract<WorkspaceGroupsFollowFrame, { type: 'baseline' }>
+type WorkspaceGroupsLayoutFrame = Extract<WorkspaceGroupsFollowFrame, { type: 'layout' }>
+
+/**
+ * Create the reconnecting Workspace groups layout stream.
+ * @param remote - Client Remote face carrying the workspaceGroups namespace and the stream factory.
+ * @param options - layout state destinations.
+ * @returns an unstarted stream owned by the Client Workspace groups runtime.
+ */
+export function createWorkspaceGroupsStateStream(
+  remote: ClientRemote,
+  options: WorkspaceGroupsStateStreamOptions,
+): RemoteSnapshotStream<WorkspaceGroupsBaselineFrame, WorkspaceGroupsLayoutFrame> {
+  const stream = remote.$stream<WorkspaceGroupsFollowFrame>({
+    name: 'Workspace groups layout stream',
+    open: signal => remote.workspaceGroups.follow(signal),
+    ended: accepted => accepted
+      ? new RemoteStreamCarrierError('Workspace groups layout stream ended without a terminal result')
+      : new Error('Workspace groups layout stream ended before its opening snapshot'),
+    ...(options.carrierFailed === undefined ? {} : { carrierFailed: options.carrierFailed }),
+  })
+  return new RemoteSnapshotStream<WorkspaceGroupsBaselineFrame, WorkspaceGroupsLayoutFrame>(stream, {
+    name: 'Workspace groups layout stream',
+    isSnapshot: (frame): frame is WorkspaceGroupsBaselineFrame => frame.type === 'baseline',
+    replace: (frame) => { options.accept.replaceBaseline(frame.value) },
+    update: (frame) => { options.accept.replaceLayout(frame.value) },
     failed: options.failed,
   })
 }
