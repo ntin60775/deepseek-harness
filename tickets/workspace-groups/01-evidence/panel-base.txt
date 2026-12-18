@@ -1,0 +1,42 @@
+# К1.4 — панель сессий слева (probe tickets/workspace-groups/01-evidence/panel-base.txt)
+
+Тикет 01, критерий К1.4 (Г4). Прогон 2026-12-18 в worktree
+workspace-groups-01, базовый коммит 5660471bdd, срез HEAD dcba15a9d9.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+Test Files  1 passed (1)
+Tests       7 passed (7)
+
+$ pnpm exec vitest run packages/client/ui-layout/tests/app-frame.client.spec.tsx
+Test Files  1 passed (1)
+Tests       57 passed (57)
+```
+
+`session-panel.client.spec.tsx` покрывает: открытие панели по выбору пространства
+или заголовка «Разгруппированные» с выбором верхней сессии, порядок строк
+«активные → закреплённые → updatedAt», поиск по отображаемому названию,
+локализованную подпись пустого результата, «Без названия» для неименованных строк,
+кнопку новой сессии, закрытие кнопкой и кликом вне панели, сохранение сессий после
+удаления пространства. `ui-layout` app-frame покрывает новый слот панели поверх
+основной области.
+
+## Красное на базовом коммите
+
+Спека скопирована в чистый worktree базового коммита 5660471bdd:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+Test Files  1 failed (1)
+Error: Failed to resolve import "../src/client/groups.ts" from
+"packages/client/ui-workspace/tests/session-panel.client.spec.tsx". Does the file exist?
+```
+
+## Пробелы
+
+- Архивный переключатель, inline-переименование сессии/пространства и действия
+  строк — тикет 02; полоса активных вкладок и текстовый поиск — тикет 03.

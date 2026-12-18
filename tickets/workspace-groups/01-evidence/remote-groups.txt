@@ -1,0 +1,82 @@
+# К1.2 — Remote-пространство workspaceGroups (probe tickets/workspace-groups/01-evidence/remote-groups.txt)
+
+Тикет 01, критерий К1.2 (Г1, Г2). Прогон 2026-12-18 в worktree
+workspace-groups-01, базовый коммит 5660471bdd, срез HEAD dcba15a9d9.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/api/workspace-controller/tests/groups.host.spec.ts
+Test Files  1 passed (1)
+Tests       8 passed (8)
+
+$ pnpm exec vitest run packages/api/workspace-controller/tests/workspace-controller.host.spec.ts
+Test Files  1 passed (1)
+Tests       16 passed (16)
+
+$ pnpm exec vitest run packages/api/workspace-controller/tests/groups-model.client.spec.ts
+Test Files  1 passed (1)
+Tests       3 passed (3)
+
+$ pnpm exec vitest run packages/api/workspace-controller/tests/transport.client.spec.ts
+Test Files  1 passed (1)
+Tests       18 passed (18)
+
+$ pnpm exec vitest run packages/api/workspace-controller/tests/model.client.spec.ts
+Test Files  1 passed (1)
+Tests       22 passed (22)
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/endpoint-classification.spec.ts
+Test Files  1 passed (1)
+Tests       3 passed (3)
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/endpoint-classification.client.spec.ts
+Test Files  1 passed (1)
+Tests       3 passed (3)
+
+$ pnpm exec vitest run packages/experimental/liveshare/tests/viewer-access-policy.spec.ts
+Test Files  1 passed (1)
+Tests       45 passed (45)
+```
+
+`groups.host.spec.ts` покрывает все методы (`follow`, `create`, `rename`,
+`delete`, `moveWorkspace`, `moveGroup`), коды ошибок `workspace-group/*`,
+baseline + один полный кадр `layout` на изменение, отсутствие кадра на no-op и
+невалидном вызове, сериализацию мутаций, фильтрацию раскладки для не-owner с
+опусканием пустых групп и owner-only мутации. `groups-model.client.spec.ts` и
+`transport.client.spec.ts` покрывают клиентскую модель и команды, резолв гонок
+и отсутствие плоского fallback при ошибке потока.
+
+Сгенерированные Typert-декларации собраны `pnpm run build:artifacts`, проверка
+`pnpm run build:check`:
+
+```
+run-gates: 2 passed, 0 failed, 0 skipped in 15.12s.
+```
+
+## Красное на базовом коммите
+
+Новые спеки скопированы в чистый worktree базового коммита 5660471bdd:
+
+```
+$ pnpm exec vitest run packages/api/workspace-controller/tests/groups.host.spec.ts
+Test Files  1 failed (1)
+Tests       8 failed (8)
+
+$ pnpm exec vitest run packages/api/workspace-controller/tests/groups-model.client.spec.ts
+Test Files  1 failed (1)
+Tests       3 failed (3)
+TypeError: ClientWorkspaceGroupsModel is not a constructor
+```
+
+## Пробелы
+
+- Четыре `liveshare` viewer-артефактных спека (`viewer-shell-artifact`,
+  `viewer-write-artifact`, `viewer-fork-artifact`, `viewer-fork-prepare-artifact`)
+  ещё ожидают старые строки сессий и меню сайдбара; они обновляются в тикете 02
+  вместе с действиями строк и inline-переименованием.
+- `relay-target-admission.host.spec.ts` падает из-за отсутствующего собранного
+  нативного модуля `native/system/.../system.node` — окружение, не изменения
+  тикета; в focused-прогон тикета не входит.

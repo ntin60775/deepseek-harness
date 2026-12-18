@@ -1,0 +1,44 @@
+# К1.1 — durable-раскладка групп (probe tickets/workspace-groups/01-evidence/host-groups.txt)
+
+Тикет 01, критерий К1.1 (Г1). Прогон 2026-12-18 в worktree workspace-groups-01,
+базовый коммит 5660471bdd, срез HEAD dcba15a9d9.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/workspace/workspace/tests/groups.spec.ts
+Test Files  1 passed (1)
+Tests       12 passed (12)
+
+$ pnpm exec vitest run packages/workspace/workspace/tests/workspace.spec.ts
+Test Files  1 passed (1)
+Tests       92 passed (92)
+```
+
+Покрытие unit-спек `groups.spec.ts`: выведение раскладки при отсутствии поля,
+create/delete пространства в той же записи, починка расхождения (неизвестные
+id убраны, недостающие дописаны в ungrouped, пустые группы сохранены),
+восстановление `pendingMutation`, create/rename/delete группы, trim и отказ
+пустых/длинных/зарезервированных/дублирующихся названий, перенос группы и
+пространства, no-op без записи, сериализация мутаций, палитра восьми цветов
+без синтетических `#6e6e76`/`#8f7f6a`, независимость раскладки от порядка
+реестра.
+
+## Красное на базовом коммите
+
+Спеки скопированы в чистый worktree базового коммита 5660471bdd без кода
+тикета и запущены тем же `pnpm exec vitest run packages/workspace/workspace/tests/groups.spec.ts`:
+
+```
+Test Files  1 failed (1)
+Tests       12 failed (12)
+TypeError: registry.layout is not a function
+TypeError: registry.createGroup is not a function
+```
+
+## Пробелы
+
+- Документация пакета (`README`, `docs/subsystems/workspace.md`) обновляется в
+  тикете 04 по решению нарезки (К1.1).

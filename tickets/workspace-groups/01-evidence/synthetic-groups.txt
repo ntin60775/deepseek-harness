@@ -1,0 +1,51 @@
+# К1.5 — синтетические группы, сироты и резерв (probe tickets/workspace-groups/01-evidence/synthetic-groups.txt)
+
+Тикет 01, критерий К1.5 (Г7). Прогон 2026-12-18 в worktree
+workspace-groups-01, базовый коммит 5660471bdd, срез HEAD dcba15a9d9.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 passed (1)
+Tests       15 passed (15)
+```
+
+Покрывает: обе синтетические группы всегда присутствуют и идут после реальных;
+цвета `#6e6e76` и `#8f7f6a` применены; сироты вычисляются из видимого каталога
+после удаления пространства; скрытые по `origin` (`subagent`, `side`, `mission`)
+не видны, `rewind` видима; у синтетических групп нет drag/delete/rename; у
+«Разгруппированные» нет кнопки новой сессии; счётчики считают карточки/видимые
+сессии.
+
+```
+$ pnpm exec vitest run packages/api/workspace-controller/tests/groups.host.spec.ts
+Test Files  1 passed (1)
+Tests       8 passed (8)
+```
+
+Покрывает: хост отклоняет зарезервированные названия
+(`workspace-group/invalid-title`) и не назначает синтетические цвета
+(`#6e6e76`, `#8f7f6a`) новым группам; палитра заканчивается на восьми цветах
+и повторяется по кругу.
+
+## Красное на базовом коммите
+
+Спеки скопированы в чистый worktree базового коммита 5660471bdd:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 failed (1)
+Error: Failed to resolve import "../src/client/groups.ts" ... Does the file exist?
+
+$ pnpm exec vitest run packages/api/workspace-controller/tests/groups.host.spec.ts
+Test Files  1 failed (1)
+Tests       8 failed (8)
+```
+
+## Пробелы
+
+- Существующие unit-спеки удаления пространства подтверждают сохранение папки и
+  сессий; они не менялись в тикете.

@@ -1,0 +1,41 @@
+# К1.6 — локализация сайдбара и панели (probe tickets/workspace-groups/01-evidence/i18n.txt)
+
+Тикет 01, критерий К1.6 (Г3, Г4, Г8). Прогон 2026-12-18 в worktree
+workspace-groups-01, базовый коммит 5660471bdd, срез HEAD dcba15a9d9.
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+Test Files  1 passed (1)
+Tests       2 passed (2)
+
+$ pnpm run verify-client-ui-i18n
+verify-client-ui-i18n: 1650 Client UI source file(s) use locale-owned copy.
+
+$ pnpm run verify-client-catalog
+gen-client-catalog: packages/extensions/cordis-client-runner/src/client/slot-catalog.ts is up to date.
+```
+
+`groups-locales.client.spec.ts` проверяет, что новые ключи сайдбара и панели
+есть во всех восьми словарях с непустым текстом и что названия синтетических
+групп различаются в каждом словаре. Сгенерированные Typert-декларации и
+slot-catalog обновлены и проверены (`build:check` зелёный в К1.2).
+
+## Красное на базовом коммите
+
+Спека скопирована в чистый worktree базового коммита 5660471bdd:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+Test Files  1 failed (1)
+Tests       2 failed (2)
+AssertionError: zh group.noGroup: expected undefined to be truthy
+```
+
+## Пробелы
+
+- Агрегированная подпись «Ждёт ввода» полосы вкладок — тикет 03 (Г6), в тикете 01
+  её строк нет.
