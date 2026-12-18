@@ -27,6 +27,7 @@ import {
 import { WorkspacePickFlow } from '../WorkspacePicker.tsx'
 import { WorkspaceDialogs } from '../rows/WorkspaceDialogs.tsx'
 import rowCss from '../rows/Rows.module.css'
+import { InlineTitleEditor } from './InlineTitleEditor.tsx'
 import css from './GroupsBrowser.module.css'
 
 interface SpaceDrag {
@@ -45,91 +46,6 @@ function clampGroupTitle(value: string): string {
   return codePoints.length <= GROUP_TITLE_MAX_LENGTH
     ? value
     : codePoints.slice(0, GROUP_TITLE_MAX_LENGTH).join('')
-}
-
-/** Inline title editor for one real group: Enter/blur commits, Escape cancels. */
-function GroupTitleEditor({ initial, label, groupId, commit, cancel }: {
-  initial: string
-  label: string
-  groupId: GroupId
-  commit: (groupId: GroupId, value: string) => void
-  cancel: () => void
-}) {
-  const [value, setValue] = useState(initial)
-  const ref = useRef<HTMLInputElement>(null)
-  const cancelled = useRef(false)
-  const onCommit = useCallback((next: string): void => { commit(groupId, next) }, [commit, groupId])
-  const onCancel = useCallback((): void => { cancel() }, [cancel])
-  useEffect(() => {
-    ref.current?.focus()
-    ref.current?.select()
-  }, [])
-  return (
-    <input
-      ref={ref}
-      className={css.groupNameInput}
-      value={value}
-      maxLength={GROUP_TITLE_MAX_LENGTH * 2}
-      aria-label={label}
-      onChange={(event) => { setValue(clampGroupTitle(event.target.value)) }}
-      onClick={(event) => { event.stopPropagation() }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault()
-          event.currentTarget.blur()
-        } else if (event.key === 'Escape') {
-          event.preventDefault()
-          cancelled.current = true
-          onCancel()
-        }
-      }}
-      onBlur={() => { if (!cancelled.current) onCommit(value) }}
-    />
-  )
-}
-
-/** Inline Workspace title editor: Enter/blur commits, Escape cancels. */
-function WorkspaceTitleEditor({ targetId, initial, label, commit, cancel }: {
-  targetId: WorkspaceId
-  initial: string
-  label: string
-  commit: (workspaceId: WorkspaceId, value: string) => void
-  cancel: () => void
-}) {
-  const [value, setValue] = useState(initial)
-  const ref = useRef<HTMLInputElement>(null)
-  const finished = useRef(false)
-  useEffect(() => {
-    ref.current?.focus()
-    ref.current?.select()
-  }, [])
-  const finish = (save: boolean): void => {
-    if (finished.current) return
-    finished.current = true
-    if (save) commit(targetId, value)
-    else cancel()
-  }
-  return (
-    <input
-      ref={ref}
-      className={css.spaceNameInput}
-      value={value}
-      aria-label={label}
-      onClick={(event) => { event.stopPropagation() }}
-      onDoubleClick={(event) => { event.stopPropagation() }}
-      onChange={(event) => { setValue(event.target.value) }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault()
-          finish(true)
-        } else if (event.key === 'Escape') {
-          event.preventDefault()
-          finish(false)
-        }
-      }}
-      onBlur={() => { finish(true) }}
-    />
-  )
 }
 
 /** Hover-card body of one Workspace: display title, directory path, absolute creation time. */
@@ -258,11 +174,12 @@ function SpaceCard({
       <span className={css.folder} aria-hidden="true"><IconFolderCloseRegular size={15} /></span>
       {editing
         ? (
-          <WorkspaceTitleEditor
+          <InlineTitleEditor
             key={`${workspace.workspaceId}:${workspace.title}`}
-            targetId={workspace.workspaceId}
+            target={workspace.workspaceId}
             initial={workspace.title}
             label={t('field.workspaceName')}
+            className={css.spaceNameInput}
             commit={onCommitRename}
             cancel={onCancelRename}
           />
@@ -492,14 +409,14 @@ export function WorkspaceGroupsBrowser({
 
   const commitWorkspaceTitle = useCallback((workspaceId: WorkspaceId, value: string): void => {
     setWorkspaceEditTarget(null)
-    const workspace = workspaceById.get(workspaceId)
+    const stored = workspaceRows.find(row => row.workspaceId === workspaceId)
     const title = value.trim()
-    if (workspace === undefined || title === '' || title === workspace.title) return
+    if (stored === undefined || title === '' || title === stored.title) return
     renameWorkspace(workspaceId, title).catch((reason: unknown) => {
       console.warn('workspace rename rejected:', reason)
       notifyWorkspaceRenameFailed()
     })
-  }, [workspaceById, renameWorkspace, setWorkspaceEditTarget, notifyWorkspaceRenameFailed])
+  }, [workspaceRows, renameWorkspace, setWorkspaceEditTarget, notifyWorkspaceRenameFailed])
 
   const clearWorkspaceEdit = useCallback((): void => { setWorkspaceEditTarget(null) }, [setWorkspaceEditTarget])
 
@@ -668,10 +585,13 @@ export function WorkspaceGroupsBrowser({
           <span className={css.groupDot} aria-hidden="true" />
           {editing && canRenameGroup
             ? (
-              <GroupTitleEditor
+              <InlineTitleEditor
+                target={group.groupId}
                 initial={group.title}
                 label={t('group.nameField')}
-                groupId={group.groupId}
+                className={css.groupNameInput}
+                maxLength={GROUP_TITLE_MAX_LENGTH * 2}
+                clamp={clampGroupTitle}
                 commit={commitGroupTitle}
                 cancel={clearGroupEdit}
               />

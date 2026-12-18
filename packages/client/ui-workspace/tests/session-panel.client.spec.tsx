@@ -324,7 +324,7 @@ describe('Session panel', () => {
     expect(open).toHaveBeenCalledTimes(1)
   })
 
-  it('renames a Session inline on Enter/blur, cancels Escape, skips blank and unchanged values, and reports host rejection', async () => {
+  it('renames a Session inline on Enter/blur, cancels Escape, skips blank but writes unchanged titles, and reports host rejection', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
       const b = mount({
@@ -337,6 +337,8 @@ describe('Session panel', () => {
       const input = screen.getByLabelText<HTMLInputElement>('会话名称')
       expect(input.value).toBe('Old title')
       fireEvent.change(input, { target: { value: '  New title  ' } })
+      fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })
+      expect(b.renameSession).not.toHaveBeenCalled()
       await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }) })
       expect(b.renameSession).toHaveBeenLastCalledWith(sid('s1'), 'New title')
       expect(b.settleSessionRename).toHaveBeenCalled()
@@ -359,9 +361,11 @@ describe('Session panel', () => {
       const emptyInput = screen.getByLabelText<HTMLInputElement>('会话名称')
       fireEvent.change(emptyInput, { target: { value: '   ' } })
       fireEvent.blur(emptyInput)
+      expect(b.renameSession).toHaveBeenCalledTimes(renameCalls)
       fireEvent.doubleClick(title())
       fireEvent.blur(screen.getByLabelText<HTMLInputElement>('会话名称'))
-      expect(b.renameSession).toHaveBeenCalledTimes(renameCalls)
+      expect(b.renameSession).toHaveBeenLastCalledWith(sid('s1'), 'Old title')
+      expect(b.renameSession).toHaveBeenCalledTimes(renameCalls + 1)
 
       b.renameSession.mockRejectedValueOnce(new Error('host refused'))
       fireEvent.doubleClick(title())
@@ -442,6 +446,28 @@ describe('Session panel', () => {
     expect(screen.queryByText('Hidden archived')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '返回会话' }))
     expect(rowIds()).toEqual(['o1', 'o2'])
+  })
+
+  it('resets the archive view when the selected space changes or is selected again', () => {
+    const b = mount({
+      workspaces: [workspace('alpha', ['a-live', 'a-arch']), workspace('beta', ['b-live', 'b-arch'])],
+      sessions: [
+        summary('a-live', 1, { title: 'Alpha live' }), summary('a-arch', 2, { title: 'Alpha archived' }),
+        summary('b-live', 3, { title: 'Beta live' }), summary('b-arch', 4, { title: 'Beta archived' }),
+      ],
+      archived: ['a-arch', 'b-arch'],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    expect(rowIds()).toEqual(['a-live'])
+    fireEvent.click(screen.getByRole('button', { name: '归档 1' }))
+    expect(rowIds()).toEqual(['a-arch'])
+    act(() => { b.panel.set({ spaceId: wid('beta'), open: true }) })
+    expect(rowIds()).toEqual(['b-live'])
+    expect(screen.getByRole('button', { name: '归档 1' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '归档 1' }))
+    expect(rowIds()).toEqual(['b-arch'])
+    act(() => { b.panel.set({ ...b.panel.getSnapshot() }) })
+    expect(rowIds()).toEqual(['b-live'])
   })
 
   it('shows the unread marker without making the row active or changing its sorted position', () => {

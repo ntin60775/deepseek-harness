@@ -354,6 +354,8 @@ describe('Workspace group sidebar', () => {
       const input = screen.getByLabelText<HTMLInputElement>('工作区名称')
       expect(input.value).toBe('Alpha')
       fireEvent.change(input, { target: { value: '  Renamed  ' } })
+      fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+      expect(b.renameWorkspace).not.toHaveBeenCalled()
       await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }) })
       expect(b.renameWorkspace).toHaveBeenCalledWith(wid('a'), 'Renamed')
       expect(b.setWorkspaceEditTarget).toHaveBeenCalledWith(null)
@@ -375,6 +377,13 @@ describe('Workspace group sidebar', () => {
       fireEvent.doubleClick(screen.getByText('Alpha'))
       fireEvent.blur(screen.getByLabelText<HTMLInputElement>('工作区名称'))
       expect(b.renameWorkspace).toHaveBeenCalledTimes(calls)
+
+      fireEvent.doubleClick(screen.getByText('Alpha'))
+      const emptyInput = screen.getByLabelText<HTMLInputElement>('工作区名称')
+      fireEvent.change(emptyInput, { target: { value: '   ' } })
+      fireEvent.keyDown(emptyInput, { key: 'Enter' })
+      expect(b.renameWorkspace).toHaveBeenCalledTimes(calls)
+      expect(screen.queryByLabelText('工作区名称')).toBeNull()
 
       b.renameWorkspace.mockRejectedValueOnce(new Error('name-conflict'))
       fireEvent.doubleClick(screen.getByText('Alpha'))
@@ -405,6 +414,19 @@ describe('Workspace group sidebar', () => {
     })
     fireEvent.doubleClick(screen.getByText('Alpha'))
     expect(screen.queryByLabelText('工作区名称')).toBeNull()
+  })
+
+  it('pins an automatically named Workspace by writing its displayed localized title', async () => {
+    const b = mount({
+      workspaces: [workspace('a', [], 'default-workspace')],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
+    })
+    expect(screen.getByText('默认工作区')).toBeTruthy()
+    fireEvent.doubleClick(screen.getByText('默认工作区'))
+    const input = screen.getByLabelText<HTMLInputElement>('工作区名称')
+    expect(input.value).toBe('默认工作区')
+    await act(async () => { fireEvent.keyDown(input, { key: 'Enter' }) })
+    expect(b.renameWorkspace).toHaveBeenCalledWith(wid('a'), '默认工作区')
   })
 
   it('opens the Workspace hover card with its directory path', async () => {

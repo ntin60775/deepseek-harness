@@ -155,11 +155,7 @@ export function orphanSessionSummaries(
   archived: ReadonlySet<SessionId>,
 ): SessionSummary[] {
   const accounted = new Set<SessionId>(workspaces.flatMap(workspace => workspace.sessionIds))
-  return list.ids.flatMap((id) => {
-    if (accounted.has(id)) return []
-    const summary = list.byId[id]
-    return summary !== undefined && isVisibleSession(summary, archived) ? [summary] : []
-  })
+  return visibleSummaries(list.ids.filter(id => !accounted.has(id)), list, archived)
 }
 
 /**
@@ -176,11 +172,7 @@ export function orphanArchivedSessionSummaries(
   archived: ReadonlySet<SessionId>,
 ): SessionSummary[] {
   const accounted = new Set<SessionId>(workspaces.flatMap(workspace => workspace.sessionIds))
-  return list.ids.flatMap((id) => {
-    if (accounted.has(id)) return []
-    const summary = list.byId[id]
-    return summary !== undefined && archived.has(id) && !isHiddenOrigin(summary.origin) ? [summary] : []
-  })
+  return archivedSummaries(list.ids.filter(id => !accounted.has(id)), list, archived)
 }
 
 /**

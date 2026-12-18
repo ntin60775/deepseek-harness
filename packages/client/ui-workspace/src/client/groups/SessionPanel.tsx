@@ -22,7 +22,8 @@ import {
   LOOSE_SPACE_KEY, orphanArchivedSessionSummaries, orphanSessionSummaries, sessionRowTitle,
   sortPanelSessions, workspaceArchivedSessionSummaries, workspaceSessionSummaries,
 } from '../groups.ts'
-import { currentRowSessionId } from '../tree.ts'
+import { currentRowSessionId, runningChildCount, visiblePendingKind } from '../tree.ts'
+import { InlineTitleEditor } from './InlineTitleEditor.tsx'
 import css from './SessionPanel.module.css'
 
 /** Localized compact relative time. */
@@ -43,18 +44,6 @@ interface SessionRowStatus {
   label: string
   trailingLabel?: string
   trailingTone?: 'accent'
-}
-
-/** Pending-interaction kinds this sidebar renders; unknown domain kinds are hidden. */
-function visiblePendingKind(kind: string | undefined): 'approval' | 'plan-review' | 'question' | undefined {
-  switch (kind) {
-    case 'approval':
-    case 'plan-review':
-    case 'question':
-      return kind
-    default:
-      return undefined
-  }
 }
 
 /**
@@ -129,14 +118,6 @@ function sessionStatuses(
   return [{ state: 'idle', label: t('status.idle') }]
 }
 
-/** Running direct children of one Session, from the loaded subagent catalog. */
-function runningChildCount(list: SessionListState, parentId: SessionId, statuses: SessionStatusSnapshot): number {
-  return list.projectionsBySession[parentId]?.values.subagentCatalog?.reduce(
-    (count, child) => count + ((statuses.get(child.id)?.running ?? list.byId[child.id]?.running) === true ? 1 : 0),
-    0,
-  ) ?? 0
-}
-
 /** Primary status dot plus every status's screen-reader label. */
 function SessionStatusDots({ statuses }: { statuses: readonly [SessionRowStatus, ...SessionRowStatus[]] }) {
   const primary = statuses[0]
@@ -161,51 +142,6 @@ function PinnedIndicator({ t }: { t: SessionPanelProps['t'] }) {
     <span className={css.pinIndicator} role="img" aria-label={label} title={label}>
       <IconPinFillRegular size={14} />
     </span>
-  )
-}
-
-/** Inline Session title editor: Enter/blur commits, Escape cancels. */
-function SessionTitleEditor({ sessionId, currentTitle, initial, label, commit, cancel }: {
-  sessionId: SessionId
-  currentTitle: string
-  initial: string
-  label: string
-  commit: (sessionId: SessionId, value: string, currentTitle: string) => void
-  cancel: () => void
-}) {
-  const [value, setValue] = useState(initial)
-  const ref = useRef<HTMLInputElement>(null)
-  const finished = useRef(false)
-  useEffect(() => {
-    ref.current?.focus()
-    ref.current?.select()
-  }, [])
-  const finish = (save: boolean): void => {
-    if (finished.current) return
-    finished.current = true
-    if (save) commit(sessionId, value, currentTitle)
-    else cancel()
-  }
-  return (
-    <input
-      ref={ref}
-      className={css.renameInput}
-      value={value}
-      aria-label={label}
-      onClick={(event) => { event.stopPropagation() }}
-      onDoubleClick={(event) => { event.stopPropagation() }}
-      onChange={(event) => { setValue(event.target.value) }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault()
-          finish(true)
-        } else if (event.key === 'Escape') {
-          event.preventDefault()
-          finish(false)
-        }
-      }}
-      onBlur={() => { finish(true) }}
-    />
   )
 }
 
@@ -257,7 +193,7 @@ interface SessionRowProps {
   t: SessionPanelProps['t']
   onOpen: (summary: SessionSummary) => void
   onRenameRequest: (sessionId: SessionId, currentTitle: string) => void
-  onRenameCommit: (sessionId: SessionId, value: string, currentTitle: string) => void
+  onRenameCommit: (sessionId: SessionId, value: string) => void
   onRenameCancel: () => void
   renderSlot: SessionPanelProps['renderSlot']
   renderFactorySlot: SessionPanelProps['renderFactorySlot']
@@ -336,12 +272,12 @@ function SessionRow({
         <div className={css.rowTop}>
           {editing
             ? (
-              <SessionTitleEditor
+              <InlineTitleEditor
                 key={`${summary.id}:${editInitial}`}
-                sessionId={summary.id}
-                currentTitle={rawTitle}
+                target={summary.id}
                 initial={editInitial}
                 label={t('field.sessionName')}
+                className={css.renameInput}
                 commit={onRenameCommit}
                 cancel={onRenameCancel}
               />
@@ -524,14 +460,10 @@ export function SessionPanel({
     openSession(summary.id)
   }, [archived, notifyArchivedNotOpenable, openSession])
 
-  const commitSessionRename = useCallback((
-    sessionId: SessionId,
-    value: string,
-    currentTitle: string,
-  ): void => {
+  const commitSessionRename = useCallback((sessionId: SessionId, value: string): void => {
     const next = value.trim()
     settleSessionRename()
-    if (next === '' || next === currentTitle) return
+    if (next === '') return
     renameSession(sessionId, next).catch((reason: unknown) => {
       console.warn('session rename rejected:', reason)
       notifySessionRenameFailed()
