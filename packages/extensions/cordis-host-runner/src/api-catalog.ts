@@ -6435,6 +6435,49 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'workspaceGroupsController',
+    summary: 'Host service backing the generated `ctx.remote.workspaceGroups` namespace.',
+    description: 'Host service backing the generated `ctx.remote.workspaceGroups` namespace.',
+    methods: [
+      {
+        signature: '@Remote({ mode: \'stream\' }) async *follow(signal: AbortSignal): AsyncIterable<WorkspaceGroupsFollowFrame>',
+        description: 'Stream a complete layout baseline followed by one full layout on every state change. A non-owner receives only groups and Workspaces its `workspace` resource access admits; groups with no visible Workspace are omitted. Reconnection starts a new generation with a fresh baseline.',
+        parameters: [{ name: 'signal', description: 'generation cancellation.' }],
+        returns: 'baseline followed by full layouts.',
+      },
+      {
+        signature: '@Remote(\'create\') async create(request: WorkspaceGroupsCreateRequest): Promise<WorkspaceGroupsCreateValue>',
+        description: 'Create an empty group at the end of the group order.',
+        parameters: [{ name: 'request', description: 'proposed title.' }],
+        returns: 'the created group and complete resulting layout.',
+      },
+      {
+        signature: '@Remote(\'rename\') async rename(request: WorkspaceGroupsRenameRequest): Promise<WorkspaceGroupsRenameValue>',
+        description: 'Rename one group without changing its order, color, or membership.',
+        parameters: [{ name: 'request', description: 'target group and proposed title.' }],
+        returns: 'the renamed group and complete resulting layout.',
+      },
+      {
+        signature: '@Remote(\'delete\') async delete(request: WorkspaceGroupsDeleteRequest): Promise<WorkspaceGroupsDeleteValue>',
+        description: 'Delete one group, appending its Workspaces to the end of ungrouped.',
+        parameters: [{ name: 'request', description: 'target group.' }],
+        returns: 'complete resulting layout.',
+      },
+      {
+        signature: '@Remote(\'moveWorkspace\') async moveWorkspace(request: WorkspaceGroupsMoveWorkspaceRequest): Promise<WorkspaceGroupsMoveWorkspaceValue>',
+        description: 'Move one Workspace between groups or within a group.',
+        parameters: [{ name: 'request', description: 'moved Workspace, target group or null, optional anchor.' }],
+        returns: 'complete resulting layout.',
+      },
+      {
+        signature: '@Remote(\'moveGroup\') async moveGroup(request: WorkspaceGroupsMoveGroupRequest): Promise<WorkspaceGroupsMoveGroupValue>',
+        description: 'Reorder one group before an anchor or to the end.',
+        parameters: [{ name: 'request', description: 'moved group and optional anchor group.' }],
+        returns: 'complete resulting layout.',
+      },
+    ],
+  },
+  {
     key: 'workspaceRegistry',
     summary: 'Durable workspace registry.',
     description: 'Durable workspace registry. Startup waits for `sessionPersistence`, builds one canonical-cwd header index, and completes the one-time history bootstrap before the service becomes active. The persistence dependency is mandatory so an unavailable peer can never be mistaken for an empty history and commit the initialized marker.',
@@ -6462,6 +6505,47 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Synchronous workspace projection in durable registry order. Every entity\'s `sessionIds` getter is already filtered by the startup/live canonical-cwd header index; this method performs no persistence reads.',
         parameters: [],
         returns: 'a fresh ordered array of workspace entities.',
+      },
+      {
+        signature: 'layout(): WorkspaceGroupsLayout',
+        description: 'Current durable group layout, detached from registry state.',
+        parameters: [],
+        returns: 'ordered groups and the ordered ungrouped Workspace list.',
+      },
+      {
+        signature: 'createGroup(rawTitle: string): Promise<{ group: WorkspaceGroupRecord; layout: WorkspaceGroupsLayout }>',
+        description: 'Create an empty group at the end of the group order. The host assigns the first unused palette color, or wraps to `palette[groupCount % 8]` once all eight colors are taken.',
+        parameters: [{ name: 'rawTitle', description: 'proposed title; trimmed and validated against 1..40 code points and reserved names.' }],
+        returns: 'the created group and the resulting layout.',
+        throws: ['{WorkspaceGroupInvalidTitleError} for blank, too-long, or reserved titles.', '{WorkspaceGroupNameConflictError} when another group has that title.'],
+      },
+      {
+        signature: 'renameGroup( groupId: GroupId, rawTitle: string, ): Promise<{ group: WorkspaceGroupRecord; layout: WorkspaceGroupsLayout }>',
+        description: 'Rename one group without touching its order, color, or membership. A title equal to the trimmed current title is a write-free no-op.',
+        parameters: [{ name: 'groupId', description: 'group to rename.' }, { name: 'rawTitle', description: 'proposed title.' }],
+        returns: 'the resulting group and layout.',
+        throws: ['{WorkspaceGroupNotFoundError} for an unknown group.', '{WorkspaceGroupInvalidTitleError} for blank, too-long, or reserved titles.', '{WorkspaceGroupNameConflictError} when another group has that title.'],
+      },
+      {
+        signature: 'deleteGroup(groupId: GroupId): Promise<WorkspaceGroupsLayout>',
+        description: 'Delete one group, appending its Workspaces to the end of the ungrouped list in their prior order. Workspace registrations and their files stay.',
+        parameters: [{ name: 'groupId', description: 'group to delete.' }],
+        returns: 'the resulting layout.',
+        throws: ['{WorkspaceGroupNotFoundError} for an unknown group.'],
+      },
+      {
+        signature: 'moveWorkspace( workspaceId: WorkspaceId, groupId: GroupId | null | undefined, beforeWorkspaceId?: WorkspaceId, ): Promise<WorkspaceGroupsLayout>',
+        description: 'Move one Workspace into a target group (or ungrouped when `groupId` is null), before an anchor or to the end when no anchor is given. Moving to the current place is a write-free no-op.',
+        parameters: [{ name: 'workspaceId', description: 'registered Workspace to move.' }, { name: 'groupId', description: 'target group, or null for ungrouped.' }, { name: 'beforeWorkspaceId', description: 'optional anchor in the target list.' }],
+        returns: 'the resulting layout.',
+        throws: ['{WorkspaceGroupMoveInvalidError} for an unknown Workspace or group, or an anchor outside the target list or equal to the moved Workspace.'],
+      },
+      {
+        signature: 'moveGroup(groupId: GroupId, beforeGroupId?: GroupId): Promise<WorkspaceGroupsLayout>',
+        description: 'Reorder one group before an anchor, or to the end when no anchor is given. Moving to the current place is a write-free no-op.',
+        parameters: [{ name: 'groupId', description: 'group to move.' }, { name: 'beforeGroupId', description: 'optional anchor group.' }],
+        returns: 'the resulting layout.',
+        throws: ['{WorkspaceGroupNotFoundError} for an unknown group.', '{WorkspaceGroupReorderInvalidError} when the anchor equals the moved group or names an unknown group.'],
       },
       {
         signature: 'delete(id: WorkspaceId): Promise<boolean>',
@@ -9640,6 +9724,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'GrantRecord',
     declaration: 'export interface GrantRecord {\n    readonly kind: \'grant\';\n    readonly payload: unknown;\n}',
+  },
+  {
+    name: 'GroupColor',
+    declaration: 'export type GroupColor = (typeof GROUP_COLORS)[number];',
   },
   {
     name: 'HarnessError',
@@ -14336,6 +14424,58 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorkspaceFollowIncrement',
     declaration: 'export type WorkspaceFollowIncrement = {\n    readonly type: \'replace\';\n    readonly value: WorkspaceBaseline;\n} | {\n    readonly type: \'upsert\';\n    readonly workspace: WorkspaceView;\n} | {\n    readonly type: \'remove\';\n    readonly workspaceId: WorkspaceId;\n} | {\n    readonly type: \'order\';\n    readonly workspaceIds: readonly WorkspaceId[];\n} | {\n    readonly type: \'archived\';\n    readonly archivedSessionIds: readonly SessionId[];\n} | {\n    readonly type: \'pinned\';\n    readonly pinnedSessionIds: readonly SessionId[];\n};',
+  },
+  {
+    name: 'WorkspaceGroupRecord',
+    declaration: 'export interface WorkspaceGroupRecord {\n    readonly groupId: GroupId;\n    readonly title: string;\n    readonly color: GroupColor;\n    workspaceIds: WorkspaceId[];\n}',
+  },
+  {
+    name: 'WorkspaceGroupsCreateRequest',
+    declaration: 'export interface WorkspaceGroupsCreateRequest {\n    readonly title: string;\n}',
+  },
+  {
+    name: 'WorkspaceGroupsCreateValue',
+    declaration: 'export interface WorkspaceGroupsCreateValue {\n    readonly group: WorkspaceGroupView;\n    readonly layout: WorkspaceGroupsLayout;\n}',
+  },
+  {
+    name: 'WorkspaceGroupsDeleteRequest',
+    declaration: 'export interface WorkspaceGroupsDeleteRequest {\n    readonly groupId: GroupId;\n}',
+  },
+  {
+    name: 'WorkspaceGroupsDeleteValue',
+    declaration: 'export interface WorkspaceGroupsDeleteValue {\n    readonly layout: WorkspaceGroupsLayout;\n}',
+  },
+  {
+    name: 'WorkspaceGroupsFollowFrame',
+    declaration: 'export type WorkspaceGroupsFollowFrame = {\n    readonly type: \'baseline\';\n    readonly value: WorkspaceGroupsLayout;\n} | {\n    readonly type: \'layout\';\n    readonly value: WorkspaceGroupsLayout;\n};',
+  },
+  {
+    name: 'WorkspaceGroupsMoveGroupRequest',
+    declaration: 'export interface WorkspaceGroupsMoveGroupRequest {\n    readonly groupId: GroupId;\n    readonly beforeGroupId?: GroupId;\n}',
+  },
+  {
+    name: 'WorkspaceGroupsMoveGroupValue',
+    declaration: 'export interface WorkspaceGroupsMoveGroupValue {\n    readonly layout: WorkspaceGroupsLayout;\n}',
+  },
+  {
+    name: 'WorkspaceGroupsMoveWorkspaceRequest',
+    declaration: 'export interface WorkspaceGroupsMoveWorkspaceRequest {\n    readonly workspaceId: WorkspaceId;\n    readonly groupId: GroupId | null;\n    readonly beforeWorkspaceId?: WorkspaceId;\n}',
+  },
+  {
+    name: 'WorkspaceGroupsMoveWorkspaceValue',
+    declaration: 'export interface WorkspaceGroupsMoveWorkspaceValue {\n    readonly layout: WorkspaceGroupsLayout;\n}',
+  },
+  {
+    name: 'WorkspaceGroupsRenameRequest',
+    declaration: 'export interface WorkspaceGroupsRenameRequest {\n    readonly groupId: GroupId;\n    readonly title: string;\n}',
+  },
+  {
+    name: 'WorkspaceGroupsRenameValue',
+    declaration: 'export interface WorkspaceGroupsRenameValue {\n    readonly group: WorkspaceGroupView;\n    readonly layout: WorkspaceGroupsLayout;\n}',
+  },
+  {
+    name: 'WorkspaceGroupView',
+    declaration: 'export interface WorkspaceGroupView {\n    readonly groupId: GroupId;\n    readonly title: string;\n    readonly color: GroupColor;\n    readonly workspaceIds: readonly WorkspaceId[];\n}',
   },
   {
     name: 'WorkspaceInsertBeforeRequest',

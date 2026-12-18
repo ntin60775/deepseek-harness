@@ -127,9 +127,15 @@ interface Workspace {
 
 ## 注册表：`ctx.workspaceRegistry`
 
-`WorkspaceRegistry`（[签名](#ctxworkspaceregistry--workspaceregistry)）拥有注册与解析。`create(path, title?)` 要求完全限定路径并将其规范化，拒绝不存在的路径（原样传出原始 `ENOENT`）或非目录；当规范路径已被拥有时原样返回既有实体；否则创建一条标题为 `title ?? defaultWorkspaceTitle(path)` 的记录并前插到持久的注册表顺序中（不同规范路径可以共享同一显示标题，没有最终路径段时使用根路径拼写）。`get(id)` 与有序的 `list()` 是同步缓存读取；`resolveByPath(path)` 应用同一套完全限定 realpath 规范但不创建。`delete(id)` 只移除注册记录、顺序条目和会话账本——目录、用户文件、实时会话和已持久化日志一概不动，因此这些会话变为 Ungrouped（[参考](../../packages/workspace/workspace/README.zh.md)）；未知 id 返回 `false`。create 与 delete 会在其两次写入（记录 + 顺序）可能分叉之前先持久写入一个待定变更标记；启动时恰好解决被标记的那次变更——通过删除被标记的表行：这会补完被中断的 delete，并回滚被中断的 create（注册可以重建，因此回滚是安全方向）——而没有标记的顺序/表不一致则作为损坏大声失败。
+`WorkspaceRegistry`（[签名](#ctxworkspaceregistry--workspaceregistry)）拥有注册与解析。`create(path, title?)` 要求完全限定路径并将其规范化，拒绝不存在的路径（原样传出原始 `ENOENT`）或非目录；当规范路径已被拥有时原样返回既有实体；否则创建一条标题为 `title ?? defaultWorkspaceTitle(path)` 的记录并前插到持久的注册表顺序中（不同规范路径可以共享同一显示标题，没有最终路径段时使用根路径拼写）。`get(id)` 与有序的 `list()` 是同步缓存读取；`resolveByPath(path)` 应用同一套完全限定 realpath 规范但不创建。`delete(id)` 只移除注册记录、顺序条目和会话账本——目录、用户文件、实时会话和已持久化日志一概不动，因此这些会话变为 Ungrouped（[参考](../../packages/workspace/workspace/README.zh.md)）；未知 id 返回 `false`。create 与 delete 会在其两次写入（记录 + 顺序）可能分叉之前先持久写入一个待定变更标记；启动时恰好解决被标记的那次变更——通过删除被标记的表行：这会补完被中断的 delete，并回滚被中断的 create（注册可以重建，因此回滚是安全方向）——而没有标记的顺序/表不一致则作为损坏大声失败。create 会把新 Workspace 追加到分组布局未分组列表末尾，delete 会把它从布局列表移除，待定变更恢复会在与注册表相同的存储状态中修复布局。
 
 会话的 cwd 在创建时由创建者赋予，而不是由本注册表赋予——API 网关从所选工作区的 `path` 解析新会话的 cwd（回退到显式或默认 cwd），先创建会话使 cwd 落入其不可变的 [`SessionHeader`](persistence.zh.md#sessionheader--metadata-beside-the-log)，再调用 `attachSession`，后者会把已存储的 header cwd 与工作区路径重新校验一遍。首次成功启动时，注册表仅凭已持久化的 header（`id`、`cwd`、`createdAt`——绝不读事件正文）引导历史：把规范 cwd 有效的会话按目录分组为工作区，最新的排在最前；「已初始化」标记最后写入，因此被中断的引导可以安全续跑。引导只发生这一次：没有 cwd 的历史遗留会话保持 Ungrouped，此后创建的会话只能通过 `attachSession` 加入工作区。
+
+## 工作区分组布局
+
+注册表还拥有一份持久显示布局：有序的 `WorkspaceGroupRecord` 值 `{ groupId, title, color, workspaceIds }` 以及有序的 `ungroupedWorkspaceIds` 列表。每个已登记 Workspace 恰好出现一次，要么在一个分组中，要么在未分组列表中。`layout()` 返回一份脱离的副本。`createGroup(rawTitle)` 校验并去掉标题首尾空白，在末尾创建一个空分组，并分配八色调色板中第一个未使用的颜色；八种颜色都占用后改用 `palette[groupCount % 8]`，颜色此后不再改变。标题包含 1 到 40 个 Unicode 码点，在所有分组中去掉首尾空白后按精确匹配唯一，且不得等于两个客户端合成分组（“无分组”或“未分组”）的任一已随附本地化名称；被拒绝的标题带 `WorkspaceGroupInvalidTitleError`，重复标题带 `WorkspaceGroupNameConflictError`，未知分组带 `WorkspaceGroupNotFoundError`。`renameGroup(groupId, rawTitle)` 保持顺序、颜色与成员不变；去掉首尾空白后的标题相同时不写入直接完成。`deleteGroup(groupId)` 把其 Workspace 按原有顺序追加到未分组列表末尾。`moveWorkspace(workspaceId, groupId | null, beforeWorkspaceId?)` 与 `moveGroup(groupId, beforeGroupId?)` 使用 DOM-insertBefore 锚点，对未知 Workspace、未知分组、不在目标列表中的锚点以及等于被移动项的锚点，以 `WorkspaceGroupMoveInvalidError` 或 `WorkspaceGroupReorderInvalidError` 拒绝；移动到当前位置不写入直接完成。所有变更在注册表的操作链上串行执行。
+
+布局存放在 `workspace` 领域的全局状态中，作为可选的 `groups` 与 `ungroupedWorkspaceIds` 字段；布局出现之前写入的状态可以原样解析，并在启动时推导出空分组以及按注册表顺序排列的全部 Workspace。保存的布局与注册表不一致时会被修复而不是阻塞 Workspace：未知与重复 id 被移除，布局中缺失的已登记 Workspace 按注册表顺序追加到未分组列表，已有分组、其顺序与空分组保留；Host 会为修复记录一条警告。浏览器端的合成分组“无分组”与“未分组”在客户端计算，从不存入此布局。控制器通过 `workspaceGroups` Remote namespace 暴露布局：`follow` 发送 baseline 和每次变化的一份完整布局，非 owner 调用方只收到其被允许的 Workspace 与分组，变更仅限 owner（[控制器参考](../../packages/api/workspace-controller/README.zh.md)）。
 
 ## 默认工作区初始化
 
@@ -176,7 +182,7 @@ interface SessionActivity {
 
 ## 消费方
 
-[`dsh-workspace-controller`](../../packages/api/workspace-controller) 经 `ctx.workspaceRegistry` 向 GUI 客户端提供工作区 CRUD，[`dsh-session-controller`](../../packages/api/session-controller) 执行上文「先建会话再 attach」的流程。[dsh-agent-instructions](../../packages/context/agent-instructions) 尽管名字如此，却**不是**消费方：它在 agent 自己的 cwd 下发现 AGENTS.md 风格的指令文件，从不触碰 `ctx.workspaceRegistry`——两者共用的这个词指的是用户的工作目录，而非本注册表的实体。
+[`dsh-workspace-controller`](../../packages/api/workspace-controller) 经 `ctx.workspaceRegistry` 向 GUI 客户端提供工作区 CRUD 与 `workspaceGroups` namespace，[`dsh-client-ui-workspace`](../../packages/client/ui-workspace/README.zh.md) 从这些投影渲染分组侧边栏、会话面板与活动会话条，[`dsh-session-controller`](../../packages/api/session-controller) 执行上文「先建会话再 attach」的流程。[dsh-agent-instructions](../../packages/context/agent-instructions) 尽管名字如此，却**不是**消费方：它在 agent 自己的 cwd 下发现 AGENTS.md 风格的指令文件，从不触碰 `ctx.workspaceRegistry`——两者共用的这个词指的是用户的工作目录，而非本注册表的实体。
 
 ## 桌面文件操作
 
@@ -604,6 +610,61 @@ Types: [SessionId](core.zh.md)
 
 Source: [`packages/api/workspace-files/src/index.ts`](../../packages/api/workspace-files/src/index.ts)
 
+<a id="ctxworkspacegroupscontroller--workspacegroupscontroller"></a>
+
+### `ctx.workspaceGroupsController` — `WorkspaceGroupsController`
+
+Host service backing the generated `ctx.remote.workspaceGroups` namespace.
+
+```ts cordis-catalog
+/**
+ * Stream a complete layout baseline followed by one full layout on every
+ * state change. A non-owner receives only groups and Workspaces its
+ * `workspace` resource access admits; groups with no visible Workspace are
+ * omitted. Reconnection starts a new generation with a fresh baseline.
+ * @param signal - generation cancellation.
+ * @returns baseline followed by full layouts.
+ */
+@Remote({ mode: 'stream' }) async *follow(signal: AbortSignal): AsyncIterable<WorkspaceGroupsFollowFrame>
+
+/**
+ * Create an empty group at the end of the group order.
+ * @param request - proposed title.
+ * @returns the created group and complete resulting layout.
+ */
+@Remote('create') async create(request: WorkspaceGroupsCreateRequest): Promise<WorkspaceGroupsCreateValue>
+
+/**
+ * Rename one group without changing its order, color, or membership.
+ * @param request - target group and proposed title.
+ * @returns the renamed group and complete resulting layout.
+ */
+@Remote('rename') async rename(request: WorkspaceGroupsRenameRequest): Promise<WorkspaceGroupsRenameValue>
+
+/**
+ * Delete one group, appending its Workspaces to the end of ungrouped.
+ * @param request - target group.
+ * @returns complete resulting layout.
+ */
+@Remote('delete') async delete(request: WorkspaceGroupsDeleteRequest): Promise<WorkspaceGroupsDeleteValue>
+
+/**
+ * Move one Workspace between groups or within a group.
+ * @param request - moved Workspace, target group or null, optional anchor.
+ * @returns complete resulting layout.
+ */
+@Remote('moveWorkspace') async moveWorkspace(request: WorkspaceGroupsMoveWorkspaceRequest): Promise<WorkspaceGroupsMoveWorkspaceValue>
+
+/**
+ * Reorder one group before an anchor or to the end.
+ * @param request - moved group and optional anchor group.
+ * @returns complete resulting layout.
+ */
+@Remote('moveGroup') async moveGroup(request: WorkspaceGroupsMoveGroupRequest): Promise<WorkspaceGroupsMoveGroupValue>
+```
+
+Source: [`packages/api/workspace-controller/src/groups.ts`](../../packages/api/workspace-controller/src/groups.ts)
+
 <a id="ctxworkspaceregistry--workspaceregistry"></a>
 
 ### `ctx.workspaceRegistry` — `WorkspaceRegistry`
@@ -652,6 +713,68 @@ get(id: WorkspaceId): Workspace | undefined
  * @returns a fresh ordered array of workspace entities.
  */
 list(): Workspace[]
+
+/**
+ * Current durable group layout, detached from registry state.
+ * @returns ordered groups and the ordered ungrouped Workspace list.
+ */
+layout(): WorkspaceGroupsLayout
+
+/**
+ * Create an empty group at the end of the group order. The host assigns the
+ * first unused palette color, or wraps to `palette[groupCount % 8]` once all
+ * eight colors are taken.
+ * @param rawTitle - proposed title; trimmed and validated against 1..40 code points and reserved names.
+ * @returns the created group and the resulting layout.
+ * @throws {WorkspaceGroupInvalidTitleError} for blank, too-long, or reserved titles.
+ * @throws {WorkspaceGroupNameConflictError} when another group has that title.
+ */
+createGroup(rawTitle: string): Promise<{ group: WorkspaceGroupRecord; layout: WorkspaceGroupsLayout }>
+
+/**
+ * Rename one group without touching its order, color, or membership. A title
+ * equal to the trimmed current title is a write-free no-op.
+ * @param groupId - group to rename.
+ * @param rawTitle - proposed title.
+ * @returns the resulting group and layout.
+ * @throws {WorkspaceGroupNotFoundError} for an unknown group.
+ * @throws {WorkspaceGroupInvalidTitleError} for blank, too-long, or reserved titles.
+ * @throws {WorkspaceGroupNameConflictError} when another group has that title.
+ */
+renameGroup( groupId: GroupId, rawTitle: string, ): Promise<{ group: WorkspaceGroupRecord; layout: WorkspaceGroupsLayout }>
+
+/**
+ * Delete one group, appending its Workspaces to the end of the ungrouped
+ * list in their prior order. Workspace registrations and their files stay.
+ * @param groupId - group to delete.
+ * @returns the resulting layout.
+ * @throws {WorkspaceGroupNotFoundError} for an unknown group.
+ */
+deleteGroup(groupId: GroupId): Promise<WorkspaceGroupsLayout>
+
+/**
+ * Move one Workspace into a target group (or ungrouped when `groupId` is
+ * null), before an anchor or to the end when no anchor is given. Moving to
+ * the current place is a write-free no-op.
+ * @param workspaceId - registered Workspace to move.
+ * @param groupId - target group, or null for ungrouped.
+ * @param beforeWorkspaceId - optional anchor in the target list.
+ * @returns the resulting layout.
+ * @throws {WorkspaceGroupMoveInvalidError} for an unknown Workspace or group, or an anchor outside the target list
+ *   or equal to the moved Workspace.
+ */
+moveWorkspace( workspaceId: WorkspaceId, groupId: GroupId | null | undefined, beforeWorkspaceId?: WorkspaceId, ): Promise<WorkspaceGroupsLayout>
+
+/**
+ * Reorder one group before an anchor, or to the end when no anchor is given.
+ * Moving to the current place is a write-free no-op.
+ * @param groupId - group to move.
+ * @param beforeGroupId - optional anchor group.
+ * @returns the resulting layout.
+ * @throws {WorkspaceGroupNotFoundError} for an unknown group.
+ * @throws {WorkspaceGroupReorderInvalidError} when the anchor equals the moved group or names an unknown group.
+ */
+moveGroup(groupId: GroupId, beforeGroupId?: GroupId): Promise<WorkspaceGroupsLayout>
 
 /**
  * Delete one workspace registration while retaining its directory and every

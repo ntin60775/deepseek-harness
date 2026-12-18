@@ -1,7 +1,7 @@
 # К3.1 — поиск в сайдбаре (probe tickets/workspace-groups/03-evidence/search.txt)
 
 Тикет 03, критерий К3.1 (Г3). Прогон 2026-12-18 в worktree workspace-groups-03,
-базовый коммит 603a3f6d9d, срез HEAD 0f4e1a9167 (после доработки панели).
+базовый коммит перед тикетом 03, срез HEAD ветки 03 (после доработки панели).
 
 ## Команды и результат
 
@@ -37,7 +37,7 @@ verify-client-ui-i18n: 1650 Client UI source file(s) use locale-owned copy.
 
 ## Красное на базовом коммите
 
-Изменённая спека скопирована в чистый worktree базового коммита 603a3f6d9d:
+Изменённая спека скопирована в чистый worktree базового коммита перед тикетом 03:
 
 ```
 $ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
