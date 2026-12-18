@@ -77,6 +77,12 @@ export function registerToasts(
       }),
     }, ToastEntry<PropsRuntime<'workspace.toast', 'unpinFailed'>>)
     yield ctx.slots.register({
+      name: 'workspace.toast', key: 'groupFailed', locale: 'workspace',
+      inject: (): ToastDisplayInjected<'groupFailed'> => ({
+        display: (_notice, t) => ({ text: t('toast.groupFailed'), tone: 'warning' }),
+      }),
+    }, ToastEntry<PropsRuntime<'workspace.toast', 'groupFailed'>>)
+    yield ctx.slots.register({
       name: 'workspace.toast', key: 'archivedNotOpenable', locale: 'workspace',
       inject: (): ToastDisplayInjected<'archivedNotOpenable'> => ({
         display: (_notice, t) => ({ text: t('toast.archivedNotOpenable'), tone: 'warning' }),

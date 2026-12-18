@@ -120,6 +120,7 @@ const VIEWER_GLOBAL_ROLE: RemoteAccessRole<'global'> = {
     'speech/prepare',
     'speech/transcribe',
     'workspace/follow',
+    'workspaceGroups/follow',
   ],
 }
 
@@ -212,7 +213,7 @@ const VIEWER_CHILD_ROLE: RemoteAccessRole<'session'> = {
 const VIEWER_WORKSPACE_ROLE: RemoteAccessRole<'workspace'> = {
   name: 'liveshare:viewer-workspace',
   resource: 'workspace',
-  actions: ['workspace/follow'],
+  actions: ['workspace/follow', 'workspaceGroups/follow'],
 }
 
 /** Every role this policy binds; the derived action set must name exactly their union. */

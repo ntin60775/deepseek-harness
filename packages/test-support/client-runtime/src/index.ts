@@ -45,6 +45,7 @@ import { registerDomSnapshotSerializer } from './snapshot.ts'
 import { TestRemote } from './remote.ts'
 import { TestSessions } from './sessions.ts'
 import { TestWorkspaces } from './workspaces.ts'
+import { TestWorkspaceGroups } from './workspace-groups.ts'
 import type { Stabilizer } from './fixtures.ts'
 import { allowAllAccessPlugin } from './access.ts'
 import { responsiveHooks, StaticUiResponsive } from './responsive.ts'
@@ -57,6 +58,7 @@ export { FixtureSession, TestSessions } from './sessions.ts'
 export { stubConfigForm } from './config-form.ts'
 export type { StubConfigForm } from './config-form.ts'
 export { TestWorkspaces } from './workspaces.ts'
+export { TestWorkspaceGroups } from './workspace-groups.ts'
 export { RemoteError, TestRemote } from './remote.ts'
 export {
   chatSnapshot, conversationSnapshot, sessionSnapshot, workspaceSnapshot,
@@ -245,6 +247,8 @@ export class SlotTestRuntime {
   readonly remote: TestRemote
   /** Workspaces double (list observable, recorded intent actions). */
   readonly workspaces: TestWorkspaces
+  /** Workspace groups double (layout observable, recorded commands). */
+  readonly workspaceGroups: TestWorkspaceGroups
   /** Test-owned panel selection used by the framework's usePanelInfo hook. */
   readonly panelInfo = createSnapshotStore<PanelInfo>({ activePanelId: null })
   /** Test-owned theme snapshot behind the framework's useTheme hook; starts as the built-in light theme. */
@@ -276,12 +280,14 @@ export class SlotTestRuntime {
     this.sessions = new TestSessions(this.stabilizer, ctx)
     this.remote = new TestRemote(ctx)
     this.workspaces = new TestWorkspaces(this.stabilizer)
+    this.workspaceGroups = new TestWorkspaceGroups(this.stabilizer)
     this.fileUpload = {
       upload: () => Promise.reject(new Error('client test runtime: file upload is not stubbed')),
       uploadImage: () => Promise.reject(new Error('client test runtime: image upload is not stubbed')),
     }
     ctx.provide('sessions', this.sessions)
     ctx.provide('workspaces', this.workspaces)
+    ctx.provide('workspaceGroups', this.workspaceGroups)
     ctx.provide('fileUpload', this.fileUpload as never)
     this.remote.provideNamespaces({ sessionStatus: {
       follow: (signal: AbortSignal) => idleReadingStream(signal),

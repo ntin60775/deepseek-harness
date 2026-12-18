@@ -2,9 +2,9 @@
  * ui-workspace contracts. Two registrations and one Component Factory share
  * this package:
  *
- * - WorkspaceBrowser fills the sidebar shell's `sidebar.workspaces` hole —
- *   the whole browsing region (section header, search, grouped/flat session
- *   list, workspace dialogs). It registers this package's viewing store and
+ * - WorkspaceGroupsBrowser fills the sidebar shell's `sidebar.workspaces` hole —
+ *   the group and Workspace browsing region (section header, name search,
+ *   synthetic and durable groups, Workspace cards, and workspace dialogs). It
  *   consumes the shell's two-fact owner share (wide / expandSidebar).
  * - WorkspacePicker fills the conversation empty-state hole (menu + error
  *   dialog shared with the browser).
@@ -25,13 +25,13 @@
  * and a hole has exactly one declaring entry or Factory — they carry the
  * same owner contract and the same occupant.
  *
- * WorkspaceBrowser declares the Session hover-button list. Its built-in pin,
+ * The sidebar registration declares the Session hover-button list. Its built-in pin,
  * archive, and delete entries share callbacks with the structured
  * ctx.contextMenus contributions. The Session menu adapter owns the legacy
  * `sidebar.workspaces.session.menu.item` Slot for external React entries;
  * they receive the captured row identity and render together before Archive.
  *
- * The browser entry additionally declares `list` seats per Session row
+ * The sidebar entry additionally declares `list` seats per Session row
  * (`sidebar.session.row.leading`, `sidebar.session.row.trailing`, and
  * `sidebar.session.row.hover`) for ambient row decorations. They receive only
  * the row's Session identity; a Session binding would activate and retain
@@ -49,10 +49,13 @@ import type { EmptyWorkspaceOwnerProps } from '@deepseek-ai/dsh-client-ui-conver
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
-import type { SessionActivity, WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type {
+  GroupId, SessionActivity, WorkspaceGroupView, WorkspaceGroupsSnapshot, WorkspaceId, WorkspaceView,
+} from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { WorkspaceShortcutState } from '../shortcuts.ts'
+import type { SessionPanelSpaceId } from '../groups.ts'
 import type { StartSessionOptions } from '../navigation.ts'
 import type {} from './toast.ts'
 import type { createWorkspaceViewStore } from '../stores.ts'
@@ -338,6 +341,78 @@ export type WorkspaceBrowserInjected = {
   createWorkspace: (input: { path: string }) => Promise<WorkspaceView>
 }
 
+/** Whether the left session panel is open and which space it shows. */
+export interface SessionPanelState {
+  /** Real Workspace id, synthetic ungrouped-sessions key, or null before any selection. */
+  readonly spaceId: SessionPanelSpaceId | null
+  readonly open: boolean
+}
+
+/**
+ * Browser-private injected share for the group sidebar: the legacy browser
+ * callbacks plus Workspace group commands, shared panel state, and inline
+ * group renaming control.
+ */
+export type WorkspaceGroupsBrowserInjected = WorkspaceBrowserInjected & {
+  hooks: {
+    /** Current durable group layout snapshot. */
+    workspaceGroups: HostObservable<WorkspaceGroupsSnapshot>
+    /** Shared left session panel state. */
+    sessionPanel: HostObservable<SessionPanelState>
+    /** Group whose title awaits inline rename, or null. */
+    groupEditTarget: HostObservable<GroupId | null>
+  }
+  /** Create a group with a client-generated temporary title. */
+  createGroup: (title: string) => Promise<WorkspaceGroupView>
+  /** Rename a group. */
+  renameGroup: (groupId: GroupId, title: string) => Promise<WorkspaceGroupView>
+  /** Delete a group. */
+  deleteGroup: (groupId: GroupId) => Promise<void>
+  /** Move a Workspace into a group (or ungrouped) before an anchor. */
+  moveWorkspaceToGroup: (workspaceId: WorkspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId) => Promise<void>
+  /** Reorder a group before an anchor. */
+  moveGroup: (groupId: GroupId, beforeGroupId?: GroupId) => Promise<void>
+  /** Open the session panel for one space and optionally select its session. */
+  openSessionPanel: (spaceId: SessionPanelSpaceId, sessionId?: SessionId) => void
+  /** Close the session panel. */
+  closeSessionPanel: () => void
+  /** Request or clear inline rename of one real group. */
+  setGroupEditTarget: (groupId: GroupId | null) => void
+  /** Raise the localized notice for a rejected group command. */
+  notifyGroupFailed: () => void
+}
+
+/** Injected share of the left session panel occupying `main.sessions`. */
+export interface SessionPanelInjected {
+  hooks: {
+    /** Shared left session panel state. */
+    sessionPanel: HostObservable<SessionPanelState>
+  }
+  /** Hide the panel. */
+  closeSessionPanel: () => void
+  /** Select an existing Session in the main view. */
+  openSession: (sessionId: SessionId) => void
+  /** Run the existing new-or-reused blank Session logic for one Workspace. */
+  startSession: (workspaceId?: WorkspaceId, options?: StartSessionOptions) => void
+}
+
+/** Full props of the group sidebar occupying `sidebar.workspaces`. */
+export type WorkspaceGroupsBrowserProps =
+  PropsRuntime<'sidebar.workspaces'>
+  & PropsRenderFactories
+  & PropsRenderSlots<'sidebar.workspaces.directoryFlow'>
+  & PropsStore<WorkspaceViewStoreHandle>
+  & Omit<WorkspaceGroupsBrowserInjected, 'hooks'>
+  & PropsHooks<WorkspaceGroupsBrowserInjected['hooks']>
+  & PropsLocale<'workspace'>
+
+/** Full props of the left session panel occupying `main.sessions`. */
+export type SessionPanelProps =
+  PropsRuntime<'main.sessions'>
+  & Omit<SessionPanelInjected, 'hooks'>
+  & PropsHooks<SessionPanelInjected['hooks']>
+  & PropsLocale<'workspace'>
+
 /** The browser's declared viewing store handle, shared with the row actions that write view state. */
 export type WorkspaceViewStoreHandle = ReturnType<typeof createWorkspaceViewStore>
 
@@ -368,6 +443,8 @@ export type RowToast =
   | { kind: 'sessionIdCopyFailed' }
   | { kind: 'pinFailed' }
   | { kind: 'unpinFailed' }
+  /** A group command was rejected by the Host or carrier. */
+  | { kind: 'groupFailed' }
   | { kind: 'archivedNotOpenable' }
   | { kind: 'defaultWorkspaceFailed' }
   | { kind: 'forkRequiresOpen'; sessionId: SessionId }

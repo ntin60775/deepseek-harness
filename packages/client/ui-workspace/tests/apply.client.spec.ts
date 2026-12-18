@@ -14,14 +14,14 @@ import type { ShortcutCommand } from '@deepseek-ai/dsh-client-shortcuts/client'
 import { RemoteError, StaticRemoteAccess, syncedConfig, TestRemote } from '@deepseek-ai/dsh-client-test-runtime'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { apply, inject } from '@deepseek-ai/dsh-client-ui-workspace/client'
-import type { WorkspaceBrowserInjected, WorkspacePickerInjected } from '@deepseek-ai/dsh-client-ui-workspace/client'
+import type { WorkspaceBrowserInjected, WorkspaceGroupsBrowserInjected, WorkspacePickerInjected } from '@deepseek-ai/dsh-client-ui-workspace/client'
 import {
   type ArchiveSessionInjected, type DeleteSessionInjected, menuOpenStateFactory, type PinSessionInjected,
   type RowToastInjected, type SessionArchiveConfirmInjected, type SessionDeleteConfirmInjected,
   type SessionRenameDialogInjected,
   type WorkspaceViewStoreHandle,
 } from '../src/client/contract/slots.ts'
-import { WorkspaceBrowser } from '../src/client/rows/WorkspaceBrowser.tsx'
+import { WorkspaceGroupsBrowser } from '../src/client/groups/GroupsBrowser.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from '../src/client/session-actions/ArchiveSession.tsx'
 import { DeleteSessionRowButton, SessionDeleteConfirmDialog } from '../src/client/session-actions/DeleteSession.tsx'
 import { PinSessionRowButton } from '../src/client/session-actions/PinSession.tsx'
@@ -146,6 +146,23 @@ async function bench(access: 'fake' | 'static' = 'fake') {
     unpinSession,
     insertSessionBefore: vi.fn(async () => ({})),
   } as never)
+  let workspaceGroupsSnapshot = {
+    layout: { groups: [], ungroupedWorkspaceIds: [] },
+    state: 'idle' as const,
+    phase: 'ready' as const,
+    error: null,
+  }
+  const workspaceGroupsService = {
+    list: { getSnapshot: () => workspaceGroupsSnapshot, subscribe },
+    create: vi.fn(async (title: string) => ({
+      groupId: `group-${title}` as never, title, color: '#e08b46', workspaceIds: [],
+    })),
+    rename: vi.fn(async (groupId: never, title: string) => ({ groupId, title, color: '#e08b46', workspaceIds: [] })),
+    delete: vi.fn(async () => undefined),
+    moveWorkspace: vi.fn(async () => undefined),
+    moveGroup: vi.fn(async () => undefined),
+  }
+  ctx.provide('workspaceGroups', workspaceGroupsService as never)
   ctx.provide('sessions', {
     list: { getSnapshot: () => sessionSnapshot, subscribe },
     create: vi.fn(async () => 'created' as never),
@@ -176,6 +193,8 @@ async function bench(access: 'fake' | 'static' = 'fake') {
     retain, using, selectPanel, search, renameSession, binding, fork, pickDirectory, pinSession, unpinSession,
     workspacesSubscribe, initializeDefault, history, scope, sessionOf,
     setWorkspaces: (snapshot: WorkspaceSnapshot): void => { workspaceSnapshot = snapshot },
+    setWorkspaceGroups: (snapshot: typeof workspaceGroupsSnapshot): void => { workspaceGroupsSnapshot = snapshot },
+    workspaceGroups: workspaceGroupsService,
     setSessions: (snapshot: SessionListState): void => { sessionSnapshot = snapshot },
   }
 }
@@ -241,8 +260,8 @@ const settled = (): Promise<void> => new Promise((resolve) => { setTimeout(resol
 describe('ui-workspace apply', () => {
   it('declares the services it drives', () => {
     expect(inject).toEqual(['contextMenus',
-      'slots', 'sessions', 'workspaces', 'locale', 'remote', 'remote.directoryPicker', 'layout', 'shortcuts', 'remoteAccess',
-      'uiSession', 'uiSession.sessionStatus',
+      'slots', 'sessions', 'workspaces', 'workspaceGroups', 'locale', 'remote', 'remote.directoryPicker', 'layout',
+      'shortcuts', 'remoteAccess', 'uiSession', 'uiSession.sessionStatus',
     ])
   })
 
@@ -295,7 +314,7 @@ describe('ui-workspace apply', () => {
     const before = await bench()
     declare(before.slots, 'sidebar.workspaces')
     await before.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
-    expect(before.slots.entries('sidebar.workspaces')[0]!.component).toBe(WorkspaceBrowser)
+    expect(before.slots.entries('sidebar.workspaces')[0]!.component).toBe(WorkspaceGroupsBrowser)
     // Copy rides the standard locale seat: the entry declares the namespace
     // and apply registered both dictionaries.
     expect(before.slots.entries('sidebar.workspaces')[0]!.locale).toBe('workspace')
@@ -347,7 +366,7 @@ describe('ui-workspace apply', () => {
     expect(rowToastEntry.store).toBeUndefined()
     expect(b.slots.entries('workspace.toast').map(row => row.options.key)).toEqual([
       'readingFailed',
-      'sessionIdCopied', 'sessionIdCopyFailed', 'pinFailed', 'unpinFailed', 'archivedNotOpenable',
+      'sessionIdCopied', 'sessionIdCopyFailed', 'pinFailed', 'unpinFailed', 'groupFailed', 'archivedNotOpenable',
       'defaultWorkspaceFailed', 'shortcutForkFailed', 'createFailed', 'forkRequiresOpen', 'archived', 'stoppedAndArchived',
       'workspaceSessionsArchived', 'workspaceSessionsActive', 'workspaceSessionsArchiveFailed',
     ])
@@ -1076,8 +1095,10 @@ it('captures Workspace menu requests, rechecks mutable access, and withdraws reg
   const target = { kind: 'workspace' as const, value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } }
   const menu = b.ctx.contextMenus.resolve(target)
   await menu.ready
-  expect(menu.source.getSnapshot().map(item => item.id))
-    .toEqual(['workspace.rename/rename', 'workspace.archiveAllSessions/archiveAllSessions', 'workspace.delete/delete'])
+  expect(menu.source.getSnapshot().map(item => item.id)).toEqual([
+    'workspace.group/group', 'workspace.newGroup/newGroup', 'workspace.newSession/newSession',
+    'workspace.rename/rename', 'workspace.archiveAllSessions/archiveAllSessions', 'workspace.delete/delete',
+  ])
   menu.select('workspace.rename/rename')
   expect(browser.hooks.workspaceActionRequest.getSnapshot()).toEqual({ action: 'rename', workspaceId: 'alpha', displayTitle: 'Alpha', storedTitle: 'alpha' })
   browser.settleWorkspaceAction()
@@ -1101,6 +1122,27 @@ it('captures Workspace menu requests, rechecks mutable access, and withdraws reg
   await fiber.dispose()
   expect(pending.source.getSnapshot()).toEqual([])
 })
+
+it('removes a newly created group when moving the Workspace into it fails', async () => {
+  const b = await bench()
+  b.setWorkspaces(workspaceState([workspace('alpha', [])]))
+  declare(b.slots, 'sidebar.workspaces')
+  const fiber = b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 }))
+  await fiber.await()
+  const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceGroupsBrowserInjected
+  const failure = new Error('move refused')
+  b.workspaceGroups.create.mockResolvedValueOnce({
+    groupId: 'fresh' as never, title: '新分组', color: '#e08b46', workspaceIds: [],
+  })
+  b.workspaceGroups.moveWorkspace.mockRejectedValueOnce(failure)
+  const target = { kind: 'workspace' as const, value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } }
+  const menu = b.ctx.contextMenus.resolve(target)
+  await menu.ready
+  menu.select('workspace.newGroup/newGroup')
+  await vi.waitFor(() => { expect(b.workspaceGroups.delete).toHaveBeenCalledWith('fresh') })
+  expect(browser.hooks.groupEditTarget.getSnapshot()).toBeNull()
+})
+
 
 it('archives a Workspace\'s Sessions from its menu and reports the outcome', async () => {
   const b = await bench()

@@ -68,10 +68,24 @@
 .centerCol {
   grid-column: 2;
   grid-row: 1;
+  position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* Session panel overlay: the occupant owns its sheet geometry and renders
+   nothing while closed; the seat never intercepts pointer input itself. */
+.mainSessions {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+}
+
+.mainSessions > * {
+  pointer-events: auto;
 }
 
 .mainPanel {

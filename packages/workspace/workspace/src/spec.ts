@@ -9,10 +9,13 @@ import { z } from 'zod'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
-import type { WorkspaceId } from './types.ts'
+import { GROUP_COLORS } from './groups.ts'
+import type { GroupId, WorkspaceId } from './types.ts'
 
 /** Workspace id schema at the durable boundary; branding has no runtime representation. */
 const workspaceId = z.string().transform(value => value as WorkspaceId)
+
+const groupId = z.string().transform(value => value as GroupId)
 
 const sessionId = z.string().transform(value => brandString<SessionId>(value))
 
@@ -31,6 +34,17 @@ export const workspaceRecord = z.object({
 
 /** One stored workspace record, inferred from {@link workspaceRecord}. */
 export type WorkspaceRecord = z.infer<typeof workspaceRecord>
+
+/** Durable shape of one group record. */
+export const workspaceGroupRecord = z.object({
+  groupId,
+  title: z.string(),
+  color: z.enum(GROUP_COLORS),
+  workspaceIds: z.array(workspaceId),
+})
+
+/** One stored group record, inferred from {@link workspaceGroupRecord}. */
+export type WorkspaceGroupRecord = z.infer<typeof workspaceGroupRecord>
 
 /**
  * Recoverable two-write mutation marker. The marker is persisted before the
@@ -52,7 +66,9 @@ const workspacePendingMutation = z.discriminatedUnion('operation', [
  * invariant. `pinnedSessionIds` is the registry-global pin set in pin order
  * (most recently pinned first); pinning and archival are mutually
  * exclusive, so archiving drops the session's pin. Both session sets are
- * defaulted so records written before the fields parse unchanged.
+ * defaulted so records written before the fields parse unchanged. The group
+ * layout fields are optional so state written before groups existed parses
+ * unchanged and is derived from `workspaceIds` at startup.
  */
 export const workspaceDomainState = z.object({
   initialized: z.boolean(),
@@ -62,6 +78,10 @@ export const workspaceDomainState = z.object({
   archivedSessionIds: z.array(sessionId).default([]),
   pinnedSessionIds: z.array(sessionId).default([]),
   pendingMutation: workspacePendingMutation.optional(),
+  /** Ordered real groups; absent in state written before groups existed. */
+  groups: z.array(workspaceGroupRecord).optional(),
+  /** Display order of Workspaces outside every group; absent before groups existed. */
+  ungroupedWorkspaceIds: z.array(workspaceId).optional(),
 })
 
 /** Durable registry state inferred from {@link workspaceDomainState}. */

@@ -1,7 +1,7 @@
 /**
- * Public type vocabulary of the workspace entity: the `WorkspaceId` brand and
- * the `Workspace` consumer interface. Types only — the `WorkspaceId` factory
- * lives in `index.ts` (this file carries no runtime code).
+ * Public type vocabulary of the workspace entity: the `WorkspaceId` and
+ * `GroupId` brands and the `Workspace` consumer interface. The `WorkspaceId`
+ * factory lives in `index.ts`.
  * @module @deepseek-ai/dsh-workspace/src/types
  */
 
@@ -14,6 +14,11 @@ import type { TypertResource } from '@deepseek-ai/dsh-typert-protocol'
  * normalization rewrites paths, and a reference anchor must stay stable.
  */
 export type WorkspaceId = Branded<'WorkspaceId'>
+
+/** Identifies one durable Workspace group. Assigned by the host as a generated uuid. */
+export type GroupId = Branded<'GroupId'>
+
+export type { GroupColor } from './groups.ts'
 
 declare module '@deepseek-ai/dsh-typert-protocol' {
   interface TypertResourceMap {

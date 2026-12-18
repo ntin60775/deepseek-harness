@@ -1,0 +1,55 @@
+# К1.3 — сайдбар групп и пространств (probe tickets/workspace-groups/01-evidence/sidebar-groups.txt)
+
+Тикет 01, критерий К1.3 (Г3). Прогон 2026-12-18 в worktree
+workspace-groups-01, базовый коммит 5660471bdd, срез HEAD 49bfdf607a (после
+доработок панели).
+
+## Команды и результат
+
+Последовательно, по одному файлу:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 passed (1)
+Tests       21 passed (21)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/apply.client.spec.ts
+Test Files  1 passed (1)
+Tests       41 passed (41)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/access-assembly.client.spec.tsx
+Test Files  1 passed (1)
+Tests       1 passed (1)
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+Test Files  1 passed (1)
+Tests       14 passed (14)
+```
+
+`groups-browser.client.spec.tsx` покрывает: группы из раскладки в их порядке,
+обе синтетические группы, карточки и счётчики, сворачивание, inline-переименование
+с Enter/blur/Escape и без пустой записи, лимит 40 кодовых точек Unicode,
+удаление группы через смонтированные диалоги, отсутствие drag/delete/rename
+у синтетических групп, drag групп и пространств, меню контекста пространства,
+клавиатурное открытие карточки, directory flow добавления пространства,
+создание новой группы с временным именем и откат при отказе переноса,
+локализованное уведомление об ошибке групповой команды. Есть тест, что в
+сайдбаре нет строк сессий, `tree`/`treeitem`, `data-session-id` и старых
+контролов режимов вида.
+
+## Красное на базовом коммите
+
+Спека скопирована в чистый worktree базового коммита 5660471bdd:
+
+```
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+Test Files  1 failed (1)
+Error: Failed to resolve import "../src/client/groups.ts" from
+"packages/client/ui-workspace/tests/groups-browser.client.spec.tsx". Does the file exist?
+```
+
+## Пробелы
+
+- Keyless web-сценарий и live-проба — Г9, тикет 04.
+- Чтение `session/search` для текстового поиска и полоса активных вкладок
+  относятся к тикету 03.
