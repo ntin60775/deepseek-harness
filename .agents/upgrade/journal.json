@@ -1,13 +1,13 @@
 {
   "schema": "ontoship-upgrade-journal/1",
-  "base0": "5660471bddc284f68ae5603dc6ed1eccf8b587ff",
-  "head": "d2591ef17b0ddd11efb21eebb0c399ba4a7df39d",
-  "target": "v3.2.0",
+  "base0": "488de9a4f5014f158e0403b98042335a7abc5dde",
+  "head": "4ecd79ef317ff8b53670ed16606c53ce85e47520",
+  "target": "v3.3.0",
   "packages": [
     {
       "id": "continue-state",
       "verdict": "skip",
-      "reason": "пакет пройден: запись v1.0.0 не новее версии потребителя v3.1.0"
+      "reason": "пакет пройден: запись v1.0.0 не новее версии потребителя v3.2.0"
     },
     {
       "id": "roles-layout",
@@ -17,17 +17,17 @@
     {
       "id": "kb-dry-contract",
       "verdict": "skip",
-      "reason": "пакет пройден: запись v1.0.0 не новее версии потребителя v3.1.0"
+      "reason": "пакет пройден: запись v1.0.0 не новее версии потребителя v3.2.0"
     },
     {
       "id": "kb-plan-format",
       "verdict": "skip",
-      "reason": "пакет пройден: запись v2.0.0 не новее версии потребителя v3.1.0"
+      "reason": "пакет пройден: запись v2.0.0 не новее версии потребителя v3.2.0"
     },
     {
       "id": "operator-text-rule",
       "verdict": "skip",
-      "reason": "пакет пройден: запись v3.0.0 не новее версии потребителя v3.1.0"
+      "reason": "пакет пройден: запись v3.0.0 не новее версии потребителя v3.2.0"
     }
   ],
   "steps": [
