@@ -1,3 +1,5 @@
+- region "Active sessions":
+  - button "Begin your reply with the Running workspace Updated now"
 - banner:
   - navigation "Session hierarchy": Begin your reply with the
   - text: Standard mode
