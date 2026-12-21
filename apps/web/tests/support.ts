@@ -494,19 +494,35 @@ export async function openWorkspaceSessions(page: Page, workspaceTitle?: string)
  * Selecting a Workspace card opens the panel and the top Session together.
  * @param page - page under test.
  * @param workspaceTitle - card title to match; the first card when omitted.
- * @returns the top Session row in the panel.
+ * @param options - close the panel after selecting unless `keepPanelOpen` is set.
+ * @returns the selected Session row.
  */
-export async function openWorkspaceTopSession(page: Page, workspaceTitle?: string): Promise<Locator> {
+export async function openWorkspaceTopSession(
+  page: Page,
+  workspaceTitle?: string,
+  options: { readonly keepPanelOpen?: boolean } = {},
+): Promise<Locator> {
+  let panel: Locator
   if (workspaceTitle === undefined && await page.locator('[data-space-id]').count() === 0) {
-    const panel = await openUngroupedSessions(page)
-    const row = panel.locator('[role="treeitem"]').first()
-    await row.waitFor({ timeout: 15_000 })
-    return row
+    panel = await openUngroupedSessions(page)
+  } else {
+    panel = await openWorkspaceSessions(page, workspaceTitle)
   }
-  const panel = await openWorkspaceSessions(page, workspaceTitle)
   const row = panel.locator('[role="treeitem"]').first()
   await row.waitFor({ timeout: 15_000 })
+  if (options.keepPanelOpen !== true) await closeWorkspaceSessionPanel(page)
   return row
+}
+
+/**
+ * Close the left group session panel through its close action.
+ * @param page - page under test.
+ */
+export async function closeWorkspaceSessionPanel(page: Page): Promise<void> {
+  const panel = page.locator('[data-workspace-session-panel]')
+  if (await panel.count() === 0) return
+  await panel.locator('header button').last().click()
+  await panel.waitFor({ state: 'detached', timeout: 15_000 })
 }
 
 /**
