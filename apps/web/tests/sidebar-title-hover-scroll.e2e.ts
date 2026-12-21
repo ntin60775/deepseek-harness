@@ -18,7 +18,7 @@ import { newEnglishPage, saveFailureShot, openWorkspaceSessions } from './suppor
 
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 /** Wider than the sidebar cell, under the 80-byte title limit, with a far-edge suffix the marquee must reach. */
-const TITLE = 'Forked session clipped before its suffix (1)'
+const TITLE = 'Forked session clipped before its suffix (1) and a long tail to its far edge'
 
 describe('web e2e: hovering a clipped session title marquees it to its far edge', () => {
   let scaffold: WebScaffold

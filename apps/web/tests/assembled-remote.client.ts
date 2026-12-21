@@ -174,6 +174,7 @@ export function createAssembledRemote(options: AssembledRemoteOptions = {}): Ass
       'credentials/describe': structuredClone(fixture.credentialsDescribe),
       'models/catalog': structuredClone(fixture.modelCatalog),
       'agentPresets/list': structuredClone(fixture.agentPresets),
+      'agentPresets/composed': ok(null),
       'commands/list': structuredClone(fixture.commands),
       'settings/openSettingsDocument': ok({ opened: true }),
       'terminal/list': ok([]),
@@ -209,6 +210,15 @@ export function createAssembledRemote(options: AssembledRemoteOptions = {}): Ass
         items: structuredClone(workspaces),
         archivedSessionIds: structuredClone(fixture.workspace.value.archivedSessionIds),
         pinnedSessionIds: structuredClone(fixture.workspace.value.pinnedSessionIds),
+      },
+    })
+  })
+  mock.stream('workspaceGroups/follow', (_args, stream) => {
+    stream.push({
+      type: 'baseline',
+      value: {
+        groups: [],
+        ungroupedWorkspaceIds: workspaces.map(workspace => workspace.workspaceId),
       },
     })
   })
