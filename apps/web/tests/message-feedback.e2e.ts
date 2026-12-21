@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import {
   acknowledgeReloadConnectionLoss, launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, scrollIntoView, openUngroupedSessions } from './support.ts'
+import { closeWorkspaceSessionPanel, newEnglishPage, saveFailureShot, scrollIntoView, openUngroupedSessions } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 // Borrowed read-only: this scenario needs any settled assistant message to
@@ -51,6 +51,7 @@ describe('web e2e: durable per-message feedback', () => {
   async function openSeededSession(): Promise<void> {
     const panel = await openUngroupedSessions(page)
     await panel.locator('[role="treeitem"]').first().click()
+    await closeWorkspaceSessionPanel(page)
   }
 
   it.skipIf(MODE === 'record')('submits both ratings through the dialog, persists the Dislike, then retracts it', async () => {
