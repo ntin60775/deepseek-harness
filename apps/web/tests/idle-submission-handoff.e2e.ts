@@ -115,6 +115,18 @@ async function placement(page: Page, input = TEXT) {
   }, input)
 }
 
+/** Wait for the accepted echo's entrance layout to settle while Host frames are held. */
+async function settledPlacement(page: Page) {
+  let previous: number | null | undefined
+  await poll(async () => {
+    const top = (await placement(page)).messageTop
+    const stable = top !== null && top === previous
+    previous = top
+    return stable
+  }).toBe(true)
+  return await placement(page)
+}
+
 it.skipIf(webSnapshotMode() === 'record').each(['inbox-first', 'transcript-first'] as const)(
   'keeps an idle submission in Chat under CPU throttling (%s)', async (order) => {
     const scaffold = await launchWebScaffold({ replayFixture: FIXTURE, compareReplaySession: false })
@@ -141,7 +153,7 @@ it.skipIf(webSnapshotMode() === 'record').each(['inbox-first', 'transcript-first
       await input.press('Enter')
       // The prompt receipt is not a stream frame: the accepted echo shows while the gate holds every Host frame.
       await poll(() => placement(page)).toMatchObject({ echo: 1, dock: 0, durable: 0 })
-      trace.push({ phase: 'accepted', ...await placement(page) })
+      trace.push({ phase: 'accepted', ...await settledPlacement(page) })
 
       if (order === 'transcript-first') {
         await poll(() => gate.turnStartDelivery()).toBeDefined()

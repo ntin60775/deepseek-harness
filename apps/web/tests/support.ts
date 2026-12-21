@@ -522,6 +522,7 @@ export async function openWorkspaceTopSession(
   }
   const row = panel.locator('[role="treeitem"]').first()
   await row.waitFor({ timeout: 15_000 })
+  await row.click()
   if (options.keepPanelOpen !== true) await closeWorkspaceSessionPanel(page)
   return row
 }
