@@ -1,6 +1,6 @@
 {
   "schema": "ontoship-stamp/1",
-  "version": "v3.3.0-2-gcce8aa0",
+  "version": "v3.3.0",
   "channel": "link",
   "layout": "fresh-minimax",
   "packages": [],
