@@ -21,7 +21,7 @@ import {
   webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  expandOwningTurnProcess, loadEarlierChatPage, newEnglishPage, saveFailureShot, openWorkspaceSessions,
+  closeWorkspaceSessionPanel, expandOwningTurnProcess, loadEarlierChatPage, newEnglishPage, saveFailureShot, openAnySessionsPanel,
   openWorkspaceTopSession,
 } from './support.ts'
 
@@ -363,8 +363,9 @@ describe('minimal image reading', () => {
     await page?.close()
     page = await newEnglishPage(browser)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    const panel = await openWorkspaceSessions(page)
+    const panel = await openAnySessionsPanel(page)
     await panel.locator(`[data-row-key="session:${id}"]`).click()
+    await closeWorkspaceSessionPanel(page)
     return page
   }
 
