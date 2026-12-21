@@ -218,6 +218,7 @@ it('refreshes the Session list after account import and shows both titles after 
       { timeout: 20_000 },
     ).toEqual([ROUTE_TITLE, PACKING_TITLE].toSorted())
     await page.reload({ waitUntil: 'load' })
+    await openWorkspaceSessions(page)
     for (const title of [ROUTE_TITLE, PACKING_TITLE]) {
       await rows.filter({ has: page.getByText(title, { exact: true }) }).waitFor({ timeout: 20_000 })
     }
