@@ -23,8 +23,8 @@ import {
 } from './scaffold.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import {
-  connectFreshWorkspace, dismissSessionPanel, expandOwningTurnProcess, newEnglishPage, openSessionByTitle,
-  openWorkspaceSessions, pinBrowserClock, pinHostClock, saveFailureShot, showSessionPanel, writeComposerDraft,
+  closeWorkspaceSessionPanel, connectFreshWorkspace, dismissSessionPanel, expandOwningTurnProcess, newEnglishPage, openSessionByTitle,
+  openAnySessionsPanel, openWorkspaceSessions, pinBrowserClock, pinHostClock, saveFailureShot, showSessionPanel, writeComposerDraft,
 } from './support.ts'
 
 const BASE_FIXTURE = fileURLToPath(new URL('../../../snapshots/web/live-interactions/session.v3.jsonl', import.meta.url))
@@ -825,6 +825,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     expect(await hierarchy.getByRole('button').count()).toBe(2)
     await (await showSubagentsSection(page)).locator('[data-activity-row]').filter({ hasText: NESTED_LABEL }).waitFor()
     await dismissSessionPanel(page)
+    await openWorkspaceSessions(page)
     // Park the pointer off the toggle so its tooltip stays out of later captures.
     await page.locator('[data-composer-input]').first().hover()
     const sidebar = await captureStableAria(
@@ -833,6 +834,11 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       scaffold.workspaceCwd,
     )
     await compareOrRefreshGolden(SIDEBAR_EXPECTED, sidebar, MODE)
+    // Opening the workspace panel selects its top row; return to the child
+    // through the subagent list so the following scenarios stay on it.
+    await (await showSubagentsSection(page)).locator('[data-activity-row]').getByRole('button').filter({ hasText: LABEL }).click()
+    await dismissSessionPanel(page)
+    await closeWorkspaceSessionPanel(page)
   })
 
   it('waits for the initial catalog before restoring a saved child', async () => {
@@ -881,22 +887,20 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       const observerTrigger = observer.getByRole('button', { name: /^Select model/ })
       await observerTrigger.waitFor({ timeout: 15_000 })
       await trigger.click()
-      await page.getByRole('menuitem', { name: /^Model/ }).click()
-      await page.getByRole('menuitemradio', { name: 'DeepSeek-V4-Flash-Vision-Exp', exact: true }).click()
+      const picker = page.getByRole('dialog', { name: 'Model and reasoning effort', exact: true })
+      await picker.getByRole('option', { name: /DeepSeek-V4-Flash-Vision-Exp/ }).click()
       await expect.poll(() => trigger.getAttribute('aria-label')).toContain('Vision-Exp')
       await expect.poll(() => observerTrigger.getAttribute('aria-label')).toContain('Vision-Exp')
-      await trigger.click()
-      await page.getByRole('menuitem', { name: /^Effort/ }).click()
-      await page.getByRole('menuitemradio', { name: 'max', exact: true }).click()
+      await page.getByRole('group', { name: 'Effort', exact: true }).getByRole('button', { name: 'max', exact: true }).click()
       await expect.poll(() => trigger.getAttribute('aria-label')).toContain('reasoning effort max')
       await expect.poll(() => observerTrigger.getAttribute('aria-label')).toContain('reasoning effort max')
       // Labels follow the in-memory Session; release follows the durability check.
       await expect.poll(() => scaffold.ctx.agents.get(childId), { timeout: 10_000 }).toBeUndefined()
-      const after = await readPersistedEvents(scaffold, childId)
-      // Each cold save restores the child for maintenance, which records its ordinary resume marker first;
-      // the fold already stored the first marker, so the first save records only its selection.
-      expect(after.slice(before.length).map(event => event.type))
+      // Selection labels update before the Host write settles; wait for the durable pair.
+      await expect.poll(async () => (await readPersistedEvents(scaffold, childId)).slice(before.length)
+        .map(event => event.type), { timeout: 10_000 })
         .toEqual(['model/selection', 'session/end-seed', 'model/selection'])
+      const after = await readPersistedEvents(scaffold, childId)
       expect(after.at(-1)?.data).toEqual({
         provider: 'deepseek-official', model: 'deepseek-v4-flash-vision-exp', reasoningEffort: 'max',
       })
@@ -1013,10 +1017,13 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     await page.getByRole('button', { name: 'Branch into a new conversation' }).last().click()
     const forkReceipt = await (await forkResponse).json() as { result: { ok: boolean } }
     expect(forkReceipt.result).toMatchObject({ ok: true })
+    await openWorkspaceSessions(page)
     await expect.poll(
       () => page.locator('[data-workspace-session-panel]').getByRole('treeitem').count(),
       { timeout: 15_000 },
     ).toBeGreaterThanOrEqual(2)
+    await page.locator('[data-workspace-session-panel]').getByRole('treeitem')
+      .filter({ hasText: `${CHILD_TITLE} (1)` }).click()
     const hierarchy = page.getByRole('navigation', { name: 'Session hierarchy' })
     // The current crumb is plain text; the fork sits at the root, so no ancestor crumb buttons remain.
     await expect.poll(() => hierarchy.getByText(`${CHILD_TITLE} (1)`, { exact: true }).count()).toBe(1)
@@ -1250,7 +1257,7 @@ describe('web e2e: migration-required subagent catalog', () => {
     const model = vi.spyOn(scaffold.ctx.llm, 'stream')
     try {
       await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-      const workspacePanel = await openWorkspaceSessions(page)
+      const workspacePanel = await openAnySessionsPanel(page)
       await workspacePanel.locator(`[data-row-key="session:${parentId}"]`).click()
       await showSessionPanel(page)
       const list = page.locator(SUBAGENTS_SECTION).locator('[data-session-panel-activities="subagents"]')
