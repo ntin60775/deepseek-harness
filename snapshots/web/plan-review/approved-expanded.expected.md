@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": "Plan a small change: add"
   - text: Standard mode
