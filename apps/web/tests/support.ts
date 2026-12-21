@@ -431,6 +431,17 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh' | '
  * @param root - host directory the workspace folder is staged in (the scaffold's `workspaceCwd`).
  * @param name - folder name staged and adopted as the workspace.
  */
+/** Start the blank Session of a freshly connected Workspace through its card menu. */
+async function startConnectedWorkspaceSession(page: Page, name: string, label: string, composer: string): Promise<void> {
+  const named = page.locator('[data-space-id]').filter({ hasText: name })
+  const card = await named.count() > 0 ? named.last() : page.locator('[data-space-id]').last()
+  await card.locator('[data-context-menu-trigger]').click()
+  await page.getByRole('menuitem', { name: label, exact: true }).click()
+  const panel = page.locator('[data-workspace-session-panel]')
+  if (await panel.count() > 0) await closeWorkspaceSessionPanel(page)
+  await page.locator(composer).waitFor({ timeout: 15_000 })
+}
+
 export async function connectFreshWorkspace(page: Page, root: string, name = 'workspace'): Promise<void> {
   mkdirSync(join(root, name), { recursive: true })
   await revealNavigationDrawer(page, 'en')
@@ -442,10 +453,11 @@ export async function connectFreshWorkspace(page: Page, root: string, name = 'wo
   await pathInput.fill(join(root, name))
   await pathInput.press('Enter')
   await dialog.getByRole('button', { name: 'Open', exact: true }).click()
-  // The pick connected the workspace: the blank session's live composer
-  // replaces the locked placeholder and enables.
-  await page.locator('[data-composer-input][contenteditable="true"][data-placeholder="Describe what you want to build, / commands, @ files or sessions"]')
-    .waitFor({ timeout: 15_000 })
+  // The pick opens the new workspace's session panel without selecting a
+  // Session. Start its blank Session from the card, then dismiss the panel so
+  // the composer is reachable as it was through the old sidebar row click.
+  await startConnectedWorkspaceSession(page, name, 'New session',
+    '[data-composer-input][contenteditable="true"][data-placeholder="Describe what you want to build, / commands, @ files or sessions"]')
 }
 
 /**
@@ -470,8 +482,8 @@ export async function connectFreshWorkspaceZh(page: Page, root: string, name = '
   await pathInput.press('Enter')
   await dialog.getByRole('button', { name: '打开', exact: true }).click()
   const editable = modelAvailable ? '[contenteditable="true"]' : ''
-  await page.locator(`[data-composer-input]${editable}[data-placeholder="描述你想要构建的内容, / 调用指令, @ 文件或对话"]`)
-    .waitFor({ timeout: 15_000 })
+  await startConnectedWorkspaceSession(page, name, '新会话',
+    `[data-composer-input]${editable}[data-placeholder="描述你想要构建的内容, / 调用指令, @ 文件或对话"]`)
 }
 
 /**
