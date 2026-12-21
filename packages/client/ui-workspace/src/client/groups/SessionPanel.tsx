@@ -405,7 +405,7 @@ export function SessionPanel({
     const onPointerDown = (event: PointerEvent): void => {
       const target = event.target as Node | null
       if (target !== null && panelRef.current?.contains(target) === true) return
-      if (target instanceof Element && target.closest('[role="menu"]') !== null) return
+      if (target instanceof Element && (target.closest('[role="menu"]') !== null || target.closest('[role="dialog"]') !== null)) return
       closeSessionPanel()
     }
     document.addEventListener('pointerdown', onPointerDown)
