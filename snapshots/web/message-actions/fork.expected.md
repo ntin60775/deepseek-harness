@@ -1,5 +1,19 @@
 - tree "Sessions":
-  - treeitem "Ungrouped" [expanded]
-  - treeitem "Use the read tool twice (2) now"
-  - treeitem "Use the read tool twice (1) now" [selected]
-  - treeitem "Use the read tool twice 1min"
+  - treeitem "Use the read tool twice (2) now Session actions for Use the read tool twice (2) Pin session Archive session Delete session":
+    - text: Use the read tool twice (2) now
+    - button "Session actions for Use the read tool twice (2)"
+    - button "Pin session"
+    - button "Archive session"
+    - button "Delete session"
+  - treeitem "Use the read tool twice (1) now Session actions for Use the read tool twice (1) Pin session Archive session Delete session" [selected]:
+    - text: Use the read tool twice (1) now
+    - button "Session actions for Use the read tool twice (1)"
+    - button "Pin session"
+    - button "Archive session"
+    - button "Delete session"
+  - treeitem "Use the read tool twice 1min Session actions for Use the read tool twice Pin session Archive session Delete session":
+    - text: Use the read tool twice 1min
+    - button "Session actions for Use the read tool twice"
+    - button "Pin session"
+    - button "Archive session"
+    - button "Delete session"
