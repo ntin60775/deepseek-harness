@@ -18,7 +18,7 @@ import { createLaunchEnvironmentSnapshot } from '@deepseek-ai/dsh-launch-environ
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { saveFailureShot, openWorkspaceSessions } from './support.ts'
+import { closeWorkspaceSessionPanel, saveFailureShot, openAnySessionsPanel } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
 const MODE = webSnapshotMode()
@@ -134,8 +134,9 @@ function docking(page: Page) {
 
 /** Open the seeded Session through the sidebar and wait for the panel's dock probe. */
 async function openSeed(page: Page): Promise<void> {
-  const workspacePanel = await openWorkspaceSessions(page)
+  const workspacePanel = await openAnySessionsPanel(page)
   await workspacePanel.locator(`[data-row-key="session:${SEED_ID}"]`).click()
+  await closeWorkspaceSessionPanel(page)
   await page.locator('[data-session-panel-probe]').waitFor({ state: 'attached', timeout: 30_000 })
 }
 
