@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": Begin your reply with the
   - text: Standard mode

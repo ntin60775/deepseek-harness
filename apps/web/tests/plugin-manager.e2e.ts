@@ -18,7 +18,7 @@ import {
 } from './scaffold.ts'
 import {
   ZH_BROWSER_LOCALE, connectFreshWorkspaceZh, experimentalBundleDescription, newEnglishPage, openSettings,
-  PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot, openWorkspaceSessions,
+  PLUGIN_TOGGLE_SETTLE_MS, saveFailureShot, openAnySessionsPanel,
 } from './support.ts'
 
 const cuaSupported = process.platform === 'darwin' || process.platform === 'win32'
@@ -1003,10 +1003,13 @@ describe('web e2e: plugin manager', () => {
     })
     try {
       const source = await seedSession(timeline, fixture, 'timeline-fork-source')
+      // The synthetic group selects its top row, so a second identical row keeps
+      // the fork source cold while the source row is still reachable.
+      await seedSession(timeline, fixture, 'timeline-fork-anchor')
       const forkPage = await newEnglishPage(browser)
       try {
         await forkPage.goto(timeline.authenticatedUrl)
-        const panel = await openWorkspaceSessions(forkPage)
+        const panel = await openAnySessionsPanel(forkPage)
         const row = panel.locator(`[data-row-key="session:${source}"]`)
         await row.waitFor()
         await row.hover()
@@ -1351,7 +1354,6 @@ describe('web e2e: plugin manager', () => {
       await teamPage.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
       await connectFreshWorkspaceZh(teamPage, scaffold.workspaceCwd)
       await teamPage.getByRole('button', { name: /^选择模型/u }).click()
-      await teamPage.getByRole('menuitem', { name: '智能体团队协作 关闭', exact: true }).click()
       const mode = teamPage.getByRole('switch', { name: '开启智能体团队协作', exact: true })
       await mode.waitFor()
       expect(await mode.getAttribute('aria-checked')).toBe('false')

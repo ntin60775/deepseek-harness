@@ -513,6 +513,7 @@ describe('web e2e: macOS window drag coverage', () => {
       await page.setViewportSize({ width: 1280, height: 480 })
       await page.getByRole('button', { name: 'Plugins', exact: true }).click()
       await page.locator('[data-plugin-package]').first().waitFor()
+      const activeStripHeight = (await page.locator('[data-active-strip]').boundingBox())?.height ?? 0
       const bar = page.locator('[data-plugin-bar]')
       const body = page.locator('[data-plugin-body]')
       const toolbarGeometry = () => bar.evaluate((element) => {
@@ -535,7 +536,7 @@ describe('web e2e: macOS window drag coverage', () => {
         await page.waitForFunction(() => !document.querySelector('[data-plugin-bar]')?.hasAttribute('data-compact'))
         const before = await toolbarGeometry()
         const footprint = (await bar.boundingBox())!.height
-        expect(before.top).toBe(platform === 'darwin' ? 0 : 40)
+        expect(before.top).toBe((platform === 'darwin' ? 0 : 40) + activeStripHeight)
         expect(before.headingTop).toBe(platform === 'darwin' ? 76 : 28)
         expect(before.buttons).toHaveLength(2)
         await body.evaluate((element) => { element.scrollTop = 120 })
@@ -912,9 +913,12 @@ describe('web e2e: macOS window drag coverage', () => {
 
       const surface = await collectedSurface(page, INTERACTIVE_SELECTOR)
       const { regions } = surface
-      // The row starts at the window's top edge: a page inset above it would be a strip
-      // no drag region covers, which is the dead band at the very top of this page.
-      expect(rect.y, 'the page head starts at the window’s top edge').toBeLessThanOrEqual(0.5)
+      // The always-mounted active strip owns the window's top edge and drags above
+      // the page head, so the page itself starts below that drag row.
+      const strip = await page.locator('[data-active-strip]').boundingBox()
+      expect(strip, 'the active strip covers the window top').not.toBeNull()
+      expect(rect.y, 'the page head starts below the active strip').toBeCloseTo(strip!.height, 0)
+      expect(isDraggableAt(regions, strip!.x + 40, strip!.y + 4), 'the active strip above the page head').toBe(true)
       // The page head owns its run, clearance included: that is the entry page's
       // window strip, with no frame band behind it.
       expect(
@@ -966,10 +970,12 @@ describe('web e2e: macOS window drag coverage', () => {
       const surface = await collectedSurface(page, INTERACTIVE_SELECTOR)
       const { regions } = surface
 
-      // The head's top inset is the window clearance above the crumb: blank, so
-      // it drags like the entry page's head. The row also starts at the window's top
-      // edge, or the strip above it belongs to no drag region.
-      expect(headRect.y, 'the detail head row starts at the window’s top edge').toBeLessThanOrEqual(0.5)
+      // The always-mounted active strip drags above the detail head; the head
+      // starts immediately below it.
+      const strip = await page.locator('[data-active-strip]').boundingBox()
+      expect(strip, 'the active strip covers the window top').not.toBeNull()
+      expect(headRect.y, 'the detail head row starts below the active strip').toBeCloseTo(strip!.height, 0)
+      expect(isDraggableAt(regions, strip!.x + 40, strip!.y + 4), 'the active strip above the detail head').toBe(true)
       expect(
         isDraggableAt(regions, headRect.x + headRect.width / 2, headRect.y + 4),
         'the detail head row’s top inset',

@@ -1,11 +1,9 @@
 - text: Workspaces
 - button "Search sessions"
-- textbox "Search session names"
-- button "View options"
 - button "Add workspace"
-- tree "Sessions":
-  - treeitem "Ungrouped" [expanded]
-  - treeitem "T4 source (1) now"
-  - treeitem "T4 source 1min" [selected]
-- button "Scroll up" [disabled]
-- button "Scroll down" [disabled]
+- button "New group"
+- textbox "Search sessions":
+  - /placeholder: Search session names
+- button "No group 0"
+- text: No workspaces outside groups
+- button "Ungrouped 2"

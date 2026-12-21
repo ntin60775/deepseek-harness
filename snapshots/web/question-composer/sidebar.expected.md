@@ -1,1 +1,6 @@
-- treeitem "Waiting for answer Use the ask_user_question tool to" [selected]
+- treeitem "Waiting for answer Use the ask_user_question tool to now Session actions for Use the ask_user_question tool to Pin session Archive session Delete session" [selected]:
+  - text: Waiting for answer Use the ask_user_question tool to now
+  - button "Session actions for Use the ask_user_question tool to"
+  - button "Pin session"
+  - button "Archive session"
+  - button "Delete session"

@@ -91,6 +91,11 @@ const CHROME_ROWS: readonly ChromeRow[] = [
     height: ['min-height', '76px'],
   },
   {
+    file: 'client/ui-workspace/src/client/groups/ActiveTabs.module.css',
+    selector: '.strip',
+    markup: 'client/ui-workspace/src/client/groups/ActiveTabs.tsx',
+  },
+  {
     file: DOCKKIT,
     selector: '.tabStrip',
     markup: 'client/ui-dockkit/src/client/components/TabPanel.tsx',

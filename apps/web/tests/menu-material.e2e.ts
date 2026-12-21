@@ -30,8 +30,8 @@ it('keeps a workspace actions menu anchored and dismissible through WebKit windo
       const panel = await menu.boundingBox()
       if (trigger === null || panel === null) return null
       return {
-        // The menu can be wider than the sidebar, so its left margin takes precedence over end alignment.
-        horizontalOffset: Math.round(panel.x - Math.max(12, trigger.x + trigger.width - panel.width)),
+        // A row menu opens below its trigger, left-aligned and clamped to the viewport margin.
+        horizontalOffset: Math.round(panel.x - Math.max(12, trigger.x)),
         topGap: Math.round(panel.y - trigger.y - trigger.height),
         insideViewport: panel.x >= 12 && panel.y >= 12
           && panel.x + panel.width <= viewport.width - 12
@@ -39,7 +39,7 @@ it('keeps a workspace actions menu anchored and dismissible through WebKit windo
       }
     }).toEqual({ horizontalOffset: 0, topGap: 4, insideViewport: true })
   }
-  await page.keyboard.press('Escape')
+  await page.mouse.click(1000, 650)
   await menu.waitFor({ state: 'hidden' })
   await anchor.click()
   await menu.waitFor()

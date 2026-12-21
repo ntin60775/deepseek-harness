@@ -485,6 +485,7 @@ describe.skipIf(MODE === 'record')('web e2e: rich-text quotes', () => {
     await page.keyboard.press('ControlOrMeta+z')
     await expect.poll(() => draftQuote.count()).toBe(1)
 
+    await openQuoteSession(page)
     await page.locator(`[data-row-key="session:${OTHER_ID}"]`).click()
     await openQuoteSession(page)
     await expect.poll(() => draftQuote.count()).toBe(1)

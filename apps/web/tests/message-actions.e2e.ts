@@ -385,10 +385,12 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
     expect(child.session.snapshotEvents().some(event => event.type === 'agent/inbox/spliced'
       && event.data.inserted.some(message => message.content.some(part =>
         part.type === 'text' && part.text === NEXT_PROMPT)))).toBe(false)
+    // The message action lies behind the open panel, so the click on it dismissed the panel.
+    await openUngroupedSessions(page)
     await expect.poll(
       () => page.locator('[role="treeitem"]').count(),
       { timeout: 10_000 },
-    ).toBe(3)
+    ).toBe(2)
     await expect.poll(
       () => page.locator('[role="treeitem"][aria-selected="true"]').count(),
       { timeout: 10_000 },
@@ -418,7 +420,7 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
     await expect.poll(
       () => page.locator('[role="treeitem"]').count(),
       { timeout: 10_000 },
-    ).toBe(4)
+    ).toBe(3)
     await expect.poll(
       () => page.locator('[role="treeitem"][aria-selected="true"]').count(),
       { timeout: 10_000 },
@@ -504,7 +506,7 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
       await compareOrRefreshGolden(UNOPENED_FORK_EXPECTED,
         await captureStableAria(page, '[role="alert"]', scaffold.workspaceCwd), MODE)
       await notice.getByRole('button', { name: 'Open original session', exact: true }).click()
-      await expect.poll(() => row.getAttribute('aria-selected')).toBe('true')
+      await page.locator(`[data-conversation-content][data-conversation-session="${id}"]`).waitFor({ timeout: 15_000 })
       await expect.poll(() => scaffold.ctx.agents.get(id)).toBeDefined()
       await expect(scaffold.ctx.sessionPersistence.stat(id)).resolves.toMatchObject({ formatStatus: 'current' })
       expect(await readdir(directory)).toContain(`session.v${SESSION_FORMAT_VERSION}.jsonl.zstd`)

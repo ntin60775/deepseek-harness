@@ -8,6 +8,8 @@
     - listitem:
       - button "alpha-ws"
     - listitem:
+      - button "beta-ws"
+    - listitem:
       - button "browse-golden"
   - list:
     - listitem:

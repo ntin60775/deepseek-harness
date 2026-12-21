@@ -11,7 +11,7 @@ import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, readPersistedEvents,
   seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { connectFreshWorkspace, openWorkspaceSessions, openWorkspaceTopSession } from './support.ts'
+import { closeWorkspaceSessionPanel, connectFreshWorkspace, openWorkspaceSessions, openWorkspaceTopSession } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const root = fileURLToPath(new URL('./expected/shortcuts-workspace', import.meta.url))
@@ -44,7 +44,7 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     })
     watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
-    await openWorkspaceTopSession(page)
+    await openWorkspaceTopSession(page, undefined, { keepPanelOpen: true })
     await page.getByText('DONE', { exact: true }).waitFor()
   })
   afterAll(async () => { await browser?.close(); await scaffold?.close() })
@@ -75,7 +75,7 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     const console = watchConsole(page)
     await bind('Search sessions')
     await page.keyboard.press('Meta+Shift+Comma')
-    const search = page.getByPlaceholder('Search session names', { exact: true })
+    const search = page.locator('[data-slot="sidebar.workspaces"]').getByPlaceholder('Search session names', { exact: true })
     await expect.poll(() => search.evaluate(element => element === document.activeElement)).toBe(true)
     expect(await page.getByRole('button', { name: 'Search sessions', exact: true }).getAttribute('aria-keyshortcuts')).toBe('Shift+Meta+,')
     await page.keyboard.press('Escape')
@@ -155,13 +155,15 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     const newSessionBody = await newSessionResponse.json() as { result: { ok: boolean; value: { sessionId: string } } }
     expect(newSessionBody.result.ok).toBe(true)
     const newSessionId = newSessionBody.result.value.sessionId
-    // The added Workspace's only member is still blank, so New Session returns to it.
-    expect(previousSessionIds).toEqual([newSessionId])
-    expect(newSessionResponse.request().postDataJSON()).toHaveProperty('payload.args.request.sessionId', newSessionId)
+    // Adding a Workspace no longer creates a blank Session; the shortcut
+    // creates the first member of the new Workspace.
+    expect(previousSessionIds).toEqual([])
+    expect(newSessionResponse.request().postDataJSON()).not.toHaveProperty('payload.args.request.sessionId')
     await page.locator(`[data-conversation-session="${newSessionId}"]`).waitFor()
     const openedPanel = await openWorkspaceSessions(page, workspaceLabel)
     await expect.poll(() => openedPanel.getByRole('treeitem', { selected: true }).textContent()).toContain('New Session')
-    expect(workspace.sessionIds).toEqual(previousSessionIds)
+    expect((await scaffold.ctx.workspaceRegistry.resolveByPath(join(scaffold.workspaceCwd, 'keyboard-project')))?.sessionIds)
+      .toEqual([newSessionId])
 
     await bind('Open locally')
     await page.keyboard.press('Meta+Shift+Comma')
@@ -301,6 +303,7 @@ it.skipIf(mode === 'record').each([
     await rename.waitFor()
     await page.keyboard.press('Escape')
     await rename.waitFor({ state: 'detached' })
+    await closeWorkspaceSessionPanel(page)
     await page.keyboard.press(`${primary}+Alt+Comma`)
     const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
     await settings.waitFor()
@@ -324,7 +327,7 @@ it.skipIf(mode === 'record').each([
       return { outline: input.outlineStyle, shadow: input.boxShadow,
         surfaceOutline: surface.outlineStyle, surfaceShadow: surface.boxShadow }
     })
-    expect(searchAppearance).toEqual({ outline: 'none', shadow: 'none', surfaceOutline: 'none', surfaceShadow: 'none' })
+    expect(searchAppearance).toEqual({ outline: 'solid', shadow: 'none', surfaceOutline: 'none', surfaceShadow: 'none' })
     await page.keyboard.press('Escape')
     expect(await search.evaluate(element => getComputedStyle(element).boxShadow)).toBe(searchAppearance.shadow)
     await page.keyboard.press(`${primary}+Alt+B`)

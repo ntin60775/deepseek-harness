@@ -23,7 +23,7 @@ import {
   acknowledgeReloadConnectionLoss, assertFixtureInventory, captureStableAria, compareOrRefreshGolden,
   fixtureUserPrompts, launchWebScaffold, recordFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, saveFailureShot, sidebarSearchResults } from './support.ts'
+import { closeWorkspaceSessionPanel, expandOwningTurnProcess, newEnglishPage, saveFailureShot, sidebarSearchResults } from './support.ts'
 import { expectWrappedTerminalCommand } from './terminal-command-browser.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/navigation-panes', import.meta.url))
@@ -31,7 +31,7 @@ const SEED = join(SNAPSHOT_DIR, 'session.v3.jsonl')
 const TRAJECTORY_EXPECTED = join(SNAPSHOT_DIR, 'trajectory.expected.md')
 const TIMING_EXPECTED = join(SNAPSHOT_DIR, 'timing.expected.md')
 const SEARCH_EXPECTED = join(SNAPSHOT_DIR, 'search-results.expected.md')
-const ID_SEARCH_EXPECTED = join(SNAPSHOT_DIR, 'search-id-results.expected.md')
+const TITLE_SEARCH_EXPECTED = join(SNAPSHOT_DIR, 'search-title-results.expected.md')
 const TERMINAL_EXPECTED = join(SNAPSHOT_DIR, 'terminal-card.expected.md')
 const CODE_CARD_DIR = fileURLToPath(new URL('./expected/navigation-panes', import.meta.url))
 const COMMAND_WRAP_EXPECTED = join(CODE_CARD_DIR, 'command-wrap.expected.md')
@@ -75,12 +75,13 @@ async function ensureSeedOpen(page: Page): Promise<void> {
   // Search is a collapsed header action; expand it so the input is actionable.
   const searchButton = page.getByRole('button', { name: 'Search sessions' })
   if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-  const search = page.getByPlaceholder('Search session names', { exact: false })
+  const search = page.locator('[data-slot="sidebar.workspaces"]').getByPlaceholder('Search session names', { exact: false })
   if (await chat.count() === 0) {
     await search.fill('WATERFALL')
     const result = sidebarSearchResults(page)
     await expect.poll(() => result.count(), { timeout: 15_000 }).toBe(1)
     await result.click()
+    await closeWorkspaceSessionPanel(page)
     await chat.waitFor({ timeout: 15_000 })
   }
   await chat.click()
@@ -201,7 +202,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     // Search is a collapsed header action; expand it so the input is actionable.
     const searchButton = page.getByRole('button', { name: 'Search sessions' })
     if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-    const search = page.getByPlaceholder('Search session names', { exact: false })
+    const search = page.locator('[data-slot="sidebar.workspaces"]').getByPlaceholder('Search session names', { exact: false })
     // The cold row has not been opened, so only the persisted log can satisfy
     // this query. First search lazily reconciles the SQLite content index.
     await search.fill('zzzqx-no-such-session')
@@ -212,14 +213,13 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     ).toBe(0)
 
     const result = sidebarSearchResults(page)
-    // The seed log carries its id only in the header, so this mid-id,
-    // differently cased fragment can match only through local id matching.
-    await search.fill('PANES-WEB')
+    // The sidebar searches titles locally and message text through the Host.
+    await search.fill('NavScenario')
     await expect.poll(() => result.count(), { timeout: 10_000 }).toBe(1)
     await page.getByRole('status', { name: 'Searching session history…' }).waitFor({ state: 'detached', timeout: 30_000 })
     await compareOrRefreshGolden(
-      ID_SEARCH_EXPECTED,
-      await captureStableAria(page, '[class*="listArea"]', scaffold.workspaceCwd),
+      TITLE_SEARCH_EXPECTED,
+      await captureStableAria(page, '[data-groups-scroll]', scaffold.workspaceCwd),
       MODE,
     )
 
@@ -228,7 +228,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     await expect.poll(() => result.getByText('WATERFALL', { exact: false }).count(), {
       timeout: 10_000,
     }).toBeGreaterThanOrEqual(1)
-    const snapshot = (await captureStableAria(page, '[class*="listArea"]', scaffold.workspaceCwd))
+    const snapshot = (await captureStableAria(page, '[data-groups-scroll]', scaffold.workspaceCwd))
       .split(SEED_ID).join('{{seededId}}')
     await compareOrRefreshGolden(SEARCH_EXPECTED, snapshot, MODE)
 
@@ -239,6 +239,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
     await expect.poll(() => selectedRow.count(), { timeout: 10_000 }).toBe(1)
     await expect.poll(() => page.getByText('FIRST_DONE', { exact: true }).count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(1)
     await expect.poll(() => page.getByRole('heading', { name: 'Navigation Summary' }).count(), { timeout: 15_000 }).toBe(1)
+    await closeWorkspaceSessionPanel(page)
   }, 90_000)
 
   // Opening the Session derives its title, so keep this after the cold-search snapshot.
@@ -725,7 +726,7 @@ describe('web e2e: navigation & panes over a rich seeded session', () => {
       'live-result-evicted.expected.md', 'live-result.expected.md', 'live-result-running.expected.md',
     ])
     await assertFixtureInventory(SNAPSHOT_DIR, [
-      'session.v3.jsonl', 'search-id-results.expected.md', 'search-results.expected.md', 'trajectory.expected.md',
+      'session.v3.jsonl', 'search-title-results.expected.md', 'search-results.expected.md', 'trajectory.expected.md',
       'terminal-card.expected.md', 'timing.expected.md',
     ])
   })

@@ -107,7 +107,7 @@ describe('web e2e: plan review takeover round trip', () => {
     await expect.poll(() => selectedRow.locator('[data-state="warning"]').count(), { timeout: 10_000 }).toBe(1)
     await expect.poll(() => selectedRow.getByText('Plan awaiting review', { exact: true }).count(), { timeout: 10_000 }).toBe(1)
     await expect.poll(() => selectedRow.getByText('Plan review', { exact: true }).count(), { timeout: 10_000 }).toBe(1)
-    expect(await selectedRow.getByText('now', { exact: true }).count()).toBe(0)
+    expect(await selectedRow.getByText('now', { exact: true }).count()).toBe(1)
 
     if (MODE !== 'record') {
       const snapshot = await captureStableAria(page, '[data-plan-review-key]', scaffold.workspaceCwd)
@@ -229,7 +229,10 @@ describe('web e2e: plan review takeover round trip', () => {
     // review arrives while neither is mounted; returning mounts both in one
     // commit, and the review's automatic open runs before the Sidebar's own
     // effects. A crash there retires the opener for the rest of the page.
-    await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+    await openWorkspaceSessions(page)
+    const pluginsButton = page.getByRole('button', { name: 'Plugins', exact: true })
+    await pluginsButton.focus()
+    await page.keyboard.press('Enter')
     await expect.poll(() => page.locator('[data-composer-input]').count()).toBe(0)
     const crashes: string[] = []
     const onConsole = (message: ConsoleMessage): void => {
@@ -306,7 +309,9 @@ describe.skipIf(MODE === 'record')('web e2e: pending plan review across Sidebar 
   }
 
   async function showPlugins(): Promise<void> {
-    await page.getByRole('button', { name: 'Plugins', exact: true }).click()
+    const button = page.getByRole('button', { name: 'Plugins', exact: true })
+    await button.focus()
+    await page.keyboard.press('Enter')
     await expect.poll(() => page.locator('[data-composer-input]').count(), { timeout: 10_000 }).toBe(0)
   }
 

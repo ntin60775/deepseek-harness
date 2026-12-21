@@ -4,7 +4,7 @@ import { chromium, type Locator } from 'playwright'
 import { expect, it, onTestFailed, onTestFinished } from 'vitest'
 import { launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
 import { createChatScrollFixture } from './chat-scroll-fixture.ts'
-import { connectFreshWorkspace, saveFailureShot, sidebarSearchResults } from './support.ts'
+import { closeWorkspaceSessionPanel, connectFreshWorkspace, saveFailureShot, sidebarSearchResults } from './support.ts'
 
 it.each([false, true])('shows the new-session shortcut on keyboard focus with touch=%s', async (hasTouch) => {
   const scaffold = await launchWebScaffold()
@@ -62,7 +62,7 @@ it.each([false, true])('keeps workspace and archived session actions reachable w
   }
   const openFixture = async () => {
     await activate(page.getByRole('button', { name: 'Search sessions', exact: true }))
-    await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(fixture.markers.user(1))
+    await page.getByRole('textbox', { name: 'Search sessions', exact: true }).fill(fixture.markers.user(1))
     await activate(sidebarSearchResults(page))
     await expect.poll(() => row.getAttribute('aria-selected')).toBe('true')
   }
@@ -74,11 +74,23 @@ it.each([false, true])('keeps workspace and archived session actions reachable w
   const workspaceActions = card.getByRole('button', { name: 'Workspace actions for workspace', exact: true })
   await page.mouse.move(0, 0)
   expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(hasTouch)
-  expect(await workspaceActions.isVisible()).toBe(hasTouch)
-  if (!hasTouch) await card.hover()
+  const actionsOpacity = () => workspaceActions.evaluate((element) => {
+    let opacity = 1
+    for (let node: Element | null = element; node !== null; node = node.parentElement) {
+      opacity *= Number(getComputedStyle(node).opacity)
+      if (node.hasAttribute('data-space-id')) break
+    }
+    return opacity
+  })
+  expect(await actionsOpacity()).toBe(hasTouch ? 1 : 0)
+  if (!hasTouch) {
+    await card.hover()
+    await expect.poll(actionsOpacity).toBe(1)
+  }
   await activate(workspaceActions)
   await page.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor()
-  await page.keyboard.press('Escape')
+  await page.locator('[data-workspace-session-panel] header').click({ position: { x: 20, y: 10 } })
+  await page.getByRole('menu').waitFor({ state: 'detached' })
   if (!hasTouch) await card.hover()
   await activate(workspaceActions)
   await page.getByRole('menuitem', { name: 'New session', exact: true }).click()
@@ -126,12 +138,15 @@ it.each([false, true])('keeps actions and focus usable with touch=%s across layo
   await connectFreshWorkspace(page, scaffold.workspaceCwd)
   expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(!hasTouch)
 
-  await page.getByRole('button', { name: 'Search sessions' }).click()
-  await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(fixture.markers.user(1))
-  const result = sidebarSearchResults(page)
-  await expect.poll(() => result.count()).toBe(1)
-  await result.click()
-  await page.getByText(fixture.markers.assistant(1), { exact: false }).last().waitFor()
+  const openFixture = async () => {
+    await page.getByRole('button', { name: 'Search sessions' }).click()
+    await page.getByRole('textbox', { name: 'Search sessions', exact: true }).fill(fixture.markers.user(1))
+    const result = sidebarSearchResults(page)
+    await expect.poll(() => result.count()).toBe(1)
+    await result.click()
+    await page.getByText(fixture.markers.assistant(1), { exact: false }).last().waitFor()
+  }
+  await openFixture()
   const row = page.locator(`[data-row-key="session:${id}"]`)
   await row.waitFor({ state: 'visible' })
   expect(await row.getAttribute('aria-selected')).toBe('true')
@@ -139,17 +154,6 @@ it.each([false, true])('keeps actions and focus usable with touch=%s across layo
   const background = () => copy.evaluate(element => getComputedStyle(element).backgroundColor)
   await page.mouse.move(0, 0)
   const resting = await background()
-  if (hasTouch) {
-    await copy.tap()
-    expect(await background()).toBe(resting)
-    expect(await row.getAttribute('aria-selected')).toBe('true')
-    expect(await page.getByRole('tooltip').count()).toBe(0)
-  } else {
-    await copy.hover()
-    await expect.poll(background).not.toBe(resting)
-    await page.mouse.move(0, 0)
-    await expect.poll(background).toBe(resting)
-  }
 
   await page.keyboard.press('Tab')
   await copy.focus()
@@ -158,6 +162,22 @@ it.each([false, true])('keeps actions and focus usable with touch=%s across layo
   expect(await row.evaluate(element => document.activeElement === element)).toBe(true)
   await page.keyboard.press('Enter')
   expect(await row.getAttribute('aria-selected')).toBe('true')
+
+  await closeWorkspaceSessionPanel(page)
+  if (hasTouch) {
+    await copy.tap()
+    expect(await background()).toBe(resting)
+    expect(await page.getByRole('tooltip').count()).toBe(0)
+    await openFixture()
+    expect(await row.getAttribute('aria-selected')).toBe('true')
+    await closeWorkspaceSessionPanel(page)
+  } else {
+    await copy.hover()
+    await expect.poll(background).not.toBe(resting)
+    await page.mouse.move(0, 0)
+    await expect.poll(background).toBe(resting)
+    await page.keyboard.press('Tab')
+  }
 
   const image = fileURLToPath(new URL('../../../snapshots/session/read-image/workspace/red.png', import.meta.url))
   await page.locator('input[type="file"]').setInputFiles(image)

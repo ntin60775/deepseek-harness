@@ -15,7 +15,7 @@ import {
   assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode,
   type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, sessionPanelToggle, showSessionPanel, openWorkspaceSessions } from './support.ts'
+import { newEnglishPage, saveFailureShot, sessionPanelToggle, showSessionPanel, openAnySessionsPanel } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url))
 const EXPECTED_DIR = fileURLToPath(new URL('./expected/jobs-panel-layering', import.meta.url))
@@ -102,7 +102,7 @@ describe.skipIf(MODE === 'record')('web e2e: jobs panel layering', () => {
   it('keeps the section and its live output in the conversation body beside the Browser dock and dismissable', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-jobs-panel-layering'))
     const initialViewport = page.viewportSize()!
-    const workspacePanel = await openWorkspaceSessions(page)
+    const workspacePanel = await openAnySessionsPanel(page)
     const session = workspacePanel.locator(`[data-row-key="session:${SEED_ID}"]`)
     await session.waitFor({ timeout: 15_000 })
     await session.click()

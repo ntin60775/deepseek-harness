@@ -1,1 +1,6 @@
-- 'treeitem "Plan awaiting review Plan a small change: add" [selected]'
+- 'treeitem "Plan awaiting review Plan a small change: add now Session actions for Plan a small change: add Pin session Archive session Delete session" [selected]':
+  - text: "Plan awaiting review Plan a small change: add now"
+  - 'button "Session actions for Plan a small change: add"'
+  - button "Pin session"
+  - button "Archive session"
+  - button "Delete session"

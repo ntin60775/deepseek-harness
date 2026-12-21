@@ -22,8 +22,8 @@ import {
 } from './scaffold.ts'
 import { createChatScrollFixture } from './chat-scroll-fixture.ts'
 import {
-  openSettings, connectFreshWorkspace, expandOwningTurnProcess, newEnglishPage, saveFailureShot, WEB_FIXTURE_TIME,
-  sidebarSearchResults,
+  openSettings, closeWorkspaceSessionPanel, connectFreshWorkspace, expandOwningTurnProcess, newEnglishPage, saveFailureShot,
+  WEB_FIXTURE_TIME, sidebarSearchResults,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/turn-tail-actions', import.meta.url))
@@ -373,10 +373,11 @@ it('keeps copy tooltips hidden during a WebKit touch copy', async () => {
   await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
   await connectFreshWorkspace(page, scaffold.workspaceCwd, 'tooltip-touch')
   await page.getByRole('button', { name: 'Search sessions' }).click()
-  await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(fixture.markers.user(1))
+  await page.getByRole('textbox', { name: 'Search sessions', exact: true }).fill(fixture.markers.user(1))
   const result = sidebarSearchResults(page)
   await expect.poll(() => result.count(), { timeout: 60_000 }).toBe(1)
   await result.click()
+  await closeWorkspaceSessionPanel(page)
   await page.getByText(fixture.markers.assistant(1), { exact: false }).last().waitFor()
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => matchMedia('(any-hover: hover)').matches)).toBe(false)

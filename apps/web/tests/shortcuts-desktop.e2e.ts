@@ -13,7 +13,7 @@ import {
   acknowledgeReloadConnectionLoss, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole,
   webSnapshotMode,
 } from './scaffold.ts'
-import { startWithComposerPresetNoticeDismissed, writeComposerDraft, openSessionByTitle, openWorkspaceTopSession } from './support.ts'
+import { startWithComposerPresetNoticeDismissed, writeComposerDraft, openSessionByTitle, openWorkspaceTopSession, closeWorkspaceSessionPanel } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 declare global {
@@ -89,6 +89,7 @@ it.each([
         await renameInput.waitFor()
         await page.keyboard.press('Escape')
         await renameInput.waitFor({ state: 'detached' })
+        await closeWorkspaceSessionPanel(page)
         const composer = page.locator('[data-composer-input]').first()
         await composer.focus()
         await page.keyboard.insertText('Desktop focus draft')

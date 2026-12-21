@@ -360,7 +360,7 @@ describe('web e2e: composer draft scrolling', () => {
     // the composer scrolled the conversation instead of moving the caret.
     // Other platforms move the caret natively, so the case holds everywhere.
     await page.getByRole('button', { name: 'Search sessions' }).click()
-    await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(HISTORY.markers.user(1))
+    await page.getByRole('textbox', { name: 'Search sessions', exact: true }).fill(HISTORY.markers.user(1))
     const result = sidebarSearchResults(page)
     await expect.poll(() => result.count(), { timeout: 60_000 }).toBe(1)
     await result.click()

@@ -15,7 +15,7 @@ import {
   acknowledgeReloadConnectionLoss, captureStableAria, compareOrRefreshGolden,
   launchWebScaffold, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, openWorkspaceSessions, saveFailureShot } from './support.ts'
+import { newEnglishPage, saveFailureShot } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/workspace-management', import.meta.url))
 const MODE = webSnapshotMode()
@@ -62,12 +62,8 @@ describe('web e2e: workspace management (create / rename / directory dialog)', (
       () => scaffold.ctx.workspaceRegistry.resolveByPath(join(parent, name)),
       { timeout: 10_000 },
     ).not.toBeUndefined()
-    // Adoption also opens a blank Session; the panel exposes its selected row.
-    await openWorkspaceSessions(page, name)
-    await expect.poll(
-      () => page.locator('[data-workspace-session-panel] [role="treeitem"][aria-selected="true"]').count(),
-      { timeout: 10_000 },
-    ).toBe(1)
+    // Adoption registers the Workspace without creating a Session; the panel
+    // shows it empty until New Session starts one.
   }
 
   beforeAll(async () => {

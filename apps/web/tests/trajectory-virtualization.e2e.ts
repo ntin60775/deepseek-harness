@@ -16,7 +16,7 @@ import { createChatScrollFixture } from './chat-scroll-fixture.ts'
 import {
   captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, sidebarSearchResults } from './support.ts'
+import { closeWorkspaceSessionPanel, newEnglishPage, saveFailureShot, sidebarSearchResults } from './support.ts'
 
 const MODE = webSnapshotMode()
 const LOAD_MORE_EXPECTED = fileURLToPath(new URL(
@@ -65,11 +65,12 @@ async function openSeed(page: Page): Promise<void> {
   // Search collapsed into a header action; expand it before filling.
   const searchButton = page.getByRole('button', { name: 'Search sessions' })
   if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-  const search = page.getByRole('textbox', { name: 'Search session names', exact: true })
+  const search = page.getByRole('textbox', { name: 'Search sessions', exact: true })
   await search.fill(FIXTURE.markers.user(1))
   const result = sidebarSearchResults(page)
   await expect.poll(() => result.count(), { timeout: 60_000 }).toBe(1)
   await result.click()
+  await closeWorkspaceSessionPanel(page)
   await page.getByRole('tab', { name: 'Trajectory', exact: true }).waitFor({ timeout: 30_000 })
   await page.getByText(FIXTURE.markers.assistant(FIXTURE.turns), { exact: false })
     .last()

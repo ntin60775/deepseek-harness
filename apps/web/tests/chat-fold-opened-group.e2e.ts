@@ -22,7 +22,7 @@ import type { ReplayEntry } from '@deepseek-ai/dsh-llm-replay'
 import type { SessionId, SessionEvent } from '@deepseek-ai/dsh-session'
 import { createChatScrollFixture } from './chat-scroll-fixture.ts'
 import { launchWebScaffold, parseSeedFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, openSettings, sidebarSearchResults } from './support.ts'
+import { closeWorkspaceSessionPanel, newEnglishPage, openSettings, sidebarSearchResults } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 declare global {
@@ -46,6 +46,8 @@ interface TraceFrame {
   readonly spacer: number
   /** The running status's top relative to the scrollport, when it is mounted. */
   readonly status: number | null
+  /** Height of the active-session strip above the conversation. */
+  readonly strip: number
   readonly folding: boolean
 }
 
@@ -129,10 +131,11 @@ async function openSessionBySearch(page: Page, query: string): Promise<void> {
   await page.getByText('Ungrouped', { exact: true }).waitFor({ timeout: 30_000 })
   const searchButton = page.getByRole('button', { name: 'Search sessions' })
   if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-  await page.getByRole('textbox', { name: 'Search session names', exact: true }).fill(query)
+  await page.getByRole('textbox', { name: 'Search sessions', exact: true }).fill(query)
   const results = sidebarSearchResults(page)
   await expect.poll(() => results.count(), { timeout: 60_000 }).toBe(1)
   await results.click()
+  await closeWorkspaceSessionPanel(page)
 }
 
 async function choosePreferences(page: Page): Promise<void> {
@@ -176,6 +179,7 @@ async function startTrace(page: Page): Promise<void> {
         floor: Math.max(0, host.scrollHeight - host.clientHeight),
         spacer: spacer.getBoundingClientRect().height,
         status: status === null ? null : status.getBoundingClientRect().top - host.getBoundingClientRect().top,
+        strip: document.querySelector('[data-active-strip]')?.getBoundingClientRect().height ?? 0,
         folding: column.hasAttribute('data-input-fold') || host.querySelector('[data-chat-motion="collapse"]') !== null,
       })
       frame = requestAnimationFrame(tick)
@@ -339,7 +343,17 @@ describe.skipIf(MODE === 'record')('web e2e: next-message fold of an opened proc
       const regrowth = roomed.some((frame, index) => index > 0 && frame.spacer > roomed[index - 1]!.spacer + 1)
       const statusSteps = movements(after.map(frame => ({ ...frame, top: frame.status ?? Number.NaN })))
         .filter(step => Number.isFinite(step))
-      expect.soft(movements(roomed), 'scroll movements while fold room remains').toEqual([])
+      const stableMovements: number[] = []
+      for (let index = 1; index < roomed.length; index++) {
+        const previous = roomed[index - 1]!
+        const frame = roomed[index]!
+        // The active-session strip changes layout height at Turn boundaries;
+        // the browser's scroll adjustment for that layout change is expected.
+        if (frame.strip !== previous.strip) continue
+        const step = frame.top - previous.top
+        if (Math.abs(step) > 1) stableMovements.push(Math.round(step))
+      }
+      expect.soft(stableMovements, 'scroll movements while fold room remains').toEqual([])
       expect.soft(regrowth, `fold room grows back; spacer ${JSON.stringify(roomed.map(frame => Math.round(frame.spacer)))}`).toBe(false)
       expect.soft(statusSteps.every(step => step > 0), `running status movements ${JSON.stringify(statusSteps)}`).toBe(true)
       expect(world.tripwire.pageErrors).toEqual([])

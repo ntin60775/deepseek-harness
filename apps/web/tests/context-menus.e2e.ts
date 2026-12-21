@@ -10,15 +10,21 @@ import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { openSyntheticSession } from './synthetic-session.ts'
 import type {} from '@deepseek-ai/dsh-session-title'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { openUngroupedSessions, saveFailureShot } from './support.ts'
+import { closeWorkspaceSessionPanel, openUngroupedSessions, saveFailureShot } from './support.ts'
 
 const GIF = Buffer.from('R0lGODdhMAAgAIEAAEtu5gAAAAAAAAAAACwAAAAAMAAgAEAIQQABCBxIsKDBgwgTKlzIsKHDhxAjSpxIsaLFixgzatzIsaPHjyBDihxJsqTJkyhTqlzJsqXLlzBjypxJs6bNmQEBADs=', 'base64')
 async function menuLabels(menu: Locator): Promise<string[]> {
-  return menu.getByRole('menuitem').evaluateAll(items => items.map((item) => {
-    const copy = item.cloneNode(true) as HTMLElement
-    for (const decoration of copy.querySelectorAll('[aria-hidden="true"]')) decoration.remove()
-    return copy.textContent ?? ''
-  }))
+  return menu.evaluateAll((roots) => {
+    const root = roots[0]
+    if (root === undefined) return []
+    return [...root.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+      .filter(item => item.closest('[role="menu"]') === root)
+      .map((item) => {
+        const copy = item.cloneNode(true) as HTMLElement
+        for (const decoration of copy.querySelectorAll('[aria-hidden="true"]')) decoration.remove()
+        return copy.textContent ?? ''
+      })
+  })
 }
 async function fixture(title: string): Promise<string> {
   await using fixture = await openSyntheticSession('context-menus-source')
@@ -176,6 +182,7 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
 
   it('shares Workspace menus and keeps folder gestures independent from expansion', async () => {
     onTestFailed(() => saveFailureShot(page, 'context-menus-workspace'))
+    await closeWorkspaceSessionPanel(page)
     const workspace = page.locator('[data-space-id]').filter({ hasText: 'Menu workspace' })
     await workspace.click({ button: 'right' })
     const menu = page.getByRole('menu')
@@ -183,7 +190,9 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
     const names = await menuLabels(menu)
     expect(names).toEqual(['Move to group', 'New group', 'New session', 'Rename', 'Show in folder', 'Archive all sessions', 'Delete workspace'])
     expect(await menu.locator('svg[data-icon]').count()).toBeGreaterThan(0)
+    await page.mouse.move(0, 0)
     await page.keyboard.press('Escape')
+    if (await page.getByRole('menu').count() > 0) await page.keyboard.press('Escape')
     await workspace.getByRole('button', { name: /actions/i }).click()
     await menu.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor()
     expect(await menuLabels(menu)).toEqual(names)
@@ -411,6 +420,7 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
 
   it('keeps original preview open when dismissing its menu and fits both themes at the viewport edge', async () => {
     onTestFailed(() => saveFailureShot(page, 'context-menus-preview'))
+    await closeWorkspaceSessionPanel(page)
     await page.getByRole('button', { name: 'View full image: Original', exact: true }).click()
     const preview = page.getByRole('dialog')
     await preview.waitFor()
@@ -455,6 +465,7 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
       await openUngroupedSessions(native)
       await native.locator('[data-row-key="session:context-menu-first"]').click()
       await native.getByText('CONTEXT_MENU_READY', { exact: true }).waitFor()
+      await closeWorkspaceSessionPanel(native)
       for (const [mode, label, text, theme] of [
         ['download', 'Download', 'Download complete', 'light'],
         ['saveAs', 'Save as…', 'Saved', 'dark'],

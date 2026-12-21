@@ -269,6 +269,7 @@ export function WorkspaceGroupsBrowser({
   useGroupEditTarget,
   useWorkspaceEditTarget,
   useWorkspaceShortcuts,
+  useShortcuts,
   useDirectoryFlow,
   useContextMenuOpener,
   useContextMenu,
@@ -308,6 +309,7 @@ export function WorkspaceGroupsBrowser({
   const editTarget = useGroupEditTarget(value => value)
   const workspaceEditTarget = useWorkspaceEditTarget(value => value)
   const shortcutState = useWorkspaceShortcuts(state => state)
+  const searchShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.search'))
   const workspaceActionRequest = useWorkspaceActionRequest(value => value)
   const directoryFlowAvailable = useDirectoryFlow(occupied => occupied)
   const canCreateGroup = useRemoteAccess('workspaceGroups/create')
@@ -843,6 +845,7 @@ export function WorkspaceGroupsBrowser({
             type="button"
             className={css.railButton}
             aria-label={t('search.sessions.aria')}
+            aria-keyshortcuts={searchShortcut?.aria}
             onClick={() => {
               expandSidebar()
               window.setTimeout(() => { searchInput.current?.focus() }, 0)
@@ -902,6 +905,7 @@ export function WorkspaceGroupsBrowser({
               type="button"
               className={css.iconButton}
               aria-label={t('search.sessions.aria')}
+              aria-keyshortcuts={searchShortcut?.aria}
               onClick={() => { searchInput.current?.focus() }}
             >
               <IconSearchOutlineRegular size={15} />

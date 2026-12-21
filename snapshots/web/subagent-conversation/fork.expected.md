@@ -1,4 +1,20 @@
-- tree "Sessions":
-  - treeitem "workspace" [expanded]
-  - treeitem "Now give the same explanation (1) now" [selected]
-  - treeitem "Ask a research subagent to now"
+- region "Workspace sessions":
+  - text: workspace 2
+  - button "New session in workspace"
+  - button "Close panel"
+  - textbox "Search sessions":
+    - /placeholder: Search session names
+  - text: Sessions Active first
+  - tree "Sessions":
+    - treeitem "Now give the same explanation (1) now Session actions for Now give the same explanation (1) Pin session Archive session Delete session" [selected]:
+      - text: Now give the same explanation (1) now
+      - button "Session actions for Now give the same explanation (1)"
+      - button "Pin session"
+      - button "Archive session"
+      - button "Delete session"
+    - treeitem "Ask a research subagent to now Session actions for Ask a research subagent to Pin session Archive session Delete session":
+      - text: Ask a research subagent to now
+      - button "Session actions for Ask a research subagent to"
+      - button "Pin session"
+      - button "Archive session"
+      - button "Delete session"
