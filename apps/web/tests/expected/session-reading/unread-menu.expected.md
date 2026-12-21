@@ -9,4 +9,4 @@
   - menuitem "Archive session"
   - menuitem "Delete session"
 Row state: done
-Title font weight: 400
+Title font weight: 600

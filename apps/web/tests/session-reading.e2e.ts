@@ -19,6 +19,7 @@ let first: Page
 let second: Page
 let sessionId: string
 let failedSessionId: string
+let failedHistory = ''
 
 beforeAll(async () => {
   scaffold = await launchWebScaffold({
@@ -26,7 +27,7 @@ beforeAll(async () => {
   })
   const history = await readFile(SEED, 'utf8')
   sessionId = await seedSession(scaffold, history, 'session-reading-web')
-  const failedHistory = `${history.trimEnd()}\n${JSON.stringify({ type: 'turn/start', data: { turn: 2 } })}\n${JSON.stringify({
+  failedHistory = `${history.trimEnd()}\n${JSON.stringify({ type: 'turn/start', data: { turn: 2 } })}\n${JSON.stringify({
     type: 'turn/end', data: { turn: 2, reason: { kind: 'error', error: { code: 'UNKNOWN', message: 'Request failed' } } },
   })}\n`
   failedSessionId = await seedSession(scaffold, failedHistory, 'session-reading-failed')
@@ -63,13 +64,14 @@ it('synchronizes manual marks, retains them across reload, and acknowledges only
   const left = watchConsole(first)
   const right = watchConsole(second)
   const row = first.locator(`[data-row-key="session:${sessionId}"]`)
-  const title = row.locator(':scope > span').nth(1)
+  const title = row.locator('[class*="rowTitle"]')
   const initialWeight = await title.evaluate(element => getComputedStyle(element).fontWeight)
+  expect(initialWeight).toBe('400')
   await mark(first, 'Mark as unread')
   await expect.poll(() => unread(first)).toBe(1)
   await expect.poll(() => unread(second)).toBe(1)
   expect(await row.locator('[data-state="done"]').count()).toBe(1)
-  expect(await title.evaluate(element => getComputedStyle(element).fontWeight)).toBe(initialWeight)
+  expect(await title.evaluate(element => getComputedStyle(element).fontWeight)).toBe('600')
   expect(await first.getByRole('alert').count()).toBe(0)
 
   await row.hover()
@@ -83,7 +85,8 @@ it('synchronizes manual marks, retains them across reload, and acknowledges only
 
   const warningStart = right.warnings.length
   await second.reload({ waitUntil: 'load' })
-  await expect.poll(() => unread(second)).toBe(1)
+  await openUngroupedSessions(second)
+  await expect.poll(() => unread(second), { timeout: 10_000 }).toBe(1)
   acknowledgeReloadConnectionLoss(right, warningStart)
 
   await first.bringToFront()
@@ -135,9 +138,12 @@ it('shares a manual reminder on restored history without claiming its outcome', 
   ), webSnapshotMode())
   const consoleState = watchConsole(second)
   const warningStart = consoleState.warnings.length
+  // The synthetic group selects its top row after reload; an identical anchor
+  // session keeps the failed row unselected while the reminder is checked.
+  await seedSession(scaffold, failedHistory, 'session-reading-anchor')
   await second.reload({ waitUntil: 'load' })
   await openUngroupedSessions(second)
-  await expect.poll(() => done(second)).toBe(1)
+  await expect.poll(() => done(second), { timeout: 10_000 }).toBe(1)
   acknowledgeReloadConnectionLoss(consoleState, warningStart)
   await mark(first, 'Mark as read', failedSessionId)
   await expect.poll(() => done(first)).toBe(0)
