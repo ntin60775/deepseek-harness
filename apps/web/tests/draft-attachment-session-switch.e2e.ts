@@ -81,7 +81,8 @@ describe.skipIf(MODE === 'record')('web e2e: draft attachment across a session s
     await expect.poll(() => page.locator(RAIL).locator('img').count(), { timeout: 10_000 }).toBe(1)
 
     // (b) leave through the sidebar: switching to another session retires this
-    // one's Session scope.
+    // one's Session scope. The composer focus above dismissed the panel.
+    await openUngroupedSessions(page)
     await page.locator(`[data-row-key="session:${PEER_ID}"]`).click()
     await expect.poll(() => page.locator(RAIL).count(), { timeout: 15_000 }).toBe(0)
 
