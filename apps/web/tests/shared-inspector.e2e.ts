@@ -361,6 +361,7 @@ it('opens bottom DevTools and retains its document and selected panel across Ses
   await expect.poll(() => frontend.getByRole('tab', { name: 'Sources', exact: true }).getAttribute('aria-selected')).toBe('true')
   await page.locator('[data-inspector-panel]').getByRole('button', { name: 'Collapse', exact: true }).click()
   await iframe.waitFor({ state: 'hidden' })
+  await openUngroupedSessions(page)
   await page.locator('[data-row-key="session:shared-a"]').click()
   expect(await iframe.isVisible()).toBe(false)
   expect(await unchanged()).toEqual(identity)
