@@ -104,7 +104,7 @@ export function ActiveTabs({
   const now = Date.now()
 
   return (
-    <div className={css.strip} data-active-strip="" role="region" aria-label={t('tab.aria')}>
+    <div className={css.strip} data-active-strip="" data-window-drag role="region" aria-label={t('tab.aria')}>
       <div ref={tabsRef} className={css.tabs} data-active-tabs="">
         {entries.map((entry, index) => {
           const { spaceId, session } = entry

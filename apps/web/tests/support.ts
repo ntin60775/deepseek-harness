@@ -434,7 +434,8 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh' | '
 /** Start the blank Session of a freshly connected Workspace through its card menu. */
 async function startConnectedWorkspaceSession(page: Page, name: string, label: string, composer: string): Promise<void> {
   const named = page.locator('[data-space-id]').filter({ hasText: name })
-  const card = await named.count() > 0 ? named.last() : page.locator('[data-space-id]').last()
+  await named.first().waitFor({ timeout: 15_000 })
+  const card = named.last()
   await card.locator('[data-context-menu-trigger]').click()
   await page.getByRole('menuitem', { name: label, exact: true }).click()
   const panel = page.locator('[data-workspace-session-panel]')
