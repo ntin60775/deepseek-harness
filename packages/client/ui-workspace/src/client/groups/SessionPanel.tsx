@@ -17,7 +17,7 @@ import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/clie
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { SessionPanelProps } from '../contract/slots.ts'
+import type { SessionDragType, SessionPanelProps } from '../contract/slots.ts'
 import {
   LOOSE_SPACE_KEY, orphanArchivedSessionSummaries, orphanSessionSummaries, sessionRowTitle,
   sessionTimeLabel, sessionHoverTimeLabel, sortPanelSessions, workspaceArchivedSessionSummaries, workspaceSessionSummaries,
@@ -25,6 +25,9 @@ import {
 import { currentRowSessionId, runningChildCount, visiblePendingKind } from '../tree.ts'
 import { InlineTitleEditor } from './InlineTitleEditor.tsx'
 import css from './SessionPanel.module.css'
+
+/** Drag data type carrying a dragged Session row's id. */
+const SESSION_DRAG_TYPE: SessionDragType = 'application/x-dsh-session'
 
 /** One row's status presentation; pending interaction is primary and live activity outranks unread. */
 interface SessionRowStatus {
@@ -225,6 +228,7 @@ function SessionRow({
     runningSubagentCount,
     t,
   ).filter(rowStatus => !(archived && rowStatus.state === 'idle'))
+  const draggable = !summary.blank && !archived
   const ownRow = (
     <div
       ref={rowRef}
@@ -239,6 +243,13 @@ function SessionRow({
       aria-description={archived ? t('toast.archivedNotOpenable') : undefined}
       tabIndex={0}
       onClick={() => { onOpen(summary) }}
+      draggable={draggable}
+      onDragStart={draggable
+        ? (event) => {
+          event.dataTransfer.effectAllowed = 'copy'
+          event.dataTransfer.setData(SESSION_DRAG_TYPE, summary.id)
+        }
+        : undefined}
       {...getTriggerProps(summary.blank ? undefined : { kind: 'session', value: { sessionId: summary.id, displayTitle: rawTitle } }, {
         onKeyDown: (event) => {
           if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
