@@ -29,7 +29,7 @@
   gap: 2px;
   box-sizing: border-box;
   border: 2px solid var(--gc);
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   padding: 7px 8px 8px;
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
@@ -38,8 +38,10 @@
   cursor: pointer;
 }
 
-.tab:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
+@media (hover: hover) {
+  .tab:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 .tab:focus-visible {
@@ -71,6 +73,7 @@
 .pill {
   flex: none;
   border-radius: 99px;
+  corner-shape: round;
   padding: 1px 6px;
   font-size: 10px;
   font-weight: 600;
