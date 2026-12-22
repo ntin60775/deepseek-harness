@@ -20,7 +20,9 @@ import { createChatScrollFixture, type ChatScrollFixture } from './chat-scroll-f
 import {
   launchWebScaffold, parseSeedFixture, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { expandOwningTurnProcess, newEnglishPage, openSettings, saveFailureShot, sidebarSearchResults } from './support.ts'
+import {
+  closeWorkspaceSessionPanel, expandOwningTurnProcess, newEnglishPage, openSettings, saveFailureShot, sidebarSearchResults,
+} from './support.ts'
 
 const MODE = webSnapshotMode()
 const HISTORY_SESSION_ID = 'chat-scroll-history-e2e'
@@ -311,7 +313,8 @@ async function openSeed(page: Page, fixture: ChatScrollFixture, tailMarker?: str
   // Search collapsed into a header action; expand it before filling.
   const searchButton = page.getByRole('button', { name: 'Search sessions' })
   if (await searchButton.getAttribute('aria-expanded') !== 'true') await searchButton.click()
-  const search = page.getByRole('textbox', { name: 'Search sessions', exact: true })
+  const search = page.locator('[data-slot="sidebar.workspaces"]')
+    .getByRole('textbox', { name: 'Search sessions', exact: true })
   // Cold summaries initially show the temporary workspace basename, so the
   // persisted first-prompt marker is the stable user-facing identity. The
   // query itself triggers lazy content-index reconciliation; no transient
@@ -320,6 +323,8 @@ async function openSeed(page: Page, fixture: ChatScrollFixture, tailMarker?: str
   const results = sidebarSearchResults(page)
   await expect.poll(() => results.count(), { timeout: 60_000 }).toBe(1)
   await results.click()
+  await page.locator('[data-workspace-session-panel]').waitFor({ timeout: 15_000 })
+  await closeWorkspaceSessionPanel(page)
   await page.getByRole('tab', { name: 'Chat', exact: true }).waitFor({ timeout: 30_000 })
   if (tailMarker !== undefined) {
     await page.getByText(tailMarker, { exact: false }).last().waitFor({ timeout: 30_000 })
@@ -328,9 +333,18 @@ async function openSeed(page: Page, fixture: ChatScrollFixture, tailMarker?: str
 }
 
 async function wheelTranscript(page: Page, deltaY: number): Promise<void> {
-  const box = await page.locator('[data-conversation-scroll]').boundingBox()
-  if (box === null) throw new Error('conversation scrollport has no layout box')
-  await page.mouse.move(box.x + box.width / 2, box.y + Math.min(140, box.height / 3))
+  const point = await page.locator('[data-conversation-scroll]').evaluate((host) => {
+    const rect = host.getBoundingClientRect()
+    const column = host.querySelector<HTMLElement>('[data-chat-flow]:has(> [data-slot="conversation.chat.flow"])')
+    const columnRight = column?.getBoundingClientRect().right ?? rect.left
+    const gutter = rect.right - columnRight
+    // The outer gutter keeps a nested process-group scroller from consuming the gesture.
+    return {
+      x: gutter > 48 ? columnRight + gutter / 2 : rect.left + rect.width / 2,
+      y: rect.top + Math.min(140, rect.height / 3),
+    }
+  })
+  await page.mouse.move(point.x, point.y)
   await page.mouse.wheel(0, deltaY)
   await nextPaint(page)
 }
@@ -777,7 +791,7 @@ describe('web e2e: long Chat scroll contract', () => {
             const range = document.createRange()
             range.selectNodeContents(textNode)
             const glyph = range.getBoundingClientRect()
-            return glyph.height === 0 ? null : glyph.top
+            return glyph.height === 0 ? null : glyph.top - host.getBoundingClientRect().top
           }
           const sample = (): void => {
             const closing = [...column.querySelectorAll<HTMLElement>('[data-chat-motion="collapse"]')]
@@ -802,13 +816,16 @@ describe('web e2e: long Chat scroll contract', () => {
             const message = [...column.querySelectorAll<HTMLElement>('[data-submission-echo], [data-chat-flow-kind="user"]')]
               .find(element => element.textContent?.includes(marker))
             const step = stepPosition()
-            samples.push({ t: performance.now(), ordinaryGrowth, top: host.scrollTop, bodyY: body.getBoundingClientRect().top,
-              earlierY: earlier.getBoundingClientRect().top, messageY: message?.getBoundingClientRect().top ?? null,
+            const viewportTop = host.getBoundingClientRect().top
+            samples.push({ t: performance.now(), ordinaryGrowth, top: host.scrollTop,
+              bodyY: body.getBoundingClientRect().top - viewportTop,
+              earlierY: earlier.getBoundingClientRect().top - viewportTop,
+              messageY: message === undefined ? null : message.getBoundingClientRect().top - viewportTop,
               stepY: step,
               flowHeight: column.getBoundingClientRect().height, height: host.scrollHeight,
               spacer: host.querySelector<HTMLElement>('[data-chat-turn-spacer]')!.getBoundingClientRect().height,
               folding: column.querySelector('[data-chat-motion="collapse"]') !== null, raceApplied,
-              composerTop: host.querySelector<HTMLElement>('[data-composer-seat]')!.getBoundingClientRect().top })
+              composerTop: host.querySelector<HTMLElement>('[data-composer-seat]')!.getBoundingClientRect().top - viewportTop })
           }
           const tick = (): void => { sample(); frame = requestAnimationFrame(tick) }
           host.addEventListener('dsh-test-fold-stop', () => {
@@ -954,7 +971,7 @@ describe('web e2e: long Chat scroll contract', () => {
         }
         if (scenario.name === 'visible-steps') {
           expect.soft(first.stepY).not.toBeNull()
-          expect.soft(first.stepY!).toBeGreaterThanOrEqual(before.viewportTop)
+          expect.soft(first.stepY!).toBeGreaterThanOrEqual(0)
           expect.soft(first.stepY!).toBeLessThan(first.composerTop)
           const initial = samples.filter(sample => sample.stepY !== null && sample.t <= samples[firstFoldIdle - 1]!.t)
           expect.soft(Math.max(...initial.map(sample => sample.stepY!)) - first.stepY!).toBeLessThanOrEqual(0.5)
@@ -970,7 +987,7 @@ describe('web e2e: long Chat scroll contract', () => {
         expect.soft(ordinaryInputReversal).toBeLessThanOrEqual(GEOMETRY_TOLERANCE)
         expect.soft(secondMovement).toBeLessThanOrEqual(GEOMETRY_TOLERANCE)
         expect.soft(secondInputMovement).toBeLessThanOrEqual(GEOMETRY_TOLERANCE)
-        if (first.earlierY >= before.viewportTop) {
+        if (first.earlierY >= 0) {
           expect.soft(Math.abs(earlierShift - ordinaryFollow)).toBeLessThanOrEqual(GEOMETRY_TOLERANCE)
         }
         if (scenario.name === 'body-only' || scenario.name === 'large-input') expect.soft(last.spacer).toBeLessThanOrEqual(GEOMETRY_TOLERANCE)
@@ -1123,7 +1140,8 @@ describe('web e2e: long Chat scroll contract', () => {
       }
       const sampleReturn = async (marker: string): Promise<ReturnFrame[]> => {
         await openSeed(page, fixtureB, fixtureB.markers.assistant(fixtureB.turns))
-        await page.getByRole('textbox', { name: 'Search sessions', exact: true }).fill(fixtureA.markers.user(1))
+        await page.locator('[data-slot="sidebar.workspaces"]')
+          .getByRole('textbox', { name: 'Search sessions', exact: true }).fill(fixtureA.markers.user(1))
         const result = sidebarSearchResults(page)
         await expect.poll(() => result.count()).toBe(1)
         // Start before the click; the first visible A frame is part of the assertion, not a setup wait.
@@ -1179,6 +1197,8 @@ describe('web e2e: long Chat scroll contract', () => {
         try {
           await page.locator('html[data-return-probe="ready"]').waitFor()
           await result.click()
+          await page.locator('[data-workspace-session-panel]').waitFor({ timeout: 15_000 })
+          await closeWorkspaceSessionPanel(page)
           await page.locator('html[data-return-probe="done"]').waitFor({ timeout: 15_000 })
         } finally {
           await page.evaluate(() => { document.dispatchEvent(new Event('dsh-test-return-stop')) })
