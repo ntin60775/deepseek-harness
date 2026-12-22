@@ -11,7 +11,9 @@ import { createChatScrollFixture } from './chat-scroll-fixture.ts'
 import {
   assertFixtureInventory, compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, writeComposerDraft, sidebarSearchResults } from './support.ts'
+import {
+  closeWorkspaceSessionPanel, newEnglishPage, saveFailureShot, writeComposerDraft, sidebarSearchResults,
+} from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('./expected/composer-tab-geometry', import.meta.url))
 /** Records platform-neutral distances between the two tabs' card rectangles. */
@@ -214,6 +216,10 @@ async function openSeededSession(page: Page): Promise<void> {
     await page.waitForTimeout(200)
   }
   await results.click()
+  // Selecting the search result opens the workspace session panel over the
+  // center column; close it so the view tabs receive the pointer.
+  await page.locator('[data-workspace-session-panel]').waitFor({ timeout: 15_000 })
+  await closeWorkspaceSessionPanel(page)
 }
 
 /**
