@@ -1,0 +1,26 @@
+# К4.1 — документация и проза (probe tickets/workspace-groups/04-evidence/docs.txt)
+
+Тикет 04, критерий К4.1 (Г8). Срез HEAD 08575ec13f, ветка workspace-groups-04.
+
+## Что обновлено
+
+- `packages/workspace/workspace/README.md` и `.zh.md` — durable-раскладка групп, починка расхождения, зарезервированные имена и цвета.
+- `packages/api/workspace-controller/README.md` и `.zh.md` — Remote-пространство `workspaceGroups`, доступ не-owner, owner-only мутации.
+- `packages/client/ui-workspace/README.md` и `.zh.md` — сайдбар групп, панель сессий, снятые режимы вида.
+- `docs/subsystems/workspace.md` и `.zh.md`, `docs/subsystems/web-client.md` и `.zh.md` — раскладка, namespace, новые поверхности, фильтрация доступа.
+- `docs/upgrade-guide/v0.3.0-rc.2/workspace-group-layout/guide.md` и `.zh.md` — аддитивная раскладка и откат.
+- `docs/defensive-patterns/client-components.md` и `.zh.md` — примеры переведены с удалённого `WorkspaceBrowser` на `SessionPanel`.
+- `docs/web-styling.md` и `.zh.md`, `packages/client/AGENTS.md`, `packages/client/ui-model-selection/README.md` и `.zh.md` — правило исключения listbox модельного пикера.
+- `docs/ontology.md` — тело синхронизировано с пакетной копией, абзацы развёрнуты.
+- Сгенерированы `docs/capability-seams.md`, `docs/capability-seams.zh.md`, `scripts/gen-doc-graphs.ts` классифицирует `workspaceGroupsController`.
+
+## Ревью прозы по чек-листу Г8
+
+Ревью выполняет reviewer-kb в панели тикета 04. Запись вердикта — в разделе «Ревью-панель» файла тикета 04.
+
+## Гейты
+
+- `pnpm run test:docs` — 22 passed, 0 failed.
+- `pnpm run doc-sync` — 44 passed, 0 failed (включая сайт документации).
+- `python3 .agents/skills/kb-search/gitmark.py lint --strict` — exit 0, 0 ERR, 1 WARN (I8: тело `docs/ontology.md` отличается от пакетной копии после развёртки абзацев; предупреждение не блокирует).
+- `pnpm run verify-translation-pairing` — 1220 пар, все согласованы.

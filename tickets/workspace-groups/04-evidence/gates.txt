@@ -1,0 +1,32 @@
+# К4.5 — финальные гейты (probe tickets/workspace-groups/04-evidence/gates.txt)
+
+Тикет 04, критерий К4.5 (Г9). Срез HEAD 08575ec13f, ветка workspace-groups-04.
+
+## Focused-прогоны пакетов (по одному пакету, `--maxWorkers=1`)
+
+- `packages/workspace/workspace` — 2 файла, 105 тестов passed.
+- `packages/api/workspace-controller` — 7 файлов, 88 тестов passed.
+- `packages/client/ui-workspace` — 18 файлов, 440 тестов passed.
+- `packages/client/ui-layout` — 8 файлов, 162 теста passed.
+- `packages/client/ui-sidebar` — 130 файлов, 1657 тестов passed.
+- `packages/client/ui-theme` — 24 файла, 186 тестов passed.
+
+Три базовых падения ui-theme (hover в ModelSelect/MarkdownText, listbox в ModelSelect,
+scrollbar ModelSelect/TableLightbox) исправлены отдельными коммитами; на базе юнита
+`5660471bdd` они падали.
+
+## Общие гейты
+
+- `pnpm run fork:invariants` — 2 файла, 27 тестов passed.
+- `pnpm run build` — 10 из 10 проверок passed.
+- `pnpm run build:check` — 2 из 2 проверок passed.
+- `pnpm run typecheck` — 5 из 5 проверок passed.
+- `pnpm run verify-client-ui-i18n` — 1649 файлов, зелёный.
+- `pnpm run test:docs` — 22 из 22 passed.
+- `pnpm run doc-sync` — 44 из 44 passed.
+- `python3 .agents/skills/kb-search/gitmark.py lint --strict` — exit 0, 0 ERR, 1 WARN.
+
+## Полный `test:gui`
+
+Не запускался: по правилам тикета полный `test:gui` выполняют только по явному
+решению приёмки. Focused-прогоны покрыли затронутые пакеты и все изменённые веб-сценарии.
