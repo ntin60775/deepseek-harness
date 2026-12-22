@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createChatScrollFixture } from './chat-scroll-fixture.ts'
 import { launchWebScaffold, seedSession, watchConsole, type WebScaffold } from './scaffold.ts'
-import { newEnglishPage, saveFailureShot, sidebarSearchResults } from './support.ts'
+import { closeWorkspaceSessionPanel, newEnglishPage, saveFailureShot, sidebarSearchResults } from './support.ts'
 
 const FIXTURE = await createChatScrollFixture({
   markerPrefix: 'VIEW_TABS',
@@ -60,6 +60,10 @@ async function openSeededSession(page: Page): Promise<void> {
     await page.waitForTimeout(200)
   }
   await results.click()
+  // Selecting the search result opens the workspace session panel over the
+  // center column; close it so the view tabs receive the pointer.
+  await page.locator('[data-workspace-session-panel]').waitFor({ timeout: 15_000 })
+  await closeWorkspaceSessionPanel(page)
 }
 
 describe('web e2e: conversation view tabs', () => {
