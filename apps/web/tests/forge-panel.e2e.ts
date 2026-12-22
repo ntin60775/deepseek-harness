@@ -1137,6 +1137,7 @@ it.skipIf(MODE === 'record')('names the page where its list does not show and cl
 
   // The desktop shell marks the root, and the frame reads the mark as it draws. With the sidebar folded it keeps its
   // two controls beside the window's traffic lights, over the page's top-left corner: the detail bar starts after them.
+  // The active-session strip stands above the main panel, so the bar and the list column start below the strip.
   await page.evaluate(() => { document.documentElement.dataset.platform = 'darwin' })
   await page.locator('[data-sidebar-toggle]').click()
   const seat = page.locator('[data-shell-leading]')
@@ -1145,21 +1146,23 @@ it.skipIf(MODE === 'record')('names the page where its list does not show and cl
   const clearance = Number.parseFloat(await page.locator('[data-sidebar-collapsed]')
     .evaluate(frame => getComputedStyle(frame).getPropertyValue('--dsh-frame-leading-clearance')))
   expect(clearance).toBeGreaterThanOrEqual(band.x + band.width)
+  const seatMiddle = await middle(seat)
+  const stripHeight = (await box(page.locator('[data-active-strip]'))).height
   // The sidebar folds over a moment; the bar's first control comes to rest where the band ends.
   await expect.poll(async () => (await box(show)).x).toBe(clearance)
-  expect(await middle(show)).toBe(await middle(seat))
+  expect(await middle(show)).toBe(seatMiddle + stripHeight)
 
-  // With the list shown, its column starts below the band's row, and both top rows stay on the line of the controls.
+  // With the list shown, its column starts below the band's row, and the detail bar keeps its row below the strip.
   await show.click()
   expect((await box(heading)).y).toBeGreaterThanOrEqual(band.y + band.height)
-  expect(await middle(hide)).toBe(await middle(seat))
+  expect(await middle(hide)).toBe(seatMiddle + stripHeight)
   const refresh = page.locator('[data-forge-review-list]').getByRole('button', { name: '刷新', exact: true })
-  expect(await middle(refresh)).toBe(await middle(seat) + 48)
+  expect(await middle(refresh)).toBe(seatMiddle + stripHeight + 48)
 
-  // Once the sidebar shows again nothing covers the corner, and the list column starts at the top.
+  // Once the sidebar shows again nothing covers the corner, and the list column starts below the strip.
   await page.locator('[data-sidebar-opener]').click()
   await seat.waitFor({ state: 'detached' })
-  await expect.poll(async () => await middle(refresh)).toBe(25)
+  await expect.poll(async () => await middle(refresh)).toBe(seatMiddle + stripHeight)
   expect(tripwire.pageErrors).toEqual([])
   expect(tripwire.warnings).toEqual([])
 })
@@ -2552,6 +2555,8 @@ it.skipIf(MODE === 'record')('opens a comment from the hover plus in one press w
   await file.locator('[data-forge-diff-gap]').waitFor({ state: 'detached', timeout: 20_000 })
 
   // The plus appears only on the hovered side of the hovered row, for the code as for the line number.
+  // The press that opened the view and the layout below it can leave a line hovered; start with the pointer off the diff.
+  await page.mouse.move(0, 0)
   expect(await plus('R3').isVisible()).toBe(false)
   await code(3).hover()
   expect(await plus('R3').isVisible()).toBe(true)
@@ -2888,9 +2893,8 @@ it.skipIf(MODE === 'record')('archives a clean UI worktree and restores its reta
   await panel.getByRole('button', { name: /^归档 \d+$/ }).first().click()
   await row.hover()
   await row.getByRole('button', { name: '取消归档', exact: true }).click()
-  // Unarchiving completes on the Host after the press. Until the Session list receives the change, the row describes
-  // itself as not openable, and a click on it shows that notice instead of opening the Session.
-  await expect.poll(() => row.getAttribute('aria-description'), { timeout: 20_000 }).toBeNull()
+  // Unarchiving completes on the Host after the press; the row then leaves the archive list and returns to the active one.
+  await row.waitFor({ state: 'detached', timeout: 20_000 })
   await panel.getByRole('button', { name: '返回会话', exact: true }).click()
   await row.click()
   const missing = page.locator('[data-forge-missing]')
@@ -3799,7 +3803,7 @@ it.skipIf(MODE === 'record')('writes a left and a right comment at once, each in
 })
 
 it.skipIf(MODE === 'record')('opens the local changes of a clean checkout and shows other branches: a worktree\'s with every scope, another\'s from its commits', async () => {
-  const { scaffold, page, project, root, tripwire } = await launchPanel('web-e2e-forge-head-picker')
+  const { scaffold, page, project, tripwire } = await launchPanel('web-e2e-forge-head-picker')
   await git(project, 'update-ref', 'refs/remotes/origin/main', 'HEAD')
   await git(project, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main')
   await git(project, 'checkout', '--quiet', '-b', 'topic')
@@ -3808,7 +3812,9 @@ it.skipIf(MODE === 'record')('opens the local changes of a clean checkout and sh
   await git(project, 'commit', '--quiet', '-m', 'topic')
   await git(project, 'checkout', '--quiet', 'main')
   // A worktree of the repository holds `cache` with one committed, one modified, and one untracked file.
-  const cache = join(root, 'cache-tree')
+  // It sits under the Git directory, inside the Session's workspace so its sandbox reads the worktree, and outside the
+  // working tree so the Session's own checkout stays clean.
+  const cache = join(project, '.git', 'cache-tree')
   await git(project, 'worktree', 'add', '--quiet', '-b', 'cache', cache)
   await writeFile(join(cache, 'cache.md'), 'cache\n')
   await git(cache, 'add', 'cache.md')

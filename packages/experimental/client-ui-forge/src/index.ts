@@ -1942,7 +1942,15 @@ export class ForgePanelController extends TypertRemoteService {
         if (key === 'forgeChangeRequests') listener(session.id, visibleUrls(session))
       }),
       refOf: url => ctx.forge.changeRequestFromUrl(url),
-      watch: (ref, listener, known) => ctx.forge.watchBrief(ref, listener, known),
+      watch: (ref, listener, known) => {
+        const dispose = ctx.forge.watchBrief(ref, listener, known)
+        // Another surface may already poll the request; deliver its latest brief to the joining watcher at once.
+        const latest = ctx.forge.latest(ref)
+        if (latest !== undefined && 'snapshot' in latest) {
+          listener({ key: latest.key, fetchedAt: latest.fetchedAt, brief: latest.snapshot })
+        }
+        return dispose
+      },
       open: async () => {
         const domain = await storage.open(changeRequestStatesDomain)
         return { table: domain.table('states'), close: () => domain.close() }
