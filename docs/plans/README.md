@@ -3,7 +3,7 @@ node_type: index
 title: Draft specs and tickets
 service: _platform
 status: active
-updated: 2026-12-18
+updated: 2026-12-22
 tags: [kb, plans, tickets]
 links:
   part_of: [../README.md]
@@ -25,3 +25,4 @@ links:
 - [mermaid-viewer-scale-zoom.md](mermaid-viewer-scale-zoom.md) — open the fullscreen mermaid viewer at the chat's live scale with vector SVG, overflow scrollbars, and +/− zoom; extract the lightbox chrome into a shared LightboxShell.
 - [gui-test-loop-policy.md](gui-test-loop-policy.md) — keep the plugin/UI edit-verify loop off the full `test:gui` lane: halved local vitest and gate worker budgets under the 48/12 caps, nice-19 priority for heavy local runs across parallel sessions, a `test:gui:changed` selector, and a fork-local loop policy that replaces the client check ladder's full-lane rung.
 - [workspace-groups.md](workspace-groups.md) — replace the sidebar's session tree with colored workspace groups, a left session panel, and an active-session strip; add the durable `workspaceGroups` layout and the predefined «Разгруппированные» group.
+- [interrupt-agent-presets.md](interrupt-agent-presets.md) — включить `interrupt_agent` в пресетах `standard` и `cordis` прямой правкой файлов форка, обновить тесты, снимки и защиту от потери при мерже.

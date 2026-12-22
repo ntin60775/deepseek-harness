@@ -3,7 +3,7 @@ node_type: reference
 title: Fork merge ritual and fork-local policy
 service: _platform
 status: active
-updated: 2026-12-14
+updated: 2026-12-22
 tags: [fork, merge, upstream, policy]
 links:
   documents:
@@ -46,7 +46,7 @@ Because the merge phase skips itself when upstream is already an ancestor, runni
 
 ## What each merge restores
 
-`GENERATED_CONFLICTS` in the script is the authoritative list of files that take upstream's side on conflict: the two catalogs this fork consumes and each one's `.zh.md` and `.i18n.yaml` pair, the historical-formats README pair and its `.i18n.yaml` that `verify-persistence-formats --write` refreshes, `docs/persistence-changes/README.i18n.yaml` whose pairing record matches the upstream pair, the graph pages the docs phase regenerates, `THIRD_PARTY_NOTICES.md` that `pnpm run gen-third-party-notices` regenerates from the merged workspace manifests, `tsconfig.base.json`, and the client slot catalog `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` that `pnpm run gen-client-catalog` rebuilds. Nothing on that list is re-applied by hand: the docs phase regenerates the catalogs, graph pages, historical-format references, notices, and the client slot catalog; the pairing re-record followed by the `test:docs` re-check proves the regenerated English page and its Chinese counterpart agree. The inventory of fork-local packages and the workstation files that sit beside them is [packages/fork/README.md](../../packages/fork/README.md). The disabled state of the three workflows is GitHub repository state rather than file state, so only the actions phase restores it.
+`GENERATED_CONFLICTS` in the script is the authoritative list of files that take upstream's side on conflict: the two catalogs this fork consumes and each one's `.zh.md` and `.i18n.yaml` pair, the historical-formats README pair and its `.i18n.yaml` that `verify-persistence-formats --write` refreshes, `docs/persistence-changes/README.i18n.yaml` whose pairing record matches the upstream pair, the graph pages the docs phase regenerates, `THIRD_PARTY_NOTICES.md` that `pnpm run gen-third-party-notices` regenerates from the merged workspace manifests, `tsconfig.base.json`, and the client slot catalog `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` that `pnpm run gen-client-catalog` rebuilds. Nothing on that list is re-applied by hand: the docs phase regenerates the catalogs, graph pages, historical-format references, notices, and the client slot catalog; the pairing re-record followed by the `test:docs` re-check proves the regenerated English page and its Chinese counterpart agree. The inventory of fork-local packages and the workstation files that sit beside them is [packages/fork/README.md](../../packages/fork/README.md). The disabled state of the three workflows is GitHub repository state rather than file state, so only the actions phase restores it. A fork-local edit outside that list is not restored automatically: [fork-standard-preset-interrupt-tool.md](fork-standard-preset-interrupt-tool.md) records the `interrupt_agent` setting in the standard preset that the merge operator checks by hand.
 
 ## Fork-local exceptions the scripts carry
 
