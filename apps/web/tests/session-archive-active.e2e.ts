@@ -157,6 +157,9 @@ describe.skipIf(MODE === 'record')('web e2e: archiving a running Session stops i
     expect(await childAlive(cwd)).toBe(true)
     expect(scaffold.ctx.agents.get(sessionId)?.status).toBe('running')
 
+    // Sending the prompt closed the panel on the outside click; open it again
+    // for the row action.
+    await openWorkspaceSessions(page)
     await clickHoverAction(sessionRow(), 'Session actions for ')
     await page.getByRole('menuitem', { name: 'Archive session' }).click()
     const dialog = page.getByRole('dialog', { name: 'Stop and archive this session?' })
