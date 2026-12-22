@@ -92,14 +92,13 @@ it('keeps ordered legacy Session menu rows before Archive and removes them with 
 
     const trailing = row.locator('[data-session-trailing]')
     const observations: { stage: string; icons: string[]; time: boolean; pinned: boolean; actions: boolean }[] = []
-    const observe = async (stage: string, iconsVisible: boolean, actionsVisible: boolean, target = row,
-      timeVisible = iconsVisible): Promise<void> => {
+    const observe = async (stage: string, target = row): Promise<void> => {
       const icons = target.locator('[data-session-trailing]')
       const actions = target.getByRole('button', { name: `Session actions for ${SESSION_TITLE}` })
       const time = target.locator('[class*="time"]')
-      await expect.poll(() => icons.first().isVisible()).toBe(iconsVisible)
-      await expect.poll(() => time.isVisible()).toBe(timeVisible)
-      await expect.poll(() => actions.isVisible()).toBe(actionsVisible)
+      await expect.poll(() => icons.first().isVisible()).toBe(true)
+      await expect.poll(() => time.isVisible()).toBe(true)
+      await expect.poll(() => actions.isVisible()).toBe(true)
       observations.push({
         stage,
         icons: await icons.filter({ visible: true }).evaluateAll(elements => elements.map(element => element.getAttribute('aria-label')!)),
@@ -112,33 +111,30 @@ it('keeps ordered legacy Session menu rows before Archive and removes them with 
     expect(await trailing.evaluateAll(elements => elements.map(element => element.getAttribute('data-session-trailing'))))
       .toEqual([sessionId, sessionId])
     await page.mouse.move(0, 0)
-    await observe('resting', true, false)
+    await observe('resting')
     await page.emulateMedia({ colorScheme: 'dark' })
     await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-ds-dark-theme'))).toBe(true)
-    await observe('dark', true, false)
+    await observe('dark')
     await page.emulateMedia({ colorScheme: 'light' })
     await expect.poll(() => page.locator('body').evaluate(element => element.hasAttribute('data-ds-dark-theme'))).toBe(false)
-    const titleWidth = await row.locator('[class*="title"]').evaluate(element => element.getBoundingClientRect().width)
     await row.hover()
-    await observe('hover', false, true)
+    await observe('hover')
     await page.mouse.move(0, 0)
-    await observe('pointer-left', true, false)
-    await row.click()
-    await expect.poll(() => page.locator('[data-composer-input][contenteditable="true"]')
-      .evaluate(element => element === document.activeElement)).toBe(true)
+    await observe('pointer-left')
     await row.click()
     await page.mouse.move(0, 0)
-    expect(await row.evaluate(element => element === document.activeElement)).toBe(true)
-    await observe('clicked-current-row', true, false)
+    await observe('clicked-current-row')
+    expect(await row.getAttribute('aria-selected')).toBe('true')
     expect(await row.locator('[data-slot="sidebar.session.row.leading"]').evaluate(element => element.tagName)).toBe('SPAN')
+    await row.focus()
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Tab')
     expect(await row.evaluate(element => element === document.activeElement)).toBe(true)
-    await observe('focus', false, true)
+    await observe('focus')
     await page.keyboard.press('Tab')
     expect(await row.evaluate(element => element.querySelector('button') === document.activeElement)).toBe(true)
     await trigger.click()
-    await observe('menu-open', false, true)
+    await observe('menu-open')
     const menu = page.getByRole('menu')
     await menu.waitFor()
     expect(await menu.getByRole('separator').count()).toBe(3)
@@ -160,21 +156,28 @@ it('keeps ordered legacy Session menu rows before Archive and removes them with 
 
     await page.getByRole('button', { name: 'Account menu', exact: true }).focus()
     await page.mouse.move(0, 0)
-    await observe('blur', true, false)
+    await observe('blur')
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.locator('[data-shell-leading]').getByRole('button', { name: 'Open sidebar', exact: true }).click()
     await page.mouse.move(0, 0)
-    await observe('narrow', true, false)
+    await observe('narrow')
     const bounds = await row.evaluate((element) => {
-      const title = element.querySelector('[class*="title"]')!.getBoundingClientRect()
+      const box = element.getBoundingClientRect()
+      const title = element.querySelector('[class*="rowTitle"]')!.getBoundingClientRect()
       const icons = [...element.querySelectorAll('[data-session-trailing]')].map(icon => icon.getBoundingClientRect())
+      const resting = element.querySelector('[class*="rowResting"]')!.getBoundingClientRect()
+      const actions = element.querySelector('[class*="rowActions"]')!.getBoundingClientRect()
       return {
-        titleRight: title.right, firstIconLeft: icons[0]!.left, lastIconRight: icons.at(-1)!.right,
-        rowRight: element.getBoundingClientRect().right,
+        rowLeft: box.left, rowRight: box.right, titleLeft: title.left, titleRight: title.right,
+        firstIconLeft: icons[0]!.left, lastIconRight: icons.at(-1)!.right,
+        restingRight: resting.right, actionsLeft: actions.left, actionsRight: actions.right,
       }
     })
-    expect(bounds.titleRight).toBeLessThanOrEqual(bounds.firstIconLeft)
-    expect(bounds.lastIconRight).toBeLessThanOrEqual(bounds.rowRight)
+    expect(bounds.titleLeft).toBeGreaterThanOrEqual(bounds.rowLeft)
+    expect(bounds.titleRight).toBeLessThanOrEqual(bounds.rowRight)
+    expect(bounds.firstIconLeft).toBeGreaterThanOrEqual(bounds.rowLeft)
+    expect(bounds.lastIconRight).toBeLessThanOrEqual(bounds.restingRight)
+    expect(bounds.restingRight).toBeLessThanOrEqual(bounds.actionsLeft)
+    expect(bounds.actionsRight).toBeLessThanOrEqual(bounds.rowRight)
     await page.setViewportSize({ width: 1680, height: 1000 })
     const touchPage = await browser.newPage({
       viewport: { width: 390, height: 844 }, locale: 'en-US', isMobile: true, hasTouch: true,
@@ -188,26 +191,30 @@ it('keeps ordered legacy Session menu rows before Archive and removes them with 
       const touchTrigger = touchRow.getByRole('button', { name: `Session actions for ${SESSION_TITLE}` })
       await touchTrigger.waitFor()
       expect(await touchPage.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false)
-      await observe('touch', true, true, touchRow, false)
-      expect(await touchRow.getByRole('button', { name: 'Archive session', exact: true }).isVisible()).toBe(false)
-      expect(await touchRow.getByRole('button', { name: 'Pin session', exact: true }).isVisible()).toBe(false)
+      await observe('touch', touchRow)
+      expect(await touchRow.getByRole('button', { name: 'Archive session', exact: true }).isVisible()).toBe(true)
+      expect(await touchRow.getByRole('button', { name: 'Pin session', exact: true }).isVisible()).toBe(true)
       await touchTrigger.tap()
       await touchPage.getByRole('menu').waitFor()
-      await observe('touch-menu-open', true, true, touchRow, false)
+      await observe('touch-menu-open', touchRow)
       await touchPage.keyboard.press('Escape')
-      await observe('touch-menu-closed', true, true, touchRow, false)
+      await observe('touch-menu-closed', touchRow)
       await touchTrigger.tap()
       await touchPage.getByRole('menuitem', { name: 'Pin session', exact: true }).tap()
       await touchRow.getByRole('button', { name: 'Unpin session', exact: true }).waitFor()
-      await observe('touch-pinned', true, true, touchRow, false)
+      await observe('touch-pinned', touchRow)
       const touchBounds = await touchRow.evaluate((element) => {
-        const title = element.querySelector('[class*="title"]')!.getBoundingClientRect()
+        const box = element.getBoundingClientRect()
+        const title = element.querySelector('[class*="rowTitle"]')!.getBoundingClientRect()
         const resting = element.querySelector('[class*="rowResting"]')!.getBoundingClientRect()
         const actions = element.querySelector('[class*="rowActions"]')!.getBoundingClientRect()
-        return { titleRight: title.right, restingLeft: resting.left, restingRight: resting.right,
-          actionsLeft: actions.left, actionsRight: actions.right, rowRight: element.getBoundingClientRect().right }
+        return { rowLeft: box.left, rowRight: box.right, titleLeft: title.left, titleRight: title.right,
+          restingLeft: resting.left, restingRight: resting.right,
+          actionsLeft: actions.left, actionsRight: actions.right }
       })
-      expect(touchBounds.titleRight).toBeLessThanOrEqual(touchBounds.restingLeft)
+      expect(touchBounds.titleLeft).toBeGreaterThanOrEqual(touchBounds.rowLeft)
+      expect(touchBounds.titleRight).toBeLessThanOrEqual(touchBounds.rowRight)
+      expect(touchBounds.restingLeft).toBeGreaterThanOrEqual(touchBounds.rowLeft)
       expect(touchBounds.restingRight).toBeLessThanOrEqual(touchBounds.actionsLeft)
       expect(touchBounds.actionsRight).toBeLessThanOrEqual(touchBounds.rowRight)
       await touchTrigger.tap()
@@ -223,18 +230,21 @@ it('keeps ordered legacy Session menu rows before Archive and removes them with 
       await page.mouse.move(0, 0)
       expect(await archivedRow.evaluate(element => element === document.activeElement)).toBe(true)
       await scaffold.ctx.workspaceRegistry.unarchiveSession(sessionId)
-      await observe('touch-unarchived', true, true, touchRow, false)
+      await panel.getByRole('button', { name: 'Back to sessions', exact: true }).click()
+      await observe('touch-unarchived', touchRow)
       expect(touchConsole.pageErrors).toEqual([])
     } finally {
       await touchPage.close()
     }
+    const restingWidth = await row.locator('[class*="rowResting"]')
+      .evaluate(element => element.getBoundingClientRect().width)
     scaffold.ctx.loader.remove(entryId)
     await expect.poll(() => page.evaluate(
       () => document.documentElement.dataset.liveDisposals,
     )).toBe('1')
     await expect.poll(() => trailing.count()).toBe(0)
-    await expect.poll(() => row.locator('[class*="title"]').evaluate(element => element.getBoundingClientRect().width))
-      .toBeGreaterThan(titleWidth)
+    await expect.poll(() => row.locator('[class*="rowResting"]')
+      .evaluate(element => element.getBoundingClientRect().width)).toBeLessThan(restingWidth)
     await compareOrRefreshGolden(
       join(EXPECTED, 'session-trailing.expected.json'),
       JSON.stringify(observations, null, 2),

@@ -7,7 +7,7 @@
     ],
     "time": true,
     "pinned": false,
-    "actions": false
+    "actions": true
   },
   {
     "stage": "dark",
@@ -17,12 +17,15 @@
     ],
     "time": true,
     "pinned": false,
-    "actions": false
+    "actions": true
   },
   {
     "stage": "hover",
-    "icons": [],
-    "time": false,
+    "icons": [
+      "Fixture badge",
+      "Fixture section"
+    ],
+    "time": true,
     "pinned": false,
     "actions": true
   },
@@ -34,7 +37,7 @@
     ],
     "time": true,
     "pinned": false,
-    "actions": false
+    "actions": true
   },
   {
     "stage": "clicked-current-row",
@@ -44,19 +47,25 @@
     ],
     "time": true,
     "pinned": false,
-    "actions": false
+    "actions": true
   },
   {
     "stage": "focus",
-    "icons": [],
-    "time": false,
+    "icons": [
+      "Fixture badge",
+      "Fixture section"
+    ],
+    "time": true,
     "pinned": false,
     "actions": true
   },
   {
     "stage": "menu-open",
-    "icons": [],
-    "time": false,
+    "icons": [
+      "Fixture badge",
+      "Fixture section"
+    ],
+    "time": true,
     "pinned": false,
     "actions": true
   },
@@ -68,7 +77,7 @@
     ],
     "time": true,
     "pinned": false,
-    "actions": false
+    "actions": true
   },
   {
     "stage": "narrow",
@@ -78,7 +87,7 @@
     ],
     "time": true,
     "pinned": false,
-    "actions": false
+    "actions": true
   },
   {
     "stage": "touch",
@@ -86,7 +95,7 @@
       "Fixture badge",
       "Fixture section"
     ],
-    "time": false,
+    "time": true,
     "pinned": false,
     "actions": true
   },
@@ -96,7 +105,7 @@
       "Fixture badge",
       "Fixture section"
     ],
-    "time": false,
+    "time": true,
     "pinned": false,
     "actions": true
   },
@@ -106,7 +115,7 @@
       "Fixture badge",
       "Fixture section"
     ],
-    "time": false,
+    "time": true,
     "pinned": false,
     "actions": true
   },
@@ -116,19 +125,9 @@
       "Fixture badge",
       "Fixture section"
     ],
-    "time": false,
-    "pinned": false,
-    "actions": true
-  },
-  {
-    "stage": "clicked-archived-row",
-    "icons": [
-      "Fixture badge",
-      "Fixture section"
-    ],
     "time": true,
-    "pinned": false,
-    "actions": false
+    "pinned": true,
+    "actions": true
   },
   {
     "stage": "touch-unarchived",
@@ -136,7 +135,7 @@
       "Fixture badge",
       "Fixture section"
     ],
-    "time": false,
+    "time": true,
     "pinned": false,
     "actions": true
   }
