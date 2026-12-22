@@ -29,7 +29,9 @@ import {
   type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, expandTurnProcesses, newEnglishPage, REPO_ROOT, saveFailureShot, openWorkspaceSessions } from './support.ts'
+  closeWorkspaceSessionPanel, connectFreshWorkspace, expandTurnProcesses, newEnglishPage, REPO_ROOT, saveFailureShot,
+  openWorkspaceSessions,
+} from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/fresh-round-trip', import.meta.url))
@@ -215,6 +217,9 @@ describe('web e2e: fresh round trip through the real assembly', () => {
         ].join('\n')
         await compareOrRefreshGolden(ACCEPTED_RECONNECT_EXPECTED, checkpoint, MODE)
         acknowledgeReloadConnectionLoss(tripwire, warningStart)
+        // The open panel covers the center column; close it so the settled
+        // conversation aria goldens record the conversation view alone.
+        await closeWorkspaceSessionPanel(page)
       } finally {
         await page.unroute(listUrl, markListResponse)
       }
