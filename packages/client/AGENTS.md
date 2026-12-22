@@ -81,7 +81,7 @@ One UI feature = one plugin package (`src/client/` browser half). Multi-domain p
 
 ## Styling and localization
 
-Follow [docs/web-styling.md](../../docs/web-styling.md) (shared `--dsw-*` tokens in `ui-theme/src/styles/`, CSS Modules + `clsx`, no literal colors/component libraries/Tailwind, English code comments), [dsh-client-ui-ux](../../.agents/skills/dsh-client-ui-ux/SKILL.md), and [dsh-responsive-ui](../../.agents/skills/dsh-responsive-ui/SKILL.md). Menus (including custom listboxes, except the listed schedule containers and model picker) use `Menu` or `MenuSurface` preserving shared transparency and blur ([component rules](../../docs/web-styling.md#component-rules)).
+Follow [docs/web-styling.md](../../docs/web-styling.md) (shared `--dsw-*` tokens in `ui-theme/src/styles/`, CSS Modules + `clsx`, no literal colors/component libraries/Tailwind, English code comments), [dsh-client-ui-ux](../../.agents/skills/dsh-client-ui-ux/SKILL.md), and [dsh-responsive-ui](../../.agents/skills/dsh-responsive-ui/SKILL.md). Menus (including custom listboxes, except schedule and model picker) use `Menu` or `MenuSurface` preserving shared transparency and blur ([component rules](../../docs/web-styling.md#component-rules)).
 
 UI copy follows the root [locale-owned copy rule](../../AGENTS.md#conventions) (`verify-client-ui-i18n`): Cordis-free primitives require complete label props and own no fallback copy, user/model/wire data stays verbatim, and internal matching uses discriminants or stable ids rather than localized text.
 
