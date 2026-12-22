@@ -21,6 +21,10 @@
   max-width: calc(100vw - 80px);
   max-height: calc(100vh - var(--dsh-frame-chrome-top, 0px) - 80px);
   overflow: auto;
+  /* The preview is an elevated surface and scrolls its own table, so it takes
+     the l2 thumb pair (ui-theme styles/scrollbar.css). */
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   padding: 8px 16px;
   border-radius: var(--dsw-radius-lg);
   background: var(--dsw-specific-input-major);

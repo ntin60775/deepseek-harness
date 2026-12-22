@@ -147,6 +147,10 @@
   width: max-content;
   max-width: min(800px, 100%);
   max-height: 100%;
+  /* The card is the elevated surface the list and pane scroll on, so both
+     take the l2 thumb pair (ui-theme styles/scrollbar.css). */
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   --picker-shift-max: max(0px, calc((100vw - 100% - 48px) / 2));
   transform: translateX(clamp(
     calc(-1 * var(--picker-shift-max)),
@@ -271,9 +275,14 @@
   cursor: pointer;
 }
 
-.row:hover,
 .rowActive {
   background: var(--dsw-alias-interactive-bg-hover);
+}
+
+@media (hover: hover) {
+  .row:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 .rowSelected {
