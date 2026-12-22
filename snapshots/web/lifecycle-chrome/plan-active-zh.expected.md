@@ -8,15 +8,17 @@
   - button "更多"
 - text: 工作区
 - button "搜索会话"
-- textbox "搜索会话名称"
-- button "视图选项"
 - button "添加工作区"
-- tree "会话":
-  - treeitem "workspace" [expanded]
-  - treeitem "新会话" [selected]
-- button "向上滚动" [disabled]
-- button "向下滚动" [disabled]
+- button "新分组"
+- textbox "搜索会话":
+  - /placeholder: 搜索会话名称
+- button "无分组 1"
+- button "workspace":
+  - text: workspace 1
+  - button "工作区“workspace”的操作"
+- button "未分组 0"
 - button "账号菜单": 更多
+- region "活动会话"
 - banner:
   - button "打开右侧边栏"
 - text: 探索未至之境 预览版

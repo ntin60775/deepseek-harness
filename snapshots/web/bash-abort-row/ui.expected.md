@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - navigation "Session hierarchy": "Run two shell commands: wait"
   - button "Session panel"

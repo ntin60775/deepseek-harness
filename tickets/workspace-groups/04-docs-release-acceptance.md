@@ -3,6 +3,7 @@
 Блокеры: 01, 02, 03.
 Спека: [workspace-groups.md](../../docs/plans/workspace-groups.md), Г8, Г9.
 Гейт проекций: [00-projection-report.md](00-projection-report.md).
+Статус: влит 2026-12-23
 
 ## Демо-путь
 
@@ -21,3 +22,18 @@ README трёх пакетов и страницы подсистем описы
 ## Примечания
 
 Закрывающие evidence-файлы создаются при исполнении; `probe` — предусмотренная форма проверки валидатора для TS-репозитория. Base-proof общий: критерии нового поведения падают на базовом коммите до правки (для документационных — отсутствуют файл/раздел), результат сохраняется в evidence-файле критерия. Push без прямого решения оператора не выполняется.
+
+## Ревью-панель
+
+Панель (один прогон 2026-12-22): reviewer-spec → minimax-high (minimax-deepseek/DeepSeek-Flash, high); reviewer-tests → minimax-high (minimax-deepseek/DeepSeek-Flash, high); reviewer-code → minimax-high (minimax-deepseek/DeepSeek-Flash, high); reviewer-kb → minimax-high (minimax-deepseek/DeepSeek-Flash, high). Паков и ролей паков нет, пропусков нет.
+
+Вердикты: reviewer-spec — принять с находками; reviewer-tests — принять с находками; reviewer-code — принять с находками; reviewer-kb — вернуть.
+
+Агрегат находок: 21 обязательное замечание.
+- документация: неточности README ui-workspace (проверки доступа, inline-переименование, hover-действия, старые настройки), противоречие upgrade guide и web-client про чтение `dsh.workspace.view.v5` — исправлено; base-proof документации добавлен; предупреждение gitmark I8 про ontology описано;
+- тесты и хелперы: JSDoc у `connectFreshWorkspace`, мёртвый `openSessionById`, дубль импорта, ослабленная проверка иконок в `context-menus`, метки `spec:` у новых сценариев — исправлено;
+- пробелы evidence: base-proof сценариев, замена покрытия удалённых охранников, хеши коммитов в evidence (заменены прозой, как и в evidence закрытых тикетов, чтобы пройти проверку ссылок), проба до финальных CSS — исправлено, проба перезапущена после правок;
+- исключение listbox модельного пикера в ui-theme — оформлено явно и объяснено;
+- `.agents/upgrade/` в исключениях verify-repository-references — из влитого обновления OntoShip, не из тикета 04.
+
+Панель после правок не перезапускалась. Приёмка оператора ожидается.

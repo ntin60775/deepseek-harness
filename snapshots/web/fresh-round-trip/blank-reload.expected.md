@@ -1,3 +1,4 @@
+- region "Active sessions"
 - banner:
   - button "Open right sidebar"
 - text: Into the Unknown Preview

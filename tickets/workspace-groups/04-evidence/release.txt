@@ -1,0 +1,24 @@
+# К4.2 — выпуск и откат (probe tickets/workspace-groups/04-evidence/release.txt)
+
+Тикет 04, критерий К4.2 (Г8). Прогон 2026-12-22, ветка workspace-groups-04.
+
+## Запись выпуска
+
+- Спека несёт `upgrade: record` (`docs/plans/workspace-groups.md:7`).
+- Upgrade guide: `docs/upgrade-guide/v0.3.0-rc.2/workspace-group-layout/guide.md` и `.zh.md`.
+
+Содержание записи:
+- новые поля раскладки и namespace `workspaceGroups` аддитивны; старые установки получают все пространства в «Без группы» без ручной миграции;
+- старые browser-local настройки видов читаются, но игнорируются новым клиентом;
+- откат: старый релиз может потерять поле раскладки; после возврата раскладка выводится из `workspaceIds`, все пространства попадают в «Без группы», изменения на откате чинятся по правилам Г1.
+
+## Гейты
+
+- `pnpm run test:docs` — 22 passed, 0 failed (включая проверку upgrade guide).
+- `pnpm run doc-sync` — 44 passed, 0 failed.
+- `pnpm run verify-translation-pairing` — 1220 пар, все согласованы.
+
+## Локализация
+
+- Новые строки и агрегированная подпись «Ждёт ввода» есть во всех восьми словарях через typed keys.
+- `pnpm run verify-client-ui-i18n` — 1649 файлов, захардкоженной копии нет.

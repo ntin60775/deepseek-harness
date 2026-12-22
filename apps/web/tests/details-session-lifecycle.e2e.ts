@@ -11,7 +11,8 @@ import {
   type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, fullscreenBox, newEnglishPage, openUngroupedSessions, openWorkspaceSessions, saveFailureShot,
+  closeWorkspaceSessionPanel, connectFreshWorkspace, fullscreenBox, newEnglishPage, openUngroupedSessions,
+  openWorkspaceSessions, saveFailureShot,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/details-session-lifecycle', import.meta.url))
@@ -320,6 +321,16 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
       await row.click()
       await expect.poll(() => row.getAttribute('aria-selected')).toBe('true')
       await page.getByText(reply, { exact: true }).waitFor({ timeout: 15_000 })
+      await closeWorkspaceSessionPanel(page)
+    }
+    // The session panel closes on any pointer action outside it, including the right sidebar controls.
+    const selectOriginal = async (): Promise<void> => {
+      await openWorkspaceSessions(page)
+      await select(original, 'LIGHTHOUSE')
+    }
+    const selectSeeded = async (): Promise<void> => {
+      await openUngroupedSessions(page)
+      await select(seeded, 'DONE')
     }
     const open = async (): Promise<void> => {
       await page.locator('[data-sidebar-right-expand]').click()
@@ -340,7 +351,7 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
       await panel.locator('[data-dockkit-pane]').first().waitFor({ state: 'hidden' })
     }
 
-    await select(original, 'LIGHTHOUSE')
+    await selectOriginal()
     await open()
     await column.locator('[data-sidebar-right-guide-entry="files"]').click()
     // Pane borders stay inside the grid width; the shared panel owns no border.
@@ -374,7 +385,7 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
     await close()
     expect((await sidebarSnapshot(page)).columnTransition).toBe('none')
     await checkpoint('A closed with manual fullscreen retained')
-    await select(seeded, 'DONE')
+    await selectSeeded()
     await expect.poll(() => detailsTrack(page)).toBe(0)
     await open()
     expect(await panel.getAttribute('data-sidebar-right-panel')).toBe('push')
@@ -393,7 +404,7 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
     await close()
     await checkpoint('B closed: independent pane and expanded workspace directory')
 
-    await select(original, 'LIGHTHOUSE')
+    await selectOriginal()
     await expect.poll(() => detailsTrack(page)).toBe(0)
     expect(await panel.getAttribute('data-sidebar-right-panel')).toBe('fullscreen')
     expect(await paneSnapshot(page)).toEqual(retainedA)
@@ -404,7 +415,7 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
     await column.locator('[data-sidebar-right-mode="push"]').click()
     await expect.poll(async () => (await sidebarSnapshot(page)).panelContentWidth, { timeout: 5_000 }).toBe(normalWidth)
 
-    await select(seeded, 'DONE')
+    await selectSeeded()
     await expect.poll(() => detailsTrack(page)).toBe(0)
     expect(await panel.getAttribute('data-sidebar-right-panel')).toBe('push')
     expect(await paneSnapshot(page)).toEqual(retainedB)
@@ -414,7 +425,7 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
     expect(await paneSnapshot(page)).toEqual(retainedB)
     await checkpoint('B restored: normal mode and expanded Files directory')
     await close()
-    await select(original, 'LIGHTHOUSE')
+    await selectOriginal()
     await expect.poll(() => columns(page)).toEqual(normalColumns)
     expect(await column.locator('[data-sidebar-right-open]').count()).toBe(1)
     expect(await paneSnapshot(page)).toEqual(retainedA)

@@ -140,6 +140,21 @@ describe('Session panel', () => {
     expect(screen.getByText('默认工作区')).toBeTruthy()
   })
 
+  it('starts a Session drag with the row id and leaves blank rows undraggable', () => {
+    mount({
+      workspaces: [workspace('alpha', ['s1', 'blank'])],
+      sessions: [summary('s1', 1), summary('blank', 2, { title: '', blank: true })],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    const transfer = { effectAllowed: '', dropEffect: '', setData: vi.fn() }
+    const row = document.querySelector('[data-session-id="s1"]') as HTMLElement
+    expect(row.getAttribute('draggable')).toBe('true')
+    fireEvent.dragStart(row, { dataTransfer: transfer })
+    expect(transfer.effectAllowed).toBe('copy')
+    expect(transfer.setData).toHaveBeenCalledWith('application/x-dsh-session', 's1')
+    expect(document.querySelector('[data-session-id="blank"]')?.getAttribute('draggable')).toBe('false')
+  })
+
   it('sorts active first, then pinned within active and idle groups, then updatedAt descending', () => {
     const statuses: SessionStatusSnapshot = new Map([
       [sid('idle-pinned'), { running: false, pendingInteraction: undefined, completionUnread: false, completionFailed: false }],

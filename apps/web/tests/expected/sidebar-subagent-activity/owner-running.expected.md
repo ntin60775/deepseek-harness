@@ -1,4 +1,15 @@
-- tree "Sessions":
-  - treeitem "workspace Running" [expanded]
-  - treeitem "New Session" [selected]
-  - treeitem "1 subagent running Unread Delegate a background job. now"
+- region "Workspace sessions":
+  - text: workspace 2
+  - button "New session in workspace"
+  - button "Close panel"
+  - textbox "Search sessions":
+    - /placeholder: Search session names
+  - text: Sessions Active first
+  - tree "Sessions":
+    - treeitem "New Session" [selected]
+    - treeitem "1 subagent running Unread Delegate a background job. now Session actions for Delegate a background job. Pin session Archive session Delete session":
+      - text: 1 subagent running Unread Delegate a background job. now
+      - button "Session actions for Delegate a background job."
+      - button "Pin session"
+      - button "Archive session"
+      - button "Delete session"

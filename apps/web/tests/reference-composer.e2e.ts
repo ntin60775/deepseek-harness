@@ -21,8 +21,8 @@ import {
   readPersistedEvents, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  connectFreshWorkspace, newEnglishPage, pinBrowserClock, saveFailureShot, WEB_FIXTURE_TIME, writeComposerDraft,
-  openUngroupedSessions,
+  closeWorkspaceSessionPanel, connectFreshWorkspace, newEnglishPage, pinBrowserClock, saveFailureShot,
+  WEB_FIXTURE_TIME, writeComposerDraft, openUngroupedSessions,
 } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -429,6 +429,9 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
     await target.waitFor({ timeout: 15_000 })
     await target.click()
     await page.locator('[data-chat-flow-kind="user"]').filter({ hasText: 'Research notes' }).waitFor({ timeout: 15_000 })
+    // Selecting a Session opens the workspace session panel over the center
+    // column; close it so the golden records the conversation view alone.
+    await closeWorkspaceSessionPanel(page)
     const events = await readPersistedEvents(scaffold, brandString<SessionId>(TARGET_SESSION_ID))
     const inputs = events.filter(event => event.type === 'user/message')
     expect(inputs.map(event => event.data.source.kind)).toEqual(['user', 'session-reference'])
@@ -555,6 +558,9 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
     const beforeEvents = await conversationEvents()
     const rowOrder = () => page.locator('[data-row-key^="session:"]').evaluateAll(rows => rows.map(row => row.getAttribute('data-row-key')))
     const beforeOrder = await rowOrder()
+    // The open panel covers the composer; close it for the picker and reopen it
+    // before the drag needs the source Session row.
+    await closeWorkspaceSessionPanel(page)
 
     // The source Session has no title in the list or on the Host, so the @ menu's pick and the drop spell one mention.
     await replaceReferenceQuery(page, input, '@reference-source')
@@ -582,6 +588,7 @@ describe.skipIf(MODE === 'record')('web e2e: file and session references through
     await page.mouse.dblclick(word.x, word.y)
     // Copy observes the editor's committed selection, which the drop inserts after.
     await expect.poll(() => copiedText(input)).toBe('selected')
+    await openUngroupedSessions(page)
 
     const row = (await page.locator(`[data-row-key="session:${SOURCE_SESSION_ID}"]`).boundingBox())!
     const composer = (await page.locator('[data-composer-card]').filter({ has: input }).boundingBox())!

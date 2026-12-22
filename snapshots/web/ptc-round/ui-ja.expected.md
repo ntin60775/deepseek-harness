@@ -1,3 +1,4 @@
+- region "アクティブなセッション"
 - banner:
   - navigation "セッション階層": "Using ONE run_code program: run"
   - text: PTC モード

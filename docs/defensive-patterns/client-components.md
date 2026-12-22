@@ -500,15 +500,12 @@ The feature owns its row rendering and its ordering rule, and the base component
 
 ```tsx
 // The feature owns its rows; the base is consumed, not edited.
-// packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
-export function WorkspaceBrowser({ rows, onArchive }: Props) {
-  const ordered = [...rows].sort((a, b) => Number(b.archived) - Number(a.archived))
-  return (
-    <ul>
-      {ordered.map((row) => <WorkspaceRow key={row.id} row={row} onArchive={onArchive} />)}
-    </ul>
-  )
-}
+// packages/client/ui-workspace/src/client/groups/SessionPanel.tsx
+const normalSessions = useMemo(() => sortPanelSessions(
+  workspaceSessionSummaries(workspace, list, archived),
+  statuses,
+  pinned,
+), [workspace, list, archived, statuses, pinned])
 ```
 
 A base component learns one feature's ordering rule, so every consumer inherits a concept that is not theirs:
@@ -516,9 +513,9 @@ A base component learns one feature's ordering rule, so every consumer inherits 
 ```tsx
 // ui-layout: the base learns one feature's ordering rule.
 export function BrowserList({ rows, ...rest }: Props) {
-  const ordered = [...rows].sort((a, b) => Number(b.archived) - Number(a.archived))
+  const ordered = [...rows].sort((a, b) => Number(b.active) - Number(a.active))
   return <ul {...rest}>{ordered.map((row) => <Row key={row.id} row={row} />)}</ul>
 }
 ```
 
-Every other consumer of `ui-layout` now has to understand an archive concept that only one feature has, and withdrawing the branch means auditing all of them.
+Every other consumer of `ui-layout` now has to understand a session ordering concept that only one feature has, and withdrawing the branch means auditing all of them.

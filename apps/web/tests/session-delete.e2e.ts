@@ -96,11 +96,17 @@ describe('web e2e: a Session is permanently deleted from the sidebar row action'
       { timeout: 10_000 }).toBe(true)
     await dialog.getByRole('button', { name: 'Stop and delete' }).click()
 
-    // Success closes the dialog, removes the row, and drops the now-empty bucket.
+    // Success closes the dialog, removes the row, and leaves the synthetic
+    // Ungrouped sessions group present with no rows in the open panel.
     await expect.poll(() => stopped, { timeout: 20_000 }).toEqual([SessionId(SEED_ID)])
     await expect.poll(() => dialog.count(), { timeout: 20_000 }).toBe(0)
     await expect.poll(() => sessionRow.count(), { timeout: 20_000 }).toBe(0)
-    await expect.poll(() => page.getByText('Ungrouped', { exact: true }).count(), { timeout: 20_000 }).toBe(1)
+    await expect.poll(() => page.locator('[data-group-key="__loose"]').count(), { timeout: 20_000 }).toBe(1)
+    await expect.poll(
+      () => page.locator('[data-workspace-session-panel]')
+        .getByText('No sessions in this workspace yet', { exact: true }).count(),
+      { timeout: 20_000 },
+    ).toBe(1)
     // Durable on the Host: the log is gone and no registry trace survives.
     expect((await scaffold.ctx.sessionPersistence.list()).map(snapshot => snapshot.header.id))
       .not.toContain(SessionId(SEED_ID))

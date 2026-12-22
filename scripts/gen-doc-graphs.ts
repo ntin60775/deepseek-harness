@@ -583,6 +583,13 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Owns Workspace commands and reconnect-safe Workspace state delivery through the generated Remote namespace.',
   },
   {
+    key: 'workspaceGroupsController',
+    pkg: 'api-workspace-controller',
+    title: 'Host Workspace group layout Remote controller',
+    mode: 'core',
+    note: 'Owns the Workspace group layout follow stream and owner-only group mutations through the generated Remote namespace.',
+  },
+  {
     key: 'directoryPickerController',
     pkg: 'api-workspace-controller',
     title: 'Host directory-picking Remote controller',

@@ -503,15 +503,12 @@ export function TurnList({ turns }: Props) {
 
 ```tsx
 // The feature owns its rows; the base is consumed, not edited.
-// packages/client/ui-workspace/src/client/rows/WorkspaceBrowser.tsx
-export function WorkspaceBrowser({ rows, onArchive }: Props) {
-  const ordered = [...rows].sort((a, b) => Number(b.archived) - Number(a.archived))
-  return (
-    <ul>
-      {ordered.map((row) => <WorkspaceRow key={row.id} row={row} onArchive={onArchive} />)}
-    </ul>
-  )
-}
+// packages/client/ui-workspace/src/client/groups/SessionPanel.tsx
+const normalSessions = useMemo(() => sortPanelSessions(
+  workspaceSessionSummaries(workspace, list, archived),
+  statuses,
+  pinned,
+), [workspace, list, archived, statuses, pinned])
 ```
 
 基座组件学会某一个功能的排序规则，于是每个使用方都继承了一个不属于自己的概念：
@@ -519,9 +516,9 @@ export function WorkspaceBrowser({ rows, onArchive }: Props) {
 ```tsx
 // ui-layout: the base learns one feature's ordering rule.
 export function BrowserList({ rows, ...rest }: Props) {
-  const ordered = [...rows].sort((a, b) => Number(b.archived) - Number(a.archived))
+  const ordered = [...rows].sort((a, b) => Number(b.active) - Number(a.active))
   return <ul {...rest}>{ordered.map((row) => <Row key={row.id} row={row} />)}</ul>
 }
 ```
 
-`ui-layout` 的每个其他使用方从此都要理解只有那一个功能才有的归档概念，撤回该分支意味着把它们全部审一遍。
+`ui-layout` 的每个其他使用方从此都要理解只有那一个功能才有的 session 排序概念，撤回该分支意味着把它们全部审一遍。

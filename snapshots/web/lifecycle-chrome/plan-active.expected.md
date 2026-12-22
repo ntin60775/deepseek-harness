@@ -8,15 +8,17 @@
   - button "More"
 - text: Workspaces
 - button "Search sessions"
-- textbox "Search session names"
-- button "View options"
 - button "Add workspace"
-- tree "Sessions":
-  - treeitem "workspace" [expanded]
-  - treeitem "New Session" [selected]
-- button "Scroll up" [disabled]
-- button "Scroll down" [disabled]
+- button "New group"
+- textbox "Search sessions":
+  - /placeholder: Search session names
+- button "No group 1"
+- button "workspace":
+  - text: workspace 1
+  - button "Workspace actions for workspace"
+- button "Ungrouped 0"
 - button "Account menu": More
+- region "Active sessions"
 - banner:
   - button "Open right sidebar"
 - text: Into the Unknown Preview

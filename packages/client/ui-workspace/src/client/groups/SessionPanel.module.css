@@ -48,7 +48,7 @@
   flex: none;
   min-width: 16px;
   padding: 0 4px;
-  border-radius: 8px;
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-secondary);
   font-size: 11px;
@@ -187,7 +187,7 @@
   padding: 4px 6px;
   box-sizing: border-box;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--dsw-radius-xs);
   background: transparent;
   color: inherit;
   text-align: left;
@@ -281,7 +281,7 @@
 .statusPill {
   flex: none;
   padding: 0 5px;
-  border-radius: 7px;
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-secondary);
   font-size: 10px;

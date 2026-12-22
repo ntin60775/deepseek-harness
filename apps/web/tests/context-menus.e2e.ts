@@ -189,7 +189,7 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
     await menu.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor()
     const names = await menuLabels(menu)
     expect(names).toEqual(['Move to group', 'New group', 'New session', 'Rename', 'Show in folder', 'Archive all sessions', 'Delete workspace'])
-    expect(await menu.locator('svg[data-icon]').count()).toBeGreaterThan(0)
+    expect(await menu.locator('svg[data-icon]').count()).toBe(6)
     await page.mouse.move(0, 0)
     await page.keyboard.press('Escape')
     if (await page.getByRole('menu').count() > 0) await page.keyboard.press('Escape')

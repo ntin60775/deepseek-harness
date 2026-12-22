@@ -11,7 +11,7 @@ description: "工作区领域新增可加的分组布局与 workspaceGroups name
 
 工作区领域现在在其全局状态中保存可选的分组布局：有序的 `{ groupId, title, color, workspaceIds }` 分组以及有序的 `ungroupedWorkspaceIds` 列表。这些字段与新的 `workspaceGroups` Remote namespace 是可加的：已有 Workspace 记录、`workspaceIds` 注册表顺序与 `workspace/follow` 的含义保持不变。没有存储布局的安装无需手动迁移；它以没有分组开始，每个已登记 Workspace 都位于客户端的**无分组**分组中。
 
-web 客户端不再读取浏览器本地视图设置 `dsh.workspace.view.v5`——旧的按工作区、树与单列表模式、手动会话顺序、水印与归档筛选。旧客户端与新客户端可以共用一个 Host；旧浏览器视图忽略分组，新浏览器视图在 Host 写入布局前把每个 Workspace 显示在“无分组”中。
+web 客户端忽略旧的浏览器本地视图设置 `dsh.workspace.view.v5`——按工作区、树与单列表模式、手动会话顺序、水印与归档筛选不再驱动侧边栏或会话列表。客户端仍读写该记录，用于归档筛选标志与保存的会话顺序数据。旧客户端与新客户端可以共用一个 Host；旧浏览器视图忽略分组，新浏览器视图在 Host 写入布局前把每个 Workspace 显示在“无分组”中。
 
 旧版本不认识布局字段，写入工作区状态时可能丢弃它们。停留在该版本或删除其 Workspace 登记，也会丢失分组布局更新。新版本恢复运行时，缺失的布局从注册表顺序推导：每个 Workspace 都出现在**无分组**中。保存的布局与注册表不一致时会修复而不是拒绝：未知与重复的 Workspace id 被移除，缺失的已登记 Workspace 按注册表顺序追加到未分组列表，已有分组、其顺序与空分组保留。存储中幸存的名称与颜色保持身份；回退期间的变更除了这轮修复外不会反映到修复后的布局中。
 
