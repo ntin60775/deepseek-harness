@@ -42,9 +42,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createAssistantMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
 import { SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
 import { launchWebScaffold, seedSession, watchConsole, webSnapshotMode } from './scaffold.ts'
-import { openUngroupedSessions } from './support.ts'
+import { newEnglishPage, openUngroupedSessions, REPO_ROOT } from './support.ts'
 import { openSyntheticSession } from './synthetic-session.ts'
-import { newEnglishPage, REPO_ROOT } from './support.ts'
 
 const SAMPLE_COUNT = 10
 const FOLLOWUP_MS = 1_000

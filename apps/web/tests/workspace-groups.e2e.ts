@@ -1,6 +1,10 @@
 /**
  * Keyless web scenario for the durable workspace group layout: sidebar groups,
  * the searchable session panel, row actions, and synthetic groups.
+ * spec: docs/plans/workspace-groups.md (Г3, Г4, Г5, Г7)
+ * invariant: the sidebar lists Workspace cards only under durable or synthetic
+ * groups, and the session panel, row actions, and orphans keep their membership
+ * and visibility rules across mutations.
  */
 import { mkdir, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'

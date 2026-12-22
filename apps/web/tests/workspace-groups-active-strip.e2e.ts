@@ -2,6 +2,10 @@
 // plugin, and task pages, shows even with no active Session, and switches the
 // displayed Session without opening the left session panel. Zero model calls:
 // seeded Sessions receive Host status events directly.
+// spec: docs/plans/workspace-groups.md (Г6)
+// invariant: the active-session strip stays visible above the main area on
+// conversation, plugin, and task pages, and tab selection does not open the
+// left session panel.
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'

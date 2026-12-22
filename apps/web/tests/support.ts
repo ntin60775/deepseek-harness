@@ -414,6 +414,18 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh' | '
   await closed.waitFor({ state: 'detached' })
 }
 
+/** Start the blank Session of a freshly connected Workspace through its card menu. */
+async function startConnectedWorkspaceSession(page: Page, name: string, label: string, composer: string): Promise<void> {
+  const named = page.locator('[data-space-id]').filter({ hasText: name })
+  await named.first().waitFor({ timeout: 15_000 })
+  const card = named.last()
+  await card.locator('[data-context-menu-trigger]').click()
+  await page.getByRole('menuitem', { name: label, exact: true }).click()
+  const panel = page.locator('[data-workspace-session-panel]')
+  if (await panel.count() > 0) await closeWorkspaceSessionPanel(page)
+  await page.locator(composer).waitFor({ timeout: 15_000 })
+}
+
 /**
  * Drive the hero's workspace picker through the composed directory dialog
  * until the live composer unlocks. A fresh world has no Workspace, so the boot
@@ -431,18 +443,6 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh' | '
  * @param root - host directory the workspace folder is staged in (the scaffold's `workspaceCwd`).
  * @param name - folder name staged and adopted as the workspace.
  */
-/** Start the blank Session of a freshly connected Workspace through its card menu. */
-async function startConnectedWorkspaceSession(page: Page, name: string, label: string, composer: string): Promise<void> {
-  const named = page.locator('[data-space-id]').filter({ hasText: name })
-  await named.first().waitFor({ timeout: 15_000 })
-  const card = named.last()
-  await card.locator('[data-context-menu-trigger]').click()
-  await page.getByRole('menuitem', { name: label, exact: true }).click()
-  const panel = page.locator('[data-workspace-session-panel]')
-  if (await panel.count() > 0) await closeWorkspaceSessionPanel(page)
-  await page.locator(composer).waitFor({ timeout: 15_000 })
-}
-
 export async function connectFreshWorkspace(page: Page, root: string, name = 'workspace'): Promise<void> {
   mkdirSync(join(root, name), { recursive: true })
   await revealNavigationDrawer(page, 'en')
@@ -550,28 +550,6 @@ export async function openAnySessionsPanel(page: Page): Promise<Locator> {
   }
   if (await page.locator('[data-space-id]').count() > 0) return await openWorkspaceSessions(page)
   return await openUngroupedSessions(page)
-}
-
-/**
- * Open the panel holding one Session by durable id and select it.
- * @param page - page under test.
- * @param sessionId - durable Session id.
- * @param workspaceTitle - card title to match when the session belongs to a Workspace.
- * @returns the selected Session row.
- */
-export async function openSessionById(page: Page, sessionId: string, workspaceTitle?: string): Promise<Locator> {
-  const existing = page.locator(`[data-workspace-session-panel] [data-row-key="session:${sessionId}"]`)
-  if (await existing.count() === 0) {
-    if (workspaceTitle === undefined && await page.locator('[data-space-id]').count() === 0) {
-      await openUngroupedSessions(page)
-    } else {
-      await openWorkspaceSessions(page, workspaceTitle)
-    }
-  }
-  const row = page.locator(`[data-workspace-session-panel] [data-row-key="session:${sessionId}"]`)
-  await row.waitFor({ timeout: 15_000 })
-  await row.click()
-  return row
 }
 
 /**
