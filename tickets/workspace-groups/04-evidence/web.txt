@@ -1,10 +1,10 @@
 # К4.3 — keyless web-сценарии (probe tickets/workspace-groups/04-evidence/web.txt)
 
-Тикет 04, критерий К4.3 (Г9). Срез HEAD 08575ec13f.
+Тикет 04, критерий К4.3 (Г9). Прогон 2026-12-22, ветка workspace-groups-04.
 
 ## Полный веб-прогон изменённых сценариев
 
-- Изменено 120 файлов сценариев от базы тикета 01 (`5660471bdd`); 5 из них удалены вместе со снятыми режимами. Проверено 115 существующих файлов.
+- Изменено 120 файлов сценариев от базы тикета 01; 5 из них удалены вместе со снятыми режимами. Проверено 115 существующих файлов.
 - Режим: `DSH_SNAPSHOT=replay`, по одному файлу за запуск, `--maxWorkers=1`, последовательно.
 - Результат: 115 файлов, 0 падений. Сводка: `/tmp/wg04-web-final-results.txt`.
 
@@ -16,13 +16,19 @@
 - `session-panel-layout.e2e.ts` — 9/9;
 - `window-drag-coverage.e2e.ts` — 19/19;
 - `layout-widths.e2e.ts` — 1/1;
-- `composer-tab-geometry.e2e.ts` — 12/12.
+- `composer-tab-geometry.e2e.ts` — 12/12;
+- `context-menus.e2e.ts` — 27/27 после восстановления точной проверки иконок.
 
 ## Механический refresh ожиданий
 
 - Ожидания обновлены только там, где поведение изменилось намеренно: регион «Active sessions» в центре, закрытая панель сессий после выбора, новый каталог skills и формат time-context в фикстурах.
-- Снятые режимы вида, ручного порядка и watermark удалены вместе с 5 сценариями; красных охранников нет.
-- Удалены `sidebar-alignment`, `sidebar-drawer`, `sidebar-scrollbar`, `workspace-new-session-folding`, `workspace-recency`.
+- Снятые режимы вида, ручного порядка и watermark удалены вместе с 5 сценариями: `sidebar-alignment`, `sidebar-drawer`, `sidebar-scrollbar`, `workspace-new-session-folding`, `workspace-recency`.
+- Замена покрытия снятых режимов: список групп и карточек покрывают компонентные спеки `groups-browser` и `session-panel.client.spec.tsx`; прокрутка и геометрия сайдбара покрыты `browser-styles`, `app-frame`, `layout-widths`, `window-drag-coverage` и `ui-theme` scrollbar-гейтом. Старые охранники drawer/alignment/scrollbar проверяли удалённые поверхности и удалены намеренно.
+
+## Base-proof новых сценариев
+
+- `workspace-groups.e2e.ts` и `workspace-groups-active-strip.e2e.ts` добавлены тикетом 04 к уже влитым функциям; на базе тикета 04 этих файлов нет.
+- Base-proof поведения самих функций Г3–Г7 записан в evidence тикетов 01–03: новые unit- и component-спеки падают на базе до правки.
 
 ## Новые сценарии
 
