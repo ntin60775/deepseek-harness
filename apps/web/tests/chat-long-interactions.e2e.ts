@@ -16,8 +16,8 @@ import {
   launchWebScaffold, seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  conversationContextKey, expandOwningTurnProcess, loadEarlierChatPage, newEnglishPage, saveFailureShot,
-  sidebarSearchResults,
+  closeWorkspaceSessionPanel, conversationContextKey, expandOwningTurnProcess, loadEarlierChatPage,
+  newEnglishPage, saveFailureShot, sidebarSearchResults,
 } from './support.ts'
 import { brandString } from '@deepseek-ai/dsh-brand'
 
@@ -90,6 +90,8 @@ async function openSeed(page: Page): Promise<void> {
   const resultCount = await results.count()
   if (resultCount !== 1) throw new Error(`expected one seeded search result, received ${String(resultCount)}`)
   await results.click()
+  await page.locator('[data-workspace-session-panel]').waitFor({ timeout: 15_000 })
+  await closeWorkspaceSessionPanel(page)
   await page.getByText(FIXTURE.markers.assistant(FIXTURE.turns), { exact: false })
     .last().waitFor({ timeout: 30_000 })
   await nextPaint(page)
