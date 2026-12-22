@@ -3,9 +3,9 @@ node_type: plan
 title: Рабочие пространства — группы, активные вкладки и панель сессий
 service: _platform
 status: active
-unit: open
+unit: done
 upgrade: record
-updated: 2026-12-18
+updated: 2026-12-23
 tags: [ui, sidebar, sessions, workspace, groups, ontoship]
 links:
   part_of: [README.md]
