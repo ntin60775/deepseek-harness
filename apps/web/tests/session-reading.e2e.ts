@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, expect, it, onTestFailed } from 'vitest'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import {
   acknowledgeReloadConnectionLoss, captureStableAria, compareOrRefreshGolden, launchWebScaffold, seedSession,
   watchConsole, webSnapshotMode, type WebScaffold,
@@ -17,8 +18,8 @@ let scaffold: WebScaffold
 let browser: Browser
 let first: Page
 let second: Page
-let sessionId: string
-let failedSessionId: string
+let sessionId: SessionId
+let failedSessionId: SessionId
 let failedHistory = ''
 
 beforeAll(async () => {
