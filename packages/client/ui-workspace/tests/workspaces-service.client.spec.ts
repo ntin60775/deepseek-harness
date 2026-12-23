@@ -1897,4 +1897,265 @@ describe('UiWorkspaceService', () => {
       rpcError: { code: 'directory-picker/exists' },
     })
   })
+
+  describe('open session tabs', () => {
+    const tabsStorageKey = 'dsh.sessionTabs.v1'
+
+    function openTabsOf(b: ReturnType<typeof bench>): string[] {
+      return b.uiWorkspace.openTabs.getSnapshot().map(String)
+    }
+
+    /** Session id of the still-retained mainView reference, or undefined after clearMain. */
+    function currentMain(b: ReturnType<typeof bench>): string | undefined {
+      for (let index = b.sessions.retained.length - 1; index >= 0; index--) {
+        const item = b.sessions.retained[index]!
+        if (item.release.mock.calls.length > 0) continue
+        if (b.sessions.retain.mock.calls[index]?.[1]?.source !== 'mainView') continue
+        return String(item.reference.sessionId)
+      }
+      return undefined
+    }
+
+    function seedTabsStorage(raw: string | undefined, selection: { readonly sessionId?: SessionId } = {}): Map<string, string> {
+      const backing = persistSelection(selection)
+      if (raw !== undefined) backing.set(tabsStorageKey, raw)
+      return backing
+    }
+
+    /** Opens ids while catalogs are pending, then makes both catalogs ready with visible summaries. */
+    function readyBench(ids: readonly string[]): ReturnType<typeof bench> {
+      const b = bench()
+      for (const id of ids) b.uiWorkspace.openSession(sid(id))
+      const memberOrder = [...ids].reverse().map(sid)
+      b.workspaces.list.set(workspaceState([workspace('w', memberOrder)]))
+      b.sessions.list.set(sessionState(ids.map(id => summary(id))))
+      return b
+    }
+
+    it('owns an explicit insertion-ordered open list, and reopening activates without reordering', () => {
+      const backing = seedTabsStorage(undefined)
+      const b = readyBench(['c'])
+      for (const id of ['a', 'b']) b.uiWorkspace.openSession(sid(id))
+      expect(openTabsOf(b)).toEqual(['c', 'a', 'b'])
+      expect(currentMain(b)).toBe('b')
+
+      b.uiWorkspace.openSession(sid('c'))
+      expect(openTabsOf(b)).toEqual(['c', 'a', 'b'])
+      expect(currentMain(b)).toBe('c')
+      expect(JSON.parse(backing.get(tabsStorageKey)!)).toEqual(['c', 'a', 'b'])
+    })
+
+    it('does not reorder or drop tabs on activity, updatedAt, pin, membership, or reading changes', () => {
+      const b = readyBench(['a', 'b', 'c'])
+      b.sessions.list.set(sessionState([
+        summary('c', { updatedAt: 99, running: true }),
+        summary('a', { updatedAt: 1, running: true }),
+        summary('b', { updatedAt: 50 }),
+      ]))
+      b.workspaces.list.update(state => ({ ...state, pinnedSessionIds: [sid('c'), sid('a')] }))
+      b.status.set(new Map([
+        [sid('b'), { running: false, pendingInteraction: undefined, completionUnread: true, completionFailed: false }],
+      ]))
+      expect(openTabsOf(b)).toEqual(['a', 'b', 'c'])
+    })
+
+    it('never gives archived or origin-hidden sessions a tab, while rewind stays visible', () => {
+      const b = bench({
+        workspaces: workspaceState([workspace('w', [sid('a'), sid('sub'), sid('side'), sid('mission'), sid('rewind'), sid('arch')])], [sid('arch')]),
+        sessions: sessionState([
+          summary('a'), summary('sub', { origin: 'subagent' }), summary('side', { origin: 'side' }),
+          summary('mission', { origin: 'mission' }), summary('rewind', { origin: 'rewind' }), summary('arch'),
+        ], 'pending'),
+      })
+      for (const id of ['sub', 'side', 'mission', 'arch']) b.uiWorkspace.openSession(sid(id))
+      expect(openTabsOf(b)).toEqual([])
+      b.uiWorkspace.openSession(sid('a'))
+      b.uiWorkspace.openSession(sid('rewind'))
+      expect(openTabsOf(b)).toEqual(['a', 'rewind'])
+    })
+
+    it('closes only the requested tab without archiving, deleting, or changing the main session when inactive', () => {
+      const b = readyBench(['a', 'b', 'c'])
+      expect(currentMain(b)).toBe('c')
+      b.uiWorkspace.closeTab(sid('a'))
+      expect(openTabsOf(b)).toEqual(['b', 'c'])
+      expect(currentMain(b)).toBe('c')
+      expect(b.workspaces.archiveCalls).toEqual([])
+      expect(b.sessions.deleteCalls).toEqual([])
+      expect(b.workspaces.list.getSnapshot().archivedSessionIds).toEqual([])
+      expect(Object.keys(b.sessions.list.getSnapshot().byId).sort()).toEqual(['a', 'b', 'c'])
+    })
+
+    it('activates the right neighbor then the left neighbor when closing the active tab', () => {
+      const b = readyBench(['a', 'b', 'c', 'd'])
+      b.uiWorkspace.openSession(sid('b'))
+      expect(currentMain(b)).toBe('b')
+
+      b.uiWorkspace.closeTab(sid('b'))
+      expect(openTabsOf(b)).toEqual(['a', 'c', 'd'])
+      expect(currentMain(b)).toBe('c')
+
+      b.uiWorkspace.closeTab(sid('d'))
+      expect(openTabsOf(b)).toEqual(['a', 'c'])
+      expect(currentMain(b)).toBe('c')
+
+      b.uiWorkspace.closeTab(sid('c'))
+      expect(openTabsOf(b)).toEqual(['a'])
+      expect(currentMain(b)).toBe('a')
+    })
+
+    it('clears the main session when the last tab closes and keeps the session itself', () => {
+      const backing = seedTabsStorage(undefined)
+      const b = readyBench(['a'])
+      const released = b.sessions.retained.map(item => item.release)
+      b.uiWorkspace.closeTab(sid('a'))
+      expect(openTabsOf(b)).toEqual([])
+      expect(currentMain(b)).toBeUndefined()
+      expect(released.every(fn => fn.mock.calls.length === 1)).toBe(true)
+      expect(backing.get('dsh.sessions.current')).toBe('{}')
+      expect(JSON.parse(backing.get(tabsStorageKey)!)).toEqual([])
+      expect(b.workspaces.archiveCalls).toEqual([])
+      expect(b.sessions.deleteCalls).toEqual([])
+      expect(b.sessions.list.getSnapshot().byId[sid('a')]).toBeDefined()
+    })
+
+    it('removes tabs on archive, archiveSession, deleteSession, origin hiding, and catalog disappearance', async () => {
+      const b = readyBench(['a', 'b', 'c', 'd', 'e', 'f'])
+      b.workspaces.list.update(state => ({ ...state, archivedSessionIds: [sid('a')] }))
+      expect(openTabsOf(b)).toEqual(['b', 'c', 'd', 'e', 'f'])
+
+      await b.uiWorkspace.archiveSession(sid('b'))
+      expect(openTabsOf(b)).toEqual(['c', 'd', 'e', 'f'])
+
+      await b.uiWorkspace.deleteSession(sid('c'))
+      expect(openTabsOf(b)).toEqual(['d', 'e', 'f'])
+
+      b.sessions.list.set(sessionState([
+        summary('d', { origin: 'subagent' }), summary('e'), summary('f'),
+      ]))
+      expect(openTabsOf(b)).toEqual(['e', 'f'])
+
+      b.sessions.list.set(sessionState([summary('f')]))
+      expect(openTabsOf(b)).toEqual(['f'])
+    })
+
+    it('chooses the neighbor only after applying a whole batch archive and clears main when none remain', async () => {
+      const b = readyBench(['a', 'b', 'c', 'd', 'e'])
+      b.uiWorkspace.openSession(sid('b'))
+      const archivedBatch = [sid('b'), sid('c'), sid('d')]
+      b.workspaces.archiveAllSessions.mockImplementationOnce(async () => {
+        b.workspaces.list.update(state => ({
+          ...state, archivedSessionIds: [...state.archivedSessionIds, ...archivedBatch],
+        }))
+        return archivedBatch
+      })
+      const mainRetainCallsBefore = b.sessions.retain.mock.calls.filter(([, o]) => o?.source === 'mainView').length
+      await b.uiWorkspace.archiveAllSessions(wid('w'))
+      expect(openTabsOf(b)).toEqual(['a', 'e'])
+      expect(currentMain(b)).toBe('e')
+      // Exactly one main transition for the whole batch (to e), never through archived neighbors.
+      expect(b.sessions.retain.mock.calls.filter(([, o]) => o?.source === 'mainView')).toHaveLength(mainRetainCallsBefore + 1)
+
+      const remaining = [sid('a'), sid('e')]
+      b.workspaces.archiveAllSessions.mockImplementationOnce(async () => {
+        b.workspaces.list.update(state => ({
+          ...state, archivedSessionIds: [...state.archivedSessionIds, ...remaining],
+        }))
+        return remaining
+      })
+      await b.uiWorkspace.archiveAllSessions(wid('w'))
+      expect(openTabsOf(b)).toEqual([])
+      expect(currentMain(b)).toBeUndefined()
+      expect(b.sessions.retain.mock.calls.filter(([, o]) => o?.source === 'mainView')).toHaveLength(mainRetainCallsBefore + 1)
+    })
+
+    it('chooses the left neighbor after a batch removes the active tab and every tab to its right', async () => {
+      const b = readyBench(['a', 'b', 'c', 'd'])
+      b.uiWorkspace.openSession(sid('c'))
+      const archivedBatch = [sid('c'), sid('d')]
+      b.workspaces.archiveAllSessions.mockImplementationOnce(async () => {
+        b.workspaces.list.update(state => ({
+          ...state, archivedSessionIds: [...state.archivedSessionIds, ...archivedBatch],
+        }))
+        return archivedBatch
+      })
+      await b.uiWorkspace.archiveAllSessions(wid('w'))
+      expect(openTabsOf(b)).toEqual(['a', 'b'])
+      expect(currentMain(b)).toBe('b')
+    })
+
+    it.each([
+      ['invalid JSON', '{broken'],
+      ['null', 'null'],
+      ['an object', '{"a":1}'],
+      ['non-string entries', '["a",1]'],
+      ['a bare string', '"abc"'],
+    ])('treats stored %s as an empty open list', (_label, raw) => {
+      seedTabsStorage(raw)
+      const b = bench()
+      expect(openTabsOf(b)).toEqual([])
+    })
+
+    it('restores a stored array of ids under dsh.sessionTabs.v1 in its stored order once catalogs are ready', async () => {
+      seedTabsStorage(JSON.stringify(['second', 'first', 'second']), { sessionId: sid('first') })
+      const b = bench({
+        sessions: sessionState([summary('first'), summary('second'), summary('third')], 'ready'),
+        workspaces: workspaceState([workspace('w', [sid('first'), sid('second'), sid('third')])], []),
+      })
+      await vi.waitFor(() => { expect(currentMain(b)).toBe('first') })
+      expect(openTabsOf(b)).toEqual(['second', 'first'])
+    })
+
+    it('neither clears nor rewrites stored tabs until both catalogs are ready, then drops unknown and archived ids', () => {
+      const raw = JSON.stringify(['k3', 'ghost', 'k1', 'k2'])
+      const backing = seedTabsStorage(raw, { sessionId: sid('k1') })
+      const b = bench({
+        workspaces: workspaceState([workspace('w', [sid('k1'), sid('k2'), sid('k3')])], [sid('k2')], 'pending'),
+        sessions: sessionState([summary('k3'), summary('k1'), summary('k2')], 'pending'),
+      })
+      expect(openTabsOf(b)).toEqual(['k3', 'ghost', 'k1', 'k2'])
+      expect(backing.get(tabsStorageKey)).toBe(raw)
+
+      // Session catalog becomes ready while Workspaces are still pending: still untouched.
+      b.sessions.list.set(sessionState([summary('k3'), summary('k1'), summary('k2')], 'ready'))
+      expect(openTabsOf(b)).toEqual(['k3', 'ghost', 'k1', 'k2'])
+      expect(backing.get(tabsStorageKey)).toBe(raw)
+
+      // Workspace list becomes ready: unknown and archived ids drop, valid order survives.
+      b.workspaces.list.set(workspaceState([workspace('w', [sid('k1'), sid('k2'), sid('k3')])], [sid('k2')], 'ready'))
+      expect(openTabsOf(b)).toEqual(['k3', 'k1'])
+      expect(JSON.parse(backing.get(tabsStorageKey)!)).toEqual(['k3', 'k1'])
+    })
+
+    it('keeps the startup blank-session tab added by the ordinary open path', async () => {
+      seedTabsStorage(undefined, {})
+      const b = bench({
+        workspaces: workspaceState([workspace('a', [sid('existing')])]),
+        sessions: sessionState([summary('existing')], 'pending'),
+      })
+      b.sessions.list.set(sessionState([summary('existing')], 'ready'))
+      await vi.waitFor(() => { expect(openTabsOf(b)).toEqual([sid('created-a')].map(String)) })
+      expect(currentMain(b)).toBe('created-a')
+    })
+
+    it('keeps an empty list after closing the last tab only until reload, when startup blank adds its tab', async () => {
+      const backing = seedTabsStorage(undefined, {})
+      const first = readyBench(['only'])
+      first.uiWorkspace.closeTab(sid('only'))
+      expect(openTabsOf(first)).toEqual([])
+      expect(currentMain(first)).toBeUndefined()
+      expect(backing.get(tabsStorageKey)).toBe('[]')
+      await first.ctx.fiber.dispose()
+
+      backing.set('dsh.sessions.current', '{}')
+      const second = bench({
+        workspaces: workspaceState([workspace('w', [sid('old')])]),
+        sessions: sessionState([summary('old')], 'pending'),
+      })
+      expect(openTabsOf(second)).toEqual([])
+      second.sessions.list.set(sessionState([summary('old'), summary('created-w', { blank: true })], 'ready'))
+      await vi.waitFor(() => { expect(openTabsOf(second)).toContain('created-w') })
+      expect(openTabsOf(second)).toEqual(['created-w'])
+    })
+  })
 })

@@ -248,11 +248,15 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(handle?.get('cursor')).toBe('col-resize')
   })
 
-  it('keeps the active-session tab row horizontally scrollable', () => {
+  it('keeps the open-session tab strip at 60px with a horizontally scrollable 244px card row', () => {
+    expect(declarationsFrom(activeTabsCss, '.strip')?.get('height')).toBe('60px')
+    expect(declarationsFrom(activeTabsCss, '.strip')?.get('padding')).toBe('2px 10px 2px 12px')
     const tabs = declarationsFrom(activeTabsCss, '.tabs')
     expect(tabs?.get('display')).toBe('flex')
     expect(tabs?.get('overflow-x')).toBe('auto')
     expect(tabs?.get('min-width')).toBe('0')
-    expect(declarationsFrom(activeTabsCss, '.tab')?.get('flex')).toBe('0 0 180px')
+    expect(tabs?.get('scrollbar-width')).toBe('none')
+    expect(declarationsFrom(activeTabsCss, '.tab')?.get('flex')).toBe('0 0 244px')
+    expect(declarationsFrom(activeTabsCss, '.tab')?.get('height')).toBe('55px')
   })
 })

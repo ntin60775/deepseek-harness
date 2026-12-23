@@ -356,6 +356,33 @@ describe('ui-workspace apply', () => {
     expect(panel.hooks.sessionPanel.getSnapshot()).toEqual({ spaceId: 'ws', open: true })
   })
 
+  it('exposes ordered open tabs and closeTab in main.tabs injection without opening the session panel', async () => {
+    const b = await bench()
+    b.setWorkspaces(workspaceState([workspace('w', ['one', 'two', 'three'])]))
+    b.setSessions(sessionState([summary('one', 3), summary('two', 2), summary('three', 1)]))
+    declare(b.slots, 'sidebar.workspaces', 'main.tabs', 'main.sessions')
+    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
+    onTestFinished(() => b.ctx.fiber.dispose())
+    await settled()
+
+    const tabs = faceOf(b.slots.entries('main.tabs')[0]!) as ActiveTabsInjected
+    const panel = faceOf(b.slots.entries('main.sessions')[0]!) as SessionPanelInjected
+    const baseline = tabs.hooks.openTabs.getSnapshot()
+    expect(baseline).not.toContain('one')
+
+    tabs.openSession('one' as never)
+    tabs.openSession('two' as never)
+    tabs.openSession('three' as never)
+    expect(tabs.hooks.openTabs.getSnapshot()).toEqual([...baseline, 'one', 'two', 'three'])
+
+    tabs.openSession('two' as never)
+    expect(tabs.hooks.openTabs.getSnapshot()).toEqual([...baseline, 'one', 'two', 'three'])
+    tabs.closeTab('two' as never)
+    expect(tabs.hooks.openTabs.getSnapshot()).toEqual([...baseline, 'one', 'three'])
+    expect(b.retain.mock.calls.filter(([, options]) => options?.source === 'mainView').at(-1)?.[0]).toBe('three')
+    expect(panel.hooks.sessionPanel.getSnapshot().open).toBe(false)
+  })
+
   it('declares the two Session row lists and registers the shipped actions and overlay surfaces into them', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces', 'main.sessions', 'shell.overlay')

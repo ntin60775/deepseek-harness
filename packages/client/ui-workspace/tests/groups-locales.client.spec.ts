@@ -1,6 +1,6 @@
 /**
- * New sidebar and panel copy covers every shipped dictionary.
- * spec: docs/plans/workspace-groups.md (К1.6)
+ * Workspace, open-tabs, and panel copy covers every shipped dictionary.
+ * spec: docs/plans/session-tabs.md (Г3, Г4)
  */
 import { describe, expect, it } from 'vitest'
 import { de, en, es, fr, ja, pt, ru, zh } from '../src/client/locales.ts'
@@ -10,7 +10,7 @@ const NEW_KEYS = [
   'group.noGroup', 'group.loose', 'group.new', 'group.newNumbered', 'group.nameField', 'group.delete',
   'group.drag', 'group.empty', 'group.ungroupedEmpty', 'group.activeSessions', 'group.renameHint',
   'group.moveTo', 'panel.aria', 'panel.close', 'panel.empty', 'panel.noMatches', 'toast.groupFailed',
-  'status.waitingInput', 'tab.aria', 'tab.updated',
+  'status.waitingInput', 'tab.aria', 'tab.updated', 'tab.empty', 'tab.close',
   'search.error',
 ] as const
 
@@ -50,5 +50,67 @@ describe('workspace group and panel dictionaries', () => {
       expect(dictionary['status.waitingInput'], `${language} status.waitingInput`).toBeTruthy()
     }
     expect(ru['status.waitingInput']).toBe('Ждёт ввода')
+  })
+
+  it('ships open-strip empty, close, and strip aria strings in all eight dictionaries using session wording', () => {
+    const expectedEmpty = {
+      zh: '没有打开的会话',
+      en: 'No open sessions',
+      ja: '開いているセッションはありません',
+      es: 'No hay sesiones abiertas',
+      fr: 'Aucune session ouverte',
+      de: 'Keine geöffneten Sitzungen',
+      ru: 'Нет открытых сессий',
+      pt: 'Nenhuma sessão aberta',
+    } as const
+    const expectedAria = {
+      zh: '打开的会话标签',
+      en: 'Open session tabs',
+      ja: '開いているセッションのタブ',
+      es: 'Pestañas de sesiones abiertas',
+      fr: 'Onglets des sessions ouvertes',
+      de: 'Tabs geöffneter Sitzungen',
+      ru: 'Вкладки открытых сессий',
+      pt: 'Abas de sessões abertas',
+    } as const
+
+    const oldAria = {
+      zh: '活动会话', en: 'Active sessions', ja: 'アクティブなセッション', es: 'Sesiones activas',
+      fr: 'Séances actives', de: 'Aktive Sitzungen', ru: 'Активные сессии', pt: 'Sessões ativas',
+    } as const
+    for (const [language, dictionary] of Object.entries(dictionaries)) {
+      const key = language as keyof typeof expectedEmpty
+      expect(dictionary['tab.empty'], language).toBe(expectedEmpty[key])
+      expect(dictionary['tab.aria'], language).toBe(expectedAria[key])
+      expect(dictionary['tab.aria'], language).not.toBe(oldAria[key])
+      expect(dictionary['tab.close'], language).toContain('{title}')
+    }
+
+    for (const localeKey of ['tab.aria', 'tab.empty', 'tab.close'] as const) {
+      expect(ru[localeKey]).toMatch(/сесси/)
+      expect(ru[localeKey]).not.toMatch(/сеанс/i)
+      expect(en[localeKey]).toMatch(/session/i)
+    }
+  })
+
+  it('preserves the existing session panel status strings unchanged', () => {
+    expect({
+      running: ru['status.running'],
+      idle: ru['status.idle'],
+      waitingInput: ru['status.waitingInput'],
+      waitingApproval: ru['status.waitingApproval'],
+      planReview: ru['status.planReview'],
+      waitingAnswer: ru['status.waitingAnswer'],
+    }).toEqual({
+      running: 'Бег',
+      idle: 'Простой',
+      waitingInput: 'Ждёт ввода',
+      waitingApproval: 'Ожидание одобрения',
+      planReview: 'План ожидает рассмотрения',
+      waitingAnswer: 'Ожидание ответа',
+    })
+    expect(en['status.running']).toBe('Running')
+    expect(en['status.idle']).toBe('Idle')
+    expect(en['status.waitingInput']).toBe('Waiting for input')
   })
 })
