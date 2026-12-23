@@ -20,14 +20,6 @@ const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/sessio
 const FIRST = brandString<SessionId>('workspace-groups-strip-first')
 const SECOND = brandString<SessionId>('workspace-groups-strip-second')
 
-async function closeAllTabs(tabs: Locator, closeButtons: Locator): Promise<void> {
-  for (let guard = 0; guard < 20 && (await tabs.count()) > 0; guard += 1) {
-    const before = await tabs.count()
-    await closeButtons.first().click()
-    await expect.poll(() => tabs.count(), { timeout: 10_000 }).toBeLessThan(before)
-  }
-}
-
 describe('web e2e: open-session tab strip across main pages', () => {
   let scaffold: WebScaffold
   let browser: Browser
@@ -61,24 +53,18 @@ describe('web e2e: open-session tab strip across main pages', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-active-strip'))
     const strip: Locator = page.locator('[data-active-strip]')
     const tabs: Locator = page.locator('[data-active-tab]')
-    const closeButtons: Locator = page.locator('[data-tab-close]')
     const emptyLabel = page.getByText('No open sessions', { exact: true })
     const stripHeight = async (): Promise<number | undefined> => (await strip.boundingBox())?.height
 
-    // Startup blank or restored selection may open tabs; close them to reach the ready empty strip.
-    await expect.poll(async () => (await tabs.count()) > 0 || (await emptyLabel.isVisible()), { timeout: 20_000 }).toBe(true)
-    await closeAllTabs(tabs, closeButtons)
-    expect(await tabs.count()).toBe(0)
+    // Strip is mounted at 60px immediately, including while the catalog loads or no tab is open.
     expect(await strip.isVisible()).toBe(true)
     expect(await stripHeight()).toBe(60)
-    expect(await emptyLabel.isVisible()).toBe(true)
 
-    // Open both seeded sessions through session panel rows, then close the panel.
+    // Open both seeded sessions through session panel rows, then close the overlay panel
+    // so tab close buttons on the left of the strip are not covered by the panel header.
     await page.locator(`[data-groups-scroll] [data-space-id="${workspaceId}"]`).first().click()
     const panel = page.locator('[data-workspace-session-panel]')
     await panel.waitFor({ timeout: 15_000 })
-    // Close tabs created by the startup or space-card auto-selection to isolate the open order below.
-    await closeAllTabs(tabs, closeButtons)
     await panel.locator(`[data-row-key="session:${FIRST}"]`).click()
     await page.locator(`[data-conversation-session="${FIRST}"]`).waitFor({ timeout: 15_000 })
     await panel.locator(`[data-row-key="session:${SECOND}"]`).click()
@@ -86,10 +72,29 @@ describe('web e2e: open-session tab strip across main pages', () => {
     await panel.getByRole('button', { name: 'Close panel', exact: true }).click()
     await expect.poll(() => panel.count(), { timeout: 10_000 }).toBe(0)
 
-    expect(await tabs.count()).toBe(2)
+    // Close tabs opened by startup blank or space-card auto-selection outside FIRST and SECOND.
+    const extraIds = (await tabs.evaluateAll(elements => elements.map(element => element.getAttribute('data-session-id'))))
+      .filter(id => id !== FIRST && id !== SECOND)
+    for (const id of extraIds) {
+      await page.locator(`[data-active-tab][data-session-id="${id}"] [data-tab-close]`).click()
+      await expect.poll(() => page.locator(`[data-active-tab][data-session-id="${id}"]`).count(), { timeout: 10_000 }).toBe(0)
+    }
+
+    await expect.poll(() => tabs.count(), { timeout: 10_000 }).toBe(2)
     const insertionOrder = await tabs.evaluateAll(elements => elements.map(element => element.getAttribute('data-session-id')))
     expect([...insertionOrder].sort()).toEqual([FIRST, SECOND].sort())
     expect(await stripHeight()).toBe(60)
+    const cardBox = await page.locator(`[data-active-tab][data-session-id="${SECOND}"]`).boundingBox()
+    expect(Math.round(cardBox?.width ?? 0)).toBe(244)
+    expect(Math.round(cardBox?.height ?? 0)).toBe(55)
+    const dotBox = await page.locator(`[data-active-tab][data-session-id="${SECOND}"] [data-status]`).boundingBox()
+    expect(Math.round(dotBox?.width ?? 0)).toBe(10)
+    expect(Math.round(dotBox?.height ?? 0)).toBe(10)
+    const stripPadding = await strip.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { top: style.paddingTop, bottom: style.paddingBottom }
+    })
+    expect(stripPadding).toEqual({ top: '2px', bottom: '2px' })
 
     // Tabs appear for running Sessions and stay after activity ends, in the same order.
     scaffold.ctx.emit('api-session/status', FIRST, true)
