@@ -1,0 +1,142 @@
+КРИТЕРИЙ: К2.1 (Г2 — открытие панели сессий без автовыбора)
+Ветка: session-tabs-02. Базовый коммит тикета: HEAD до коммита тестов (ветка уже содержит тикет 01).
+Итоговое дерево: ветка session-tabs-02 после коммитов тестов, реализации и документации.
+Hex-хеши коммитов в этом файле не записываются (гейт repository references).
+
+ОЖИДАНИЕ КРИТЕРИЯ
+Компонентные спеки `GroupsBrowser`, `SessionPanel` и `ui-workspace`:
+- карточка пространства и заголовок «Разгруппированные» только открывают панель;
+- основная сессия, активная вкладка и список открытых вкладок не меняются;
+- панель не выбирает первую строку;
+- строка активной вкладки выделена только при совпадении: основная сессия входит в открытые вкладки и не скрыта по `origin`;
+- нажатие на строку открывает или активирует вкладку;
+- результат поиска, новая сессия и восстановление основной сессии идут тем же путём;
+- кнопка новой сессии сохраняет существующую логику;
+- старые ожидания обновлены, новое поведение падает на базовом коммите.
+
+BASE-PROOF (src не менялся, HEAD = базовый коммит тикета с тестовым коммитом поверх)
+Тесты написаны и запущены до правок `src`. Затем коммит тестов закрепил их первым коммитом ветки.
+
+Команда (дословно):
+  pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx packages/client/ui-workspace/tests/session-panel.client.spec.tsx packages/client/ui-workspace/tests/apply.client.spec.ts packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
+
+Код возврата: 1 (не ноль).
+Ключевой вывод (лог /tmp/base-k21.log):
+  Test Files  3 failed | 1 passed (4)
+       Tests  8 failed | 231 passed (239)
+
+Поведенческие падения `GroupsBrowser`:
+  FAIL groups-browser.client.spec.tsx > opens the panel for a space without selecting its top session or changing the main session
+  AssertionError: expected [ [ 'a', 'active' ] ] to deeply equal [ [ 'a' ] ]
+  FAIL groups-browser.client.spec.tsx > selects a space without sessions and opens the panel without choosing a session
+  AssertionError: expected [ [ 'empty', undefined ] ] to deeply equal [ [ 'empty' ] ]
+  FAIL groups-browser.client.spec.tsx > selects a space with Enter and Space on its card
+  AssertionError: expected [ [ 'a', 's1' ] ] to deeply equal [ [ 'a' ] ]
+  FAIL groups-browser.client.spec.tsx > selects the ungrouped-sessions header and opens its panel without selecting a session
+  AssertionError: expected [ [ '__loose', 'orphan-new' ] ] to deeply equal [ [ '__loose' ] ]
+  FAIL groups-browser.client.spec.tsx > computes orphan sessions from the visible catalog after the owning workspace disappears
+  AssertionError: expected [ [ '__loose', 'left-behind' ] ] to deeply equal [ [ '__loose' ] ]
+  Итого поведенческих падений `GroupsBrowser`: 5.
+
+Поведенческие падения `SessionPanel`:
+  FAIL session-panel.client.spec.tsx > selects the main Session row only while it is an open tab
+  AssertionError: expected [ 'main' ] to deeply equal []
+  FAIL session-panel.client.spec.tsx > selects no ancestor row when the main area shows a hidden-origin Session
+  AssertionError: expected [ 'parent' ] to deeply equal []
+  Итого поведенческих падений `SessionPanel`: 2.
+
+Падение `apply` из-за отсутствия нового поля инъекции:
+  FAIL apply.client.spec.ts > opens the session panel without selecting a Session and exposes open tabs to the panel
+  TypeError: Cannot read properties of undefined (reading 'getSnapshot')
+  Место в стеке базового лога: apply.client.spec.ts:408:33.
+  В текущем файле теста та же проверка стоит на строке 409: после базового прогона
+  в тест добавлена строка `const target = workspace('w', ['one', 'two'])` для типа `WorkspaceId`.
+  Итого падение `apply`: 1; сумма 5 + 2 + 1 = 8 совпадает с `8 failed`.
+
+Пояснение к base-proof: поведенческие проверки `GroupsBrowser` и `SessionPanel` падают на сравнении
+результата реального поведения базового кода: карточка/заголовок передают второй аргумент с сессией,
+а панель выделяет строку по `mainView` и ближайшему предку. Новый тест `ui-workspace` (`apply`) падает
+на отсутствии поля `openTabs` в инъекции панели; это ожидаемое отсутствие механизма на базе.
+Новый сервисный тест пути восстановления и новой сессии прошёл на базе, потому что общий путь
+`replaceMain`/`openSession` и вкладки из тикета 01 уже реализованы; он охраняет условие критерия.
+
+Старые ожидания и маркеры:
+- В `groups-browser.client.spec.tsx`, `session-panel.client.spec.tsx`, `apply.client.spec.ts`
+  и `workspaces-service.client.spec.ts` добавлены маркеры `spec: docs/plans/session-tabs.md (Г2)`
+  и `invariant:` для нового инварианта открытия панели и выбора строки.
+- В `groups-browser.client.spec.tsx` обновлены старые проверки автовыбора верхней сессии
+  для карточки пространства, заголовка «Разгруппированные», клавиш Enter/Space и поиска.
+
+FINAL (итоговое дерево после сборки)
+
+1. Сборка (дословно):
+   Команда: pnpm run build
+   Код возврата: 0
+   Вывод: `run-gates: 10 passed, 0 failed, 0 skipped in 104.62s.`
+   `build: recorded 463 client artifact(s) with 3 public value(s)`
+
+2. Полный прогон пакета (дословно):
+   Команда: pnpm exec vitest run packages/client/ui-workspace
+   Код возврата: 0
+   Вывод:
+     Test Files  18 passed (18)
+          Tests  474 passed (474)
+
+3. Целевые спеки критерия (дословно):
+   Команда: pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx packages/client/ui-workspace/tests/session-panel.client.spec.tsx packages/client/ui-workspace/tests/apply.client.spec.ts packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
+   Код возврата: 0
+   Вывод:
+     Test Files  4 passed (4)
+          Tests  239 passed (239)
+
+СОПОСТАВЛЕНИЕ УСЛОВИЙ КРИТЕРИЯ С ПРОВЕРКАМИ
+- Карточка пространства и заголовок «Разгруппированные» только открывают панель:
+  `GroupsBrowser` проверяет аргументы `openSessionPanel` отдельно как `[['a']]` и `[[LOOSE_SPACE_KEY]]`,
+  а также `open` не вызван.
+- Основная сессия, активная вкладка и список открытых вкладок не меняются:
+  тест `GroupsBrowser` проверяет, что `open` и `startSession` не вызваны при открытии панели;
+  тест `apply` проверяет, что `openSessionPanel(space)` не вызывает `retain` и не меняет `openTabs`;
+  сервисный тест проверяет, что восстановление и `startSession` добавляют или активируют вкладку и не
+  переставляют существующие вкладки.
+- Панель не выбирает первую строку:
+  `GroupsBrowser` проверяет, что при клике по пространству не передан id сессии;
+  `SessionPanel` проверяет `aria-selected` для строк с основной сессией вне открытых вкладок и без основной сессии.
+- Строка активной вкладки выделена только при совпадении:
+  `SessionPanel` проверяет выделение строки основной сессии только при её наличии в `openTabs`,
+  отсутствие выделения для строк, не являющихся основной вкладкой, и для скрытой по `origin` основной сессии,
+  включая отсутствие выделения строки-предка.
+- Нажатие на строку открывает или активирует вкладку:
+  `SessionPanel` проверяет вызов `openSession` по клику; `apply` и сервисный тест проверяют добавление
+  и повторную активацию вкладки общим путём; e2e-сценарий дополнительно проверяет это в браузере.
+- Результат поиска, новая сессия и восстановление основной сессии идут тем же путём:
+  `GroupsBrowser` проверяет вызов `openSessionPanel(space, sessionId)` для результата поиска;
+  `apply` проверяет добавление вкладки при открытии сессии с панелью;
+  сервисный тест проверяет общий путь для запуска новой сессии и восстановления основной сессии.
+- Кнопка новой сессии сохраняет существующую логику:
+  `SessionPanel` проверяет вызов `startSession(workspaceId)` из кнопки; сервисный тест проверяет
+  создание/повторное использование blank-сессии и появление вкладки.
+- Статусные индикаторы строки сохраняются:
+  `SessionPanel` проверяет точки состояния `running` и `pendingInteraction` у строк, которые не выделены как активная вкладка.
+- Старые ожидания обновлены, новое поведение падает на базовом коммите:
+  см. блок BASE-PROOF (код возврата 1, поведенческие падения) и перечень обновлённых маркеров.
+
+РАСХОЖДЕНИЯ ОЖИДАНИЕ/ФАКТ: расхождений не было. Все условия критерия подтверждены зелёными прогонами FINAL
+и базовыми падениями BASE-PROOF.
+
+ТРИАЖ ПАНЕЛИ (P3)
+(а) JSDoc `openSessionPanel` в `packages/client/ui-workspace/src/client/contract/slots.ts` уточнён: Session-аргумент открывает сессию общим путём, без обещания добавить вкладку.
+(б) JSDoc хелпера `openWorkspaceTopSession` в `apps/web/tests/support.ts` приведён к коду: карточка открывает только панель, затем хелпер сам кликает верхнюю строку; логика хелпера не менялась.
+(в) В перечне BASE-PROOF добавлено пропущенное пятое падение `GroupsBrowser` и уточнён ожидаемый результат первого падения по `/tmp/base-k21.log`; для падения `apply` указано точное место базового лога (строка 408) и текущая строка 409 с причиной сдвига.
+(г) Зацепка к проверке `mock.calls` с `['a']` снята как не проблема: это тест контракта колбэка компонента.
+(д) Устаревший комментарий про сортировку `// Pinned idle still sorts after every active session.` удалён из спеки `groups-browser.client.spec.tsx`.
+
+Команды после правок:
+1. Команда: pnpm exec vitest run packages/client/ui-workspace/tests/groups-browser.client.spec.tsx
+   Код возврата: 0
+   Вывод: `Test Files 1 passed (1); Tests 30 passed (30)`.
+2. Команда: pnpm run verify-export-jsdoc
+   Код возврата: 0
+   Вывод: `verify-export-jsdoc: every exported name in each package API is documented.`
+3. Команда: pnpm run test:docs
+   Код возврата: 0
+   Вывод: `run-gates: 21 passed, 0 failed, 0 skipped.`

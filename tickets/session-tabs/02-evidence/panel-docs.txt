@@ -1,0 +1,72 @@
+КРИТЕРИЙ: К2.3 (Г4 — документация открытия панели без автовыбора)
+Ветка: session-tabs-02. Базовый коммит тикета: HEAD до коммита тестов (ветка уже содержит тикет 01).
+Итоговое дерево: ветка session-tabs-02 после коммитов тестов, реализации и документации.
+Hex-хеши коммитов в этом файле не записываются (гейт repository references).
+
+ОЖИДАНИЕ КРИТЕРИЯ
+README `ui-workspace` и `docs/subsystems/web-client.md` описывают:
+- открытие панели сессий без автовыбора и без изменения основной сессии, активной вкладки и списка вкладок;
+- сессия открывается нажатием на строку, а результат поиска, новая сессия и восстановление основной сессии
+  идут тем же путём вкладки.
+`verify-client-ui-i18n` и `pnpm run test:docs` зелёные; захардкоженной копии нет.
+
+BASE-PROOF (до правки документации)
+1. Команда: grep -nF "without selecting a Session" packages/client/ui-workspace/README.md docs/subsystems/web-client.md
+   Код возврата: 1 (совпадений нет — новое описание отсутствует).
+
+2. Команда: grep -nE "opens or activates|row is selected only while" packages/client/ui-workspace/README.md docs/subsystems/web-client.md
+   Код возврата: 1 (совпадений нет).
+
+3. Команда: grep -nE "selects the top Session|nearest listed non-subagent ancestor|nearest listed ancestor" packages/client/ui-workspace/README.md
+   Код возврата: 0 (старое описание автовыбора и выбора предка ещё есть в строках 34, 38, 82, 106).
+
+4. На базе `docs/subsystems/web-client.md` не описывал открытие панели без выбора сессии и открытие строки:
+   команды из пунктов 1 и 2 не находят новых формулировок в этом документе.
+
+FINAL (итоговое дерево после сборки)
+
+1. Проверка нового текста (дословно):
+   Команда: grep -nF "without selecting a Session" packages/client/ui-workspace/README.md docs/subsystems/web-client.md
+   Код возврата: 0 (найдены README строки 34, 38 и web-client строка 54).
+   Команда: grep -nE "opens or activates|row is selected only" packages/client/ui-workspace/README.md docs/subsystems/web-client.md
+   Код возврата: 0 (найдены README строка 38 и web-client строка 54).
+   Команда: grep -nF "selects the top Session" packages/client/ui-workspace/README.md
+   Код возврата: 1 (старое описание автовыбора удалено).
+   Команда: grep -nE "nearest listed|usePanelInfo" packages/client/ui-workspace/README.md
+   Код возврата: 1 (старое описание выбора предка и `usePanelInfo` удалено).
+
+2. Локализация клиента (дословно):
+   Команда: pnpm run verify-client-ui-i18n
+   Код возврата: 0
+   Вывод: `verify-client-ui-i18n: 1649 Client UI source file(s) use locale-owned copy.`
+   Новые строки словарей не добавлялись, текст интерфейса не менялся; захардкоженной копии нет.
+
+3. Документационные гейты (дословно):
+   Команда: pnpm run test:docs
+   Код возврата: 0
+   Вывод: `run-gates: 21 passed, 0 failed, 0 skipped in 27.35s.`
+
+4. Парная документация (дословно):
+   Команда: pnpm exec tsx scripts/verify-translation-pairing.ts --write packages/client/ui-workspace/README.md docs/subsystems/web-client.md
+   Код возврата: 0 (записаны `README.i18n.yaml` и `web-client.i18n.yaml`).
+   Команда: pnpm run verify-translation-pairing packages/client/ui-workspace/README.md docs/subsystems/web-client.md
+   Код возврата: 0
+   Вывод: `verify-translation-pairing: 2 named pair(s) consistent; the corpus-wide check still runs in doc-sync.`
+   Пары `.zh.md` обновлены в синхронизированных местах; `dsh-translate-docs` не запускался.
+
+5. Дополнительные статические проверки (дословно):
+   - `pnpm exec tsx scripts/verify-repository-references.ts` -> код возврата 0.
+   - `pnpm exec tsx scripts/verify-no-unknown-casts.ts` -> код возврата 0.
+   - `git diff --check` -> код возврата 0 (вывод пустой).
+
+СОПОСТАВЛЕНИЕ УСЛОВИЙ КРИТЕРИЯ С ПРОВЕРКАМИ
+- README `ui-workspace` описывает открытие панели без автовыбора и открытие сессии строкой:
+  найдены новые формулировки в строках 34 и 38; старое описание автовыбора, выбора предка и `usePanelInfo` удалено.
+- `docs/subsystems/web-client.md` описывает открытие панели без автовыбора и открытие сессии строкой:
+  найдены новые формулировки в строке 54, включая общий путь для поиска, новой сессии и восстановления.
+- `verify-client-ui-i18n` зелёный и захардкоженной копии нет:
+  код возврата 0, все 1649 файлов клиентского UI используют локализованную копию; словари не расширялись.
+- `pnpm run test:docs` зелёный:
+  код возврата 0, пройдено 21 проверка из 21.
+
+РАСХОЖДЕНИЯ ОЖИДАНИЕ/ФАКТ: расхождений не было. Документация и парные записи синхронизированы, гейты зелёные.
