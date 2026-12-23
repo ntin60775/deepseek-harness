@@ -1,0 +1,5067 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DSH · Вкладки-карточки</title>
+<link rel="icon" href="data:," />
+<style>
+  :root {
+    --bg-page: #141416;
+    --bg-sidebar: #1e1e20;
+    --bg-panel: #242427;
+    --bg-hover: #2c2c31;
+    --bg-active: #343238;
+    --bg-input: #18181a;
+    --border: #323236;
+    --border-soft: #2a2a2e;
+    --text: #e6e6e8;
+    --text-muted: #9898a0;
+    --text-dim: #6e6e76;
+    --accent: #e08b46;
+    --accent-soft: rgba(224, 139, 70, 0.14);
+    --green: #4ea86b;
+    --green-soft: rgba(78, 168, 107, 0.15);
+    --yellow: #e6c15a;
+    --yellow-soft: rgba(230, 193, 90, 0.14);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 24px;
+    background: var(--bg-page);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .page-header {
+    max-width: 1320px;
+    margin: 0 auto 18px;
+  }
+  .page-header h1 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .page-header p {
+    max-width: 820px;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 12.5px;
+  }
+
+  /* ===== Оболочка: сайдбар + основная область + панель сессий ===== */
+  .app-shell {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 10px;
+    max-width: 1320px;
+    margin: 0 auto;
+  }
+
+  .main-stack {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    height: 800px;
+  }
+
+  /* ===== Основная область и полоса активных вкладок ===== */
+  .main-frame {
+    flex: 1;
+    min-width: 0;
+    height: 800px;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+
+  .active-strip {
+    display: flex;
+    align-items: stretch;
+    padding: 8px 10px;
+    background: #232326;
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+    min-width: 0;
+  }
+  .active-strip[hidden] { display: none; }
+
+  .active-strip .active-tabs {
+    min-width: 0;
+    padding: 0 0 3px;
+  }
+
+  .conversation-head {
+    padding: 10px 12px 0;
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+    background: var(--bg-sidebar);
+  }
+  .conversation-head-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .conversation-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .conversation-mode {
+    flex-shrink: 0;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+  .conversation-tabs {
+    display: flex;
+    gap: 2px;
+    margin-top: 7px;
+  }
+  .conv-tab {
+    padding: 5px 8px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    cursor: default;
+  }
+  .conv-tab.on {
+    color: var(--text);
+    border-bottom-color: var(--accent);
+  }
+
+  .conversation-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px;
+    background: #19191b;
+  }
+  .conversation-empty {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    text-align: center;
+  }
+  .conversation-empty-kicker {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+  }
+  .conversation-empty-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .conversation-empty-meta {
+    max-width: 100%;
+    font-size: 11px;
+    color: var(--text-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .conversation-empty-note {
+    max-width: 340px;
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.45;
+  }
+
+  /* ===== Сайдбар ===== */
+  .sidebar-frame {
+    width: 300px;
+    height: 800px;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    flex-shrink: 0;
+  }
+
+  .app-top {
+    padding: 10px 10px 8px;
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+  }
+
+  .app-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .app-logo {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, #e08b46, #9c4f1e);
+    flex-shrink: 0;
+  }
+
+  .app-title {
+    font-weight: 600;
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .app-version {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    background: #2a2a2d;
+    padding: 1px 5px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 2px;
+  }
+
+  .btn-new-session {
+    width: 100%;
+    padding: 6px 10px;
+    background: #2c2b2e;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-new-session:hover { background: #36353a; }
+
+  .app-nav {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    flex-shrink: 0;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 6px;
+    border-radius: 5px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .nav-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .app-footer {
+    margin-top: auto;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border-soft);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+    background: var(--bg-sidebar);
+  }
+  .dot-online {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  /* ===== Заголовки секций ===== */
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 1px 2px 6px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    user-select: none;
+  }
+
+  .section-head .count {
+    margin-left: auto;
+    font-size: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 99px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .section-head .caret {
+    color: var(--text-dim);
+    font-size: 10px;
+    transition: transform 0.15s;
+  }
+
+  /* ===== Активные вкладки ===== */
+  .active-tabs {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding: 0 0 3px;
+    scrollbar-width: thin;
+    scrollbar-color: #3d3d42 transparent;
+  }
+  .active-tabs::-webkit-scrollbar { height: 4px; }
+  .active-tabs::-webkit-scrollbar-thumb {
+    background: #3d3d42;
+    border-radius: 2px;
+  }
+
+  .active-tab {
+    flex: 0 0 180px;
+    max-width: 100%;
+    display: block;
+    background: var(--bg-panel);
+    border: 2px solid var(--gc, var(--accent));
+    border-radius: 8px;
+    padding: 7px 8px 8px;
+    cursor: pointer;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+  }
+  .active-tab:hover {
+    background: #29282c;
+  }
+  .active-tab.selected {
+    background: var(--bg-active);
+    box-shadow: inset 0 0 0 1px rgba(224,139,70,0.35);
+  }
+  .active-tab-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .active-tab-head .spinner { margin-top: 2px; }
+  .wait-ico {
+    width: 11px;
+    font-size: 11px;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 1px;
+    text-align: center;
+  }
+
+  .active-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .status-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    flex-shrink: 0;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .pill-running { background: var(--accent-soft); color: var(--accent); }
+  .pill-waiting { background: var(--yellow-soft); color: var(--yellow); }
+  .pill-done { background: var(--green-soft); color: var(--green); }
+
+  .active-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 3px 0 0;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .active-space { font-weight: 500; }
+  .meta-sep { color: var(--text-dim); }
+  .active-pending {
+    flex: 1;
+    min-width: 0;
+    color: var(--text-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .active-foot {
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mini-btn {
+    width: 18px;
+    height: 18px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    padding: 0;
+    font-family: inherit;
+  }
+  .mini-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .spinner {
+    width: 10px;
+    height: 10px;
+    border: 2px solid rgba(224,139,70,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin 1s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .mini-spinner {
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid rgba(224,139,70,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    display: inline-block;
+    animation: spin 1s linear infinite;
+  }
+
+  /* ===== Пространства и группы ===== */
+  .spaces-section {
+    padding: 0 8px 8px;
+  }
+
+  .spaces-head { padding-top: 6px; }
+
+  .spaces-top {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--bg-sidebar);
+  }
+
+  .section-actions {
+    margin-left: auto;
+    display: flex;
+    gap: 2px;
+  }
+
+  .icon-btn {
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 5px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    padding: 0;
+    font-family: inherit;
+  }
+  .icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .space-search-row {
+    display: none;
+    padding: 0 2px 6px;
+  }
+  .space-search-row.open { display: block; }
+
+  .search-input {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--text);
+    padding: 5px 8px;
+    font-size: 11.5px;
+    font-family: inherit;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+
+  .sidebar-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #3d3d42 transparent;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar,
+  .detail-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .sidebar-scroll::-webkit-scrollbar-thumb,
+  .detail-list::-webkit-scrollbar-thumb {
+    background: #3d3d42;
+    border-radius: 3px;
+  }
+
+  .groups-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .search-result {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    width: 100%;
+    padding: 7px 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    border-radius: 7px;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .search-result:hover {
+    background: var(--bg-hover);
+    border-color: #3e3e45;
+  }
+  .search-result-icon {
+    width: 12px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .search-result-icon .spinner,
+  .search-result-icon .mini-spinner {
+    width: 9px;
+    height: 9px;
+  }
+  .search-dot {
+    width: 7px;
+    height: 7px;
+    border: 1px solid var(--text-dim);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .search-result-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .search-result-title {
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .search-result-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .search-result-space {
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .search-result-snippet {
+    color: var(--text-dim);
+    font-size: 10.5px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .group-card {
+    position: relative;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    border-left: 3px solid var(--gc, #6e6e76);
+    border-radius: 9px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .group-card:hover {
+    border-color: #3a3a41;
+    border-left-color: var(--gc, #6e6e76);
+  }
+  .synthetic-group .group-head { border-radius: 6px; }
+  .synthetic-group.selected {
+    border-color: var(--gc, var(--accent));
+    box-shadow: inset 2px 0 0 var(--gc, var(--accent));
+  }
+
+  .group-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 8px;
+    cursor: pointer;
+    user-select: none;
+    background: var(--gc-soft, rgba(110,110,118,.14));
+    border-radius: 6px 6px 0 0;
+  }
+  .group-card.collapsed .group-head { border-radius: 6px; }
+
+  .group-drag {
+    width: 12px;
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 10px;
+    cursor: grab;
+    flex-shrink: 0;
+    letter-spacing: -1px;
+  }
+  .group-drag:active { cursor: grabbing; }
+
+  .group-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gc, #6e6e76);
+    flex-shrink: 0;
+  }
+
+  .group-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .group-name-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--gc, var(--accent));
+    border-radius: 4px;
+    color: var(--text);
+    padding: 1px 5px;
+    font: inherit;
+    font-weight: 600;
+    font-size: 12px;
+    line-height: 1.25;
+    outline: none;
+  }
+
+  .row-name-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    color: var(--text);
+    padding: 1px 5px;
+    font: inherit;
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 1.25;
+    outline: none;
+  }
+
+  .group-count {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    border-radius: 99px;
+    background: var(--gc-soft, rgba(110,110,118,.14));
+    color: var(--gc, #6e6e76);
+    flex-shrink: 0;
+  }
+
+  .group-caret {
+    color: var(--gc, var(--text-dim));
+    font-size: 10px;
+    transition: transform .15s;
+    flex-shrink: 0;
+  }
+  .group-card.collapsed .group-caret { transform: rotate(-90deg); }
+  .group-card.collapsed .group-body { display: none; }
+
+  .group-del { opacity: 0; }
+  .group-card:hover .group-del { opacity: 1; }
+  .group-card:focus-within .group-del { opacity: 1; }
+  .group-del:hover { color: #e06c6c; background: rgba(224,108,108,.12); }
+
+  .group-body {
+    padding: 5px 6px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: relative;
+  }
+  .group-body.drag-over {
+    outline: 1px dashed var(--gc, var(--accent));
+    outline-offset: -2px;
+    border-radius: 6px;
+  }
+  .drag-over-group .group-head {
+    box-shadow: inset 0 0 0 1px var(--gc, var(--accent));
+  }
+
+  .group-empty {
+    padding: 7px 8px;
+    border: 1px dashed var(--border-soft);
+    border-radius: 6px;
+    font-size: 10.5px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  /* карточка пространства внутри группы */
+  .space-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    background: #26262a;
+    border: 1px solid var(--border-soft);
+    border-radius: 7px;
+    padding: 6px 7px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 12px;
+    line-height: 1.25;
+    transition: background .15s, border-color .15s;
+    user-select: none;
+  }
+  .space-card:hover {
+    background: #2c2c31;
+    border-color: #3e3e45;
+  }
+  .space-card.selected {
+    background: #2f2d31;
+    border-color: var(--gc, rgba(224,139,70,.5));
+    box-shadow: inset 2px 0 0 var(--gc, var(--accent));
+  }
+
+  .space-card .mini-btn { opacity: 0; }
+  .space-card:hover .mini-btn { opacity: 1; }
+  .space-card:focus-within .mini-btn { opacity: 1; }
+
+  .folder-ico {
+    width: 14px;
+    text-align: center;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
+
+  .space-title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .space-running {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+  .badge-count {
+    background: #303035;
+    color: var(--text-muted);
+  }
+
+  .space-chevron {
+    color: var(--text-dim);
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+  .space-card.selected .space-chevron { color: var(--gc, var(--accent)); }
+
+  /* индикаторы drag&drop */
+  .space-card.drop-before::before,
+  .space-card.drop-after::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 2px;
+    background: var(--gc, var(--accent));
+    border-radius: 2px;
+    pointer-events: none;
+  }
+  .space-card.drop-before::before { top: -3px; }
+  .space-card.drop-after::after { bottom: -3px; }
+
+  .group-card.group-drop-before::before,
+  .group-card.group-drop-after::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .group-card.group-drop-before::before { top: -5px; }
+  .group-card.group-drop-after::after { bottom: -5px; }
+
+  .dragging { opacity: .35; }
+
+  /* ===== Контекстное меню перемещения пространства ===== */
+  .ctx-menu {
+    position: fixed;
+    z-index: 1000;
+    min-width: 190px;
+    max-height: 270px;
+    overflow-y: auto;
+    background: #28282c;
+    border: 1px solid #42424a;
+    border-radius: 8px;
+    box-shadow: 0 10px 24px rgba(0,0,0,.55);
+    padding: 5px;
+    font-size: 12px;
+    display: none;
+  }
+  .ctx-menu.open { display: block; }
+
+  .ctx-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ctx-item:hover { background: var(--bg-hover); }
+  .ctx-item.danger { color: #e06c6c; }
+  .ctx-item.danger:hover { background: rgba(224, 108, 108, .12); }
+
+  .ctx-header {
+    padding: 4px 8px 3px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+  }
+
+  .ctx-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .ctx-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 150px;
+  }
+  .ctx-check {
+    margin-left: auto;
+    color: var(--accent);
+    font-size: 10px;
+  }
+  .ctx-sep {
+    height: 1px;
+    background: var(--border-soft);
+    margin: 4px 2px;
+  }
+
+  /* ===== Дополнительная панель сессий слева ===== */
+  .detail-panel {
+    width: 340px;
+    min-width: 0;
+    height: 800px;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    flex-shrink: 0;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    transition: width 0.25s ease, opacity 0.2s ease,
+                margin-left 0.25s ease, border-width 0.25s ease,
+                height 0.25s ease;
+  }
+
+  .detail-panel.closed {
+    width: 0;
+    opacity: 0;
+    margin-left: -10px;
+    border-width: 0;
+    pointer-events: none;
+  }
+
+  .detail-head {
+    padding: 10px 10px 8px 12px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .detail-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    font-size: 13px;
+  }
+  .detail-title .name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .detail-actions {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+
+  .detail-search-row {
+    padding: 8px 10px 6px;
+    flex-shrink: 0;
+  }
+
+  .detail-sub {
+    padding: 0 12px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+
+  .detail-sub-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .detail-sub-order {
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text-dim);
+  }
+  .archive-toggle {
+    border: none;
+    background: transparent;
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 10.5px;
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+  }
+  .archive-toggle:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .detail-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .session-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .session-row:hover { background: var(--bg-hover); }
+  .session-row.active {
+    background: var(--bg-active);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+
+  .session-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid var(--text-dim);
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .session-dot.dot-active {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  .session-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .session-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 22px;
+  }
+
+  .session-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .session-row.active .session-title { color: #fff; }
+  .session-row.unread .session-title { font-weight: 700; color: var(--text); }
+
+  .session-dot.dot-unread {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .pin-indicator {
+    display: inline-flex;
+    align-items: center;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .session-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 22px;
+    box-sizing: border-box;
+    padding: 1px;
+    border-radius: 5px;
+    background: #2b2b2f;
+    box-shadow: inset 0 0 0 0.5px #42424a;
+    flex-shrink: 0;
+  }
+  .session-actions .mini-btn {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .session-actions .mini-btn:hover { background: var(--bg-hover); }
+  .session-actions svg { display: block; }
+  .session-actions .session-pin.pinned { color: var(--text); }
+  .session-actions .session-delete:hover { color: #e06c6c; }
+
+  .session-meta-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 2px;
+    min-height: 22px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .session-meta-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .empty-hint {
+    padding: 14px 10px;
+    color: var(--text-dim);
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  button:focus-visible,
+  .search-input:focus-visible,
+  .group-name-input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  @media (hover: none) {
+    .space-card .mini-btn,
+    .group-del {
+      opacity: 1;
+    }
+  }
+
+  .mock-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 12px);
+    max-width: min(520px, calc(100vw - 32px));
+    padding: 7px 12px;
+    background: #2f2f34;
+    border: 1px solid #46464e;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 11.5px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .5);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s, transform .15s;
+    z-index: 1200;
+  }
+  .mock-toast.open {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (max-width: 1200px) {
+    .sidebar-frame { width: 260px; }
+    .detail-panel { width: 300px; }
+    .detail-panel.closed { width: 0; }
+  }
+
+  @media (max-width: 720px) {
+    .app-shell {
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .sidebar-frame { width: 300px; }
+    .main-stack {
+      width: 300px;
+      height: 600px;
+    }
+    .main-frame {
+      width: 300px;
+      height: 600px;
+    }
+    .detail-panel {
+      width: 300px;
+      height: 600px;
+    }
+  }
+
+  /* ===== Контракт API для бэкенда ===== */
+  .contract {
+    max-width: 1320px;
+    margin: 42px auto 0;
+    color: var(--text);
+  }
+  .contract details {
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 14px;
+  }
+  .contract summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    user-select: none;
+  }
+  .contract details[open] summary {
+    margin-bottom: 10px;
+  }
+  .contract-note {
+    max-width: 980px;
+    margin: 0 0 10px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .contract h3 {
+    margin: 16px 0 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .contract code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    color: var(--accent);
+  }
+  .contract pre {
+    margin: 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    background: var(--bg-input);
+    border: 1px solid var(--border-soft);
+    border-radius: 7px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .contract-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  .contract-table th,
+  .contract-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border-soft);
+    text-align: left;
+    vertical-align: top;
+  }
+  .contract-table th {
+    color: var(--text-dim);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .contract-table td:first-child {
+    white-space: nowrap;
+  }
+  .contract ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    color: var(--text-muted);
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+  .contract li + li {
+    margin-top: 4px;
+  }
+
+  /* ===== Приведение макета к текущему интерфейсу приложения ===== */
+  :root {
+    --bg-page: #1b1d1e;
+    --bg-sidebar: #232526;
+    --bg-content: #2c2c2c;
+    --bg-panel: #2f3132;
+    --bg-hover: rgba(255, 255, 255, 0.06);
+    --bg-active: #3b3b36;
+    --bg-input: #1c1e1f;
+    --border: #3b3d3e;
+    --border-soft: #303233;
+    --text: #f5edda;
+    --text-muted: #b9b1a1;
+    --text-dim: #827c70;
+    --accent: #e08b46;
+    --accent-soft: rgba(224, 139, 70, 0.14);
+    --green: #4ea86b;
+    --yellow: #e6c15a;
+  }
+
+  [hidden] { display: none !important; }
+
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg-sidebar);
+    font-size: 13px;
+  }
+
+  .page-header, .contract { display: none; }
+
+  .app-shell {
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+    gap: 0;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    margin: 0;
+  }
+
+  .main-stack {
+    flex: 1;
+    min-width: 0;
+    height: 100vh;
+  }
+
+  .sidebar-frame {
+    flex-shrink: 0;
+    width: 280px;
+    height: 100vh;
+    padding: 6px 0;
+    background: var(--bg-sidebar);
+    border: 0;
+    border-right: 0.5px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .main-frame {
+    flex: 1;
+    min-width: 0;
+    height: 100vh;
+    position: relative;
+    background: var(--bg-content);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .detail-panel {
+    width: 320px;
+    height: 100vh;
+    top: 0;
+    left: 0;
+    background: var(--bg-sidebar);
+    border: 0;
+    border-right: 0.5px solid var(--border);
+    border-radius: 0;
+    box-shadow: 8px 0 24px rgba(0, 0, 0, 0.25);
+  }
+  .detail-panel.closed {
+    width: 0;
+    margin-left: 0;
+    border-right-width: 0;
+  }
+
+  .app-top {
+    padding: 7px 8px 8px;
+    border-bottom: 0;
+  }
+  .app-brand {
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .app-brand-identity {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .app-brand-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    min-width: 0;
+  }
+  .app-logo {
+    width: 24px;
+    height: 17.66px;
+    flex: none;
+    border-radius: 0;
+    background: none;
+    color: var(--text);
+  }
+  .app-title {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 13px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .app-version {
+    align-self: flex-start;
+    height: 11px;
+    margin-top: 0;
+    padding: 0 3px;
+    border-radius: 2px;
+    background: var(--text);
+    color: #2b2520;
+    font-family: var(--font);
+    font-size: 7px;
+    line-height: 11px;
+    font-weight: 500;
+  }
+  .app-collapse {
+    width: 28px;
+    height: 28px;
+    flex: none;
+  }
+
+  .btn-new-session {
+    height: 38px;
+    padding: 8px 12px;
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    background: #2d2f30;
+    color: var(--text);
+    font-size: 13px;
+    gap: 7px;
+  }
+  .btn-new-session:hover { background: #353738; }
+
+  .app-nav {
+    padding: 6px 8px 10px;
+    border-bottom: 1px solid var(--border-soft);
+    gap: 2px;
+  }
+  .nav-item {
+    min-height: 27px;
+    padding: 3px 6px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .nav-item:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+  }
+
+  .spaces-section { padding: 0 8px 8px; }
+  .spaces-head { padding-top: 5px; padding-bottom: 4px; }
+  .section-head {
+    padding: 4px 2px 6px;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text-muted);
+  }
+  .section-actions { gap: 0; }
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: var(--text-muted);
+  }
+  .icon-btn svg { display: block; }
+  .space-search-row { padding: 0 2px 6px; }
+  .search-input {
+    height: 28px;
+    padding: 0 8px;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font-size: 12px;
+  }
+  .search-input::placeholder { color: var(--text-muted); }
+
+  .groups-list { gap: 6px; }
+  .group-card {
+    border: 1px solid #3b3d3e;
+    border-left: 1px solid #3b3d3e;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--gc) 8%, var(--bg-sidebar));
+  }
+  .group-card:hover {
+    border-color: #4a4c4d;
+    border-left-color: #4a4c4d;
+  }
+  .group-head {
+    min-height: 27px;
+    padding: 4px 8px 4px 5px;
+    background: transparent;
+    border-radius: 8px 8px 0 0;
+  }
+  .group-card.collapsed .group-head { border-radius: 8px; }
+  .synthetic-group .group-head { border-radius: 8px 8px 0 0; }
+  .group-drag { color: var(--text-dim); }
+  .group-dot { width: 7px; height: 7px; }
+  .group-name { font-size: 12px; color: var(--text); }
+  .group-count {
+    padding: 1px 5px;
+    background: color-mix(in srgb, var(--gc) 16%, transparent);
+    color: var(--text-muted);
+    font-size: 10px;
+  }
+  .group-body { padding: 0 4px 3px; }
+  .group-empty { color: var(--text-dim); }
+
+  .space-card {
+    min-height: 27px;
+    gap: 7px;
+    padding: 2px 7px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-muted);
+    box-shadow: none;
+  }
+  .space-card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: transparent;
+  }
+  .space-card.selected {
+    background: rgba(255, 255, 255, 0.10);
+    border-color: transparent;
+    box-shadow: inset 2px 0 0 var(--gc, var(--accent));
+  }
+  .space-card.selected .space-title { color: var(--text); }
+  .space-title { font-size: 12px; }
+  .folder-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    color: var(--text-muted);
+    opacity: 0.9;
+  }
+  .folder-ico svg { display: block; }
+  .badge-count {
+    padding: 1px 5px;
+    background: color-mix(in srgb, var(--gc, #6e6e76) 16%, transparent);
+    color: var(--text-muted);
+    font-size: 10px;
+  }
+  .space-running { color: var(--accent); font-size: 10px; }
+  .mini-spinner {
+    width: 9px;
+    height: 9px;
+    border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+    border-top-color: var(--accent);
+  }
+  .space-chevron { color: var(--text-dim); }
+  .group-del { opacity: 0; }
+  .group-card:hover .group-del,
+  .group-card:focus-within .group-del { opacity: 1; }
+
+  .app-footer {
+    gap: 7px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--border-soft);
+    background: var(--bg-sidebar);
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .footer-user { color: var(--text-muted); flex: none; }
+
+  .detail-head {
+    min-height: 40px;
+    padding: 0 8px 0 12px;
+    border-bottom: 0;
+    gap: 8px;
+  }
+  .detail-title { font-size: 13px; gap: 6px; }
+  .detail-title .folder-ico { color: var(--text-muted); }
+  .detail-title .name { font-weight: 600; }
+  .detail-actions { gap: 2px; }
+  .detail-actions .icon-btn { width: 28px; height: 28px; }
+  .detail-search-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    margin: 0 10px 6px;
+    padding: 0 7px;
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-muted);
+  }
+  .detail-search-row .search-ico { display: inline-flex; flex: none; color: var(--text-muted); }
+  .detail-search-row .search-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    outline: none;
+  }
+  .detail-search-row .search-input:focus { border: 0; }
+  .detail-sub {
+    padding: 0 12px 4px;
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--text-dim);
+  }
+  .detail-sub-order { color: var(--text-dim); }
+  .detail-list { padding: 0 6px 12px; gap: 1px; }
+  .session-row {
+    gap: 6px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 5px;
+  }
+  .session-row:hover { background: var(--bg-hover); }
+  .session-row.active {
+    background: rgba(255, 255, 255, 0.14);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .session-dot { margin-top: 6px; border-color: var(--text-dim); }
+  .session-dot.dot-active { border-color: var(--accent); background: var(--accent); }
+  .session-title { font-size: 12px; line-height: 18px; }
+  .session-row.active .session-title { color: var(--text); }
+  .session-actions {
+    height: 24px;
+    padding: 1px;
+    border-radius: 6px;
+    background: var(--bg-sidebar);
+    box-shadow: inset 0 0 0 0.5px var(--border);
+  }
+  .session-actions .mini-btn { width: 22px; height: 22px; }
+  .session-meta-line { margin-top: 0; min-height: 20px; font-size: 11px; }
+  .session-meta-text { color: var(--text-dim); }
+  .empty-hint { color: var(--text-dim); }
+
+  .active-strip {
+    height: 56px;
+    align-items: center;
+    padding: 4px 10px 5px 12px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border);
+  }
+  .active-strip .active-tabs {
+    height: 100%;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .active-strip .active-tabs::-webkit-scrollbar { display: none; }
+  .active-tab {
+    --gc: #6e6e76;
+    flex: 0 0 244px;
+    height: 46px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: stretch;
+    padding: 0;
+    background: var(--bg-panel);
+    border: 1.5px solid var(--gc);
+    border-radius: 8px;
+    color: var(--text);
+    text-align: left;
+    opacity: 0.82;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .active-tab:hover { background: #353738; opacity: 1; }
+  .active-tab.selected {
+    background: #403e37;
+    box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--gc) 55%, #fff);
+    opacity: 1;
+  }
+  .active-tab.selected .active-tab-title { color: #fff; }
+  .active-tab-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    padding: 3px 2px 3px 9px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .active-tab-main:focus { outline: none; }
+  .active-tab-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .tab-status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: none;
+    background: var(--text-dim);
+  }
+  .tab-status-dot.running {
+    background: var(--accent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  .tab-status-dot.waiting {
+    background: var(--yellow);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--yellow) 16%, transparent);
+  }
+  .active-tab-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status-pill {
+    padding: 1px 6px;
+    font-size: 9px;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+  .pill-running { background: var(--accent-soft); color: var(--accent); }
+  .pill-waiting { background: rgba(230, 193, 90, 0.14); color: var(--yellow); }
+  .active-tab-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 10.5px;
+    line-height: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .active-tab-meta .meta-sep { color: var(--text-dim); }
+  .active-tab-close {
+    flex: none;
+    align-self: center;
+    width: 20px;
+    height: 20px;
+    margin-right: 3px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .active-tab-close:hover { background: var(--bg-hover); color: var(--text); }
+  .active-empty {
+    align-self: center;
+    padding: 0 4px;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+
+  .conversation-head {
+    padding: 10px 16px 0;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .conversation-head-row { gap: 8px; }
+  .conversation-title { font-size: 13px; font-weight: 600; }
+  .conversation-title { flex: 0 1 auto; min-width: 0; }
+  .conversation-mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--text-muted);
+    font-size: 11.5px;
+  }
+  .conversation-mode-icon { font-size: 12px; color: var(--text-dim); }
+  .conversation-spacer { flex: 1; }
+  .conversation-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+  .conversation-actions .icon-btn { width: 28px; height: 28px; color: var(--text-muted); }
+  .conversation-tabs { gap: 16px; margin-top: 6px; }
+  .conv-tab {
+    padding: 5px 0 8px;
+    border-bottom-width: 1px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .conv-tab.on { color: var(--text); border-bottom-color: var(--accent); }
+  .conv-more { padding: 5px 0 8px; color: var(--text-dim); font-size: 12px; }
+
+  .conversation-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0;
+    background: var(--bg-content);
+  }
+  .chat-stream {
+    width: min(880px, 64%);
+    margin: 0 auto;
+    padding-top: 190px;
+  }
+  .chat-analysis {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 11px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .chat-spark { color: var(--text-dim); }
+  .chat-thinking {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding-left: 18px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  .chat-arrow { color: var(--text-dim); }
+  .chat-empty {
+    margin-top: 150px;
+    text-align: center;
+    color: var(--text-muted);
+  }
+  .chat-empty-title { margin-bottom: 5px; color: var(--text); font-size: 13px; font-weight: 500; }
+  .chat-empty-text { font-size: 12px; }
+
+  .env-card {
+    position: absolute;
+    top: 24px;
+    right: 20px;
+    width: 250px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-sidebar);
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .env-title { margin-bottom: 8px; color: var(--text); font-size: 12px; font-weight: 600; }
+  .env-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 6px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .env-row svg { flex: none; color: var(--text-muted); }
+  .env-workspace, .env-path { overflow: hidden; text-overflow: ellipsis; }
+  .env-sep { color: var(--text-dim); }
+  .env-grow { flex: 1; }
+  .env-branch { color: var(--text); }
+  .env-label { color: var(--text-dim); }
+  .env-add { color: var(--text-muted); }
+  .env-del { color: var(--accent); }
+
+  .composer-area {
+    flex: none;
+    padding: 0 20px 18px;
+    background: var(--bg-content);
+  }
+  .composer-card {
+    width: min(912px, calc(64% + 32px));
+    margin: 0 auto;
+    padding: 12px 12px 8px;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    background: var(--bg-content);
+  }
+  .composer-placeholder { color: var(--text-muted); font-size: 12px; }
+  .composer-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .composer-plus { color: var(--text-muted); font-size: 16px; }
+  .composer-access { display: inline-flex; align-items: center; gap: 5px; }
+  .composer-cost { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); }
+  .composer-coin { color: #6f9fff; }
+  .composer-grow { flex: 1; }
+  .composer-model { color: var(--text-muted); }
+  .composer-effort { color: var(--text-dim); }
+  .composer-effort.active {
+    padding: 1px 5px;
+    border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    border-radius: 3px;
+    color: var(--accent);
+  }
+  .composer-send {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    border-radius: 5px;
+    background: #555555;
+    color: #d2d2d2;
+    font-size: 9px;
+  }
+
+  @media (max-width: 1100px) {
+    .sidebar-frame { width: 250px; }
+    .detail-panel { width: 300px; }
+    .detail-panel.closed { width: 0; }
+    .env-card { display: none; }
+    .chat-stream { width: min(760px, 100%); }
+  }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>DSH · Рабочие пространства — группы + активные вкладки</h1>
+  <p>
+    Пространства объединены в цветные группы. Пространства можно перетаскивать между группами
+    и менять их порядок; группы можно сворачивать, переименовывать и перетаскивать.
+    Кнопка «⋯» у пространства — быстрое перемещение в группу. Активные сессии вынесены
+    отдельной полосой над основной областью: вкладка сразу открывает сессию. Сайдбар
+    оставлен только для пространств; при выборе пространства слева поверх основной области
+    открывается дополнительная панель его сессий; клик вне панели закрывает её. Штатная
+    шапка чата показана схематично. Поиск в сайдбаре ищет по названию и тексту сессий.
+    В строке сессии на нижней линии всегда видна полоса быстрых действий (⋯, закрепить, архив,
+    удалить); меню действий сохраняет переименование, форк, архив, закрепление, удаление,
+    отметку прочитанным и копирование ID; в меню пространства также добавление пространства
+    и показ папки. Архивные сессии открываются кнопкой «Архив» в панели.
+    Сессии без пространства показываются в предопределённой группе «Разгруппированные»;
+    группа «Без группы» остаётся для пространств без группы. Режимы группировки и ручного порядка убраны.
+    Проценты и фазы прогресса убраны: в DSH для них нет данных.
+  </p>
+</header>
+
+<div class="app-shell">
+
+  <!-- ================= Сайдбар ================= -->
+  <aside class="sidebar-frame">
+
+    <div class="app-top">
+      <div class="app-brand">
+        <div class="app-brand-identity">
+          <svg class="app-logo" width="24" height="17.66" viewBox="0 0 23.16 17.04" fill="none" aria-hidden="true">
+            <path d="M22.9168 1.43018C22.6713 1.31018 22.5658 1.53918 22.4223 1.65519C22.3733 1.69269 22.3318 1.74169 22.2903 1.78669C21.9317 2.1697 21.5127 2.42121 20.9657 2.39121C20.1657 2.34621 19.4827 2.59771 18.8787 3.20973C18.7502 2.45521 18.3236 2.0047 17.6746 1.71569C17.3351 1.56568 16.9916 1.41518 16.7536 1.08867C16.5876 0.856163 16.5421 0.597155 16.4591 0.341647C16.4061 0.187643 16.3536 0.0301382 16.1761 0.00363739C15.9836 -0.0263635 15.9081 0.135141 15.8326 0.270145C15.5306 0.822162 15.4136 1.43018 15.4251 2.0462C15.4516 3.43174 16.0366 4.53527 17.1991 5.3203C17.3311 5.4103 17.3651 5.5003 17.3236 5.63181C17.2441 5.90231 17.1501 6.16482 17.0671 6.43533C17.0141 6.60784 16.9351 6.64584 16.7501 6.57033C16.1121 6.30383 15.5611 5.90931 15.074 5.4328C14.2475 4.63328 13.5 3.75075 12.568 3.05973C12.349 2.89822 12.13 2.74822 11.9034 2.60522C10.9524 1.68169 12.028 0.923165 12.277 0.833162C12.5375 0.739159 12.3675 0.41615 11.5259 0.42015C10.6844 0.42365 9.91439 0.705658 8.93286 1.08117C8.78935 1.13767 8.63835 1.17867 8.48384 1.21267C7.59332 1.04367 6.66829 1.00617 5.70226 1.11517C3.88321 1.31768 2.43016 2.1777 1.36213 3.64575C0.0790928 5.4103 -0.222916 7.41536 0.146595 9.50642C0.535106 11.7105 1.66014 13.535 3.38869 14.9616C5.18125 16.4406 7.24581 17.1657 9.60138 17.0266C11.0319 16.9441 12.6245 16.7526 14.421 15.2321C14.874 15.4576 15.3496 15.5476 16.1381 15.6151C16.7456 15.6716 17.3306 15.5851 17.7836 15.4911C18.4931 15.3411 18.4441 14.6841 18.1876 14.5636C16.1081 13.595 16.5646 13.9891 16.1496 13.67C17.2061 12.42 18.8202 10.1979 19.3182 7.17235C19.3672 6.83834 19.4297 6.36783 19.4222 6.09732C19.4182 5.93231 19.4562 5.86831 19.6447 5.84931C20.1657 5.78931 20.6712 5.64681 21.1357 5.3913C22.4833 4.65528 23.0268 3.44624 23.1548 1.9972C23.1738 1.77569 23.1508 1.54668 22.9168 1.43018ZM11.1749 14.4736C9.15936 12.889 8.18184 12.3675 7.77832 12.39C7.40081 12.4125 7.46881 12.8445 7.55182 13.126C7.63882 13.404 7.75182 13.5955 7.91033 13.8396C8.01983 14.0011 8.09533 14.2411 7.80083 14.4216C7.15181 14.8231 6.02327 14.2866 5.97027 14.2601C4.65673 13.4865 3.5587 12.4655 2.78467 11.069C2.03715 9.72493 1.60314 8.28289 1.53164 6.74384C1.51264 6.37233 1.62214 6.24082 1.99215 6.17332C2.47916 6.08332 2.98118 6.06432 3.46769 6.13582C5.52476 6.43633 7.27581 7.35586 8.74385 8.8129C9.58188 9.64243 10.2159 10.634 10.8689 11.6025C11.5634 12.631 12.3105 13.611 13.262 14.4146C13.598 14.6961 13.866 14.9101 14.1225 15.0681C13.349 15.1546 12.058 15.1731 11.1749 14.4746L11.1749 14.4736ZM12.141 8.25988C12.141 8.09488 12.273 7.96338 12.439 7.96338C12.4765 7.96338 12.5105 7.97088 12.541 7.98188C12.5825 7.99688 12.6205 8.01938 12.6505 8.05338C12.7035 8.10588 12.7335 8.18088 12.7335 8.25988C12.7335 8.42489 12.6015 8.55639 12.4355 8.55639C12.2695 8.55639 12.141 8.42489 12.141 8.25988ZM15.1415 9.79893C14.949 9.87793 14.7565 9.94544 14.5715 9.95294C14.2845 9.96794 13.9715 9.85143 13.8015 9.70893C13.5375 9.48742 13.3485 9.36342 13.2695 8.97691C13.2355 8.8119 13.2545 8.55639 13.2845 8.40989C13.3525 8.09438 13.277 7.89187 13.0545 7.70787C12.8735 7.55786 12.643 7.51636 12.39 7.51636C12.2955 7.51636 12.209 7.47486 12.1445 7.44136C12.039 7.38886 11.9519 7.25735 12.035 7.09585C12.0615 7.04335 12.19 6.91584 12.22 6.89334C12.5635 6.69784 12.9595 6.76184 13.326 6.90834C13.6655 7.04735 13.9225 7.30236 14.292 7.66287C14.6695 8.09838 14.7375 8.21838 14.9525 8.54539C15.1225 8.8009 15.277 9.06341 15.3831 9.36392C15.4471 9.55142 15.3641 9.70493 15.1415 9.79893Z" fill="currentColor"/>
+          </svg>
+          <div class="app-brand-text">
+            <div class="app-title">Локальная сборка DSH</div>
+            <div class="app-version">0.3.0-rc.2</div>
+          </div>
+        </div>
+        <button class="icon-btn app-collapse" type="button" title="Свернуть боковую панель" aria-label="Свернуть боковую панель">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor"/>
+            <path d="M6 3v10" stroke="currentColor"/>
+          </svg>
+        </button>
+      </div>
+      <button class="btn-new-session js-new-session-global">＋ Новая сессия</button>
+    </div>
+
+    <nav class="app-nav">
+      <div class="nav-item">✦ Плагины</div>
+      <div class="nav-item">◷ Задачи автоматизации</div>
+      <div class="nav-item">⑂ Код-ревью</div>
+      <div class="nav-item">▦ Раскладки Онтошип</div>
+      <div class="nav-item">⋯ Ещё</div>
+    </nav>
+
+    <div class="sidebar-scroll">
+      <!-- Пространства -->
+      <section class="spaces-section">
+        <div class="spaces-top">
+          <div class="section-head spaces-head">
+            <span>Рабочие пространства</span>
+            <div class="section-actions">
+              <button class="icon-btn js-space-search-toggle" title="Поиск сеансов" aria-label="Поиск сеансов">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-linecap="round"/></svg>
+              </button>
+              <button class="icon-btn js-add-workspace" title="Добавить пространство" aria-label="Добавить пространство">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 4.5h4l1.3 1.4h7.7v6.4c0 .6-.5 1.1-1.1 1.1H2.6c-.6 0-1.1-.5-1.1-1.1V4.5Z" stroke="currentColor" stroke-linejoin="round"/><path d="M11 8.8v3.2M9.4 10.4h3.2" stroke="currentColor" stroke-linecap="round"/></svg>
+              </button>
+              <button class="icon-btn js-new-group" title="Новая группа" aria-label="Новая группа">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-search-row js-space-search-row">
+            <input class="search-input js-space-search" placeholder="Поиск названий сеансов" aria-label="Поиск названий сеансов" />
+          </div>
+        </div>
+
+        <div class="groups-list" id="groupsList"></div>
+      </section>
+    </div>
+
+    <footer class="app-footer">
+      <svg class="footer-user" width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="5.2" r="2.4" stroke="currentColor"/>
+        <path d="M3.2 13.2c.5-2.2 2.2-3.5 4.8-3.5s4.3 1.3 4.8 3.5" stroke="currentColor" stroke-linecap="round"/>
+      </svg>
+      <span>Вошёл в DeepSeek</span>
+    </footer>
+  </aside>
+
+  <div class="main-stack">
+
+  <!-- ================= Дополнительная панель сессий слева ================= -->
+  <section class="detail-panel" id="detailPanel">
+
+    <header class="detail-head">
+      <div class="detail-title">
+        <span class="folder-ico" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M1.5 4.2c0-.7.6-1.2 1.2-1.2h2.9L7 4.4h5.3c.6 0 1.2.5 1.2 1.2v6.2c0 .7-.6 1.2-1.2 1.2H2.7c-.7 0-1.2-.5-1.2-1.2V4.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="name js-detail-space-name">deepseek-harness</span>
+        <span class="badge badge-count js-detail-count">6</span>
+      </div>
+      <div class="detail-actions">
+        <button class="icon-btn js-detail-new-session" title="Новая сессия" aria-label="Новая сессия">＋</button>
+        <button class="icon-btn js-close-detail" title="Закрыть панель" aria-label="Закрыть панель">✕</button>
+      </div>
+    </header>
+
+    <div class="detail-search-row">
+      <span class="search-ico" aria-hidden="true">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="4.5" stroke="currentColor"/><path d="m10.5 10.5 3 3" stroke="currentColor" stroke-linecap="round"/></svg>
+      </span>
+      <input class="search-input js-detail-search" placeholder="Поиск названий сеансов" aria-label="Поиск названий сеансов" />
+    </div>
+
+    <div class="detail-sub" id="detailSub"></div>
+
+    <div class="detail-list" id="detailList"></div>
+  </section>
+
+  <!-- ================= Основная область ================= -->
+  <section class="main-frame">
+
+    <div class="active-strip" id="activeStrip">
+      <div class="active-tabs" id="activeTabs"></div>
+      <div class="active-empty" id="activeEmpty" hidden>Нет открытых сессий</div>
+    </div>
+
+    <header class="conversation-head">
+      <div class="conversation-head-row">
+        <span class="conversation-title js-main-title">deepseek-harness</span>
+        <span class="conversation-mode"><span class="conversation-mode-icon" aria-hidden="true">⚙</span>Стандартный режим</span>
+        <span class="conversation-spacer"></span>
+        <div class="conversation-actions" aria-label="Действия чата">
+          <button class="icon-btn" type="button" title="Параметры" aria-label="Параметры">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-linecap="round"/><circle cx="5" cy="4" r="1.4" fill="currentColor"/><circle cx="11" cy="8" r="1.4" fill="currentColor"/><circle cx="7" cy="12" r="1.4" fill="currentColor"/></svg>
+          </button>
+          <button class="icon-btn" type="button" title="Ещё" aria-label="Ещё">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="3" cy="8" r="1" fill="currentColor"/><circle cx="8" cy="8" r="1" fill="currentColor"/><circle cx="13" cy="8" r="1" fill="currentColor"/></svg>
+          </button>
+          <button class="icon-btn" type="button" title="Скрыть боковую панель" aria-label="Скрыть боковую панель">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor"/><path d="M10 3v10" stroke="currentColor"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="conversation-tabs">
+        <span class="conv-tab on">Чат</span>
+        <span class="conv-tab">Траектория</span>
+        <span class="conv-tab">Статистика</span>
+        <span class="conv-more">…</span>
+      </div>
+    </header>
+
+    <div class="conversation-body">
+      <aside class="env-card" id="envCard" aria-label="Среда">
+        <div class="env-title">Среда</div>
+        <div class="env-row">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 4.2c0-.7.6-1.2 1.2-1.2h2.9L7 4.4h5.3c.6 0 1.2.5 1.2 1.2v6.2c0 .7-.6 1.2-1.2 1.2H2.7c-.7 0-1.2-.5-1.2-1.2V4.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+          <span class="env-workspace" id="envWorkspace">deepseek-harness</span><span class="env-sep">·</span><span class="env-path">~/home/dev/…</span>
+        </div>
+        <div class="env-row">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M5 2v9a2 2 0 0 0 2 2h4M11 2v4" stroke="currentColor" stroke-linecap="round"/><circle cx="5" cy="2.5" r="1.2" fill="currentColor"/><circle cx="11" cy="2.5" r="1.2" fill="currentColor"/><circle cx="11" cy="14" r="1.2" fill="currentColor"/></svg>
+          <span class="env-branch">master</span><span class="env-grow"></span><span class="env-label">Каталог про…</span>
+        </div>
+        <div class="env-row">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor"/><path d="M5 6h6M5 8.5h6M5 11h4" stroke="currentColor" stroke-linecap="round"/></svg>
+          <span>Локальные изменения</span><span class="env-grow"></span><span class="env-add">+144</span><span class="env-del">-4</span>
+        </div>
+      </aside>
+      <div class="chat-stream">
+        <div class="chat-analysis"><span class="chat-spark" aria-hidden="true">◈</span> Анализ запроса</div>
+        <div class="chat-thinking"><span class="chat-arrow" aria-hidden="true">↳</span> <span class="js-reasoning-text">Глубокое размышление в течение 2 с …</span></div>
+        <div class="chat-empty" id="chatEmpty" hidden>
+          <div class="chat-empty-title">Нет активной вкладки</div>
+          <div class="chat-empty-text">Откройте сеанс в списке слева. Панель вкладок останется на месте.</div>
+        </div>
+        <span class="js-main-meta" hidden></span>
+      </div>
+    </div>
+    <div class="composer-area" id="composerArea">
+      <div class="composer-card">
+        <div class="composer-placeholder">Отправьте сообщение или запустите задачу, /команды, @файлы или сеансы</div>
+        <div class="composer-controls">
+          <span class="composer-plus" aria-hidden="true">＋</span>
+          <span class="composer-access"><span aria-hidden="true">⛨</span> Полный доступ <span aria-hidden="true">⌄</span></span>
+          <span class="composer-cost"><span class="composer-coin" aria-hidden="true">◉</span> ¥4.74</span>
+          <span class="composer-grow"></span>
+          <span class="composer-model">DeepSeek V4.1 Flash 1214 <span aria-hidden="true">⌄</span></span>
+          <span class="composer-effort">Low</span>
+          <span class="composer-effort active">High</span>
+          <span class="composer-effort">Max</span>
+          <span class="composer-send" aria-hidden="true">■</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+</div>
+
+<!-- ================= Контракт API для бэкенда ================= -->
+<section class="contract" id="api-contract" aria-label="Контракт API для бэкенда">
+  <details>
+    <summary>Контракт API для бэкенда</summary>
+    <p class="contract-note">
+      Макет меняет и читает данные только через мок-хост в скрипте ниже; он реализует этот контракт.
+      Новое для бэкенда — Remote-пространство имён <code>workspaceGroups</code>. Остальные данные
+      экран берёт из существующих <code>workspace</code> и <code>session</code> API.
+    </p>
+
+    <h3>workspaceGroups (новый Remote namespace)</h3>
+    <table class="contract-table">
+      <thead>
+        <tr><th>Метод</th><th>Запрос</th><th>Ответ</th><th>Семантика</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>follow</code> (stream)</td>
+          <td>—</td>
+          <td><code>WorkspaceGroupsFollowFrame</code></td>
+          <td>Новое поколение начинается ровно одним <code>baseline</code>. Каждое изменение состояния
+            присылает один полный <code>layout</code>. Курсора нет: переподключение начинает новое поколение
+            с <code>baseline</code>, клиент заменяет раскладку целиком.</td>
+        </tr>
+        <tr>
+          <td><code>create</code></td>
+          <td><code>{ title: string }</code></td>
+          <td><code>{ group, layout }</code></td>
+          <td>Добавляет группу в конец <code>groups</code>; <code>groupId</code> и <code>color</code> назначает
+            хост. Ошибки: <code>invalid-title</code>, <code>name-conflict</code>.</td>
+        </tr>
+        <tr>
+          <td><code>rename</code></td>
+          <td><code>{ groupId, title }</code></td>
+          <td><code>{ group, layout }</code></td>
+          <td>Меняет только <code>title</code>; порядок, цвет и состав группы не меняются.
+            Ошибки: <code>not-found</code>, <code>invalid-title</code>, <code>name-conflict</code>.</td>
+        </tr>
+        <tr>
+          <td><code>delete</code></td>
+          <td><code>{ groupId }</code></td>
+          <td><code>{ layout }</code></td>
+          <td>Удаляет группу; её пространства дописываются в конец <code>ungroupedWorkspaceIds</code>
+            в прежнем порядке. Ошибка: <code>not-found</code>.</td>
+        </tr>
+        <tr>
+          <td><code>moveWorkspace</code></td>
+          <td><code>{ workspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId }</code></td>
+          <td><code>{ layout }</code></td>
+          <td>Вынимает пространство из текущего списка и вставляет в целевой перед
+            <code>beforeWorkspaceId</code>; без якоря — в конец. <code>groupId: null</code> — «Без группы».
+            Ошибка: <code>move-invalid</code>.</td>
+        </tr>
+        <tr>
+          <td><code>moveGroup</code></td>
+          <td><code>{ groupId, beforeGroupId?: GroupId }</code></td>
+          <td><code>{ layout }</code></td>
+          <td>Переставляет группу перед якорем; без якоря — в конец списка групп.
+            Ошибки: <code>not-found</code>, <code>group-move-invalid</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Типы</h3>
+    <pre>type WorkspaceId = string   // opaque; from the existing workspace API
+type GroupId = string       // opaque; assigned by the host
+type GroupColor = '#e08b46' | '#4fb3a5' | '#6b9ff0' | '#b07cf0'
+                | '#4ea86b' | '#e0729a' | '#e6c15a' | '#52b8d8'
+
+interface WorkspaceGroupView {
+  groupId: GroupId
+  title: string               // trimmed, 1..40 Unicode code points, unique among groups
+  color: GroupColor           // fixed at creation
+  workspaceIds: WorkspaceId[] // ordered members
+}
+
+interface WorkspaceGroupsLayout {
+  groups: WorkspaceGroupView[]         // display order
+  ungroupedWorkspaceIds: WorkspaceId[] // display order; rendered after the groups
+}
+
+type WorkspaceGroupsFollowFrame =
+  | { type: 'baseline'; value: WorkspaceGroupsLayout }
+  | { type: 'layout'; value: WorkspaceGroupsLayout }</pre>
+
+    <h3>Инварианты</h3>
+    <ul>
+      <li>Каждое зарегистрированное пространство ровно один раз встречается либо в одной группе, либо в
+        <code>ungroupedWorkspaceIds</code>; чужих и неизвестных id в раскладке нет. Новое пространство из
+        существующего Workspace API попадает в конец <code>ungroupedWorkspaceIds</code>, удалённое исчезает из
+        своего списка; оба случая присылают <code>layout</code>.</li>
+      <li>Порядок — это порядок массивов: <code>groups</code> в порядке отображения, <code>workspaceIds</code>
+        и <code>ungroupedWorkspaceIds</code> — порядок карточек. Пустая группа существует до явного удаления.</li>
+      <li><code>title</code> обрезается по краям, содержит 1..40 кодовых точек Unicode и уникален по точному
+        совпадению обрезанных названий среди групп. Невалидный запрос ничего не меняет и кадр не присылает.</li>
+      <li>Цвет назначает хост: первый цвет палитры, которого нет ни у одной группы; если заняты все восемь —
+        <code>palette[groupCount % 8]</code>, где <code>groupCount</code> — число групп до создания. Позже цвет
+        не меняется. Цвета синтетических групп зарезервированы и в палитру не входят: «Без группы» —
+        <code>#6e6e76</code>, «Разгруппированные» — <code>#8f7f6a</code>; хост их не назначает новым группам.</li>
+      <li>Мутации на хосте выполняются последовательно. Ответ мутации возвращает тот же <code>layout</code>,
+        что уходит в кадре этого изменения. Невалидный вызов кадр не присылает.</li>
+      <li><code>moveWorkspace</code>: неизвестное пространство, неизвестная группа, якорь не из целевого
+        списка или якорь, равный перемещаемому, — ошибка. Перемещение на текущее место — успешный no-op.
+        <code>moveGroup</code>: <code>beforeGroupId</code>, равный <code>groupId</code>, — ошибка.</li>
+      <li>Ошибки приходят как типизированные <code>RemoteError</code> с кодами:
+        <code>'workspace-group/not-found' { groupId }</code>,
+        <code>'workspace-group/invalid-title' { title, maxLength: 40 }</code>,
+        <code>'workspace-group/name-conflict' { title }</code>,
+        <code>'workspace-group/move-invalid' { workspaceId, groupId, beforeWorkspaceId? }</code>,
+        <code>'workspace-group/group-move-invalid' { groupId, beforeGroupId? }</code>.</li>
+    </ul>
+
+    <h3>Существующие API, которые читает экран</h3>
+    <table class="contract-table">
+      <thead>
+        <tr><th>Данные экрана</th><th>Источник</th><th>Нужные поля и правила</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Пространства</td>
+          <td><code>workspace/follow</code> (<code>baseline</code>, <code>upsert</code>, <code>remove</code>,
+            <code>archived</code>, <code>pinned</code>)</td>
+          <td><code>workspaceId</code>, <code>title</code>, <code>sessionIds</code> — упорядоченный состав сессий
+            пространства; по нему сессия привязывается к пространству. <code>archivedSessionIds</code> и
+            <code>pinnedSessionIds</code> — полные множества из baseline и инкрементов.</td>
+        </tr>
+        <tr>
+          <td>Строка сессии</td>
+          <td>Каталог и статусы сессий: <code>session/list</code>, поток статусов, pending-взаимодействия,
+            <code>sessionStatus/follow</code></td>
+          <td>Собирается в <code>{ sessionId, title, blank, updatedAt, running, pendingInteraction, unread }</code>.
+            <code>title</code> — сохранённое название (пусто у пустой сессии); <code>updatedAt</code> — миллисекунды
+            эпохи последнего сообщения или steer пользователя; <code>pendingInteraction</code> — только
+            <code>approval</code>, <code>plan-review</code>, <code>question</code>, иначе <code>null</code>.
+            <code>unread</code> — непрочитанное завершение или ручная отметка из записи чтения.
+            Пустые сессии показываются локализованной подписью и не попадают в поиск.</td>
+        </tr>
+        <tr>
+          <td>Действия сессии</td>
+          <td>Существующие вызовы: <code>workspace/pinSession</code>, <code>workspace/unpinSession</code>,
+            <code>workspace/archiveSession</code>, <code>workspace/unarchiveSession</code>, <code>session/rename</code>,
+            <code>session/fork</code>, <code>session/delete</code>, <code>sessionStatus/mark</code></td>
+          <td>Полоса быстрых действий на нижней линии строки рядом со временем/статусом: ⋯,
+            закрепить/открепить, в архив/вернуть из архива, удалить; видна всегда, не только при наведении.
+            Меню «⋯»: закрепить/открепить, переименовать, отметить прочитанным/непрочитанным, форк,
+            копировать ID (локально), в архив/вернуть из архива, удалить. У пустой сессии действий нет;
+            расширения меню из других плагинов сохраняются.</td>
+        </tr>
+        <tr>
+          <td>Меню пространства</td>
+          <td>Существующие <code>workspace/rename</code>, <code>workspace/delete</code> и directory flow для
+            добавления пространства; перемещение в группу — <code>workspaceGroups/moveWorkspace</code></td>
+          <td>Пункты: выбор группы, новая группа, новая сессия, переименовать, показать в папке (вклад
+            <code>ui-open-in-app</code>, если собран), удалить пространство. Кнопка добавления пространства
+            в заголовке секции открывает существующий выбор каталога и создаёт пространство через
+            <code>workspace/create</code>.</td>
+        </tr>
+        <tr>
+          <td>Поиск по тексту сессий</td>
+          <td><code>session/search({ query }, signal)</code></td>
+          <td><code>{ items: [{ sessionId, snippet }], hasMore }</code>; не более 20 результатов, сниппет до
+            240 кодовых точек. Клиент ждёт 250 мс после ввода, отменяет предыдущий запрос, объединяет ответ
+            с локальными совпадениями по названию; при ошибке оставляет совпадения по названию.
+            Архивные и пустые сессии в поиск не входят.</td>
+        </tr>
+        <tr>
+          <td>Новая сессия</td>
+          <td><code>session/create({ workspaceId })</code></td>
+          <td>Возвращает <code>{ sessionId }</code>; пустая строка сессии появляется из потока каталога/статусов
+            и затем выбирается.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Только во фронте</h3>
+    <ul>
+      <li>Выбранные пространство и сессия, открытие панели сессий, свёрнутость групп и «Без группы», строки
+        поиска, режим архива, inline-переименование группы, сессии и пространства, drag, контекстное меню
+        и прокрутка не уходят на бэкенд.</li>
+      <li>Статус выводится из строки сессии: <code>pendingInteraction !== null</code> → «Ждёт ввода»,
+        иначе <code>running</code> → «Работает», иначе сессия простоя; активны первые два случая.</li>
+      <li>Полоса активных вкладок сортируется по <code>updatedAt</code> по убыванию, при равенстве — по порядку
+        раскладки (группы, пространства, <code>sessionIds</code>). Список сессий пространства — активные первыми,
+        внутри активных и остальных закреплённые раньше, затем <code>updatedAt</code> по убыванию.</li>
+      <li>Архивные сессии в обычный список, активные вкладки и поиск не входят. Кнопка «Архив N» в панели
+        показывает сессии пространства из <code>archivedSessionIds</code>; ↩ или пункт меню возвращают сессию
+        из архива, после чего она снова видна в списке.</li>
+      <li>Сессии без пространства (их id не входит ни в один <code>sessionIds</code> пространства) клиент
+        собирает из каталога и показывает в предопределённой синтетической группе «Разгруппированные» в конце
+        списка. Заголовок группы выбирает панель этих сессий; группа не входит в <code>workspaceGroups</code>,
+        не принимает пространства при перетаскивании, кнопки «Новая сессия» в её панели нет. Её сессии входят
+        в активные вкладки и поиск. Группа «Без группы» по-прежнему содержит пространства без группы.
+        Синтетические группы различаются цветом: «Без группы» — <code>#6e6e76</code>,
+        «Разгруппированные» — <code>#8f7f6a</code>; оба цвета зарезервированы и недоступны автогенерации других групп.</li>
+      <li>Непрочитанная сессия помечается жирным названием и заполненной точкой; отметка не меняет порядок
+        списка и не делает сессию активной.</li>
+      <li>Подписи времени, названия «Новая сессия» и «Без названия», цвет и название синтетического блока
+        «Без группы» (<code>#6e6e76</code>) — представление во фронте. Временное имя новой группы («Новая
+        группа N») генерирует клиент и передаёт в <code>create</code> как <code>title</code>.</li>
+      <li>Совпадения по названию показываются в порядке раскладки, затем результаты <code>session/search</code>
+        в порядке хоста; дубликаты получают сниппет хоста; всего не больше 20.</li>
+    </ul>
+  </details>
+</section>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   * Контракт API — раздел «Контракт API для бэкенда» внизу страницы.
+   * Мок-хост ниже реализует workspaceGroups и отдаёт те поля
+   * существующих workspace/session API, которые читает экран.
+   * ============================================================ */
+
+  const GROUP_COLORS = ['#e08b46', '#4fb3a5', '#6b9ff0', '#b07cf0', '#4ea86b', '#e0729a', '#e6c15a', '#52b8d8'];
+  const GROUP_TITLE_MAX = 40;
+  const UNGROUPED_COLOR = '#6e6e76';
+  const LOOSE_COLOR = '#8f7f6a';
+  const RESERVED_COLORS = [UNGROUPED_COLOR, LOOSE_COLOR];
+  const UNGROUPED_KEY = '__ungrouped'; // UI-only key; the API uses groupId: null
+  const LOOSE_KEY = '__loose'; // UI-only synthetic space for Sessions without a Workspace
+  const LOOSE_TITLE = 'Разгруппированные';
+  const SEARCH_DEBOUNCE_MS = 250;
+  const SEARCH_RESULT_LIMIT = 20;
+  const PENDING_LABELS = {
+    approval: 'Ожидание одобрения',
+    'plan-review': 'План ожидает рассмотрения',
+    question: 'Ожидание ответа'
+  };
+  const WEEKDAYS = ['вс', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+  const ICON_PIN = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke-width="1" aria-hidden="true"><path d="M9.96976 1.70572L13.1554 3.93629L10.9019 8.12317L11.5158 11.605L10.7192 12.7427L2.52767 7.00693L3.3243 5.86922L6.80612 5.25528L9.96976 1.70572Z" stroke="currentColor" stroke-linejoin="round"></path><path d="M6.05285 9.47511C6.27284 9.16094 6.70586 9.08458 7.02003 9.30457C7.3342 9.52455 7.41055 9.95757 7.19057 10.2717L3.98587 14.4708L3.21223 13.9291L6.05285 9.47511Z" fill="currentColor"></path></svg>';
+  const ICON_ARCHIVE = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke-width="1" aria-hidden="true"><path d="M13.5 2.5H2.5C1.94772 2.5 1.5 2.94772 1.5 3.5V4.5C1.5 5.05228 1.94772 5.5 2.5 5.5H13.5C14.0523 5.5 14.5 5.05228 14.5 4.5V3.5C14.5 2.94772 14.0523 2.5 13.5 2.5Z" stroke="currentColor"></path><path d="M2.5 5.5V13.5C2.5 13.7652 2.60536 14.0196 2.79289 14.2071C2.98043 14.3946 3.23478 14.5 3.5 14.5H12.5C12.7652 14.5 13.0196 14.3946 13.2071 14.2071C13.3946 14.0196 13.5 13.7652 13.5 13.5V5.5" stroke="currentColor"></path><path d="M6.5 9.5H9.5" stroke="currentColor"></path></svg>';
+  const ICON_TRASH = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke-width="1" aria-hidden="true"><path d="M1.28149 3.88831H14.7187" stroke="currentColor"></path><path d="M5.41602 3.88833V2.47962C5.41602 2.29282 5.52492 2.11366 5.71876 1.98157C5.9126 1.84948 6.17551 1.77527 6.44964 1.77527H9.55053C9.82466 1.77527 10.0876 1.84948 10.2814 1.98157C10.4753 2.11366 10.5842 2.29282 10.5842 2.47962V3.88833" stroke="currentColor"></path><path d="M2.57349 3.88831L3.19366 13.2943C3.21937 13.5502 3.33952 13.7872 3.53065 13.9593C3.72178 14.1313 3.97016 14.2259 4.22729 14.2246H11.7728C12.0299 14.2259 12.2783 14.1313 12.4694 13.9593C12.6605 13.7872 12.7807 13.5502 12.8064 13.2943L13.4266 3.88831" stroke="currentColor"></path><path d="M6.44946 6.98926V11.1238" stroke="currentColor"></path><path d="M9.55054 6.98926V11.1238" stroke="currentColor"></path></svg>';
+  const ICON_FOLDER = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 4.2c0-.7.6-1.2 1.2-1.2h2.9L7 4.4h5.3c.6 0 1.2.5 1.2 1.2v6.2c0 .7-.6 1.2-1.2 1.2H2.7c-.7 0-1.2-.5-1.2-1.2V4.2Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+
+  /* ===== Мок-хост =====================================================
+   * Реализует контракт из раздела «Контракт API для бэкенда» и
+   * подставляет данные существующих workspace/session API.
+   * ================================================================== */
+  function createMockHost() {
+    const now = Date.now();
+    let sessionSeq = 0;
+    let groupSeq = 0;
+    let workspaceSeq = 0;
+
+    function fixtureTime(label, nowMs) {
+      const text = String(label || '').trim().toLowerCase();
+      if (!text) return nowMs - 30 * 86400000;
+      if (text === 'сейчас' || text === 'только что') return nowMs;
+      if (text === 'вчера') return nowMs - 86400000;
+
+      const clock = /^(\d{1,2}):(\d{2})$/.exec(text);
+      if (clock) {
+        const date = new Date(nowMs);
+        date.setHours(Number(clock[1]), Number(clock[2]), 0, 0);
+        if (date.getTime() > nowMs) date.setDate(date.getDate() - 1);
+        return date.getTime();
+      }
+
+      const weekdays = { 'вс': 0, 'пн': 1, 'вт': 2, 'ср': 3, 'чт': 4, 'пт': 5, 'сб': 6 };
+      if (Object.prototype.hasOwnProperty.call(weekdays, text)) {
+        const date = new Date(nowMs);
+        date.setHours(12, 0, 0, 0);
+        const back = (date.getDay() - weekdays[text] + 7) % 7 || 7;
+        date.setDate(date.getDate() - back);
+        return date.getTime();
+      }
+
+      return nowMs - 30 * 86400000;
+    }
+
+    function seeded(prefix, titles) {
+      return titles.map(function (title, index) {
+        return {
+          sessionId: prefix + '-' + (index + 1),
+          title: title,
+          text: title,
+          updatedAt: fixtureTime(index === 0 ? 'сейчас' : index === 1 ? 'вчера' : 'пн', now)
+        };
+      });
+    }
+
+    const workspaceSeed = [
+      { workspaceId: 'erp-demo', title: 'erp-demo', sessions: seeded('erp-demo', ['Публикация базы 1С через ibcmd', 'Проверка обменов']) },
+      { workspaceId: 'erp-main', title: 'erp-main', sessions: [] },
+      { workspaceId: 'ut-10', title: 'ut-10', sessions: [] },
+      {
+        workspaceId: 'erp-mini', title: 'erp-mini', sessions: [
+          { sessionId: 'erp-pub', title: 'Публикация базы 1С через ibcmd', text: 'Публикация базы 1С через ibcmd, подтверждение операции', pendingInteraction: 'approval', updatedAt: now - 2000 },
+          { sessionId: 'erp-exchange', title: 'Обмен с сайтом новый', text: 'Обмен с сайтом: новые заказы и статусы', updatedAt: fixtureTime('вчера', now) }
+        ]
+      },
+      { workspaceId: 'home', title: 'home', sessions: seeded('home', ['Проверка прав доступа', 'Настройка окружения', 'Разбор ошибки сборки', 'Обновление зависимостей', 'Анализ логов']) },
+      { workspaceId: 'downloads', title: 'downloads', sessions: [] },
+      { workspaceId: 'docs', title: 'docs', sessions: seeded('docs', ['Структура документации']) },
+      { workspaceId: 'areas', title: 'areas', sessions: seeded('areas', ['План работ']) },
+      { workspaceId: 'installers', title: 'installers', sessions: seeded('installers', ['Сборка установщика']) },
+      { workspaceId: 'dev', title: 'dev', sessions: seeded('dev', ['Проверка сборки', 'Настройка окружения']) },
+      { workspaceId: 'work', title: 'work', sessions: [] },
+      { workspaceId: 'cross-project', title: 'cross-project', sessions: seeded('cross-project', ['Сверка контрактов', 'Общий план']) },
+      { workspaceId: 'dealer-network-orders', title: 'dealer-network-orders', sessions: seeded('dealer', ['Синхронизация заказов', 'Отчёт по дилерам']) },
+      { workspaceId: 'zupupg', title: 'zupupg', sessions: seeded('zup', ['Импорт справочника', 'Проверка обмена']) },
+      { workspaceId: 'px-test', title: 'Сайт PX, тестовый', sessions: seeded('px', ['Вёрстка главной']) },
+      { workspaceId: 'rh_torg', title: 'rh_torg', sessions: seeded('rh', ['Парсер цен', 'Выгрузка прайса']) },
+      { workspaceId: 'sot-market', title: 'sot-zcode-marketplace', sessions: [] },
+      { workspaceId: 'ontoship', title: 'ontoship-ntin', sessions: seeded('ont', ['Интеграция Ntin', 'Проверка задач', 'Сборка отчёта']) },
+      { workspaceId: '1C-DSH', title: '1C-DSH', sessions: seeded('1c', ['Обновление плагина Unica', 'Публикация базы 1С']) },
+      { workspaceId: 'tg-game', title: 'tg-game', sessions: seeded('tg', ['Черновик бота']) },
+      { workspaceId: 'subvost', title: 'subvost-xray-tun', sessions: seeded('sub', ['Настройка туннеля']) },
+      {
+        workspaceId: 'deepseek-harness', title: 'deepseek-harness', sessions: [
+          { sessionId: 'ds-run', title: '', blank: false, text: 'Анализ запроса и плана работ', running: true, updatedAt: now - 1000 },
+          { sessionId: 'ds-check', title: 'Проверка обновлений DSH', text: 'Проверка обновлений DSH, сборка индекса', updatedAt: now - 7200000 },
+          { sessionId: 'ds-bugs', title: 'Баги UI и выбор ASR для русского', text: 'Баги интерфейса и выбор ASR для русского языка', unread: true, updatedAt: fixtureTime('вчера', now) },
+          { sessionId: 'ds-roy', title: 'рой по типу кодди', text: 'Рой агентов по типу Кодди', updatedAt: fixtureTime('пн', now) },
+          { sessionId: 'ds-feat', title: 'анализ новых фич', text: 'Анализ новых фич', updatedAt: fixtureTime('вс', now) },
+          { sessionId: 'ds-move', title: 'Перенос dsh и сборки на другой ПК', text: 'Перенос DSH и сборки на другой компьютер', updatedAt: fixtureTime('вс', now) },
+          { sessionId: 'ds-new', blank: true, text: 'Новая пустая сессия', updatedAt: fixtureTime('12:40', now) }
+        ]
+      }
+    ];
+
+    const workspaces = new Map();
+    const sessions = new Map();
+    const searchTexts = new Map();
+
+    for (const seed of workspaceSeed) {
+      const sessionIds = [];
+      for (const def of seed.sessions) {
+        const row = {
+          sessionId: def.sessionId,
+          title: def.title || '',
+          blank: def.blank === true,
+          updatedAt: def.updatedAt,
+          running: def.running === true,
+          pendingInteraction: def.pendingInteraction || null,
+          unread: def.unread === true
+        };
+        sessions.set(row.sessionId, row);
+        searchTexts.set(row.sessionId, def.text || '');
+        sessionIds.push(row.sessionId);
+      }
+      workspaces.set(seed.workspaceId, { workspaceId: seed.workspaceId, title: seed.title, sessionIds: sessionIds });
+    }
+
+    const looseSeed = seeded('loose', [
+      'Разовая сессия без пространства', 'Черновик без пространства', 'Проверка идеи',
+      'Сборка прототипа', 'Разбор заметок', 'Поиск причины ошибки', 'Обсуждение плана',
+      'Подготовка ответа', 'Тестовый запуск'
+    ]);
+    for (const def of looseSeed) {
+      const row = {
+        sessionId: def.sessionId,
+        title: def.title,
+        blank: false,
+        updatedAt: def.updatedAt,
+        running: false,
+        pendingInteraction: null,
+        unread: false
+      };
+      sessions.set(row.sessionId, row);
+      searchTexts.set(row.sessionId, def.text || '');
+    }
+
+    let groups = [
+      { groupId: 'g-1c', title: '1C', color: '#e08b46', workspaceIds: ['erp-demo', 'erp-main', 'ut-10', 'erp-mini'] },
+      { groupId: 'g-userhome', title: 'UserHome', color: '#4fb3a5', workspaceIds: ['home', 'downloads', 'docs', 'areas', 'installers'] }
+    ];
+    let ungroupedWorkspaceIds = [
+      'dev', 'work', 'cross-project', 'dealer-network-orders', 'zupupg', 'px-test', 'rh_torg',
+      'sot-market', 'ontoship', '1C-DSH', 'tg-game', 'subvost', 'deepseek-harness'
+    ];
+    let pinnedSessionIds = ['ds-check'];
+    const archivedSessionIds = [];
+
+    const workspaceListeners = new Set();
+    const layoutListeners = new Set();
+    const sessionListeners = new Set();
+
+    function groupError(code, details) {
+      const error = new Error(code);
+      error.code = code;
+      error.details = details;
+      return error;
+    }
+
+    function workspaceView(workspace) {
+      return {
+        workspaceId: workspace.workspaceId,
+        title: workspace.title,
+        sessionIds: workspace.sessionIds.slice()
+      };
+    }
+
+    function layoutSnapshot() {
+      return {
+        groups: groups.map(function (group) {
+          return {
+            groupId: group.groupId,
+            title: group.title,
+            color: group.color,
+            workspaceIds: group.workspaceIds.slice()
+          };
+        }),
+        ungroupedWorkspaceIds: ungroupedWorkspaceIds.slice()
+      };
+    }
+
+    function sessionSnapshot() {
+      return Array.from(sessions.values(), function (row) { return Object.assign({}, row); });
+    }
+
+    function publishLayout() {
+      layoutListeners.forEach(function (listener) {
+        listener({ type: 'layout', value: layoutSnapshot() });
+      });
+    }
+
+    function publishWorkspace(workspace) {
+      workspaceListeners.forEach(function (listener) {
+        listener({ type: 'upsert', workspace: workspaceView(workspace) });
+      });
+    }
+
+    function publishWorkspaceRemoved(workspaceId) {
+      workspaceListeners.forEach(function (listener) {
+        listener({ type: 'remove', workspaceId: workspaceId });
+      });
+    }
+
+    function publishWorkspaceSet(type, ids) {
+      workspaceListeners.forEach(function (listener) {
+        const frame = { type: type };
+        if (type === 'archived') frame.archivedSessionIds = ids.slice();
+        else frame.pinnedSessionIds = ids.slice();
+        listener(frame);
+      });
+    }
+
+    function publishSession(row) {
+      sessionListeners.forEach(function (listener) {
+        listener({ type: 'upsert', row: Object.assign({}, row) });
+      });
+    }
+
+    function followWorkspace(listener) {
+      listener({
+        type: 'baseline',
+        value: {
+          items: Array.from(workspaces.values(), workspaceView),
+          archivedSessionIds: archivedSessionIds.slice(),
+          pinnedSessionIds: pinnedSessionIds.slice()
+        }
+      });
+      workspaceListeners.add(listener);
+      return function () { workspaceListeners.delete(listener); };
+    }
+
+    function followGroups(listener) {
+      listener({ type: 'baseline', value: layoutSnapshot() });
+      layoutListeners.add(listener);
+      return function () { layoutListeners.delete(listener); };
+    }
+
+    // Mock-only aggregate of the existing session catalog and status streams; it is not a new wire method.
+    function followSessions(listener) {
+      listener({ type: 'baseline', value: { items: sessionSnapshot() } });
+      sessionListeners.add(listener);
+      return function () { sessionListeners.delete(listener); };
+    }
+
+    function cloneGroup(group) {
+      return {
+        groupId: group.groupId,
+        title: group.title,
+        color: group.color,
+        workspaceIds: group.workspaceIds.slice()
+      };
+    }
+
+    function nextGroupId() {
+      let id;
+      do {
+        groupSeq += 1;
+        id = 'g-' + groupSeq.toString(36);
+      } while (groups.some(function (group) { return group.groupId === id; }));
+      return id;
+    }
+
+    function normalizeTitle(raw) {
+      const rawTitle = typeof raw === 'string' ? raw : '';
+      const title = rawTitle.trim();
+      if (title.length === 0 || Array.from(title).length > GROUP_TITLE_MAX) {
+        throw groupError('workspace-group/invalid-title', { title: rawTitle, maxLength: GROUP_TITLE_MAX });
+      }
+      return title;
+    }
+
+    function assertUniqueTitle(title, exceptGroupId) {
+      const conflict = groups.find(function (group) {
+        return group.title === title && group.groupId !== exceptGroupId;
+      });
+      if (conflict) throw groupError('workspace-group/name-conflict', { title: title });
+    }
+
+    function requireGroup(groupId) {
+      const group = groups.find(function (candidate) { return candidate.groupId === groupId; });
+      if (!group) throw groupError('workspace-group/not-found', { groupId: groupId });
+      return group;
+    }
+
+    function pickColor() {
+      const used = new Set(groups.map(function (group) { return group.color; }));
+      const palette = GROUP_COLORS.filter(function (color) {
+        return RESERVED_COLORS.indexOf(color) === -1;
+      });
+      const free = palette.find(function (color) { return !used.has(color); });
+      if (free) return free;
+      return palette[groups.length % palette.length];
+    }
+
+    function currentListOf(workspaceId) {
+      for (const group of groups) {
+        if (group.workspaceIds.indexOf(workspaceId) !== -1) return group.workspaceIds;
+      }
+      if (ungroupedWorkspaceIds.indexOf(workspaceId) !== -1) return ungroupedWorkspaceIds;
+      return null;
+    }
+
+    async function createGroup(request) {
+      const title = normalizeTitle(request && request.title);
+      assertUniqueTitle(title, null);
+      const group = { groupId: nextGroupId(), title: title, color: pickColor(), workspaceIds: [] };
+      groups.push(group);
+      publishLayout();
+      return { group: cloneGroup(group), layout: layoutSnapshot() };
+    }
+
+    async function renameGroup(request) {
+      const group = requireGroup(request && request.groupId);
+      const title = normalizeTitle(request && request.title);
+      assertUniqueTitle(title, group.groupId);
+      group.title = title;
+      publishLayout();
+      return { group: cloneGroup(group), layout: layoutSnapshot() };
+    }
+
+    async function deleteGroup(request) {
+      const group = requireGroup(request && request.groupId);
+      groups.splice(groups.indexOf(group), 1);
+      ungroupedWorkspaceIds.push.apply(ungroupedWorkspaceIds, group.workspaceIds);
+      publishLayout();
+      return { layout: layoutSnapshot() };
+    }
+
+    async function moveWorkspace(request) {
+      const body = request || {};
+      const workspaceId = body.workspaceId;
+      const groupId = body.groupId;
+      const beforeWorkspaceId = body.beforeWorkspaceId;
+      const invalid = function () {
+        return groupError('workspace-group/move-invalid', {
+          workspaceId: workspaceId,
+          groupId: groupId,
+          ...(beforeWorkspaceId === undefined ? {} : { beforeWorkspaceId: beforeWorkspaceId })
+        });
+      };
+      if (groupId === undefined) throw invalid();
+      if (!workspaces.has(workspaceId)) throw invalid();
+      if (groupId !== null && !groups.some(function (group) { return group.groupId === groupId; })) throw invalid();
+      if (beforeWorkspaceId !== undefined && (beforeWorkspaceId === workspaceId || !workspaces.has(beforeWorkspaceId))) {
+        throw invalid();
+      }
+      const target = groupId === null
+        ? ungroupedWorkspaceIds
+        : groups.find(function (group) { return group.groupId === groupId; }).workspaceIds;
+      const targetWithoutMoved = target.filter(function (id) { return id !== workspaceId; });
+      if (beforeWorkspaceId !== undefined && targetWithoutMoved.indexOf(beforeWorkspaceId) === -1) throw invalid();
+      const source = currentListOf(workspaceId);
+      if (!source) throw invalid();
+      source.splice(source.indexOf(workspaceId), 1);
+      if (beforeWorkspaceId === undefined) target.push(workspaceId);
+      else target.splice(target.indexOf(beforeWorkspaceId), 0, workspaceId);
+      publishLayout();
+      return { layout: layoutSnapshot() };
+    }
+
+    async function moveGroup(request) {
+      const body = request || {};
+      const group = requireGroup(body.groupId);
+      const beforeGroupId = body.beforeGroupId;
+      if (beforeGroupId !== undefined && (beforeGroupId === group.groupId || !groups.some(function (candidate) {
+        return candidate.groupId === beforeGroupId;
+      }))) {
+        throw groupError('workspace-group/group-move-invalid', {
+          groupId: group.groupId,
+          beforeGroupId: beforeGroupId
+        });
+      }
+      groups.splice(groups.indexOf(group), 1);
+      if (beforeGroupId === undefined) groups.push(group);
+      else groups.splice(groups.findIndex(function (candidate) { return candidate.groupId === beforeGroupId; }), 0, group);
+      publishLayout();
+      return { layout: layoutSnapshot() };
+    }
+
+    function makeSnippet(text, query) {
+      const at = text.toLowerCase().indexOf(query.toLowerCase());
+      if (at === -1) return '';
+      const start = Math.max(0, at - 28);
+      const end = Math.min(text.length, at + query.length + 48);
+      return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '');
+    }
+
+    function abortError() {
+      return new DOMException('Aborted', 'AbortError');
+    }
+
+    async function searchSessions(request, options) {
+      const query = typeof (request && request.query) === 'string' ? request.query.trim() : '';
+      if (!query) return { items: [], hasMore: false };
+      const signal = options && options.signal;
+      await new Promise(function (resolve, reject) {
+        const timer = setTimeout(resolve, 60);
+        if (!signal) return;
+        if (signal.aborted) {
+          clearTimeout(timer);
+          reject(abortError());
+          return;
+        }
+        signal.addEventListener('abort', function () {
+          clearTimeout(timer);
+          reject(abortError());
+        }, { once: true });
+      });
+      const lower = query.toLowerCase();
+      const hits = [];
+      sessions.forEach(function (row) {
+        if (row.blank || archivedSessionIds.indexOf(row.sessionId) !== -1) return;
+        const text = searchTexts.get(row.sessionId) || '';
+        if (text.toLowerCase().indexOf(lower) === -1) return;
+        hits.push({ sessionId: row.sessionId, snippet: makeSnippet(text, query) });
+      });
+      return {
+        items: hits.slice(0, SEARCH_RESULT_LIMIT),
+        hasMore: hits.length > SEARCH_RESULT_LIMIT
+      };
+    }
+
+    async function createSession(request) {
+      const workspaceId = request && request.workspaceId;
+      const workspace = workspaces.get(workspaceId);
+      if (!workspace) throw new Error('session/create: workspace not found: ' + String(workspaceId));
+      sessionSeq += 1;
+      const row = {
+        sessionId: 's-' + sessionSeq.toString(36),
+        title: '',
+        blank: true,
+        updatedAt: Date.now(),
+        running: false,
+        pendingInteraction: null,
+        unread: false
+      };
+      sessions.set(row.sessionId, row);
+      searchTexts.set(row.sessionId, '');
+      workspace.sessionIds.unshift(row.sessionId);
+      publishWorkspace(workspace);
+      publishSession(row);
+      return { sessionId: row.sessionId };
+    }
+
+    function requireWorkspace(workspaceId) {
+      const workspace = workspaces.get(workspaceId);
+      if (!workspace) throw groupError('workspace/not-found', { workspaceId: workspaceId });
+      return workspace;
+    }
+
+    function requireSession(sessionId) {
+      const session = sessions.get(sessionId);
+      if (!session) throw groupError('session/not-found', { sessionId: sessionId });
+      return session;
+    }
+
+    function workspaceOfSession(sessionId) {
+      for (const workspace of workspaces.values()) {
+        if (workspace.sessionIds.indexOf(sessionId) !== -1) return workspace;
+      }
+      return null;
+    }
+
+    function publishSessionRemoved(sessionId) {
+      sessionListeners.forEach(function (listener) {
+        listener({ type: 'remove', sessionId: sessionId });
+      });
+    }
+
+    async function createWorkspace(request) {
+      workspaceSeq += 1;
+      const path = String(request && request.path ? request.path : '').trim();
+      const segment = path.split(/[\\/]/).filter(Boolean).pop();
+      const workspace = {
+        workspaceId: 'w-' + workspaceSeq.toString(36),
+        title: segment || ('проект-' + workspaceSeq),
+        sessionIds: []
+      };
+      workspaces.set(workspace.workspaceId, workspace);
+      ungroupedWorkspaceIds.push(workspace.workspaceId);
+      publishLayout();
+      publishWorkspace(workspace);
+      return { workspace: workspaceView(workspace), created: true };
+    }
+
+    async function renameWorkspace(request) {
+      const workspace = requireWorkspace(request && request.workspaceId);
+      const title = String(request && request.title ? request.title : '').trim();
+      if (!title) throw groupError('workspace/invalid-title', {});
+      const conflict = Array.from(workspaces.values()).some(function (candidate) {
+        return candidate.workspaceId !== workspace.workspaceId && candidate.title === title;
+      });
+      if (conflict) throw groupError('workspace/name-conflict', { name: title });
+      workspace.title = title;
+      publishWorkspace(workspace);
+      return { workspace: workspaceView(workspace) };
+    }
+
+    async function deleteWorkspace(request) {
+      const workspace = requireWorkspace(request && request.workspaceId);
+      workspaces.delete(workspace.workspaceId);
+      groups.forEach(function (group) {
+        group.workspaceIds = group.workspaceIds.filter(function (id) { return id !== workspace.workspaceId; });
+      });
+      ungroupedWorkspaceIds = ungroupedWorkspaceIds.filter(function (id) { return id !== workspace.workspaceId; });
+      publishWorkspaceRemoved(workspace.workspaceId);
+      publishLayout();
+      return { deleted: true };
+    }
+
+    async function pinSession(request) {
+      const session = requireSession(request && request.sessionId);
+      if (pinnedSessionIds.indexOf(session.sessionId) === -1) pinnedSessionIds.unshift(session.sessionId);
+      publishWorkspaceSet('pinned', pinnedSessionIds);
+      return { pinnedSessionIds: pinnedSessionIds.slice() };
+    }
+
+    async function unpinSession(request) {
+      const session = requireSession(request && request.sessionId);
+      pinnedSessionIds = pinnedSessionIds.filter(function (id) { return id !== session.sessionId; });
+      publishWorkspaceSet('pinned', pinnedSessionIds);
+      return { pinnedSessionIds: pinnedSessionIds.slice() };
+    }
+
+    async function archiveSession(request) {
+      const session = requireSession(request && request.sessionId);
+      if (archivedSessionIds.indexOf(session.sessionId) === -1) archivedSessionIds.push(session.sessionId);
+      const hadPin = pinnedSessionIds.indexOf(session.sessionId) !== -1;
+      pinnedSessionIds = pinnedSessionIds.filter(function (id) { return id !== session.sessionId; });
+      publishWorkspaceSet('archived', archivedSessionIds);
+      if (hadPin) publishWorkspaceSet('pinned', pinnedSessionIds);
+      return { archivedSessionIds: archivedSessionIds.slice() };
+    }
+
+    async function unarchiveSession(request) {
+      const session = requireSession(request && request.sessionId);
+      const next = archivedSessionIds.filter(function (id) { return id !== session.sessionId; });
+      archivedSessionIds.length = 0;
+      archivedSessionIds.push.apply(archivedSessionIds, next);
+      publishWorkspaceSet('archived', archivedSessionIds);
+      return { archivedSessionIds: archivedSessionIds.slice() };
+    }
+
+    async function renameSession(request) {
+      const session = requireSession(request && request.sessionId);
+      const title = String(request && request.title ? request.title : '').trim();
+      if (!title) throw groupError('session/invalid-title', {});
+      session.title = title;
+      session.blank = false;
+      publishSession(session);
+      return { sessionId: session.sessionId };
+    }
+
+    async function forkSession(request) {
+      const source = requireSession(request && request.sessionId);
+      const workspace = workspaceOfSession(source.sessionId);
+      sessionSeq += 1;
+      const row = {
+        sessionId: 's-' + sessionSeq.toString(36),
+        title: (source.title || 'Без названия') + ' (форк)',
+        blank: false,
+        updatedAt: Date.now(),
+        running: false,
+        pendingInteraction: null,
+        unread: false
+      };
+      sessions.set(row.sessionId, row);
+      searchTexts.set(row.sessionId, searchTexts.get(source.sessionId) || '');
+      if (workspace) {
+        const at = workspace.sessionIds.indexOf(source.sessionId);
+        workspace.sessionIds.splice(at === -1 ? 0 : at + 1, 0, row.sessionId);
+        publishWorkspace(workspace);
+      }
+      publishSession(row);
+      return { sessionId: row.sessionId };
+    }
+
+    async function deleteSession(request) {
+      const session = requireSession(request && request.sessionId);
+      sessions.delete(session.sessionId);
+      searchTexts.delete(session.sessionId);
+      archivedSessionIds.splice(0, archivedSessionIds.length, ...archivedSessionIds.filter(function (id) {
+        return id !== session.sessionId;
+      }));
+      pinnedSessionIds = pinnedSessionIds.filter(function (id) { return id !== session.sessionId; });
+      const workspace = workspaceOfSession(session.sessionId);
+      if (workspace) {
+        workspace.sessionIds = workspace.sessionIds.filter(function (id) { return id !== session.sessionId; });
+        publishWorkspace(workspace);
+      }
+      publishWorkspaceSet('archived', archivedSessionIds);
+      publishWorkspaceSet('pinned', pinnedSessionIds);
+      publishSessionRemoved(session.sessionId);
+      return { deleted: true };
+    }
+
+    async function markSession(request) {
+      const session = requireSession(request && request.sessionId);
+      session.unread = Boolean(request.unread);
+      publishSession(session);
+      return {};
+    }
+
+    return {
+      workspace: {
+        follow: followWorkspace,
+        create: createWorkspace,
+        rename: renameWorkspace,
+        delete: deleteWorkspace,
+        pinSession: pinSession,
+        unpinSession: unpinSession,
+        archiveSession: archiveSession,
+        unarchiveSession: unarchiveSession
+      },
+      workspaceGroups: {
+        follow: followGroups,
+        create: createGroup,
+        rename: renameGroup,
+        delete: deleteGroup,
+        moveWorkspace: moveWorkspace,
+        moveGroup: moveGroup
+      },
+      session: {
+        follow: followSessions,
+        search: searchSessions,
+        create: createSession,
+        rename: renameSession,
+        fork: forkSession,
+        delete: deleteSession
+      },
+      sessionStatus: { mark: markSession }
+    };
+  }
+
+  /* ===== Элементы ===== */
+  const activeTabsEl = document.getElementById('activeTabs');
+  const activeStripEl = document.getElementById('activeStrip');
+  const activeEmptyEl = document.getElementById('activeEmpty');
+  const mainTitleEl = document.querySelector('.js-main-title');
+  const mainMetaEl = document.querySelector('.js-main-meta');
+  const envCardEl = document.getElementById('envCard');
+  const envWorkspaceEl = document.getElementById('envWorkspace');
+  const chatEmptyEl = document.getElementById('chatEmpty');
+  const reasoningTextEl = document.querySelector('.js-reasoning-text');
+  const composerAreaEl = document.getElementById('composerArea');
+  const groupsListEl = document.getElementById('groupsList');
+  const sidebarScrollEl = document.querySelector('.sidebar-scroll');
+  const spacesTopEl = document.querySelector('.spaces-top');
+  const detailPanel = document.getElementById('detailPanel');
+  const detailSubEl = document.getElementById('detailSub');
+  const detailSpaceNameEl = document.querySelector('.js-detail-space-name');
+  const detailCountEl = document.querySelector('.js-detail-count');
+  const detailListEl = document.getElementById('detailList');
+  const detailSearchInput = document.querySelector('.js-detail-search');
+  const spaceSearchInput = document.querySelector('.js-space-search');
+  const spaceSearchRow = document.querySelector('.js-space-search-row');
+
+  const api = createMockHost();
+
+  const data = {
+    workspaces: new Map(),
+    sessions: new Map(),
+    layout: { groups: [], ungroupedWorkspaceIds: [] },
+    sessionSpace: new Map(),
+    archived: new Set(),
+    pinned: new Set()
+  };
+
+  const previewEmpty = new URLSearchParams(location.search).has('empty');
+
+  const ui = {
+    selectedSpaceId: 'deepseek-harness',
+    selectedSessionId: previewEmpty ? null : 'ds-run',
+    openTabs: previewEmpty ? [] : ['ds-check', 'erp-pub', 'ds-bugs', 'ds-run'],
+    keepEmpty: previewEmpty,
+    detailOpen: false,
+    editingGroupId: null,
+    editingWorkspaceId: null,
+    editingSessionId: null,
+    archivedView: false,
+    spaceQuery: '',
+    detailQuery: '',
+    collapsed: new Set(),
+    search: { contentItems: [], contentQuery: '', hasMore: false, controller: null, timer: null }
+  };
+
+  const spaceMenu = document.createElement('div');
+  spaceMenu.className = 'ctx-menu';
+  document.body.appendChild(spaceMenu);
+  let menuItems = [];
+
+  const mockToast = document.createElement('div');
+  mockToast.className = 'mock-toast';
+  document.body.appendChild(mockToast);
+  let toastTimer = null;
+
+  let dragState = null;
+  let headClickTimer = null;
+  let started = false;
+
+  /* ===== Утилиты ===== */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  function hexToRgba(hex, a) {
+    const h = hex.replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map(function (c) { return c + c; }).join('') : h, 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
+  function pad2(number) {
+    return (number < 10 ? '0' : '') + number;
+  }
+
+  function formatAgo(ms) {
+    if (!ms) return '';
+    const diff = Math.max(0, Date.now() - ms);
+    if (diff < 60000) return 'сейчас';
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 60) return minutes + 'мин';
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return hours + 'h';
+    return Math.floor(hours / 24) + 'd';
+  }
+
+  function formatSessionTime(ms) {
+    if (!ms) return '';
+    const now = Date.now();
+    const diff = Math.max(0, now - ms);
+    if (diff < 60000) return 'сейчас';
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' мин назад';
+    const date = new Date(ms);
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const day = new Date(ms);
+    day.setHours(0, 0, 0, 0);
+    const dayDiff = Math.round((today.getTime() - day.getTime()) / 86400000);
+    if (dayDiff === 0) return pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+    if (dayDiff === 1) return 'вчера';
+    if (dayDiff > 1 && dayDiff < 7) return WEEKDAYS[date.getDay()];
+    return pad2(date.getDate()) + '.' + pad2(date.getMonth() + 1) + '.' + date.getFullYear();
+  }
+
+  /* ===== Чтение данных ===== */
+  function orphanSessionIds() {
+    const ids = [];
+    data.sessions.forEach(function (session, sessionId) {
+      if (!data.sessionSpace.has(sessionId)) ids.push(sessionId);
+    });
+    return ids;
+  }
+
+  function getSpace(workspaceId) {
+    if (workspaceId === LOOSE_KEY) {
+      return { workspaceId: LOOSE_KEY, title: LOOSE_TITLE, sessionIds: orphanSessionIds() };
+    }
+    return data.workspaces.get(workspaceId);
+  }
+
+  function spaceOfSession(sessionId) {
+    const spaceId = data.sessionSpace.get(sessionId);
+    if (spaceId !== undefined && data.workspaces.has(spaceId)) return getSpace(spaceId) || null;
+    if (data.sessions.has(sessionId)) return getSpace(LOOSE_KEY);
+    return null;
+  }
+
+  function getSession(sessionId) {
+    return data.sessions.get(sessionId);
+  }
+
+  function getGroup(groupId) {
+    return data.layout.groups.find(function (group) { return group.groupId === groupId; });
+  }
+
+  function findGroupOfSpace(spaceId) {
+    return data.layout.groups.find(function (group) {
+      return group.workspaceIds.indexOf(spaceId) !== -1;
+    }) || null;
+  }
+
+  function groupKeyOfSpace(spaceId) {
+    if (spaceId === LOOSE_KEY) return LOOSE_KEY;
+    const group = findGroupOfSpace(spaceId);
+    return group ? group.groupId : UNGROUPED_KEY;
+  }
+
+  function groupIdToKey(groupId) {
+    return groupId === null || groupId === undefined ? UNGROUPED_KEY : groupId;
+  }
+
+  function sessionsOfSpace(spaceId) {
+    const space = getSpace(spaceId);
+    if (!space) return [];
+    const result = [];
+    for (const sessionId of space.sessionIds) {
+      const session = getSession(sessionId);
+      if (session) result.push(session);
+    }
+    return result;
+  }
+
+  function orderedSpaceIds() {
+    const ids = [];
+    const seen = new Set();
+    const add = function (id) {
+      if (!seen.has(id) && data.workspaces.has(id)) {
+        seen.add(id);
+        ids.push(id);
+      }
+    };
+    for (const group of data.layout.groups) for (const id of group.workspaceIds) add(id);
+    for (const id of data.layout.ungroupedWorkspaceIds) add(id);
+    if (!seen.has(LOOSE_KEY)) {
+      seen.add(LOOSE_KEY);
+      ids.push(LOOSE_KEY);
+    }
+    return ids;
+  }
+
+  function displayTitle(session) {
+    if (!session) return '';
+    if (session.blank) return 'Новая сессия';
+    return session.title || 'Без названия';
+  }
+
+  function derivedStatus(session) {
+    if (!session) return 'idle';
+    if (session.pendingInteraction) return 'waiting';
+    if (session.running) return 'running';
+    return 'idle';
+  }
+
+  function isActiveSession(session) {
+    return derivedStatus(session) !== 'idle';
+  }
+
+  function statusLabel(status) {
+    if (status === 'running') return 'Бег';
+    if (status === 'waiting') return 'Ждёт ввода';
+    return 'Простой';
+  }
+
+  function pendingLabel(session) {
+    return session && session.pendingInteraction ? (PENDING_LABELS[session.pendingInteraction] || '') : '';
+  }
+
+  function sortSessions(sessions) {
+    return sessions.slice().sort(function (a, b) {
+      const activeA = isActiveSession(a) ? 1 : 0;
+      const activeB = isActiveSession(b) ? 1 : 0;
+      if (activeA !== activeB) return activeB - activeA;
+      const pinA = data.pinned.has(a.sessionId) ? 1 : 0;
+      const pinB = data.pinned.has(b.sessionId) ? 1 : 0;
+      if (pinA !== pinB) return pinB - pinA;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+  }
+
+  /* ===== Состояние сервера ===== */
+  function rebuildSessionSpace() {
+    data.sessionSpace = new Map();
+    data.workspaces.forEach(function (space) {
+      for (const sessionId of space.sessionIds) {
+        if (!data.sessionSpace.has(sessionId)) data.sessionSpace.set(sessionId, space.workspaceId);
+      }
+    });
+  }
+
+  function applyWorkspaceBaseline(value) {
+    data.workspaces = new Map();
+    for (const item of value.items || []) {
+      data.workspaces.set(item.workspaceId, {
+        workspaceId: item.workspaceId,
+        title: item.title,
+        sessionIds: (item.sessionIds || []).slice()
+      });
+    }
+    data.archived = new Set(value.archivedSessionIds || []);
+    data.pinned = new Set(value.pinnedSessionIds || []);
+    rebuildSessionSpace();
+  }
+
+  function applyWorkspaceUpsert(workspace) {
+    data.workspaces.set(workspace.workspaceId, {
+      workspaceId: workspace.workspaceId,
+      title: workspace.title,
+      sessionIds: (workspace.sessionIds || []).slice()
+    });
+    rebuildSessionSpace();
+  }
+
+  function applyWorkspaceFrame(frame) {
+    if (frame.type === 'baseline') applyWorkspaceBaseline(frame.value);
+    else if (frame.type === 'upsert') applyWorkspaceUpsert(frame.workspace);
+    else if (frame.type === 'remove') {
+      data.workspaces.delete(frame.workspaceId);
+      rebuildSessionSpace();
+    } else if (frame.type === 'archived') data.archived = new Set(frame.archivedSessionIds || []);
+    else if (frame.type === 'pinned') data.pinned = new Set(frame.pinnedSessionIds || []);
+    handleServerChange();
+  }
+
+  function applyLayout(layout) {
+    data.layout = {
+      groups: (layout.groups || []).map(function (group) {
+        return {
+          groupId: group.groupId,
+          title: group.title,
+          color: group.color,
+          workspaceIds: (group.workspaceIds || []).slice()
+        };
+      }),
+      ungroupedWorkspaceIds: (layout.ungroupedWorkspaceIds || []).slice()
+    };
+  }
+
+  function applySessionBaseline(items) {
+    data.sessions = new Map();
+    for (const row of items) data.sessions.set(row.sessionId, Object.assign({}, row));
+  }
+
+  function applySessionUpsert(row) {
+    data.sessions.set(row.sessionId, Object.assign({}, row));
+  }
+
+  function applySessionRemoved(sessionId) {
+    data.sessions.delete(sessionId);
+  }
+
+  function normalizeSelection() {
+    const spaces = orderedSpaceIds();
+    if (!getSpace(ui.selectedSpaceId)) {
+      ui.selectedSpaceId = spaces.length ? spaces[0] : null;
+      ui.selectedSessionId = null;
+    }
+    ui.openTabs = ui.openTabs.filter(function (id) {
+      return data.sessions.has(id) && !data.archived.has(id);
+    });
+    if (!ui.openTabs.length) {
+      ui.selectedSessionId = null;
+      return;
+    }
+    if (ui.selectedSessionId && ui.openTabs.indexOf(ui.selectedSessionId) !== -1) return;
+    const pick = ui.openTabs[0];
+    const pickSpace = spaceOfSession(pick);
+    if (pickSpace) ui.selectedSpaceId = pickSpace.workspaceId;
+    ui.selectedSessionId = pick;
+  }
+
+  function handleServerChange() {
+    if (!started) return;
+    normalizeSelection();
+    refreshAfterStateChange();
+  }
+
+  /* ===== Открытые вкладки ===== */
+  function ensureOpenTab(sessionId) {
+    const session = getSession(sessionId);
+    if (!session || data.archived.has(sessionId)) return;
+    if (ui.openTabs.indexOf(sessionId) === -1) ui.openTabs.push(sessionId);
+  }
+
+  function getActiveEntries() {
+    const entries = [];
+    ui.openTabs.forEach(function (sessionId) {
+      if (data.archived.has(sessionId)) return;
+      const session = getSession(sessionId);
+      if (!session) return;
+      const space = spaceOfSession(sessionId) || getSpace(ui.selectedSpaceId) || getSpace(LOOSE_KEY);
+      entries.push({ space: space, session: session });
+    });
+    return entries;
+  }
+
+  function renderActiveTabs() {
+    const left = activeTabsEl.scrollLeft;
+    const entries = getActiveEntries();
+    activeTabsEl.hidden = entries.length === 0;
+    activeEmptyEl.hidden = entries.length > 0;
+
+    if (!entries.length) {
+      activeTabsEl.innerHTML = '';
+      activeTabsEl.scrollLeft = 0;
+      return;
+    }
+
+    activeTabsEl.innerHTML = entries.map(function (entry) {
+      const space = entry.space;
+      const session = entry.session;
+      const selected = ui.selectedSessionId === session.sessionId;
+      const group = findGroupOfSpace(space.workspaceId);
+      const groupColor = space.workspaceId === LOOSE_KEY ? LOOSE_COLOR : group ? group.color : UNGROUPED_COLOR;
+      const status = derivedStatus(session);
+      const title = displayTitle(session);
+
+      const icon = '<span class="tab-status-dot ' + status + '" aria-hidden="true"></span>';
+
+      const pending = pendingLabel(session);
+      const updated = 'обновлено ' + formatAgo(session.updatedAt);
+      const tooltip = [title, space.title, statusLabel(status), pending, updated]
+        .filter(Boolean)
+        .join(' · ');
+      const metaParts = [space.title, updated];
+
+      return (
+        '<div class="active-tab status-' + status + (selected ? ' selected' : '') + '" ' +
+          'data-session-id="' + esc(session.sessionId) + '" data-space-id="' + esc(space.workspaceId) + '" ' +
+          'title="' + esc(tooltip) + '" style="--gc:' + esc(groupColor) + '">' +
+          '<button type="button" class="active-tab-main" role="tab" aria-selected="' + (selected ? 'true' : 'false') + '">' +
+            '<span class="active-tab-head">' +
+              icon +
+              '<span class="active-tab-title">' + esc(title) + '</span>' +
+            '</span>' +
+            '<span class="active-tab-meta">' +
+              metaParts.map(function (part, index) {
+                const separator = index === 0 ? '' : '<span class="meta-sep">·</span>';
+                const value = index === metaParts.length - 1
+                  ? '<span class="js-active-updated">' + esc(part) + '</span>'
+                  : '<span>' + esc(part) + '</span>';
+                return separator + value;
+              }).join('') +
+            '</span>' +
+          '</button>' +
+          '<button type="button" class="active-tab-close" title="Закрыть вкладку" aria-label="Закрыть сеанс ' + esc(title) + '">×</button>' +
+        '</div>'
+      );
+    }).join('');
+    activeTabsEl.scrollLeft = left;
+
+    const tabButtons = Array.prototype.slice.call(activeTabsEl.querySelectorAll('.active-tab-main'));
+    activeTabsEl.querySelectorAll('.active-tab').forEach(function (tab) {
+      const main = tab.querySelector('.active-tab-main');
+      const close = tab.querySelector('.active-tab-close');
+      main.addEventListener('click', function () {
+        selectSpaceAndSession(tab.dataset.spaceId, tab.dataset.sessionId);
+      });
+      close.addEventListener('click', function (event) {
+        event.stopPropagation();
+        closeOpenTab(tab.dataset.sessionId);
+      });
+      tab.addEventListener('auxclick', function (event) {
+        if (event.button !== 1) return;
+        event.preventDefault();
+        closeOpenTab(tab.dataset.sessionId);
+      });
+      main.addEventListener('keydown', function (event) {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+        const index = tabButtons.indexOf(main);
+        let next = null;
+        if (event.key === 'ArrowRight') next = (index + 1) % tabButtons.length;
+        if (event.key === 'ArrowLeft') next = (index - 1 + tabButtons.length) % tabButtons.length;
+        if (event.key === 'Home') next = 0;
+        if (event.key === 'End') next = tabButtons.length - 1;
+        if (next === null) return;
+        event.preventDefault();
+        tabButtons[next].focus();
+      });
+    });
+  }
+
+  function closeOpenTab(sessionId) {
+    const index = ui.openTabs.indexOf(sessionId);
+    if (index === -1) return;
+    ui.openTabs.splice(index, 1);
+    if (ui.selectedSessionId === sessionId) {
+      const nextId = ui.openTabs[index] || ui.openTabs[index - 1] || null;
+      if (nextId) {
+        const space = spaceOfSession(nextId);
+        if (space) {
+          selectSpaceAndSession(space.workspaceId, nextId);
+          return;
+        }
+      }
+      ui.selectedSessionId = null;
+      renderGroups();
+      renderDetail();
+      updateSelectionHighlight();
+      renderMain();
+      return;
+    }
+    renderActiveTabs();
+    updateSelectionHighlight();
+  }
+
+  /* ===== Группы и пространства ===== */
+  function spaceCardHtml(space) {
+    const spaceSessions = sessionsOfSpace(space.workspaceId);
+    const visibleSessions = spaceSessions.filter(function (session) {
+      return !data.archived.has(session.sessionId);
+    });
+    const activeCount = visibleSessions.filter(isActiveSession).length;
+    const selected = space.workspaceId === ui.selectedSpaceId;
+    const editing = ui.editingWorkspaceId === space.workspaceId;
+
+    return (
+      '<div class="space-card' + (selected ? ' selected' : '') + (editing ? ' editing' : '') + '" ' +
+        'draggable="' + (editing ? 'false' : 'true') + '" data-space-id="' + esc(space.workspaceId) + '">' +
+        '<span class="folder-ico" aria-hidden="true">' + ICON_FOLDER + '</span>' +
+        (editing
+          ? '<input class="row-name-input js-workspace-name-input" data-space-id="' + esc(space.workspaceId) +
+            '" maxlength="80" value="' + esc(space.title) + '" aria-label="Название пространства" />'
+          : '<span class="space-title" title="' + esc(space.title) + '">' + esc(space.title) + '</span>') +
+        (activeCount
+          ? '<span class="space-running" title="Активных сессий: ' + activeCount + '">' +
+            '<span class="mini-spinner"></span>' + activeCount + '</span>'
+          : '') +
+        '<span class="badge badge-count">' + visibleSessions.length + '</span>' +
+        '<button class="mini-btn space-menu-btn" title="Действия" aria-label="Действия">⋯</button>' +
+      '</div>'
+    );
+  }
+
+  function ungroupedGroup() {
+    return {
+      groupId: null,
+      title: 'Без группы',
+      color: UNGROUPED_COLOR,
+      workspaceIds: data.layout.ungroupedWorkspaceIds
+    };
+  }
+
+  function groupCollapseKey(group) {
+    return group.groupId === null ? UNGROUPED_KEY : group.groupId;
+  }
+
+  function renderGroupHtml(group) {
+    const spaces = group.workspaceIds.map(getSpace).filter(Boolean);
+    const isUngrouped = group.groupId === null;
+    const key = groupCollapseKey(group);
+    const editing = !isUngrouped && ui.editingGroupId === group.groupId;
+    const collapsed = ui.collapsed.has(key);
+    const cards = spaces.map(spaceCardHtml).join('');
+    const bodyInner = cards + (!spaces.length
+      ? '<div class="group-empty">' + (isUngrouped ? 'Нет пространств вне групп' : 'Перетащите пространства сюда') + '</div>'
+      : '');
+
+    const count = spaces.length;
+    const soft = hexToRgba(group.color, 0.14);
+
+    return (
+      '<div class="group-card' + (collapsed ? ' collapsed' : '') + (editing ? ' editing' : '') + '" ' +
+        'data-group-key="' + esc(key) + '" data-group-id="' + esc(isUngrouped ? '' : group.groupId) + '" ' +
+        'style="--gc:' + group.color + ';--gc-soft:' + soft + '">' +
+        '<div class="group-head" draggable="' + ((isUngrouped || editing) ? 'false' : 'true') + '">' +
+          (isUngrouped ? '' : '<span class="group-drag" title="Перетащить группу">≡</span>') +
+          '<span class="group-dot"></span>' +
+          (editing
+            ? '<input class="group-name-input" data-group-id="' + esc(group.groupId) + '" maxlength="40" ' +
+              'value="' + esc(group.title) + '" aria-label="Название группы" />'
+            : '<span class="group-name" title="' +
+              esc(group.title) + (isUngrouped ? '' : ' · двойной клик — переименовать') + '">' +
+              esc(group.title) + '</span>') +
+          '<span class="group-count">' + count + '</span>' +
+          (isUngrouped ? '' : '<button class="mini-btn group-del" title="Удалить группу">✕</button>') +
+          '<span class="group-caret">▾</span>' +
+        '</div>' +
+        '<div class="group-body">' +
+          bodyInner +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function looseGroupHtml() {
+    const sessions = orphanSessionIds().map(getSession).filter(Boolean);
+    const visible = sessions.filter(function (session) {
+      return !data.archived.has(session.sessionId);
+    });
+    const activeCount = visible.filter(isActiveSession).length;
+    const selected = ui.selectedSpaceId === LOOSE_KEY;
+    return (
+      '<div class="group-card synthetic-group' + (selected ? ' selected' : '') + '" ' +
+        'data-group-key="' + LOOSE_KEY + '" ' +
+        'style="--gc:' + LOOSE_COLOR + ';--gc-soft:' + hexToRgba(LOOSE_COLOR, 0.14) + '">' +
+        '<div class="group-head" role="button" tabindex="0" title="Сессии без пространства">' +
+          '<span class="group-dot"></span>' +
+          '<span class="group-name">' + LOOSE_TITLE + '</span>' +
+          (activeCount
+            ? '<span class="space-running" title="Активных сессий: ' + activeCount + '">' +
+              '<span class="mini-spinner"></span>' + activeCount + '</span>'
+            : '') +
+          '<span class="group-count">' + visible.length + '</span>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderGroups() {
+    const top = sidebarScrollEl ? sidebarScrollEl.scrollTop : 0;
+    const query = ui.spaceQuery.trim();
+
+    if (query) {
+      renderSearchResults(query);
+      if (sidebarScrollEl) sidebarScrollEl.scrollTop = 0;
+      renderActiveTabs();
+      return;
+    }
+
+    let html = '';
+    for (const group of data.layout.groups) html += renderGroupHtml(group);
+    html += renderGroupHtml(ungroupedGroup());
+    html += looseGroupHtml();
+
+    groupsListEl.innerHTML = html;
+
+    if (sidebarScrollEl) sidebarScrollEl.scrollTop = top;
+    renderActiveTabs();
+  }
+
+  /* ===== Поиск ===== */
+  function cancelSearch() {
+    if (ui.search.timer !== null) {
+      clearTimeout(ui.search.timer);
+      ui.search.timer = null;
+    }
+    if (ui.search.controller) {
+      ui.search.controller.abort();
+      ui.search.controller = null;
+    }
+  }
+
+  function setSpaceQuery(value) {
+    ui.spaceQuery = value;
+    const query = value.trim();
+    cancelSearch();
+    if (!query) {
+      ui.search.contentItems = [];
+      ui.search.contentQuery = '';
+      ui.search.hasMore = false;
+      renderGroups();
+      return;
+    }
+    renderGroups();
+    ui.search.timer = setTimeout(function () {
+      runContentSearch(query);
+    }, SEARCH_DEBOUNCE_MS);
+  }
+
+  async function runContentSearch(query) {
+    ui.search.timer = null;
+    const controller = new AbortController();
+    ui.search.controller = controller;
+    try {
+      const value = await api.session.search({ query: query }, { signal: controller.signal });
+      if (controller.signal.aborted || ui.spaceQuery.trim() !== query) return;
+      ui.search.contentItems = value.items || [];
+      ui.search.contentQuery = query;
+      ui.search.hasMore = value.hasMore === true;
+      renderGroups();
+    } catch (error) {
+      if (controller.signal.aborted || ui.spaceQuery.trim() !== query) return;
+      ui.search.contentItems = [];
+      ui.search.contentQuery = query;
+      ui.search.hasMore = false;
+      renderGroups();
+    } finally {
+      if (ui.search.controller === controller) ui.search.controller = null;
+    }
+  }
+
+  function localTitleMatches(query) {
+    const lower = query.toLowerCase();
+    const results = [];
+    const addSpace = function (spaceId) {
+      const space = getSpace(spaceId);
+      if (!space) return;
+      for (const sessionId of space.sessionIds) {
+        const session = getSession(sessionId);
+        if (!session || session.blank || data.archived.has(sessionId)) continue;
+        if (displayTitle(session).toLowerCase().indexOf(lower) === -1) continue;
+        results.push({ space: space, session: session });
+      }
+    };
+    for (const group of data.layout.groups) for (const id of group.workspaceIds) addSpace(id);
+    for (const id of data.layout.ungroupedWorkspaceIds) addSpace(id);
+    data.sessions.forEach(function (session, sessionId) {
+      if (data.sessionSpace.has(sessionId) || session.blank || data.archived.has(sessionId)) return;
+      if (displayTitle(session).toLowerCase().indexOf(lower) === -1) return;
+      results.push({ space: getSpace(LOOSE_KEY), session: session });
+    });
+    return results;
+  }
+
+  function renderSearchResults(query) {
+    const local = localTitleMatches(query);
+    const contentItems = ui.search.contentQuery === query ? ui.search.contentItems : [];
+    const contentBySession = new Map();
+    for (const item of contentItems) {
+      if (!contentBySession.has(item.sessionId)) contentBySession.set(item.sessionId, item);
+    }
+    const seen = new Set();
+    const results = [];
+
+    for (const hit of local) {
+      if (results.length >= SEARCH_RESULT_LIMIT) break;
+      const sessionId = hit.session.sessionId;
+      if (seen.has(sessionId)) continue;
+      seen.add(sessionId);
+      const content = contentBySession.get(sessionId);
+      results.push({ space: hit.space, session: hit.session, snippet: content ? content.snippet : '' });
+    }
+
+    for (const item of contentItems) {
+      if (results.length >= SEARCH_RESULT_LIMIT) break;
+      if (seen.has(item.sessionId)) continue;
+      const session = getSession(item.sessionId);
+      if (!session || session.blank || data.archived.has(item.sessionId)) continue;
+      const space = spaceOfSession(item.sessionId);
+      if (!space) continue;
+      seen.add(item.sessionId);
+      results.push({ space: space, session: session, snippet: item.snippet || '' });
+    }
+
+    if (!results.length) {
+      groupsListEl.innerHTML = '<div class="empty-hint">Ничего не найдено</div>';
+      return;
+    }
+
+    groupsListEl.innerHTML = results.map(function (result) {
+      const space = result.space;
+      const session = result.session;
+      const status = derivedStatus(session);
+      let icon = '<span class="search-dot"></span>';
+      if (status === 'waiting') icon = '<span class="wait-ico" title="Ожидает действия">⏳</span>';
+      else if (status === 'running') icon = '<span class="spinner"></span>';
+      const title = displayTitle(session);
+
+      return (
+        '<button type="button" class="search-result" data-space-id="' + esc(space.workspaceId) + '" ' +
+          'data-session-id="' + esc(session.sessionId) + '" title="' + esc(title) + '">' +
+          '<span class="search-result-icon">' + icon + '</span>' +
+          '<span class="search-result-main">' +
+            '<span class="search-result-title">' + esc(title) + '</span>' +
+            '<span class="search-result-meta">' +
+              '<span class="search-result-space">' + esc(space.title) + '</span>' +
+            '</span>' +
+            (result.snippet
+              ? '<span class="search-result-snippet">' + esc(result.snippet) + '</span>'
+              : '') +
+          '</span>' +
+        '</button>'
+      );
+    }).join('');
+  }
+
+  function openSearchResult(spaceId, sessionId) {
+    cancelSearch();
+    ui.spaceQuery = '';
+    ui.search.contentItems = [];
+    ui.search.contentQuery = '';
+    ui.search.hasMore = false;
+    spaceSearchInput.value = '';
+    spaceSearchInput.blur();
+    spaceSearchRow.classList.remove('open');
+    selectSpaceAndSession(spaceId, sessionId);
+  }
+
+  function clearSpaceSearch() {
+    cancelSearch();
+    ui.spaceQuery = '';
+    ui.search.contentItems = [];
+    ui.search.contentQuery = '';
+    ui.search.hasMore = false;
+    spaceSearchInput.value = '';
+    renderGroups();
+  }
+
+  /* ===== Прокрутка ===== */
+  function scrollSelectedSpaceIntoView() {
+    const el = groupsListEl.querySelector('.space-card.selected, .synthetic-group.selected');
+    if (!el || !sidebarScrollEl) return;
+    const r = el.getBoundingClientRect();
+    const c = sidebarScrollEl.getBoundingClientRect();
+    const topInset = spacesTopEl ? spacesTopEl.offsetHeight : 0;
+
+    if (r.top < c.top + topInset + 4) {
+      sidebarScrollEl.scrollTop -= (c.top + topInset - r.top) + 4;
+    } else if (r.bottom > c.bottom - 4) {
+      sidebarScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
+    }
+  }
+
+  function scrollSpaceIntoView(spaceId) {
+    const el = groupsListEl.querySelector('.space-card[data-space-id="' + spaceId + '"]');
+    if (!el || !sidebarScrollEl) return;
+    const r = el.getBoundingClientRect();
+    const c = sidebarScrollEl.getBoundingClientRect();
+    const topInset = spacesTopEl ? spacesTopEl.offsetHeight : 0;
+
+    if (r.top < c.top + topInset + 4) {
+      sidebarScrollEl.scrollTop -= (c.top + topInset - r.top) + 4;
+    } else if (r.bottom > c.bottom - 4) {
+      sidebarScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
+    }
+  }
+
+  function scrollGroupIntoView(groupKey) {
+    const el = groupsListEl.querySelector('.group-card[data-group-key="' + groupKey + '"]');
+    if (!el || !sidebarScrollEl) return;
+    const r = el.getBoundingClientRect();
+    const c = sidebarScrollEl.getBoundingClientRect();
+    const topInset = spacesTopEl ? spacesTopEl.offsetHeight : 0;
+
+    if (r.top < c.top + topInset + 4) {
+      sidebarScrollEl.scrollTop -= (c.top + topInset - r.top) + 4;
+    } else if (r.bottom > c.bottom - 4) {
+      sidebarScrollEl.scrollTop += (r.bottom - c.bottom) + 4;
+    }
+  }
+
+  /* ===== Операции с группами ===== */
+  function nextGroupTitle() {
+    const used = new Set(data.layout.groups.map(function (group) { return group.title; }));
+    if (!used.has('Новая группа')) return 'Новая группа';
+
+    let n = 2;
+    while (used.has('Новая группа ' + n)) n += 1;
+    return 'Новая группа ' + n;
+  }
+
+  async function createGroupRequest() {
+    try {
+      const result = await api.workspaceGroups.create({ title: nextGroupTitle() });
+      return result.group;
+    } catch (error) {
+      console.error('workspaceGroups/create failed', error);
+      return null;
+    }
+  }
+
+  async function createGroupAndEdit() {
+    const group = await createGroupRequest();
+    if (!group) return;
+    ui.collapsed.delete(group.groupId);
+    ui.editingGroupId = group.groupId;
+    renderGroups();
+    focusGroupNameInput(group.groupId);
+  }
+
+  async function createGroupWithSpace(spaceId) {
+    const group = await createGroupRequest();
+    if (!group) return;
+    try {
+      const result = await api.workspaceGroups.moveWorkspace({ workspaceId: spaceId, groupId: group.groupId });
+      applyLayout(result.layout);
+    } catch (error) {
+      console.error('workspaceGroups/moveWorkspace failed', error);
+      return;
+    }
+    ui.collapsed.delete(group.groupId);
+    ui.editingGroupId = group.groupId;
+    renderGroups();
+    focusGroupNameInput(group.groupId);
+  }
+
+  function focusGroupNameInput(groupId) {
+    requestAnimationFrame(function () {
+      const input = groupsListEl.querySelector('.group-name-input[data-group-id="' + groupId + '"]');
+      if (!input) return;
+      scrollGroupIntoView(groupId);
+      input.focus();
+      input.select();
+    });
+  }
+
+  function startGroupEdit(groupId) {
+    const group = getGroup(groupId);
+    if (!group) return;
+    ui.editingGroupId = groupId;
+    renderGroups();
+    focusGroupNameInput(groupId);
+  }
+
+  async function commitGroupEdit(save) {
+    const groupId = ui.editingGroupId;
+    if (!groupId) return;
+
+    const input = groupsListEl.querySelector('.group-name-input[data-group-id="' + groupId + '"]');
+    const value = input ? input.value.trim() : '';
+    const group = getGroup(groupId);
+    ui.editingGroupId = null;
+
+    if (group && save && value && value !== group.title) {
+      try {
+        const result = await api.workspaceGroups.rename({ groupId: groupId, title: value });
+        applyLayout(result.layout);
+      } catch (error) {
+        console.error('workspaceGroups/rename failed', error);
+      }
+    }
+    renderGroups();
+  }
+
+  async function deleteGroup(groupId) {
+    if (!getGroup(groupId)) return;
+    ui.collapsed.delete(groupId);
+    if (ui.editingGroupId === groupId) ui.editingGroupId = null;
+    try {
+      const result = await api.workspaceGroups.delete({ groupId: groupId });
+      applyLayout(result.layout);
+    } catch (error) {
+      console.error('workspaceGroups/delete failed', error);
+      return;
+    }
+    renderGroups();
+    scrollSelectedSpaceIntoView();
+  }
+
+  function toggleGroup(key) {
+    if (ui.collapsed.has(key)) ui.collapsed.delete(key);
+    else ui.collapsed.add(key);
+    renderGroups();
+  }
+
+  async function moveSpaceTo(spaceId, targetGroupId, beforeWorkspaceId) {
+    const request = { workspaceId: spaceId, groupId: targetGroupId };
+    if (beforeWorkspaceId !== undefined) request.beforeWorkspaceId = beforeWorkspaceId;
+    try {
+      const result = await api.workspaceGroups.moveWorkspace(request);
+      applyLayout(result.layout);
+    } catch (error) {
+      console.error('workspaceGroups/moveWorkspace failed', error);
+      return;
+    }
+    ui.collapsed.delete(groupIdToKey(targetGroupId));
+    renderGroups();
+    if (spaceId === ui.selectedSpaceId) scrollSpaceIntoView(spaceId);
+  }
+
+  async function moveGroupTo(groupId, beforeGroupId) {
+    const request = { groupId: groupId };
+    if (beforeGroupId !== undefined) request.beforeGroupId = beforeGroupId;
+    try {
+      const result = await api.workspaceGroups.moveGroup(request);
+      applyLayout(result.layout);
+    } catch (error) {
+      console.error('workspaceGroups/moveGroup failed', error);
+      return;
+    }
+    renderGroups();
+  }
+
+  /* ===== Панель сессий ===== */
+  function renderDetail() {
+    const space = getSpace(ui.selectedSpaceId);
+
+    if (!space || !ui.detailOpen) {
+      detailPanel.classList.add('closed');
+      return;
+    }
+
+    detailPanel.classList.remove('closed');
+    detailSpaceNameEl.textContent = space.title;
+    detailSpaceNameEl.title = space.title;
+    const detailNewSessionBtn = document.querySelector('.js-detail-new-session');
+    if (detailNewSessionBtn) detailNewSessionBtn.style.display = space.workspaceId === LOOSE_KEY ? 'none' : '';
+    const spaceSessions = sessionsOfSpace(space.workspaceId);
+    detailCountEl.textContent = spaceSessions.length;
+
+    const showArchived = ui.archivedView;
+    const archivedSessions = spaceSessions.filter(function (session) {
+      return data.archived.has(session.sessionId);
+    });
+    const pool = spaceSessions.filter(function (session) {
+      const archived = data.archived.has(session.sessionId);
+      return showArchived ? archived : !archived;
+    });
+
+    if (showArchived) {
+      detailSubEl.innerHTML = '<span>Архив</span><span class="detail-sub-right">' +
+        '<button type="button" class="archive-toggle js-archive-toggle" title="Вернуться к сессиям">К сессиям</button></span>';
+    } else {
+      const toggle = archivedSessions.length
+        ? '<button type="button" class="archive-toggle js-archive-toggle" title="Показать архив">Архив ' + archivedSessions.length + '</button>'
+        : '';
+      detailSubEl.innerHTML = '<span>Сессии</span><span class="detail-sub-right">' +
+        '<span class="detail-sub-order">Активные сверху</span>' + toggle + '</span>';
+    }
+
+    const query = ui.detailQuery.trim().toLowerCase();
+    const sessions = sortSessions(pool).filter(function (session) {
+      return !query || displayTitle(session).toLowerCase().indexOf(query) !== -1;
+    });
+
+    if (!sessions.length) {
+      detailListEl.innerHTML =
+        '<div class="empty-hint">' +
+        (query ? 'Ничего не найдено' : showArchived ? 'В архиве нет сессий' : 'В этом пространстве пока нет сессий') +
+        '</div>';
+      return;
+    }
+
+    detailListEl.innerHTML = sessions.map(function (session) {
+      const active = isActiveSession(session);
+      const selected = session.sessionId === ui.selectedSessionId;
+      const status = derivedStatus(session);
+      const title = displayTitle(session);
+      const pinned = data.pinned.has(session.sessionId);
+      const unread = session.unread === true;
+      const editing = ui.editingSessionId === session.sessionId;
+
+      const titleMarkup = editing
+        ? '<input class="row-name-input js-session-name-input" data-session-id="' + esc(session.sessionId) +
+          '" maxlength="200" value="' + esc(session.title || '') + '" aria-label="Название сессии" />'
+        : '<span class="session-title" title="' + esc(title) + '">' + esc(title) + '</span>';
+      const pinnedMarkup = pinned && !showArchived
+        ? '<span class="pin-indicator" title="Закреплена" aria-label="Закреплена">' + ICON_PIN + '</span>'
+        : '';
+      const archiveTitle = showArchived ? 'Вернуть из архива' : 'В архив';
+      const pinTitle = pinned ? 'Открепить' : 'Закрепить';
+      const actionsMarkup = session.blank
+        ? ''
+        : '<span class="session-actions" aria-label="Действия сессии">' +
+            '<button type="button" class="mini-btn session-more js-session-menu" title="Действия" aria-label="Действия">⋯</button>' +
+            '<button type="button" class="mini-btn session-pin' + (pinned ? ' pinned' : '') +
+              ' js-session-pin" title="' + pinTitle + '" aria-label="' + pinTitle + '">' + ICON_PIN + '</button>' +
+            '<button type="button" class="mini-btn session-archive js-session-archive" title="' + archiveTitle +
+              '" aria-label="' + archiveTitle + '">' + ICON_ARCHIVE + '</button>' +
+            '<button type="button" class="mini-btn session-delete js-session-delete" title="Удалить" aria-label="Удалить">' +
+              ICON_TRASH + '</button>' +
+          '</span>';
+
+      let metaText = '';
+      if (active) {
+        const pending = pendingLabel(session);
+        metaText =
+          (pending
+            ? '<span>' + esc(pending) + '</span><span class="meta-sep">·</span>'
+            : '') +
+          '<span class="js-session-updated" data-session-id="' + esc(session.sessionId) + '">' +
+            'обновлено ' + formatAgo(session.updatedAt) + '</span>';
+      } else {
+        metaText = '<span class="js-session-time" data-session-id="' + esc(session.sessionId) + '">' +
+          esc(formatSessionTime(session.updatedAt)) + '</span>';
+      }
+      const body = '<div class="session-meta-line">' +
+        '<span class="session-meta-text">' + metaText + '</span>' +
+        actionsMarkup +
+        '</div>';
+
+      const rowClass = 'session-row' + (selected ? ' active' : '') +
+        (active ? ' status-' + status : '') +
+        (unread ? ' unread' : '') + (editing ? ' editing' : '') +
+        (showArchived ? ' archived' : '');
+
+      return (
+        '<div class="' + rowClass + '" data-session-id="' + esc(session.sessionId) + '">' +
+          '<span class="session-dot' + (active ? ' dot-active' : unread ? ' dot-unread' : '') + '"></span>' +
+          '<div class="session-main">' +
+            '<div class="session-top">' +
+              titleMarkup +
+              pinnedMarkup +
+              (active
+                ? '<span class="status-pill pill-' + status + '">' + statusLabel(status) + '</span>'
+                : '') +
+            '</div>' +
+            body +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  function updateSelectionHighlight() {
+    activeTabsEl.querySelectorAll('.active-tab').forEach(function (tab) {
+      tab.classList.toggle('selected', tab.dataset.sessionId === ui.selectedSessionId);
+    });
+    detailListEl.querySelectorAll('.session-row').forEach(function (row) {
+      row.classList.toggle('active', row.dataset.sessionId === ui.selectedSessionId);
+    });
+    groupsListEl.querySelectorAll('.space-card').forEach(function (card) {
+      card.classList.toggle('selected', card.dataset.spaceId === ui.selectedSpaceId);
+    });
+    const synthetic = groupsListEl.querySelector('.synthetic-group');
+    if (synthetic) synthetic.classList.toggle('selected', ui.selectedSpaceId === LOOSE_KEY);
+  }
+
+  function renderMain() {
+    const session = ui.selectedSessionId ? getSession(ui.selectedSessionId) : null;
+    const space = session ? (spaceOfSession(session.sessionId) || getSpace(ui.selectedSpaceId)) : getSpace(ui.selectedSpaceId);
+    const title = session ? (space ? space.title : displayTitle(session)) : 'Нет активной сессии';
+    const hasSession = session !== null;
+
+    mainTitleEl.textContent = title;
+    mainTitleEl.title = title;
+    composerAreaEl.hidden = !hasSession;
+    chatEmptyEl.hidden = hasSession;
+    envCardEl.hidden = !hasSession;
+    document.querySelector('.chat-analysis').hidden = !hasSession;
+    document.querySelector('.chat-thinking').hidden = !hasSession;
+
+    if (!session) {
+      mainMetaEl.textContent = '';
+      mainMetaEl.title = '';
+      return;
+    }
+
+    const status = isActiveSession(session)
+      ? (pendingLabel(session) || statusLabel(derivedStatus(session)))
+      : formatSessionTime(session.updatedAt);
+    const meta = [displayTitle(session), space ? space.title : '', status].filter(Boolean).join(' · ');
+
+    mainMetaEl.textContent = meta;
+    mainMetaEl.title = meta;
+    envWorkspaceEl.textContent = space ? space.title : '';
+    const derived = derivedStatus(session);
+    reasoningTextEl.textContent = derived === 'running'
+      ? 'Глубокое размышление в течение 2 с …'
+      : derived === 'waiting'
+        ? (pendingLabel(session) || 'Ожидание действия')
+        : 'Готово. Можно продолжить запрос.';
+  }
+
+  /* ===== Выбор пространства / сессии ===== */
+  function scrollSessionIntoView(sessionId) {
+    const row = detailListEl.querySelector('.session-row[data-session-id="' + sessionId + '"]');
+    if (!row) return;
+    const r = row.getBoundingClientRect();
+    const c = detailListEl.getBoundingClientRect();
+    if (r.top < c.top + 4) detailListEl.scrollTop -= (c.top - r.top) + 4;
+    else if (r.bottom > c.bottom - 4) detailListEl.scrollTop += (r.bottom - c.bottom) + 4;
+  }
+
+  function scrollActiveTabIntoView(sessionId) {
+    const tab = activeTabsEl.querySelector('.active-tab[data-session-id="' + sessionId + '"]');
+    if (!tab) return;
+    const r = tab.getBoundingClientRect();
+    const c = activeTabsEl.getBoundingClientRect();
+    if (r.left < c.left + 2) activeTabsEl.scrollLeft -= (c.left - r.left) + 2;
+    else if (r.right > c.right - 2) activeTabsEl.scrollLeft += (r.right - c.right) + 2;
+  }
+
+  function selectSpace(spaceId) {
+    const space = getSpace(spaceId);
+    if (!space) return;
+
+    ui.collapsed.delete(groupKeyOfSpace(spaceId));
+
+    const prev = ui.selectedSpaceId;
+    ui.selectedSpaceId = spaceId;
+    ui.detailOpen = true;
+    ui.archivedView = false;
+    ui.editingSessionId = null;
+
+    if (prev !== spaceId) {
+      ui.detailQuery = '';
+      detailSearchInput.value = '';
+    }
+
+    renderGroups();
+    renderDetail();
+    updateSelectionHighlight();
+    renderMain();
+
+    requestAnimationFrame(function () {
+      scrollSelectedSpaceIntoView();
+    });
+  }
+
+  function selectSpaceAndSession(spaceId, sessionId) {
+    const space = getSpace(spaceId);
+    if (!space) return;
+    if (!getSession(sessionId)) return;
+    if (data.archived.has(sessionId)) return;
+    ensureOpenTab(sessionId);
+
+    ui.collapsed.delete(groupKeyOfSpace(spaceId));
+
+    const prev = ui.selectedSpaceId;
+    ui.selectedSpaceId = spaceId;
+    ui.selectedSessionId = sessionId;
+    ui.archivedView = false;
+    ui.editingSessionId = null;
+
+    if (prev !== spaceId) {
+      ui.detailQuery = '';
+      detailSearchInput.value = '';
+    }
+
+    renderGroups();
+    renderDetail();
+    updateSelectionHighlight();
+    renderMain();
+
+    requestAnimationFrame(function () {
+      scrollSelectedSpaceIntoView();
+      scrollSessionIntoView(sessionId);
+      scrollActiveTabIntoView(sessionId);
+    });
+  }
+
+  async function createSession(spaceId) {
+    const space = getSpace(spaceId);
+    if (!space || spaceId === LOOSE_KEY) return;
+
+    let sessionId;
+    try {
+      const result = await api.session.create({ workspaceId: spaceId });
+      sessionId = result.sessionId;
+    } catch (error) {
+      console.error('session/create failed', error);
+      return;
+    }
+
+    ui.detailOpen = true;
+    ui.detailQuery = '';
+    detailSearchInput.value = '';
+    selectSpaceAndSession(spaceId, sessionId);
+  }
+
+  async function createSessionInCurrentSpace() {
+    let spaceId = ui.selectedSpaceId;
+    if (!getSpace(spaceId) || spaceId === LOOSE_KEY) {
+      const spaces = orderedSpaceIds().filter(function (id) {
+        return id !== LOOSE_KEY && data.workspaces.has(id);
+      });
+      spaceId = spaces.length ? spaces[0] : null;
+    }
+    if (!spaceId) return;
+    await createSession(spaceId);
+  }
+
+  function refreshAfterStateChange() {
+    const sTop = sidebarScrollEl ? sidebarScrollEl.scrollTop : 0;
+    const dTop = detailListEl.scrollTop;
+
+    renderGroups();
+    if (sidebarScrollEl) sidebarScrollEl.scrollTop = sTop;
+
+    renderDetail();
+    detailListEl.scrollTop = dTop;
+    updateSelectionHighlight();
+    renderMain();
+  }
+
+  /* ===== Обновление подписей времени ===== */
+  function refreshRelativeTimes() {
+    getActiveEntries().forEach(function (entry) {
+      const session = entry.session;
+      const updated = 'обновлено ' + formatAgo(session.updatedAt);
+
+      const tabUpdated = activeTabsEl.querySelector(
+        '.active-tab[data-session-id="' + session.sessionId + '"] .js-active-updated'
+      );
+      if (tabUpdated) tabUpdated.textContent = updated;
+
+      const rowUpdated = detailListEl.querySelector(
+        '.session-row[data-session-id="' + session.sessionId + '"] .js-session-updated'
+      );
+      if (rowUpdated) rowUpdated.textContent = updated;
+    });
+
+    detailListEl.querySelectorAll('.session-row').forEach(function (row) {
+      const session = getSession(row.dataset.sessionId);
+      if (!session || isActiveSession(session)) return;
+      const timeEl = row.querySelector('.js-session-time');
+      if (timeEl) timeEl.textContent = formatSessionTime(session.updatedAt);
+    });
+
+    renderMain();
+  }
+
+  setInterval(refreshRelativeTimes, 60000);
+
+  /* ===== Контекстные меню действий ===== */
+  function closeSpaceMenu() {
+    spaceMenu.classList.remove('open');
+    menuItems = [];
+  }
+
+  function openMenu(anchor, items) {
+    menuItems = items;
+    spaceMenu.innerHTML = items.map(function (item, index) {
+      if (item.separator) return '<div class="ctx-sep"></div>';
+      if (item.header) return '<div class="ctx-header">' + esc(item.header) + '</div>';
+      return (
+        '<div class="ctx-item' + (item.danger ? ' danger' : '') + '" data-menu-index="' + index + '">' +
+          (item.dot ? '<span class="ctx-dot" style="background:' + item.dot + '"></span>' : '') +
+          '<span class="ctx-name">' + esc(item.label) + '</span>' +
+          (item.check ? '<span class="ctx-check">✓</span>' : '') +
+        '</div>'
+      );
+    }).join('');
+    spaceMenu.classList.add('open');
+
+    const rect = anchor.getBoundingClientRect();
+    const mw = spaceMenu.offsetWidth;
+    const mh = spaceMenu.offsetHeight;
+
+    let left = rect.right + 6;
+    if (left + mw > window.innerWidth - 8) left = window.innerWidth - mw - 8;
+    if (left < 8) left = 8;
+
+    let top = rect.top;
+    if (top + mh > window.innerHeight - 8) top = window.innerHeight - mh - 8;
+    if (top < 8) top = 8;
+
+    spaceMenu.style.left = left + 'px';
+    spaceMenu.style.top = top + 'px';
+  }
+
+  function openWorkspaceMenu(workspaceId, anchor) {
+    const workspace = getSpace(workspaceId);
+    if (!workspace) return;
+    const curKey = groupKeyOfSpace(workspaceId);
+    const items = data.layout.groups.map(function (group) {
+      return {
+        label: group.title,
+        dot: group.color,
+        check: curKey === group.groupId,
+        action: function () {
+          if (groupKeyOfSpace(workspaceId) !== group.groupId) moveSpaceTo(workspaceId, group.groupId, undefined);
+        }
+      };
+    });
+    items.push({
+      label: 'Без группы',
+      dot: UNGROUPED_COLOR,
+      check: curKey === UNGROUPED_KEY,
+      action: function () {
+        if (groupKeyOfSpace(workspaceId) !== UNGROUPED_KEY) moveSpaceTo(workspaceId, null, undefined);
+      }
+    });
+    items.push({ separator: true });
+    items.push({
+      label: '＋ Новая группа…',
+      dot: GROUP_COLORS[0],
+      action: function () {
+        clearSpaceSearch();
+        createGroupWithSpace(workspaceId);
+      }
+    });
+    items.push({ separator: true });
+    items.push({
+      label: 'Новая сессия',
+      action: function () { createSession(workspaceId); }
+    });
+    items.push({
+      label: 'Переименовать',
+      action: function () { startWorkspaceEdit(workspaceId); }
+    });
+    items.push({
+      label: 'Показать в папке',
+      action: function () { showMockToast('Открыть папку: ' + workspace.title); }
+    });
+    items.push({
+      label: 'Удалить пространство',
+      danger: true,
+      action: function () { deleteWorkspace(workspaceId); }
+    });
+    openMenu(anchor, items);
+  }
+
+  function openSessionMenu(sessionId, anchor) {
+    const session = getSession(sessionId);
+    if (!session) return;
+    const archived = data.archived.has(sessionId);
+    const pinned = data.pinned.has(sessionId);
+    openMenu(anchor, [
+      {
+        label: pinned ? 'Открепить' : 'Закрепить',
+        action: function () { toggleSessionPin(sessionId); }
+      },
+      {
+        label: 'Переименовать',
+        action: function () { startSessionEdit(sessionId); }
+      },
+      {
+        label: session.unread ? 'Отметить прочитанным' : 'Отметить непрочитанным',
+        action: function () { toggleSessionUnread(sessionId); }
+      },
+      {
+        label: 'Форк',
+        action: function () { forkSessionRow(sessionId); }
+      },
+      {
+        label: 'Копировать ID',
+        action: function () { copySessionId(sessionId); }
+      },
+      { separator: true },
+      {
+        label: archived ? 'Вернуть из архива' : 'В архив',
+        action: function () { toggleSessionArchive(sessionId); }
+      },
+      {
+        label: 'Удалить',
+        danger: true,
+        action: function () { deleteSessionRow(sessionId); }
+      }
+    ]);
+  }
+
+  spaceMenu.addEventListener('click', function (e) {
+    const itemEl = e.target.closest('.ctx-item');
+    if (!itemEl) return;
+    const item = menuItems[Number(itemEl.dataset.menuIndex)];
+    closeSpaceMenu();
+    if (!item || !item.action) return;
+    Promise.resolve(item.action()).catch(function (error) {
+      console.error('menu action failed', error);
+    });
+  });
+
+  function showMockToast(text) {
+    mockToast.textContent = text;
+    mockToast.classList.add('open');
+    if (toastTimer !== null) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastTimer = null;
+      mockToast.classList.remove('open');
+    }, 2200);
+  }
+
+  function startWorkspaceEdit(workspaceId) {
+    if (!getSpace(workspaceId)) return;
+    ui.editingWorkspaceId = workspaceId;
+    renderGroups();
+    requestAnimationFrame(function () {
+      const input = groupsListEl.querySelector('.js-workspace-name-input[data-space-id="' + workspaceId + '"]');
+      if (!input) return;
+      scrollSpaceIntoView(workspaceId);
+      input.focus();
+      input.select();
+    });
+  }
+
+  async function commitWorkspaceEdit(save) {
+    const workspaceId = ui.editingWorkspaceId;
+    if (!workspaceId) return;
+    const input = groupsListEl.querySelector('.js-workspace-name-input[data-space-id="' + workspaceId + '"]');
+    const value = input ? input.value.trim() : '';
+    const workspace = getSpace(workspaceId);
+    ui.editingWorkspaceId = null;
+    if (workspace && save && value && value !== workspace.title) {
+      try {
+        await api.workspace.rename({ workspaceId: workspaceId, title: value });
+      } catch (error) {
+        console.error('workspace/rename failed', error);
+        showMockToast('Не удалось переименовать пространство');
+      }
+    }
+    renderGroups();
+  }
+
+  async function deleteWorkspace(workspaceId) {
+    if (!getSpace(workspaceId)) return;
+    if (ui.selectedSpaceId === workspaceId) {
+      ui.selectedSpaceId = null;
+      ui.selectedSessionId = null;
+      ui.archivedView = false;
+    }
+    if (ui.editingWorkspaceId === workspaceId) ui.editingWorkspaceId = null;
+    try {
+      await api.workspace.delete({ workspaceId: workspaceId });
+      showMockToast('Пространство удалено');
+    } catch (error) {
+      console.error('workspace/delete failed', error);
+      showMockToast('Не удалось удалить пространство');
+    }
+  }
+
+  function addWorkspaceMock() {
+    let n = 1;
+    while (Array.from(data.workspaces.values()).some(function (workspace) {
+      return workspace.title === 'новый-проект-' + n;
+    })) n += 1;
+    api.workspace.create({ path: '/mock/новый-проект-' + n }).then(function (result) {
+      if (result && result.workspace) selectSpace(result.workspace.workspaceId);
+      showMockToast('Пространство добавлено: новый-проект-' + n);
+    }).catch(function (error) {
+      console.error('workspace/create failed', error);
+    });
+  }
+
+  function startSessionEdit(sessionId) {
+    const session = getSession(sessionId);
+    if (!session || session.blank) return;
+    ui.editingSessionId = sessionId;
+    renderDetail();
+    requestAnimationFrame(function () {
+      const input = detailListEl.querySelector('.js-session-name-input');
+      if (!input) return;
+      scrollSessionIntoView(sessionId);
+      input.focus();
+      input.select();
+    });
+  }
+
+  async function commitSessionEdit(save) {
+    const sessionId = ui.editingSessionId;
+    if (!sessionId) return;
+    const input = detailListEl.querySelector('.js-session-name-input');
+    const value = input ? input.value.trim() : '';
+    const session = getSession(sessionId);
+    ui.editingSessionId = null;
+    if (session && save && value && value !== session.title) {
+      try {
+        await api.session.rename({ sessionId: sessionId, title: value });
+      } catch (error) {
+        console.error('session/rename failed', error);
+        showMockToast('Не удалось переименовать сессию');
+      }
+    }
+    renderDetail();
+  }
+
+  async function toggleSessionPin(sessionId) {
+    try {
+      if (data.pinned.has(sessionId)) await api.workspace.unpinSession({ sessionId: sessionId });
+      else await api.workspace.pinSession({ sessionId: sessionId });
+    } catch (error) {
+      console.error('workspace/pin failed', error);
+      showMockToast('Не удалось изменить закрепление');
+    }
+  }
+
+  async function toggleSessionArchive(sessionId) {
+    try {
+      if (data.archived.has(sessionId)) await api.workspace.unarchiveSession({ sessionId: sessionId });
+      else await api.workspace.archiveSession({ sessionId: sessionId });
+    } catch (error) {
+      console.error('workspace/archive failed', error);
+      showMockToast('Не удалось изменить архив');
+    }
+  }
+
+  async function toggleSessionUnread(sessionId) {
+    const session = getSession(sessionId);
+    if (!session) return;
+    try {
+      await api.sessionStatus.mark({ sessionId: sessionId, unread: !(session.unread === true) });
+    } catch (error) {
+      console.error('sessionStatus/mark failed', error);
+    }
+  }
+
+  function copySessionId(sessionId) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(sessionId).then(function () {
+        showMockToast('ID скопирован: ' + sessionId);
+      }).catch(function () {
+        showMockToast('ID: ' + sessionId);
+      });
+    } else {
+      showMockToast('ID: ' + sessionId);
+    }
+  }
+
+  async function forkSessionRow(sessionId) {
+    try {
+      const result = await api.session.fork({ sessionId: sessionId });
+      if (!result || !result.sessionId) return;
+      const spaceId = data.sessionSpace.get(result.sessionId) || ui.selectedSpaceId;
+      if (!spaceId) return;
+      ui.detailOpen = true;
+      ui.archivedView = false;
+      selectSpaceAndSession(spaceId, result.sessionId);
+    } catch (error) {
+      console.error('session/fork failed', error);
+      showMockToast('Не удалось создать форк');
+    }
+  }
+
+  async function deleteSessionRow(sessionId) {
+    if (!getSession(sessionId)) return;
+    if (ui.selectedSessionId === sessionId) ui.selectedSessionId = null;
+    try {
+      await api.session.delete({ sessionId: sessionId });
+    } catch (error) {
+      console.error('session/delete failed', error);
+      showMockToast('Не удалось удалить сессию');
+    }
+  }
+
+  document.addEventListener('mousedown', function (e) {
+    if (spaceMenu.classList.contains('open') && !spaceMenu.contains(e.target)) {
+      closeSpaceMenu();
+    }
+  });
+
+  document.addEventListener('pointerdown', function (e) {
+    if (!ui.detailOpen) return;
+    if (detailPanel.contains(e.target)) return;
+    if (spaceMenu.contains(e.target)) return;
+    if (e.target.closest('.space-card')) return;
+    ui.detailOpen = false;
+    renderDetail();
+  });
+
+  sidebarScrollEl.addEventListener('scroll', closeSpaceMenu, { passive: true });
+  window.addEventListener('resize', closeSpaceMenu);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeSpaceMenu();
+  });
+
+  /* ===== Делегированные события списка групп ===== */
+  groupsListEl.addEventListener('click', function (e) {
+    const result = e.target.closest('.search-result');
+    if (result) {
+      openSearchResult(result.dataset.spaceId, result.dataset.sessionId);
+      return;
+    }
+
+    const syntheticHead = e.target.closest('.synthetic-group .group-head');
+    if (syntheticHead) {
+      selectSpace(LOOSE_KEY);
+      return;
+    }
+
+    if (e.target.closest('.group-name-input, .js-workspace-name-input')) return;
+
+    const menuBtn = e.target.closest('.space-menu-btn');
+    if (menuBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      openWorkspaceMenu(menuBtn.closest('.space-card').dataset.spaceId, menuBtn);
+      return;
+    }
+
+    const delBtn = e.target.closest('.group-del');
+    if (delBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const key = delBtn.closest('.group-card').dataset.groupKey;
+      if (key && key !== UNGROUPED_KEY && key !== LOOSE_KEY) deleteGroup(key);
+      return;
+    }
+
+    const head = e.target.closest('.group-head');
+    if (head) {
+      if (e.detail > 1) return;
+      const key = head.closest('.group-card').dataset.groupKey;
+      if (!key) return;
+      if (headClickTimer) clearTimeout(headClickTimer);
+      headClickTimer = setTimeout(function () {
+        headClickTimer = null;
+        toggleGroup(key);
+      }, 230);
+      return;
+    }
+
+    const card = e.target.closest('.space-card');
+    if (card) {
+      selectSpace(card.dataset.spaceId);
+    }
+  });
+
+  groupsListEl.addEventListener('dblclick', function (e) {
+    const nameEl = e.target.closest('.group-name');
+    if (!nameEl) return;
+
+    if (headClickTimer) {
+      clearTimeout(headClickTimer);
+      headClickTimer = null;
+    }
+
+    const card = nameEl.closest('.group-card');
+    const groupId = card ? card.dataset.groupId : '';
+    if (!groupId) return;
+
+    if (!getGroup(groupId)) return;
+    startGroupEdit(groupId);
+  });
+
+  groupsListEl.addEventListener('keydown', function (e) {
+    if (e.target.closest('.synthetic-group .group-head')) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectSpace(LOOSE_KEY);
+      }
+      return;
+    }
+    if (e.target.closest('.group-name-input')) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitGroupEdit(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        commitGroupEdit(false);
+      }
+      return;
+    }
+    if (e.target.closest('.js-workspace-name-input')) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitWorkspaceEdit(true);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        commitWorkspaceEdit(false);
+      }
+    }
+  });
+
+  groupsListEl.addEventListener('focusout', function (e) {
+    if (e.target.closest('.group-name-input')) commitGroupEdit(true);
+    else if (e.target.closest('.js-workspace-name-input')) commitWorkspaceEdit(true);
+  });
+
+  /* ===== Drag & Drop ===== */
+  function clearIndicators() {
+    groupsListEl.querySelectorAll(
+      '.drop-before,.drop-after,.drag-over,.drag-over-group,.group-drop-before,.group-drop-after'
+    ).forEach(function (el) {
+      el.classList.remove(
+        'drop-before', 'drop-after', 'drag-over', 'drag-over-group',
+        'group-drop-before', 'group-drop-after'
+      );
+    });
+  }
+
+  function clearDragging() {
+    groupsListEl.querySelectorAll('.dragging').forEach(function (el) {
+      el.classList.remove('dragging');
+    });
+  }
+
+  groupsListEl.addEventListener('dragstart', function (e) {
+    if (e.target.closest('input, textarea')) {
+      e.preventDefault();
+      return;
+    }
+    if (e.target.closest('.synthetic-group')) {
+      e.preventDefault();
+      return;
+    }
+
+    const spaceCard = e.target.closest('.space-card');
+    if (spaceCard) {
+      dragState = { type: 'space', id: spaceCard.dataset.spaceId, dropTarget: null };
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', dragState.id);
+      }
+      spaceCard.classList.add('dragging');
+      return;
+    }
+
+    const head = e.target.closest('.group-head');
+    if (head) {
+      const card = head.closest('.group-card');
+      const groupId = card ? card.dataset.groupId : '';
+      if (!groupId) {
+        e.preventDefault();
+        return;
+      }
+      dragState = { type: 'group', id: groupId, dropTarget: null };
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', dragState.id);
+      }
+      card.classList.add('dragging');
+    }
+  });
+
+  groupsListEl.addEventListener('dragover', function (e) {
+    if (!dragState) return;
+
+    const card = e.target.closest('.group-card');
+    if (!card || card.classList.contains('synthetic-group')) {
+      clearIndicators();
+      dragState.dropTarget = null;
+      return;
+    }
+    const groupKey = card.dataset.groupKey;
+
+    if (dragState.type === 'group') {
+      if (groupKey === dragState.id) {
+        clearIndicators();
+        dragState.dropTarget = null;
+        return;
+      }
+
+      e.preventDefault();
+      if (groupKey === UNGROUPED_KEY) {
+        clearIndicators();
+        card.classList.add('group-drop-before');
+        dragState.dropTarget = { type: 'group', beforeGroupId: undefined };
+        return;
+      }
+
+      const remaining = data.layout.groups.map(function (group) { return group.groupId; })
+        .filter(function (id) { return id !== dragState.id; });
+      const targetIndex = remaining.indexOf(groupKey);
+      if (targetIndex === -1) {
+        clearIndicators();
+        dragState.dropTarget = null;
+        return;
+      }
+
+      const rect = card.getBoundingClientRect();
+      const before = e.clientY < rect.top + rect.height / 2;
+      clearIndicators();
+      card.classList.add(before ? 'group-drop-before' : 'group-drop-after');
+      const insertIndex = before ? targetIndex : targetIndex + 1;
+      dragState.dropTarget = { type: 'group', beforeGroupId: remaining[insertIndex] };
+      return;
+    }
+
+    if (dragState.type === 'space') {
+      const body = e.target.closest('.group-body');
+      const targetGroupId = groupKey === UNGROUPED_KEY ? null : groupKey;
+
+      if (body) {
+        e.preventDefault();
+
+        const cards = Array.prototype.slice.call(body.querySelectorAll('.space-card'))
+          .filter(function (candidate) { return candidate.dataset.spaceId !== dragState.id; });
+
+        let beforeEl = null;
+        for (let i = 0; i < cards.length; i++) {
+          const r = cards[i].getBoundingClientRect();
+          if (e.clientY < r.top + r.height / 2) {
+            beforeEl = cards[i];
+            break;
+          }
+        }
+
+        clearIndicators();
+        body.classList.add('drag-over');
+        if (beforeEl) beforeEl.classList.add('drop-before');
+        else if (cards.length) cards[cards.length - 1].classList.add('drop-after');
+
+        dragState.dropTarget = {
+          type: 'insert',
+          groupId: targetGroupId,
+          beforeWorkspaceId: beforeEl ? beforeEl.dataset.spaceId : undefined
+        };
+        return;
+      }
+
+      e.preventDefault();
+      clearIndicators();
+      card.classList.add('drag-over-group');
+      dragState.dropTarget = { type: 'append', groupId: targetGroupId };
+    }
+  });
+
+  groupsListEl.addEventListener('drop', function (e) {
+    if (!dragState) return;
+    e.preventDefault();
+
+    const ds = dragState;
+    const target = ds.dropTarget;
+
+    dragState = null;
+    clearIndicators();
+    clearDragging();
+
+    if (!target) return;
+
+    if (ds.type === 'space') {
+      if (target.type === 'append') {
+        moveSpaceTo(ds.id, target.groupId, undefined);
+      } else if (target.type === 'insert') {
+        moveSpaceTo(ds.id, target.groupId, target.beforeWorkspaceId);
+      }
+    } else if (ds.type === 'group') {
+      moveGroupTo(ds.id, target.beforeGroupId);
+    }
+  });
+
+  groupsListEl.addEventListener('dragend', function () {
+    dragState = null;
+    clearIndicators();
+    clearDragging();
+  });
+
+  /* ===== Остальные события интерфейса ===== */
+  detailSubEl.addEventListener('click', function (e) {
+    const toggle = e.target.closest('.js-archive-toggle');
+    if (!toggle) return;
+    ui.archivedView = !ui.archivedView;
+    ui.detailQuery = '';
+    detailSearchInput.value = '';
+    renderDetail();
+    detailListEl.scrollTop = 0;
+  });
+
+  detailListEl.addEventListener('click', function (e) {
+    if (e.target.closest('.js-session-name-input')) return;
+
+    const menuBtn = e.target.closest('.js-session-menu');
+    if (menuBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const row = menuBtn.closest('.session-row');
+      if (row) openSessionMenu(row.dataset.sessionId, menuBtn);
+      return;
+    }
+
+    const pinBtn = e.target.closest('.js-session-pin');
+    if (pinBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const row = pinBtn.closest('.session-row');
+      if (row) toggleSessionPin(row.dataset.sessionId);
+      return;
+    }
+
+    const archiveBtn = e.target.closest('.js-session-archive');
+    if (archiveBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const row = archiveBtn.closest('.session-row');
+      if (row) toggleSessionArchive(row.dataset.sessionId);
+      return;
+    }
+
+    const deleteBtn = e.target.closest('.js-session-delete');
+    if (deleteBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const row = deleteBtn.closest('.session-row');
+      if (row) deleteSessionRow(row.dataset.sessionId);
+      return;
+    }
+
+    if (e.target.closest('button')) return;
+    const row = e.target.closest('.session-row');
+    if (!row) return;
+    selectSpaceAndSession(ui.selectedSpaceId, row.dataset.sessionId);
+  });
+
+  detailListEl.addEventListener('dblclick', function (e) {
+    const title = e.target.closest('.session-title');
+    if (!title) return;
+    const row = title.closest('.session-row');
+    if (!row) return;
+    const session = getSession(row.dataset.sessionId);
+    if (!session || session.blank) return;
+    startSessionEdit(session.sessionId);
+  });
+
+  detailListEl.addEventListener('keydown', function (e) {
+    if (!e.target.closest('.js-session-name-input')) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitSessionEdit(true);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      commitSessionEdit(false);
+    }
+  });
+
+  detailListEl.addEventListener('focusout', function (e) {
+    if (e.target.closest('.js-session-name-input')) commitSessionEdit(true);
+  });
+
+  document.querySelector('.js-close-detail').addEventListener('click', function () {
+    ui.detailOpen = false;
+    renderDetail();
+  });
+
+  document.querySelector('.js-space-search-toggle').addEventListener('click', function () {
+    spaceSearchRow.classList.toggle('open');
+    if (spaceSearchRow.classList.contains('open')) {
+      spaceSearchInput.focus();
+    } else {
+      clearSpaceSearch();
+    }
+  });
+
+  spaceSearchInput.addEventListener('input', function () {
+    setSpaceQuery(spaceSearchInput.value);
+  });
+
+  spaceSearchInput.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    clearSpaceSearch();
+  });
+
+  detailSearchInput.addEventListener('input', function () {
+    ui.detailQuery = detailSearchInput.value;
+    renderDetail();
+    detailListEl.scrollTop = 0;
+  });
+
+  detailSearchInput.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    ui.detailQuery = '';
+    detailSearchInput.value = '';
+    renderDetail();
+    detailListEl.scrollTop = 0;
+  });
+
+  document.querySelector('.js-new-session-global').addEventListener('click', function () {
+    createSessionInCurrentSpace();
+  });
+
+  document.querySelector('.js-detail-new-session').addEventListener('click', function () {
+    if (ui.selectedSpaceId) createSession(ui.selectedSpaceId);
+  });
+
+  document.querySelector('.js-new-group').addEventListener('click', function () {
+    clearSpaceSearch();
+    createGroupAndEdit();
+  });
+
+  document.querySelector('.js-add-workspace').addEventListener('click', function () {
+    clearSpaceSearch();
+    addWorkspaceMock();
+  });
+
+  /* ===== Подписки на API и старт ===== */
+  api.workspace.follow(function (frame) {
+    applyWorkspaceFrame(frame);
+  });
+
+  api.workspaceGroups.follow(function (frame) {
+    if (frame.type === 'baseline' || frame.type === 'layout') applyLayout(frame.value);
+    handleServerChange();
+  });
+
+  api.session.follow(function (frame) {
+    if (frame.type === 'baseline') applySessionBaseline((frame.value && frame.value.items) || []);
+    else if (frame.type === 'upsert') applySessionUpsert(frame.row);
+    else if (frame.type === 'remove') applySessionRemoved(frame.sessionId);
+    handleServerChange();
+  });
+
+  started = true;
+  normalizeSelection();
+  renderGroups();
+  renderDetail();
+  updateSelectionHighlight();
+  renderMain();
+
+  requestAnimationFrame(function () {
+    scrollActiveTabIntoView(ui.selectedSessionId);
+  });
+})();
+</script>
+</body>
+</html>
