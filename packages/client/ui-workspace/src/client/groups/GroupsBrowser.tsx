@@ -413,18 +413,9 @@ export function WorkspaceGroupsBrowser({
     })
   }, [])
 
-  const sessionsOfSpace = useCallback((spaceId: Exclude<SessionPanelSpaceId, typeof LOOSE_SPACE_KEY>) => {
-    const workspace = workspaceById.get(spaceId)
-    if (workspace === undefined) return []
-    return sortPanelSessions(workspaceSessionSummaries(workspace, list, archived), statuses, pinned)
-  }, [workspaceById, list, archived, statuses, pinned])
-
   const selectSpace = useCallback((spaceId: SessionPanelSpaceId): void => {
-    const sessions = spaceId === LOOSE_SPACE_KEY
-      ? looseSessions
-      : sessionsOfSpace(spaceId)
-    openSessionPanel(spaceId, sessions[0]?.id)
-  }, [looseSessions, sessionsOfSpace, openSessionPanel])
+    openSessionPanel(spaceId)
+  }, [openSessionPanel])
 
   const openSearchResult = useCallback((spaceId: SessionPanelSpaceId, sessionId: SessionId): void => {
     setQuery('')

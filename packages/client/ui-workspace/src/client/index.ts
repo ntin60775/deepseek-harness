@@ -541,7 +541,10 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     hooks: { directoryFlow },
   })
   const panelInjected = (): SessionPanelInjected => ({
-    hooks: { sessionPanel, sessionRenameTarget: renameRequest, contextMenuOpener: ctx.contextMenus.opener, hostInfo },
+    hooks: {
+      sessionPanel, openTabs: uiWorkspace.openTabs, sessionRenameTarget: renameRequest,
+      contextMenuOpener: ctx.contextMenus.opener, hostInfo,
+    },
     closeSessionPanel,
     openSession,
     startSession: (workspaceId, options) => { uiWorkspace.startSession(workspaceId, options) },

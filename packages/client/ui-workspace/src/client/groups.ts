@@ -48,6 +48,22 @@ export function isVisibleSession(summary: SessionSummary, archived: ReadonlySet<
 }
 
 /**
+ * The active tab's Session id: the main-view Session when it is an open tab
+ * and its origin is visible.
+ * @param list - Session catalog snapshot with mainView retention.
+ * @param openIds - ordered open Session ids.
+ * @returns the main Session id, or undefined when no row is the active tab.
+ */
+export function activeTabSessionId(
+  list: SessionListState,
+  openIds: readonly SessionId[],
+): SessionId | undefined {
+  const main = Object.values(list.byId).find(row => (row.retainedBy.mainView ?? 0) > 0)
+  if (main === undefined || isHiddenOrigin(main.origin)) return undefined
+  return openIds.includes(main.id) ? main.id : undefined
+}
+
+/**
  * Whether a Session is active for ordering: awaiting input or running.
  * @param summary - Session catalog row.
  * @param status - current UI status, when known.

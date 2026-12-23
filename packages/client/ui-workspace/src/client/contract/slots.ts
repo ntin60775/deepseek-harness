@@ -391,7 +391,7 @@ export type WorkspaceGroupsBrowserInjected = WorkspaceBrowserInjected & {
   moveWorkspaceToGroup: (workspaceId: WorkspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId) => Promise<void>
   /** Reorder a group before an anchor. */
   moveGroup: (groupId: GroupId, beforeGroupId?: GroupId) => Promise<void>
-  /** Open the session panel for one space and optionally select its session. */
+  /** Open the session panel for one space; a Session argument also opens it and adds its tab. */
   openSessionPanel: (spaceId: SessionPanelSpaceId, sessionId?: SessionId) => void
   /** Close the session panel. */
   closeSessionPanel: () => void
@@ -410,6 +410,8 @@ export interface SessionPanelInjected {
   hooks: {
     /** Shared left session panel state. */
     sessionPanel: HostObservable<SessionPanelState>
+    /** Ordered open Session ids; the panel's selected row is the main Session's active tab. */
+    openTabs: HostObservable<readonly SessionId[]>
     /** Session whose title awaits inline rename, or null. */
     sessionRenameTarget: HostObservable<SessionRenameTarget | null>
     /** Instance id of the element that opened the shared context menu. */

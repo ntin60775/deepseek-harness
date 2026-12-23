@@ -13,7 +13,8 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { ActiveTabsProps } from '../contract/slots.ts'
 import {
-  LOOSE_SPACE_KEY, activeTabColor, openTabEntries, sessionRowTitle, sessionTimeLabel, type SessionPanelSpaceId,
+  LOOSE_SPACE_KEY, activeTabColor, activeTabSessionId, openTabEntries, sessionRowTitle, sessionTimeLabel,
+  type SessionPanelSpaceId,
 } from '../groups.ts'
 import { visiblePendingKind } from '../tree.ts'
 import css from './ActiveTabs.module.css'
@@ -68,11 +69,10 @@ export function ActiveTabs({
     () => new Map(workspaces.map(workspace => [workspace.workspaceId, workspace])),
     [workspaces],
   )
-  // Main session identity follows mainView retention directly: a hidden-origin
-  // Session in the main view activates no ancestor's tab.
+  // A hidden-origin Session in the main view activates no ancestor's tab.
   const currentId = useMemo(
-    () => Object.values(list.byId).find(row => (row.retainedBy.mainView ?? 0) > 0)?.id,
-    [list],
+    () => activeTabSessionId(list, openIds),
+    [list, openIds],
   )
   const catalogReady = list.phase === 'ready'
   const tabsRef = useRef<HTMLDivElement>(null)

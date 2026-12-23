@@ -21,10 +21,10 @@ import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-clie
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionDragType, SessionPanelProps } from '../contract/slots.ts'
 import {
-  LOOSE_SPACE_KEY, orphanArchivedSessionSummaries, orphanSessionSummaries, sessionRowTitle,
+  LOOSE_SPACE_KEY, activeTabSessionId, orphanArchivedSessionSummaries, orphanSessionSummaries, sessionRowTitle,
   sessionTimeLabel, sessionHoverTimeLabel, sortPanelSessions, workspaceArchivedSessionSummaries, workspaceSessionSummaries,
 } from '../groups.ts'
-import { currentRowSessionId, runningChildCount, visiblePendingKind } from '../tree.ts'
+import { runningChildCount, visiblePendingKind } from '../tree.ts'
 import { InlineTitleEditor } from './InlineTitleEditor.tsx'
 import css from './SessionPanel.module.css'
 
@@ -379,6 +379,7 @@ export function SessionPanel({
   useWorkspaceAccess,
   useSessionAccess,
   useSessionPanel,
+  useOpenTabs,
   useSessionRenameTarget,
   useContextMenuOpener,
   useContextMenu,
@@ -401,6 +402,7 @@ export function SessionPanel({
   const pinnedSessionIds = useWorkspaces(state => state.pinnedSessionIds)
   const list = useSessions(state => state)
   const statuses = useSessionStatus(state => state)
+  const openIds = useOpenTabs(state => state)
   const renameTarget = useSessionRenameTarget(value => value)
   const home = useHostInfo(info => info.home)
   const [query, setQuery] = useState('')
@@ -580,7 +582,7 @@ export function SessionPanel({
   const visible = normalizedQuery === ''
     ? pool
     : pool.filter(session => sessionRowTitle(session, t).toLowerCase().includes(normalizedQuery))
-  const currentId = currentRowSessionId(list)
+  const selectedId = activeTabSessionId(list, openIds)
   const now = Date.now()
   const totalCount = normalSessions.length + archivedSessions.length
   let emptyText = showArchived ? t('panel.archiveEmpty') : t('panel.empty')
@@ -681,7 +683,7 @@ export function SessionPanel({
               list={list}
               statuses={statuses}
               status={statuses.get(session.id)}
-              selected={session.id === currentId}
+              selected={session.id === selectedId}
               archived={archived.has(session.id)}
               pinned={pinned.has(session.id)}
               editing={renameTarget?.sessionId === session.id}
