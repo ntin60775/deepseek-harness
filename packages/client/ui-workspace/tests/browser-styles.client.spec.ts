@@ -248,6 +248,7 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(handle?.get('cursor')).toBe('col-resize')
   })
 
+  // spec: docs/plans/session-tabs.md (Г3)
   it('keeps the open-session tab strip at 60px with a horizontally scrollable 244px card row', () => {
     expect(declarationsFrom(activeTabsCss, '.strip')?.get('height')).toBe('60px')
     expect(declarationsFrom(activeTabsCss, '.strip')?.get('padding')).toBe('2px 10px 2px 12px')

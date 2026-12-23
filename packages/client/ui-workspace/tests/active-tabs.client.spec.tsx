@@ -302,7 +302,7 @@ describe('Open session tab strip', () => {
     expect(cssRule('.tab')?.get('height')).toBe('55px')
     expect(cssRule('.tab')?.get('opacity')).toBe('0.82')
     expect(cssRule('.tabSelected')?.get('opacity')).toBe('1')
-    expect(cssRule('.tabSelected')?.get('background')).toBeTruthy()
+    expect(cssRule('.tabSelected')?.get('background')).toBe('var(--dsw-alias-interactive-bg-hover-solid)')
     expect(cssRule('.tabSelected .title')?.get('color')).toBe('light-dark(var(--dsw-alias-label-primary), var(--dsw-alias-label-on-color))')
     expect(cssRule('.close')?.get('width')).toBe('20px')
     expect(cssRule('.close')?.get('height')).toBe('20px')

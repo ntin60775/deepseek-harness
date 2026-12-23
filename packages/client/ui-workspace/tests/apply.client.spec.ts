@@ -356,6 +356,10 @@ describe('ui-workspace apply', () => {
     expect(panel.hooks.sessionPanel.getSnapshot()).toEqual({ spaceId: 'ws', open: true })
   })
 
+  /**
+   * spec: docs/plans/session-tabs.md (Г1, Г3)
+   * invariant: main.tabs injection exposes the ordered open-tab list and closes a tab without opening the session panel.
+   */
   it('exposes ordered open tabs and closeTab in main.tabs injection without opening the session panel', async () => {
     const b = await bench()
     b.setWorkspaces(workspaceState([workspace('w', ['one', 'two', 'three'])]))

@@ -1898,6 +1898,11 @@ describe('UiWorkspaceService', () => {
     })
   })
 
+  /**
+   * spec: docs/plans/session-tabs.md (Г1)
+   * invariant: open tabs stay in first-open order and a visible main session keeps its tab
+   * until explicit close, removal, or hidden-origin filtering, never losing other tabs.
+   */
   describe('open session tabs', () => {
     const tabsStorageKey = 'dsh.sessionTabs.v1'
 
@@ -1945,7 +1950,7 @@ describe('UiWorkspaceService', () => {
       expect(JSON.parse(backing.get(tabsStorageKey)!)).toEqual(['c', 'a', 'b'])
     })
 
-    it('does not reorder or drop tabs on activity, updatedAt, pin, membership, or reading changes', () => {
+    it('does not reorder or drop tabs on activity, updatedAt, pin, or reading changes', () => {
       const b = readyBench(['a', 'b', 'c'])
       b.sessions.list.set(sessionState([
         summary('c', { updatedAt: 99, running: true }),
@@ -2019,6 +2024,10 @@ describe('UiWorkspaceService', () => {
       expect(b.sessions.list.getSnapshot().byId[sid('a')]).toBeDefined()
     })
 
+    /**
+     * target: К1.1 (docs/plans/session-tabs.md, Г1) — закрытая активная вкладка не возвращается в список,
+     * когда retain нового соседа синхронно перепубликует каталог сессий до смены mainReference.
+     */
     it('does not re-add a closed active tab when mainView retain republishes the catalog mid-replace', () => {
       const b = readyBench(['a', 'b', 'c'])
       b.uiWorkspace.openSession(sid('b'))
@@ -2039,6 +2048,37 @@ describe('UiWorkspaceService', () => {
       b.uiWorkspace.closeTab(sid('b'))
       expect(openTabsOf(b)).toEqual(['a', 'c'])
       expect(currentMain(b)).toBe('c')
+    })
+
+    // spec: docs/plans/session-tabs.md (Г1) — К1.1, путь живого показа до строки в byId.
+    it('keeps a freshly shown main tab when its catalog row is missing at ready, then keeps it once visible', () => {
+      const b = readyBench(['a'])
+      b.uiWorkspace.openSession(sid('fresh'))
+      expect(openTabsOf(b)).toEqual(['a', 'fresh'])
+      expect(currentMain(b)).toBe('fresh')
+
+      // Ready catalogs republish before the new Session row reaches byId.
+      b.sessions.list.set(sessionState([summary('a')], 'ready'))
+      b.workspaces.list.set(workspaceState([workspace('w', [sid('a'), sid('fresh')])], []))
+      expect(openTabsOf(b)).toEqual(['a', 'fresh'])
+      expect(currentMain(b)).toBe('fresh')
+
+      b.sessions.list.set(sessionState([summary('a'), summary('fresh')], 'ready'))
+      expect(openTabsOf(b)).toEqual(['a', 'fresh'])
+      expect(currentMain(b)).toBe('fresh')
+    })
+
+    // spec: docs/plans/session-tabs.md (Г1) — К1.1, строка byId появилась со скрытым origin.
+    it('drops the late main tab when its catalog row is origin-hidden without losing other tabs or main view', () => {
+      const b = readyBench(['a'])
+      b.uiWorkspace.openSession(sid('fresh'))
+      b.sessions.list.set(sessionState([summary('a')], 'ready'))
+      expect(openTabsOf(b)).toEqual(['a', 'fresh'])
+
+      b.sessions.list.set(sessionState([summary('a'), summary('fresh', { origin: 'subagent' })], 'ready'))
+      expect(openTabsOf(b)).toEqual(['a'])
+      // Main area keeps showing the hidden-origin Session (no neighbor switch, no clear), tab is gone.
+      expect(currentMain(b)).toBe('fresh')
     })
 
     it('removes tabs on archive, archiveSession, deleteSession, origin hiding, and catalog disappearance', async () => {
