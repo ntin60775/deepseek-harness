@@ -225,6 +225,29 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(panelCss).not.toMatch(/\.row\.menuOpen\s+\.rowActions/)
   })
 
+  it('enlarges the Session panel action strip and marks the delete glyph', () => {
+    const actions = declarationsFrom(panelCss, '.rowActions')
+    expect(actions?.get('gap')).toBe('6px')
+    expect(actions?.get('height')).toBe('32px')
+    const button = declarationsFrom(panelCss, '.rowActions button')
+    expect(button?.get('width')).toBe('28px')
+    expect(button?.get('height')).toBe('28px')
+    expect(declarationsFrom(panelCss, '.rowActions button > svg')?.get('width')).toBe('16px')
+    expect(declarationsFrom(panelCss, '.rowActions button[data-context-menu-trigger] > svg')?.get('width'))
+      .toBe('18px')
+    expect(declarationsFrom(panelCss, '.rowActions button[data-delete-action]')?.get('color'))
+      .toBe('var(--dsw-alias-state-error-primary)')
+    expect(rowDeclarations('.deleteAction')?.get('color')).toBe('var(--dsw-alias-state-error-primary)')
+  })
+
+  it('lets the Session panel width follow the dragged preference and expose its edge handle', () => {
+    expect(declarationsFrom(panelCss, '.panel')?.get('width')).toBe('min(320px, 100%)')
+    expect(declarationsFrom(panelCss, '.panel')?.get('max-width')).toBe('100%')
+    const handle = declarationsFrom(panelCss, '.resizeHandle')
+    expect(handle?.get('position')).toBe('absolute')
+    expect(handle?.get('cursor')).toBe('col-resize')
+  })
+
   it('keeps the active-session tab row horizontally scrollable', () => {
     const tabs = declarationsFrom(activeTabsCss, '.tabs')
     expect(tabs?.get('display')).toBe('flex')

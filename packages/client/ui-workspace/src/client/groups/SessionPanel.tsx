@@ -4,7 +4,9 @@
  * with always-visible quick actions, inline rename, hover cards, and the row
  * extension seats. Session rows never show hidden origins.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useId, type MouseEvent } from 'react'
+import {
+  useCallback, useEffect, useMemo, useRef, useState, useId, type MouseEvent, type PointerEvent as ReactPointerEvent,
+} from 'react'
 import clsx from 'clsx'
 import {
   HoverCard, IconArchiveOutlineRegular, IconCloseFillRegular, IconFolderCloseRegular, IconNewChatOutlineRegular,
@@ -28,6 +30,25 @@ import css from './SessionPanel.module.css'
 
 /** Drag data type carrying a dragged Session row's id. */
 const SESSION_DRAG_TYPE: SessionDragType = 'application/x-dsh-session'
+
+/** localStorage key for the dragged Session panel width preference (px). */
+const PANEL_WIDTH_KEY = 'dsh.sessionPanel.width'
+/** Narrowest dragged panel width; persisted preferences below it clamp up. */
+const PANEL_WIDTH_MIN = 240
+
+/** Read a valid persisted panel width, or null when absent or corrupt. */
+function readPanelWidth(): number | null {
+  if (typeof localStorage === 'undefined') return null
+  const raw = localStorage.getItem(PANEL_WIDTH_KEY)
+  if (raw === null) return null
+  const value = Number(raw)
+  return Number.isFinite(value) && value > 0 ? Math.max(value, PANEL_WIDTH_MIN) : null
+}
+
+/** Clamp a dragged width to the panel minimum and the centre column's width. */
+function clampPanelWidth(width: number, available: number): number {
+  return Math.min(Math.max(width, PANEL_WIDTH_MIN), Math.max(PANEL_WIDTH_MIN, available))
+}
 
 /** One row's status presentation; pending interaction is primary and live activity outranks unread. */
 interface SessionRowStatus {
@@ -385,6 +406,14 @@ export function SessionPanel({
   const [query, setQuery] = useState('')
   const [showArchived, setShowArchived] = useState(false)
   const panelRef = useRef<HTMLElement>(null)
+  const [panelWidth, setPanelWidth] = useState<number | null>(readPanelWidth)
+  const [resizing, setResizing] = useState(false)
+  const resizeCapture = useRef<{ element: HTMLDivElement; pointerId: number } | null>(null)
+  const resizeOrigin = useRef(0)
+  const resizeLatest = useRef(0)
+  const resizeBase = useRef(0)
+  const resizeMoved = useRef(false)
+  const resizeFrame = useRef<number | null>(null)
   const spaceId = panel.spaceId
   const workspaceIdForAccess = spaceId === null || spaceId === LOOSE_SPACE_KEY
     ? '' as WorkspaceId
@@ -426,6 +455,79 @@ export function SessionPanel({
   useEffect(() => {
     if (!panel.open && renameTarget !== null) settleSessionRename()
   }, [panel.open, renameTarget, settleSessionRename])
+
+  const applyPanelWidth = useCallback((width: number | null): void => {
+    const node = panelRef.current
+    if (node === null) return
+    if (width === null) node.style.removeProperty('width')
+    else node.style.width = `${width}px`
+  }, [])
+
+  const resizeMaxWidth = useCallback((): number => {
+    const parent = panelRef.current?.parentElement
+    return Math.max(PANEL_WIDTH_MIN, parent?.clientWidth || window.innerWidth)
+  }, [])
+
+  const endPanelResize = useCallback((): void => {
+    const active = resizeCapture.current
+    if (active === null) return
+    resizeCapture.current = null
+    if (resizeFrame.current !== null) { cancelAnimationFrame(resizeFrame.current); resizeFrame.current = null }
+    if (active.element.hasPointerCapture(active.pointerId)) active.element.releasePointerCapture(active.pointerId)
+    setResizing(false)
+  }, [])
+
+  const onPanelResizeDown = useCallback((event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0 || resizeCapture.current !== null) return
+    const node = panelRef.current
+    /* v8 ignore next -- the handle renders inside the panel. */
+    if (node === null) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    resizeCapture.current = { element: event.currentTarget, pointerId: event.pointerId }
+    resizeOrigin.current = event.clientX
+    resizeLatest.current = event.clientX
+    resizeBase.current = node.getBoundingClientRect().width
+    resizeMoved.current = false
+    setResizing(true)
+  }, [])
+
+  const onPanelResizeMove = useCallback((event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (resizeCapture.current?.pointerId !== event.pointerId) return
+    resizeLatest.current = event.clientX
+    if (event.clientX !== resizeOrigin.current) resizeMoved.current = true
+    if (!resizeMoved.current) return
+    resizeFrame.current ??= requestAnimationFrame(() => {
+      resizeFrame.current = null
+      const next = clampPanelWidth(
+        resizeBase.current + (resizeLatest.current - resizeOrigin.current),
+        resizeMaxWidth(),
+      )
+      applyPanelWidth(next)
+    })
+  }, [applyPanelWidth, resizeMaxWidth])
+
+  const onPanelResizeUp = useCallback((event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (resizeCapture.current?.pointerId !== event.pointerId) return
+    if (resizeMoved.current || event.clientX !== resizeOrigin.current) {
+      const next = clampPanelWidth(
+        resizeBase.current + (event.clientX - resizeOrigin.current),
+        resizeMaxWidth(),
+      )
+      localStorage.setItem(PANEL_WIDTH_KEY, `${Math.round(next)}`)
+      setPanelWidth(next)
+      applyPanelWidth(next)
+    } else {
+      applyPanelWidth(panelWidth)
+    }
+    endPanelResize()
+  }, [applyPanelWidth, endPanelResize, panelWidth, resizeMaxWidth])
+
+  const onPanelResizeCancel = useCallback((event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (resizeCapture.current?.pointerId !== event.pointerId) return
+    applyPanelWidth(panelWidth)
+    endPanelResize()
+  }, [applyPanelWidth, endPanelResize, panelWidth])
 
   const normalSessions = useMemo(() => sortPanelSessions(
     loose
@@ -488,6 +590,7 @@ export function SessionPanel({
     <section
       ref={panelRef}
       className={css.panel}
+      style={panelWidth === null ? undefined : { width: `${panelWidth}px` }}
       data-workspace-session-panel=""
       aria-label={t('panel.aria')}
     >
@@ -598,6 +701,16 @@ export function SessionPanel({
             />
           ))}
       </div>
+      <div
+        className={css.resizeHandle}
+        data-panel-resize=""
+        data-dragging={resizing || undefined}
+        onPointerDown={onPanelResizeDown}
+        onPointerMove={onPanelResizeMove}
+        onPointerUp={onPanelResizeUp}
+        onPointerCancel={onPanelResizeCancel}
+        onLostPointerCapture={onPanelResizeCancel}
+      />
     </section>
   )
 }

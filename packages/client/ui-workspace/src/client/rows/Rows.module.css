@@ -540,6 +540,10 @@
   color: var(--dsw-alias-label-tertiary);
 }
 
+.deleteAction {
+  color: var(--dsw-alias-state-error-primary);
+}
+
 .iconButton > svg {
   width: 14px;
   height: 14px;
@@ -553,6 +557,10 @@
 @media (hover: hover) {
   .iconButton:hover {
     color: var(--dsw-alias-label-primary);
+  }
+
+  .deleteAction:hover {
+    color: var(--dsw-alias-state-error-primary);
   }
 
   .sessionRow .iconButton:hover {

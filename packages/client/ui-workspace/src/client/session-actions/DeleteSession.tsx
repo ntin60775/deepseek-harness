@@ -28,6 +28,7 @@ export function DeleteSessionRowButton({
       <button
         type="button"
         className={clsx(css.iconButton, css.deleteAction)}
+        data-delete-action=""
         aria-label={t('menu.deleteSession')}
         onClick={() => { requestDeleteSession(sessionId, displayTitle) }}
       >

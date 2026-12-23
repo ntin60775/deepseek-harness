@@ -234,6 +234,52 @@ describe('Session panel', () => {
     expect(b.closeSessionPanel).toHaveBeenCalledTimes(2)
   })
 
+  it('resizes from the right edge, clamps to the minimum, and restores the persisted width', () => {
+    mount({
+      workspaces: [workspace('alpha', ['s1'])],
+      sessions: [summary('s1', 1)],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    const panel = document.querySelector('[data-workspace-session-panel]') as HTMLElement
+    const handle = panel.querySelector('[data-panel-resize]') as HTMLElement
+    const captured = new Set<number>()
+    handle.setPointerCapture = (id) => { captured.add(id) }
+    handle.releasePointerCapture = (id) => { captured.delete(id) }
+    handle.hasPointerCapture = id => captured.has(id)
+    vi.spyOn(panel, 'getBoundingClientRect').mockReturnValue({
+      width: 320, height: 600, top: 0, left: 0, right: 320, bottom: 600, x: 0, y: 0, toJSON: () => ({}),
+    })
+    Object.defineProperty(panel.parentElement as HTMLElement, 'clientWidth', { configurable: true, value: 900 })
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      callback(0)
+      return 1
+    })
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 400 })
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 520 })
+    expect(panel.style.width).toBe('440px')
+    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 520 })
+    expect(localStorage.getItem('dsh.sessionPanel.width')).toBe('440')
+    expect(panel.style.width).toBe('440px')
+
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientX: 400 })
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 0 })
+    fireEvent.pointerUp(handle, { pointerId: 1, clientX: 0 })
+    expect(localStorage.getItem('dsh.sessionPanel.width')).toBe('240')
+    expect(panel.style.width).toBe('240px')
+
+    cleanup()
+    vi.restoreAllMocks()
+    mount({
+      workspaces: [workspace('alpha', ['s1'])],
+      sessions: [summary('s1', 1)],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    const restored = document.querySelector('[data-workspace-session-panel]') as HTMLElement
+    expect(restored.style.width).toBe('240px')
+  })
+
   it('shows orphan sessions in the loose group, excludes archived and hidden origins, and has no new-session button', () => {
     const b = mount({
       workspaces: [workspace('alpha', ['owned'])],
