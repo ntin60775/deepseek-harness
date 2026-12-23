@@ -1,12 +1,16 @@
 // Web e2e scenario: the open-session tab strip above the main area stays 60px
 // across chat, plugin, and task pages and the empty state, keeps tabs after
 // activity ends, switches Sessions without opening the session panel, and
-// closes tabs. Zero model calls: seeded Sessions receive Host status events.
-// spec: docs/plans/session-tabs.md (Г3)
+// closes tabs. The session panel opens without selecting a Session, and rows,
+// search, and New Session open or activate tabs. Zero model calls: seeded
+// Sessions receive Host status events.
+// spec: docs/plans/session-tabs.md (Г2, Г3)
 // invariant: the open-session tab strip is always visible at 60px above the
-// main area on conversation, plugin, and task pages, and tab selection opens
-// the Session without opening the left session panel.
-import { readFile } from 'node:fs/promises'
+// main area on conversation, plugin, and task pages, tab selection opens the
+// Session without opening the left session panel, and opening the panel leaves
+// the main Session, active tab, and open tab list unchanged.
+import { mkdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Locator, Page } from 'playwright'
 import { chromium } from 'playwright'
@@ -19,6 +23,7 @@ import { newEnglishPage, saveFailureShot } from './support.ts'
 const SEED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/session.v3.jsonl', import.meta.url))
 const FIRST = brandString<SessionId>('workspace-groups-strip-first')
 const SECOND = brandString<SessionId>('workspace-groups-strip-second')
+const THIRD = brandString<SessionId>('workspace-groups-strip-third')
 
 describe('web e2e: open-session tab strip across main pages', () => {
   let scaffold: WebScaffold
@@ -26,16 +31,24 @@ describe('web e2e: open-session tab strip across main pages', () => {
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
   let workspaceId: string
+  let startupWorkspaceId: string
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({})
     const fixture = await readFile(SEED, 'utf8')
-    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd, 'Panel sessions')
     workspaceId = String(workspace.id)
-    for (const id of [FIRST, SECOND]) {
-      await seedSession(scaffold, fixture, id)
+    for (const id of [FIRST, SECOND, THIRD]) {
+      await seedSession(scaffold, fixture, id, undefined, { createdAt: Date.now() - 3_600_000 })
       await workspace.attachSession(id)
     }
+    await scaffold.ctx.sessionController.rename({ sessionId: THIRD, title: 'Panel search target' })
+    // Startup selects the newest Workspace and creates its blank Session there,
+    // so the seeded panel Workspace has no active tab.
+    const startupDirectory = join(scaffold.workspaceCwd, 'startup-workspace')
+    await mkdir(startupDirectory, { recursive: true })
+    const startup = await scaffold.ctx.workspaceRegistry.create(startupDirectory)
+    startupWorkspaceId = String(startup.id)
     browser = await chromium.launch()
     page = await newEnglishPage(browser)
     tripwire = watchConsole(page)
@@ -49,32 +62,89 @@ describe('web e2e: open-session tab strip across main pages', () => {
     await scaffold?.close()
   })
 
-  it('keeps open tabs without activity at 60px on chat, plugin, and task pages, switches and closes tabs, and labels empty strip', async () => {
+  it('opens the panel without selecting a session and keeps the strip, row, search, and New Session tab behavior', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-active-strip'))
     const strip: Locator = page.locator('[data-active-strip]')
     const tabs: Locator = page.locator('[data-active-tab]')
+    const panel = page.locator('[data-workspace-session-panel]')
+    const sidebarSearch = page.locator('[data-slot="sidebar.workspaces"]')
+      .getByPlaceholder('Search session names', { exact: true })
     const emptyLabel = page.getByText('No open sessions', { exact: true })
     const stripHeight = async (): Promise<number | undefined> => (await strip.boundingBox())?.height
+    const tabIds = async (): Promise<(string | null)[]> =>
+      tabs.evaluateAll(elements => elements.map(element => element.getAttribute('data-session-id')))
+    const activeTab = (): Locator => page.locator('[data-active-tab][data-selected]')
+    const mainSession = async (): Promise<string | null> =>
+      page.locator('[data-conversation-session]').first().getAttribute('data-conversation-session')
 
     // Strip is mounted at 60px immediately, including while the catalog loads or no tab is open.
     expect(await strip.isVisible()).toBe(true)
     expect(await stripHeight()).toBe(60)
+    await activeTab().waitFor({ timeout: 30_000 })
+    const initialTabs = await tabIds()
+    const initialActive = await activeTab().getAttribute('data-session-id')
+    expect(await activeTab().getAttribute('data-space-id')).toBe(startupWorkspaceId)
+    expect(await mainSession()).toBe(initialActive)
 
-    // Open both seeded sessions through session panel rows, then close the overlay panel
-    // so tab close buttons on the left of the strip are not covered by the panel header.
+    // Opening the panel of a space without the active tab shows rows only:
+    // the main Session, active tab, and open tab list do not change.
     await page.locator(`[data-groups-scroll] [data-space-id="${workspaceId}"]`).first().click()
-    const panel = page.locator('[data-workspace-session-panel]')
     await panel.waitFor({ timeout: 15_000 })
+    expect(await panel.locator('[role="treeitem"]').count()).toBe(3)
+    expect(await activeTab().getAttribute('data-session-id')).toBe(initialActive)
+    expect(await tabIds()).toEqual(initialTabs)
+    expect(await mainSession()).toBe(initialActive)
+    expect(await panel.locator('[role="treeitem"][aria-selected="true"]').count()).toBe(0)
+
+    // A row click opens its Session tab, and reopening it activates the tab without adding another.
     await panel.locator(`[data-row-key="session:${FIRST}"]`).click()
     await page.locator(`[data-conversation-session="${FIRST}"]`).waitFor({ timeout: 15_000 })
+    await expect.poll(() => activeTab().getAttribute('data-session-id'), { timeout: 10_000 }).toBe(FIRST)
+    expect(await tabIds()).toEqual([...initialTabs, FIRST])
+    await expect.poll(
+      () => panel.locator(`[data-row-key="session:${FIRST}"]`).getAttribute('aria-selected'),
+      { timeout: 10_000 },
+    ).toBe('true')
+
     await panel.locator(`[data-row-key="session:${SECOND}"]`).click()
     await page.locator(`[data-conversation-session="${SECOND}"]`).waitFor({ timeout: 15_000 })
+    await expect.poll(() => activeTab().getAttribute('data-session-id'), { timeout: 10_000 }).toBe(SECOND)
+    expect(await tabIds()).toEqual([...initialTabs, FIRST, SECOND])
+    await panel.locator(`[data-row-key="session:${FIRST}"]`).click()
+    await page.locator(`[data-conversation-session="${FIRST}"]`).waitFor({ timeout: 15_000 })
+    await expect.poll(() => activeTab().getAttribute('data-session-id'), { timeout: 10_000 }).toBe(FIRST)
+    expect(await tabIds()).toEqual([...initialTabs, FIRST, SECOND])
+
+    // A search result opens its Session and tab through the shared open path.
     await panel.getByRole('button', { name: 'Close panel', exact: true }).click()
     await expect.poll(() => panel.count(), { timeout: 10_000 }).toBe(0)
+    await sidebarSearch.fill('Panel search target')
+    const result = page.locator(`[data-groups-scroll] [data-session-id="${THIRD}"]`)
+    await result.waitFor({ timeout: 15_000 })
+    await result.click()
+    await page.locator(`[data-conversation-session="${THIRD}"]`).waitFor({ timeout: 15_000 })
+    await panel.waitFor({ timeout: 15_000 })
+    await expect.poll(() => activeTab().getAttribute('data-session-id'), { timeout: 10_000 }).toBe(THIRD)
+    expect(await tabIds()).toEqual([...initialTabs, FIRST, SECOND, THIRD])
 
-    // Close tabs opened by startup blank or space-card auto-selection outside FIRST and SECOND.
-    const extraIds = (await tabs.evaluateAll(elements => elements.map(element => element.getAttribute('data-session-id'))))
-      .filter(id => id !== FIRST && id !== SECOND)
+    // New Session keeps its existing flow: the created blank appears in the main
+    // area and gains its tab by the ordinary rule.
+    const beforeNewSession = await tabIds()
+    await panel.getByRole('button', { name: 'New session in Panel sessions', exact: true }).click()
+    await expect.poll(async () => (await tabIds()).length, { timeout: 15_000 }).toBe(beforeNewSession.length + 1)
+    const newTabs = await tabIds()
+    expect(newTabs.slice(0, beforeNewSession.length)).toEqual(beforeNewSession)
+    const newSessionId = newTabs[newTabs.length - 1]
+    expect(newSessionId).not.toBeUndefined()
+    await expect.poll(() => activeTab().getAttribute('data-session-id'), { timeout: 10_000 }).toBe(newSessionId)
+    await page.locator(`[data-conversation-session="${String(newSessionId)}"]`).waitFor({ timeout: 15_000 })
+
+    // Close the panel so tab close buttons on the left of the strip are not
+    // covered by the panel header, then close tabs besides FIRST and SECOND
+    // opened by startup, search, and New Session.
+    await panel.getByRole('button', { name: 'Close panel', exact: true }).click()
+    await expect.poll(() => panel.count(), { timeout: 10_000 }).toBe(0)
+    const extraIds = (await tabIds()).filter(id => id !== FIRST && id !== SECOND)
     for (const id of extraIds) {
       await page.locator(`[data-active-tab][data-session-id="${id}"] [data-tab-close]`).click()
       await expect.poll(() => page.locator(`[data-active-tab][data-session-id="${id}"]`).count(), { timeout: 10_000 }).toBe(0)

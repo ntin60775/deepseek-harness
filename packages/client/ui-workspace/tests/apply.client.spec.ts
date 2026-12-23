@@ -387,6 +387,43 @@ describe('ui-workspace apply', () => {
     expect(panel.hooks.sessionPanel.getSnapshot().open).toBe(false)
   })
 
+  /**
+   * spec: docs/plans/session-tabs.md (Г2)
+   * invariant: opening the session panel without a Session leaves the main
+   * Session, the active tab, and the open tab list unchanged; passing a Session
+   * uses the shared open path and adds its tab; the panel reads the open tab list.
+   */
+  it('opens the session panel without selecting a Session and exposes open tabs to the panel', async () => {
+    const b = await bench()
+    const target = workspace('w', ['one', 'two'])
+    b.setWorkspaces({ ...workspaceState([target]), phase: 'pending' })
+    b.setSessions({ ...sessionState([summary('one', 2), summary('two', 1)]), phase: 'pending' })
+    declare(b.slots, 'sidebar.workspaces', 'main.tabs', 'main.sessions')
+    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
+    onTestFinished(() => b.ctx.fiber.dispose())
+    await settled()
+
+    const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceGroupsBrowserInjected
+    const panel = faceOf(b.slots.entries('main.sessions')[0]!) as SessionPanelInjected
+    const tabs = faceOf(b.slots.entries('main.tabs')[0]!) as ActiveTabsInjected
+    expect(panel.hooks.openTabs.getSnapshot()).toEqual(tabs.hooks.openTabs.getSnapshot())
+    const beforeTabs = tabs.hooks.openTabs.getSnapshot()
+    expect(beforeTabs).toEqual([])
+    b.retain.mockClear()
+
+    browser.openSessionPanel(target.workspaceId)
+    expect(panel.hooks.sessionPanel.getSnapshot()).toEqual({ spaceId: target.workspaceId, open: true })
+    expect(b.retain).not.toHaveBeenCalled()
+    expect(tabs.hooks.openTabs.getSnapshot()).toEqual(beforeTabs)
+    expect(panel.hooks.openTabs.getSnapshot()).toEqual(beforeTabs)
+
+    browser.openSessionPanel(target.workspaceId, sid('one'))
+    expect(panel.hooks.sessionPanel.getSnapshot()).toEqual({ spaceId: target.workspaceId, open: true })
+    expect(b.retain).toHaveBeenCalledWith('one', { source: 'mainView', facets: { conversation: true } })
+    expect(tabs.hooks.openTabs.getSnapshot()).toEqual(['one'])
+    expect(panel.hooks.openTabs.getSnapshot()).toEqual(['one'])
+  })
+
   it('declares the two Session row lists and registers the shipped actions and overlay surfaces into them', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces', 'main.sessions', 'shell.overlay')

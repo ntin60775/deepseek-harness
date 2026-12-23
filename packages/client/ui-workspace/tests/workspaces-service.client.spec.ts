@@ -2219,5 +2219,31 @@ describe('UiWorkspaceService', () => {
       await vi.waitFor(() => { expect(openTabsOf(second)).toContain('created-w') })
       expect(openTabsOf(second)).toEqual(['created-w'])
     })
+
+    /**
+     * spec: docs/plans/session-tabs.md (Г2)
+     * invariant: startup restoration of the saved main Session, New Session, and
+     * reopening an existing tab all pass through the same open path and add or
+     * activate the tab without moving existing tabs.
+     */
+    it('adds or activates the tab for startup restoration and New Session', async () => {
+      seedTabsStorage(JSON.stringify(['other']), { sessionId: sid('saved') })
+      const b = bench({
+        sessions: sessionState([
+          summary('saved'), summary('other'), summary('blank', { blank: true, cwd: '/w/w' }),
+        ], 'ready'),
+        workspaces: workspaceState([workspace('w', [sid('saved'), sid('other'), sid('blank')])]),
+      })
+      await vi.waitFor(() => { expect(currentMain(b)).toBe('saved') })
+      expect(openTabsOf(b)).toEqual(['other', 'saved'])
+
+      b.uiWorkspace.startSession(wid('w'))
+      await vi.waitFor(() => { expect(currentMain(b)).toBe('blank') })
+      expect(openTabsOf(b)).toEqual(['other', 'saved', 'blank'])
+
+      b.uiWorkspace.startSession(wid('w'))
+      await vi.waitFor(() => { expect(currentMain(b)).toBe('blank') })
+      expect(openTabsOf(b)).toEqual(['other', 'saved', 'blank'])
+    })
   })
 })

@@ -2,6 +2,7 @@
 /**
  * Group sidebar component behavior.
  * spec: docs/plans/workspace-groups.md (Г3, Г4, Г6, Г7)
+ * spec: docs/plans/session-tabs.md (Г2)
  * invariant: synthetic groups are always present with reserved colors and no
  * mutation controls; every card/group action reaches the corresponding command.
  */
@@ -226,7 +227,7 @@ function mount(overrides: HarnessOverrides = {}) {
   const view = render(<WorkspaceGroupsBrowser {...props} />)
   return {
     view, props, sessions, workspaces, groups, statuses, panel, edit, workspaceEdit, directory,
-    open, openSessionPanel, closeSessionPanel, createGroup, renameGroup, deleteGroup,
+    open, startSession, openSessionPanel, closeSessionPanel, createGroup, renameGroup, deleteGroup,
     moveWorkspaceToGroup, moveGroup, setGroupEditTarget, setWorkspaceEditTarget, notifyGroupFailed,
     notifyWorkspaceRenameFailed, renameWorkspace, deleteWorkspace, actionRequest, controls,
   }
@@ -255,7 +256,12 @@ describe('Workspace group sidebar', () => {
     expect(screen.getByText('未分组')).toBeTruthy()
   })
 
-  it('selects the top session of a space and opens the panel; preserves the current session on the same space', () => {
+  /**
+   * spec: docs/plans/session-tabs.md (Г2)
+   * invariant: opening a space panel changes neither the main Session, the active
+   * tab, nor the open tab list, and selects no Session row.
+   */
+  it('opens the panel for a space without selecting its top session or changing the main session', () => {
     const sessions = [
       summary('idle-old', 1, { retainedBy: { mainView: 1 } }),
       summary('pinned-idle', 2),
@@ -269,17 +275,22 @@ describe('Workspace group sidebar', () => {
     })
     // Pinned idle still sorts after every active session.
     fireEvent.click(card('a'))
-    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 'active')
+    expect(b.openSessionPanel.mock.calls).toEqual([['a']])
+    expect(b.open).not.toHaveBeenCalled()
+    expect(b.startSession).not.toHaveBeenCalled()
+    expect(b.panel.getSnapshot()).toEqual({ spaceId: wid('a'), open: true })
     b.openSessionPanel.mockClear()
     act(() => { b.panel.set({ spaceId: wid('a'), open: true }) })
     fireEvent.click(card('a'))
-    // A repeated click selects the top session again even when a lower one is current.
-    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 'active')
+    // A repeated click keeps opening only the panel.
+    expect(b.openSessionPanel.mock.calls).toEqual([['a']])
+    expect(b.open).not.toHaveBeenCalled()
 
     b.openSessionPanel.mockClear()
     act(() => { b.panel.set({ spaceId: wid('other'), open: true }) })
     fireEvent.click(card('a'))
-    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 'active')
+    expect(b.openSessionPanel.mock.calls).toEqual([['a']])
+    expect(b.open).not.toHaveBeenCalled()
   })
 
   it('selects a space without sessions and opens the panel without choosing a session', () => {
@@ -288,7 +299,7 @@ describe('Workspace group sidebar', () => {
       layout: { groups: [], ungroupedWorkspaceIds: [wid('empty')] },
     })
     fireEvent.click(card('empty'))
-    expect(b.openSessionPanel).toHaveBeenCalledWith('empty', undefined)
+    expect(b.openSessionPanel.mock.calls).toEqual([['empty']])
     expect(b.open).not.toHaveBeenCalled()
   })
 
@@ -326,10 +337,10 @@ describe('Workspace group sidebar', () => {
       layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
     })
     fireEvent.keyDown(card('a'), { key: 'Enter' })
-    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 's1')
+    expect(b.openSessionPanel.mock.calls).toEqual([['a']])
     b.openSessionPanel.mockClear()
     fireEvent.keyDown(card('a'), { key: ' ' })
-    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 's1')
+    expect(b.openSessionPanel.mock.calls).toEqual([['a']])
   })
 
   it('mounts the Workspace delete dialog on the shared request', async () => {
@@ -557,14 +568,19 @@ describe('Workspace group sidebar', () => {
     expect(loose.textContent).toContain('1')
   })
 
-  it('selects the ungrouped-sessions header and opens its panel with the top orphan session', () => {
+  /**
+   * spec: docs/plans/session-tabs.md (Г2)
+   * invariant: the Ungrouped header opens its panel without selecting an orphan Session.
+   */
+  it('selects the ungrouped-sessions header and opens its panel without selecting a session', () => {
     const b = mount({
       workspaces: [workspace('a', ['owned'])],
       sessions: [summary('owned', 1), summary('orphan-old', 2), summary('orphan-new', 3)],
       layout: { groups: [], ungroupedWorkspaceIds: [wid('a')] },
     })
     fireEvent.click(screen.getByText('未分组'))
-    expect(b.openSessionPanel).toHaveBeenCalledWith(LOOSE_SPACE_KEY, 'orphan-new')
+    expect(b.openSessionPanel.mock.calls).toEqual([[LOOSE_SPACE_KEY]])
+    expect(b.open).not.toHaveBeenCalled()
   })
 
   it('computes orphan sessions from the visible catalog after the owning workspace disappears', () => {
@@ -576,7 +592,8 @@ describe('Workspace group sidebar', () => {
     const loose = document.querySelector('[data-group-key="__loose"]') as HTMLElement
     expect(loose.textContent).toContain('1')
     fireEvent.click(screen.getByText('未分组'))
-    expect(b.openSessionPanel).toHaveBeenCalledWith(LOOSE_SPACE_KEY, 'left-behind')
+    expect(b.openSessionPanel.mock.calls).toEqual([[LOOSE_SPACE_KEY]])
+    expect(b.open).not.toHaveBeenCalled()
   })
 
   it('opens the existing directory flow from the add button and adopts a picked workspace', async () => {
@@ -646,6 +663,10 @@ describe('Workspace group sidebar', () => {
     await waitFor(() => { expect(b.moveGroup).toHaveBeenCalledWith('g1', undefined) })
   })
 
+  /**
+   * spec: docs/plans/session-tabs.md (Г2)
+   * invariant: choosing a search result opens the Session and its tab through the shared open path.
+   */
   it('shows a localized sidebar search for session names and opens the matching session on pick', () => {
     const b = mount({
       workspaces: [workspace('a', ['s1']), workspace('b', ['s2'])],
@@ -661,7 +682,8 @@ describe('Workspace group sidebar', () => {
     // Layout order: group g1 (b → s2), then group g2 (a → s1).
     expect(results).toEqual(['s2', 's1'])
     fireEvent.click(document.querySelector('[data-session-id="s1"]')!)
-    expect(b.openSessionPanel).toHaveBeenCalledWith('a', 's1')
+    expect(b.openSessionPanel.mock.calls).toEqual([['a', 's1']])
+    expect(b.open).toHaveBeenCalledWith('s1')
     expect(screen.queryByText('Alpha task')).toBeNull()
   })
 
@@ -730,6 +752,7 @@ describe('Workspace group sidebar', () => {
       expect(document.querySelector('[data-session-id="blank"]')).toBeNull()
       fireEvent.click(document.querySelector('[data-session-id="host-only"]')!)
       expect(b.openSessionPanel).toHaveBeenLastCalledWith('b', 'host-only')
+      expect(b.open).toHaveBeenCalledWith('host-only')
     } finally {
       vi.useRealTimers()
     }

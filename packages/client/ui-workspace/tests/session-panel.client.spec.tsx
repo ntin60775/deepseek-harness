@@ -2,8 +2,10 @@
 /**
  * Left session panel component behavior.
  * spec: docs/plans/workspace-groups.md (Г4, Г7)
+ * spec: docs/plans/session-tabs.md (Г2)
  * invariant: the panel shows only visible non-archived sessions of the chosen
- * space, sorted active/pinned/updatedAt, and closes on outside pointer input.
+ * space, sorted active/pinned/updatedAt, closes on outside pointer input, and
+ * selects a row only when it is the active tab of the main Session.
  */
 import { contextMenuHook, responsiveHooks, themeHooks, allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
@@ -64,6 +66,7 @@ function mount(options: {
   renderFactorySlot?: SessionPanelProps['renderFactorySlot']
   useSessionAccess?: SessionPanelProps['useSessionAccess']
   contextMenuOpen?: Parameters<typeof contextMenuHook>[0]
+  openTabs?: readonly string[]
 } = {}) {
   const sessions = createSnapshotStore<SessionListState>(sessionState(options.sessions ?? []))
   const workspaces = createSnapshotStore<WorkspaceSnapshot>(workspaceState(
@@ -71,6 +74,7 @@ function mount(options: {
   ))
   const statuses = createSnapshotStore<SessionStatusSnapshot>(options.statuses ?? new Map())
   const panel = createSnapshotStore<SessionPanelState>(options.panel ?? { spaceId: null, open: false })
+  const openTabs = createSnapshotStore<readonly SessionId[]>((options.openTabs ?? []).map(sid))
   const renameTarget = createSnapshotStore<SessionRenameTarget | null>(null)
   const closeSessionPanel = vi.fn(() => { panel.set({ ...panel.getSnapshot(), open: false }) })
   const openSession = vi.fn()
@@ -97,6 +101,7 @@ function mount(options: {
     ...responsiveHooks(), ...themeHooks(),
     useResource,
     useSessionPanel: bindSnapshotSelector(panel),
+    useOpenTabs: bindSnapshotSelector(openTabs),
     closeSessionPanel,
     openSession,
     startSession,
@@ -111,13 +116,22 @@ function mount(options: {
   }
   const view = render(<SessionPanel {...props} />)
   return {
-    view, props, sessions, workspaces, statuses, panel, renameTarget, closeSessionPanel, openSession, startSession,
+    view, props, sessions, workspaces, statuses, panel, openTabs, renameTarget, closeSessionPanel, openSession, startSession,
     requestSessionRename, settleSessionRename, renameSession, notifySessionRenameFailed, notifyArchivedNotOpenable,
   }
 }
 
 function rowIds(): (string | null)[] {
   return Array.from(document.querySelectorAll('[data-session-id]')).map(el => el.getAttribute('data-session-id'))
+}
+
+function row(id: string): HTMLElement {
+  return document.querySelector(`[data-session-id="${id}"]`) as HTMLElement
+}
+
+function selectedRowIds(): (string | null)[] {
+  return Array.from(document.querySelectorAll('[data-session-id][aria-selected="true"]'))
+    .map(el => el.getAttribute('data-session-id'))
 }
 
 describe('Session panel', () => {
@@ -209,6 +223,77 @@ describe('Session panel', () => {
     expect(b.openSession).toHaveBeenCalledWith('unnamed')
     fireEvent.click(screen.getByLabelText('在“alpha”中新建会话'))
     expect(b.startSession).toHaveBeenCalledWith('alpha')
+  })
+
+  /**
+   * spec: docs/plans/session-tabs.md (Г2)
+   * invariant: a row is selected only when it is the active tab: the main
+   * Session present in the open tab list.
+   */
+  it('selects the main Session row only while it is an open tab', () => {
+    const b = mount({
+      workspaces: [workspace('alpha', ['main', 'other'])],
+      sessions: [summary('main', 2, { retainedBy: { mainView: 1 } }), summary('other', 1)],
+      openTabs: ['main', 'other'],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    expect(selectedRowIds()).toEqual(['main'])
+    expect(row('other').getAttribute('aria-selected')).toBe('false')
+
+    act(() => { b.openTabs.set([sid('other')]) })
+    expect(selectedRowIds()).toEqual([])
+    expect(row('main').getAttribute('aria-selected')).toBe('false')
+  })
+
+  /** spec: docs/plans/session-tabs.md (Г2) — К2.1: без основной сессии ни одна строка не выделена. */
+  it('selects no row when the main area shows no Session', () => {
+    mount({
+      workspaces: [workspace('alpha', ['one', 'two'])],
+      sessions: [summary('one', 2), summary('two', 1)],
+      openTabs: ['one', 'two'],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    expect(selectedRowIds()).toEqual([])
+  })
+
+  /**
+   * spec: docs/plans/session-tabs.md (Г2)
+   * invariant: a hidden-origin main Session selects no ancestor row and no row at all.
+   */
+  it('selects no ancestor row when the main area shows a hidden-origin Session', () => {
+    mount({
+      workspaces: [workspace('alpha', ['parent'])],
+      sessions: [
+        summary('parent', 2),
+        summary('child', 3, { origin: 'subagent', parentId: sid('parent'), retainedBy: { mainView: 1 } }),
+      ],
+      openTabs: ['parent', 'child'],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    expect(selectedRowIds()).toEqual([])
+    expect(row('parent').getAttribute('aria-selected')).toBe('false')
+  })
+
+  /**
+   * spec: docs/plans/session-tabs.md (Г2)
+   * invariant: running and waiting rows keep their status indicators without
+   * becoming the selected row unless they are the active tab.
+   */
+  it('keeps status indicators on non-main active rows without selecting them', () => {
+    const statuses: SessionStatusSnapshot = new Map([
+      [sid('running'), { running: true, pendingInteraction: undefined, completionUnread: false, completionFailed: false }],
+      [sid('waiting'), { running: false, pendingInteraction: { kind: 'approval' } as never, completionUnread: false, completionFailed: false }],
+    ])
+    mount({
+      workspaces: [workspace('alpha', ['running', 'waiting'])],
+      sessions: [summary('running', 2), summary('waiting', 1)],
+      statuses,
+      openTabs: ['running'],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    expect(selectedRowIds()).toEqual([])
+    expect(row('running').querySelector('[data-state="ongoing"]')).not.toBeNull()
+    expect(row('waiting').querySelector('[data-state="warning"]')).not.toBeNull()
   })
 
   it('closes from its close button and from pointer input outside the panel', () => {
