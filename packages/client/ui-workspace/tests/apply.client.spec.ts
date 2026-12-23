@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { MenuRegistry } from '@deepseek-ai/dsh-client-ui-context-menu/src/client/registry.ts'
 import { Context } from '@deepseek-ai/cordis'
-import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type {
   ISessions, SessionListState, SessionReference, SessionSnapshot, SessionSummary,
 } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -32,6 +33,13 @@ import { WorkspacePicker } from '../src/client/WorkspacePicker.tsx'
 import { FLAT_SESSION_ORDER_KEY } from '../src/client/stores.ts'
 import { UNGROUPED_KEY } from '../src/client/tree.ts'
 import { provideSessionStatus } from './session-status.client.ts'
+
+// The jsdom environment provides Web Storage; clear it so one case's
+// persisted tabs, selection, and view records cannot seed the next.
+beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+})
 
 const sid = (id: string) => id as SessionId
 const summary = (id: string, updatedAt: number): SessionSummary => ({
@@ -85,7 +93,8 @@ async function bench(access: 'fake' | 'static' = 'fake') {
   }))
   const rename = vi.fn(async () => ({}))
   const selectPanel = vi.fn()
-  ctx.provide('layout', { selectPanel, beginNavigation: () => new AbortController().signal })
+  const toggleSidebar = vi.fn()
+  ctx.provide('layout', { selectPanel, toggleSidebar, beginNavigation: () => new AbortController().signal })
   const search = vi.fn(async () => ({
     ok: true as const,
     value: { items: [{ sessionId: 'session' as never, snippet: 'match' }], hasMore: false },
@@ -190,7 +199,7 @@ async function bench(access: 'fake' | 'static' = 'fake') {
   return {
     ctx, slots: ctx.get('slots') as SlotRegistry, locale, create, rename, commands, accessSource,
     whenResourceAccess, stopGuard, status,
-    retain, using, selectPanel, search, renameSession, binding, fork, pickDirectory, pinSession, unpinSession,
+    retain, using, selectPanel, toggleSidebar, search, renameSession, binding, fork, pickDirectory, pinSession, unpinSession,
     workspacesSubscribe, initializeDefault, history, scope, sessionOf,
     setWorkspaces: (snapshot: WorkspaceSnapshot): void => { workspaceSnapshot = snapshot },
     setWorkspaceGroups: (snapshot: typeof workspaceGroupsSnapshot): void => { workspaceGroupsSnapshot = snapshot },
@@ -385,6 +394,30 @@ describe('ui-workspace apply', () => {
     expect(tabs.hooks.openTabs.getSnapshot()).toEqual([...baseline, 'one', 'three'])
     expect(b.retain).toHaveBeenCalledWith('three', expect.objectContaining({ source: 'mainView' }))
     expect(panel.hooks.sessionPanel.getSnapshot().open).toBe(false)
+  })
+
+  /**
+   * spec: docs/plans/session-tabs.md (Г2)
+   * invariant: opening the session panel from an expanded narrow sidebar drawer
+   * closes the drawer so the panel stays visible without changing the main Session.
+   */
+  it('closes the narrow sidebar drawer when a workspace card opens the session panel', async () => {
+    const b = await bench()
+    declare(b.slots, 'sidebar.workspaces', 'main.tabs', 'main.sessions')
+    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
+    onTestFinished(() => b.ctx.fiber.dispose())
+    await settled()
+    const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceGroupsBrowserInjected
+    const drawer = document.createElement('div')
+    drawer.setAttribute('data-sidebar-drawer', '')
+    document.body.append(drawer)
+    onTestFinished(() => { drawer.remove() })
+    browser.openSessionPanel('w' as never)
+    expect(b.toggleSidebar).toHaveBeenCalledTimes(1)
+    b.toggleSidebar.mockClear()
+    drawer.setAttribute('data-sidebar-collapsed', '')
+    browser.openSessionPanel('w' as never, sid('one'))
+    expect(b.toggleSidebar).not.toHaveBeenCalled()
   })
 
   /**

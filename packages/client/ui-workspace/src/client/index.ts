@@ -225,6 +225,12 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     if (state.open) sessionPanel.set({ ...state, open: false })
   }
   const openSessionPanel: WorkspaceGroupsBrowserInjected['openSessionPanel'] = (spaceId, sessionId) => {
+    // At narrow widths the sidebar is a drawer above the centre column and
+    // hides the panel; closing it shows the panel the card just opened.
+    if (typeof document !== 'undefined'
+      && document.querySelector('[data-sidebar-drawer]:not([data-sidebar-collapsed])') !== null) {
+      ctx.layout.toggleSidebar()
+    }
     sessionPanel.set({ spaceId, open: true })
     if (sessionId !== undefined) uiWorkspace.openSession(sessionId)
   }
