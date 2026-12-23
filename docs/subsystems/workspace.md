@@ -182,7 +182,7 @@ interface SessionActivity {
 
 ## Consumers
 
-[`dsh-workspace-controller`](../../packages/api/workspace-controller) serves workspace CRUD and the `workspaceGroups` namespace to GUI clients over `ctx.workspaceRegistry`, [`dsh-client-ui-workspace`](../../packages/client/ui-workspace/README.md) renders the group sidebar, session panel, and active-session strip from those projections, and [`dsh-session-controller`](../../packages/api/session-controller) performs the create-session-then-attach flow above. [dsh-agent-instructions](../../packages/context/agent-instructions) is **not** a consumer despite the name: it discovers AGENTS.md-style instruction files under an agent's own cwd and never touches `ctx.workspaceRegistry` — the shared word refers to the user's working directory, not to this registry's entities.
+[`dsh-workspace-controller`](../../packages/api/workspace-controller) serves workspace CRUD and the `workspaceGroups` namespace to GUI clients over `ctx.workspaceRegistry`, [`dsh-client-ui-workspace`](../../packages/client/ui-workspace/README.md) renders the group sidebar, session panel, and the always-mounted 60px open-session tab strip (ordered open tabs persisted in `dsh.sessionTabs.v1`) from those projections, and [`dsh-session-controller`](../../packages/api/session-controller) performs the create-session-then-attach flow above. [dsh-agent-instructions](../../packages/context/agent-instructions) is **not** a consumer despite the name: it discovers AGENTS.md-style instruction files under an agent's own cwd and never touches `ctx.workspaceRegistry` — the shared word refers to the user's working directory, not to this registry's entities.
 
 ## Desktop file actions
 
