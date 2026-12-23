@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Inline code links Ungrouped Updated now" [selected]
+    - button "Close session Inline code links"
 - banner:
   - navigation "Session hierarchy": Inline code links
   - button "Session panel"

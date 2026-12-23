@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Markdown image policy Ungrouped Updated 1min" [selected]
+    - button "Close session Markdown image policy"
 - banner:
   - navigation "Session hierarchy": Markdown image policy
   - button "Session panel"

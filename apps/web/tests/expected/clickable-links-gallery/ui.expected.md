@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Clickable links gallery Ungrouped Updated now" [selected]
+    - button "Close session Clickable links gallery"
 - banner:
   - navigation "Session hierarchy": Clickable links gallery
   - button "Session panel"

@@ -15,8 +15,8 @@ import {
   seedSession, watchConsole, webSnapshotMode, type WebScaffold,
 } from './scaffold.ts'
 import {
-  expandOwningTurnProcess, newEnglishPage, saveFailureShot, writeComposerDraft, openWorkspaceTopSession,
-  openUngroupedSessions,
+  closeWorkspaceSessionPanel, expandOwningTurnProcess, newEnglishPage, saveFailureShot, writeComposerDraft,
+  openWorkspaceTopSession, openUngroupedSessions,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/markdown-file-links', import.meta.url))
@@ -405,6 +405,7 @@ describe('web e2e: Markdown file links', () => {
     await page.reload({ waitUntil: 'load' })
     const panel = await openUngroupedSessions(page)
     await panel.locator(`[data-row-key="session:${id}"]`).click()
+    await closeWorkspaceSessionPanel(page)
 
     const column = page.locator('[data-rightbar-col]')
     const openedPath = () => column.locator('[data-textpreview-path]').textContent()

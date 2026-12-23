@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Use only Cordis tools. First Ungrouped Updated 1min" [selected]
+    - button "Close session Use only Cordis tools. First"
 - banner:
   - navigation "Session hierarchy": Use only Cordis tools. First
   - button "Session panel"

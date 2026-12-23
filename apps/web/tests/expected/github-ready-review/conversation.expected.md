@@ -8,7 +8,10 @@
 
 ---
 
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Review deepseek-ai/deepseek-harness#314 {{workspace}} Updated now" [selected]
+    - button "Close session Review deepseek-ai/deepseek-harness#314"
 - banner:
   - navigation "Session hierarchy": Review deepseek-ai/deepseek-harness#314
   - text: Standard mode

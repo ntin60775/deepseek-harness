@@ -1,4 +1,9 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "New Session workspace Updated now"
+    - button "Close session New Session"
+    - tab "Reference order target Ungrouped Updated 1min" [selected]
+    - button "Close session Reference order target"
 - banner:
   - navigation "Session hierarchy": Reference order target
   - button "Session panel"

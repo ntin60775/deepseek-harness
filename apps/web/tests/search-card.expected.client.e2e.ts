@@ -47,6 +47,7 @@ function cardShape(root: Element): string {
 describe('assembled search card', () => {
   it('renders the grep card, its truncation summary, and its capped head/tail slice from the built bundles', async () => {
     mountAssembledApp()
+    fireEvent.click(await screen.findByRole('button', { name: 'fixture' }, { timeout: 10_000 }))
 
     const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
     fireEvent.click(await within(tree).findByText('Fixture 历史会话'))

@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Untitled Ungrouped Updated 1min" [selected]
+    - button "Close session Untitled"
 - banner:
   - navigation "Session hierarchy": {{workspace}}
   - button "Session panel"

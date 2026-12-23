@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Math rendering Ungrouped Updated now" [selected]
+    - button "Close session Math rendering"
 - banner:
   - navigation "Session hierarchy": Math rendering
   - button "Session panel"

@@ -31,6 +31,9 @@ beforeAll(async () => {
     type: 'turn/end', data: { turn: 2, reason: { kind: 'error', error: { code: 'UNKNOWN', message: 'Request failed' } } },
   })}\n`
   failedSessionId = await seedSession(scaffold, failedHistory, 'session-reading-failed')
+  // The group panel lists the durable title of an unselected row; pin the
+  // failed fixture's fallback title so the reminder golden keeps its label.
+  await scaffold.ctx.sessionController.rename({ sessionId: failedSessionId, title: 'Use the read tool twice' })
   browser = await chromium.launch()
   first = await newEnglishPage(browser)
   second = await newEnglishPage(browser)
@@ -128,6 +131,7 @@ it('shares a manual reminder on restored history without claiming its outcome', 
   const errors = (page: Page) => row(page).locator('[data-state="error"]').count()
   const done = (page: Page) => row(page).locator('[data-state="done"]').count()
   await first.bringToFront()
+  await expect.poll(() => row(first).locator('[class*="rowTitle"]').textContent(), { timeout: 10_000 }).toBe('Use the read tool twice')
   await mark(first, 'Mark as unread', failedSessionId)
   await expect.poll(() => done(first)).toBe(1)
   await expect.poll(() => done(second)).toBe(1)

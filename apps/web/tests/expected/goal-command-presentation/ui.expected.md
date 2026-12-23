@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "New Session workspace Updated now" [selected]
+    - button "Close session New Session"
 - banner:
   - navigation "Session hierarchy": workspace
   - text: Standard mode

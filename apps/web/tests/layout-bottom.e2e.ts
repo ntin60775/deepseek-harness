@@ -40,13 +40,22 @@ it('reserves bottom content height without remounting it on main-panel navigatio
         await expect.poll(async () => (await geometry(page)).bottom.height).toBe(height)
         const result = await geometry(page)
         const viewportHeight = page.viewportSize()!.height
+        const stripHeight = await page.locator('[data-active-strip]').evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          return box.height
+        })
         expect(result.bottom).toEqual({ top: viewportHeight - height, height, bottom: viewportHeight })
-        expect(result.main).toEqual({ top: caption, height: viewportHeight - caption - height, bottom: viewportHeight - height })
+        expect(result.main).toEqual({
+          top: caption + stripHeight,
+          height: viewportHeight - caption - stripHeight - height,
+          bottom: viewportHeight - height,
+        })
+        const chrome = { top: caption, height: viewportHeight - caption - height, bottom: viewportHeight - height }
         expect(result.sidebar).toEqual(page.viewportSize()!.width < 768
-          ? { top: 0, height: viewportHeight, bottom: viewportHeight } : result.main)
-        expect(result.rightbar).toEqual(result.main)
+          ? { top: 0, height: viewportHeight, bottom: viewportHeight } : chrome)
+        expect(result.rightbar).toEqual(chrome)
         expect(result.overlay).toEqual({ top: 0, height: viewportHeight, bottom: viewportHeight })
-        for (const handle of result.handles) expect(handle).toEqual(result.main)
+        for (const handle of result.handles) expect(handle).toEqual(chrome)
         expect(result.pageHeight).toBe(viewportHeight)
         return result
       }

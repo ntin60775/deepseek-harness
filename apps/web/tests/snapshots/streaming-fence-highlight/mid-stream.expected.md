@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "Stream one TypeScript fence for workspace Updated now" [selected]
+    - button "Close session Stream one TypeScript fence for"
 - banner:
   - navigation "Session hierarchy": Stream one TypeScript fence for
   - text: Standard mode

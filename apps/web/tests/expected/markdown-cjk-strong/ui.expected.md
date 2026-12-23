@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "CJK strong emphasis Ungrouped Updated now" [selected]
+    - button "Close session CJK strong emphasis"
 - banner:
   - navigation "Session hierarchy": CJK strong emphasis
   - button "Session panel"

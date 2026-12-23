@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "/user-invoke-demo @\"meeting notes-this-i workspace Updated now" [selected]
+    - button "Close session /user-invoke-demo @\"meeting notes-this-i"
 - banner:
   - navigation "Session hierarchy": /user-invoke-demo @"meeting notes-this-i
   - text: Standard mode

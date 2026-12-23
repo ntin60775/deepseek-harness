@@ -414,14 +414,25 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh' | '
   await closed.waitFor({ state: 'detached' })
 }
 
-/** Start the blank Session of a freshly connected Workspace through its card menu. */
+/** Start the blank Session of a freshly connected Workspace. */
 async function startConnectedWorkspaceSession(page: Page, name: string, label: string, composer: string): Promise<void> {
-  const named = page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: name })
-  await named.first().waitFor({ timeout: 15_000 })
-  const card = named.last()
-  await card.locator('[data-context-menu-trigger]').click()
-  await page.getByRole('menuitem', { name: label, exact: true }).click()
   const panel = page.locator('[data-workspace-session-panel]')
+  const narrow = await page.evaluate(() => window.innerWidth < 768)
+  if (narrow) {
+    // The pick opens the panel and closes the narrow sidebar drawer, so the
+    // card menu is out of reach. Start the blank Session from the panel.
+    await panel.waitFor({ state: 'attached', timeout: 15_000 })
+    // The new-session action appears once the Workspace access is known; the
+    // close action is then the second header button.
+    await expect.poll(async () => panel.locator('header button').count(), { timeout: 15_000 }).toBeGreaterThan(1)
+    await panel.locator('header button').first().click()
+  } else {
+    const named = page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: name })
+    await named.first().waitFor({ timeout: 15_000 })
+    const card = named.last()
+    await card.locator('[data-context-menu-trigger]').click()
+    await page.getByRole('menuitem', { name: label, exact: true }).click()
+  }
   if (await panel.count() > 0) await closeWorkspaceSessionPanel(page)
   await page.locator(composer).waitFor({ timeout: 15_000 })
 }
@@ -455,8 +466,8 @@ export async function connectFreshWorkspace(page: Page, root: string, name = 'wo
   await pathInput.press('Enter')
   await dialog.getByRole('button', { name: 'Open', exact: true }).click()
   // The pick opens the new workspace's session panel without selecting a
-  // Session. Start its blank Session from the card, then dismiss the panel so
-  // the composer is reachable as it was through the old sidebar row click.
+  // Session. Start its blank Session, then dismiss the panel so the composer
+  // is reachable.
   await startConnectedWorkspaceSession(page, name, 'New session',
     '[data-composer-input][contenteditable="true"][data-placeholder="Describe what you want to build, / commands, @ files or sessions"]')
 }
