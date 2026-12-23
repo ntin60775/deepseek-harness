@@ -379,7 +379,7 @@ describe('ui-workspace apply', () => {
     expect(tabs.hooks.openTabs.getSnapshot()).toEqual([...baseline, 'one', 'two', 'three'])
     tabs.closeTab('two' as never)
     expect(tabs.hooks.openTabs.getSnapshot()).toEqual([...baseline, 'one', 'three'])
-    expect(b.retain.mock.calls.filter(([, options]) => options?.source === 'mainView').at(-1)?.[0]).toBe('three')
+    expect(b.retain).toHaveBeenLastCalledWith('three', expect.objectContaining({ source: 'mainView' }))
     expect(panel.hooks.sessionPanel.getSnapshot().open).toBe(false)
   })
 

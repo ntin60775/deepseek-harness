@@ -180,7 +180,9 @@ export const zh = {
   'time.months': '{n}个月',
   'time.years': '{n}年',
   'time.ago': '{t}前',
-  'tab.aria': '活动会话',
+  'tab.aria': '打开的会话标签',
+  'tab.empty': '没有打开的会话',
+  'tab.close': '关闭会话 {title}',
   'tab.updated': '更新于 {t}',
 } satisfies Record<string, string>
 
@@ -363,7 +365,9 @@ export const en = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': '{t} ago',
-  'tab.aria': 'Active sessions',
+  'tab.aria': 'Open session tabs',
+  'tab.empty': 'No open sessions',
+  'tab.close': 'Close session {title}',
   'tab.updated': 'Updated {t}',
 } satisfies Record<WorkspaceKey, string>
 
@@ -543,7 +547,9 @@ export const ja = {
   'time.months': '{n}か月',
   'time.years': '{n}年',
   'time.ago': '{t}前',
-  'tab.aria': 'アクティブなセッション',
+  'tab.aria': '開いているセッションのタブ',
+  'tab.empty': '開いているセッションはありません',
+  'tab.close': 'セッション「{title}」を閉じる',
   'tab.updated': '更新 {t}',
 } satisfies Record<keyof typeof en, string>
 
@@ -723,7 +729,9 @@ export const es = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': 'Hace {t}',
-  'tab.aria': 'Sesiones activas',
+  'tab.aria': 'Pestañas de sesiones abiertas',
+  'tab.empty': 'No hay sesiones abiertas',
+  'tab.close': 'Cerrar sesión {title}',
   'tab.updated': 'Actualizado {t}',
 } satisfies Record<keyof typeof en, string>
 
@@ -903,7 +911,9 @@ export const fr = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': 'Il y a {t}',
-  'tab.aria': 'Séances actives',
+  'tab.aria': 'Onglets des sessions ouvertes',
+  'tab.empty': 'Aucune session ouverte',
+  'tab.close': 'Fermer la session {title}',
   'tab.updated': 'Mis à jour {t}',
 } satisfies Record<keyof typeof en, string>
 
@@ -1083,7 +1093,9 @@ export const de = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': 'Vor {t}',
-  'tab.aria': 'Aktive Sitzungen',
+  'tab.aria': 'Tabs geöffneter Sitzungen',
+  'tab.empty': 'Keine geöffneten Sitzungen',
+  'tab.close': 'Sitzung {title} schließen',
   'tab.updated': 'Aktualisiert {t}',
 } satisfies Record<keyof typeof en, string>
 
@@ -1263,7 +1275,9 @@ export const ru = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': '{t} назад',
-  'tab.aria': 'Активные сессии',
+  'tab.aria': 'Вкладки открытых сессий',
+  'tab.empty': 'Нет открытых сессий',
+  'tab.close': 'Закрыть сессию {title}',
   'tab.updated': 'обновлено {t}',
 } satisfies Record<keyof typeof en, string>
 
@@ -1443,6 +1457,8 @@ export const pt = {
   'time.months': '{n} mês',
   'time.years': '{n}s',
   'time.ago': '{t} atrás',
-  'tab.aria': 'Sessões ativas',
+  'tab.aria': 'Abas de sessões abertas',
+  'tab.empty': 'Nenhuma sessão aberta',
+  'tab.close': 'Fechar sessão {title}',
   'tab.updated': 'Atualizado {t}',
 } satisfies Record<keyof typeof en, string>

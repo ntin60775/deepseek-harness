@@ -71,8 +71,8 @@ export interface SessionSearchResults {
   readonly hasMore: boolean
 }
 
-/** One active-tab entry: an active visible Session and its owning panel space. */
-export interface ActiveTabEntry {
+/** One open-tab entry: an open visible Session and its owning panel space. */
+export interface OpenTabEntry {
   readonly spaceId: SessionPanelSpaceId
   readonly session: SessionSummary
 }
@@ -402,78 +402,45 @@ export function workspaceGroupColor(layout: WorkspaceGroupsLayout, workspaceId: 
 }
 
 /**
- * Color of one active tab: its group color, or the reserved synthetic color
- * for the "Ungrouped" sessions group.
+ * Color of one open-session tab card: its group color, or the reserved
+ * synthetic color for the "Ungrouped" sessions space.
  * @param layout - durable group layout.
  * @param spaceId - panel space owning the Session.
- * @returns the tab border color.
+ * @returns the tab card border color.
  */
 export function activeTabColor(layout: WorkspaceGroupsLayout, spaceId: SessionPanelSpaceId): string {
   return spaceId === LOOSE_SPACE_KEY ? LOOSE_GROUP_COLOR : workspaceGroupColor(layout, spaceId)
 }
 
 /**
- * Active visible tabs in display order: pending interaction or running, with
- * archived and origin-hidden rows excluded. Descending `updatedAt` leads; the
- * layout order (groups, ungrouped, then ungrouped sessions, with membership
- * order last) resolves equal timestamps.
- * @param layout - durable group layout.
+ * Open visible tab cards in the supplied open-tab order: archived, origin-hidden,
+ * unknown, and duplicate ids are skipped; activity and update time never sort them.
+ * @param openIds - ordered open Session ids from the navigation service.
  * @param workspaces - registered Workspaces.
  * @param list - Session catalog snapshot.
  * @param archived - registry-global archive set.
- * @param statuses - current Session UI status by id.
- * @returns active entries sorted for the tab strip.
+ * @returns tab entries in first-open order with each Session's owning space.
  */
-export function activeTabEntries(
-  layout: WorkspaceGroupsLayout,
+export function openTabEntries(
+  openIds: readonly SessionId[],
   workspaces: readonly WorkspaceView[],
   list: SessionListState,
   archived: ReadonlySet<SessionId>,
-  statuses: SessionStatusSnapshot,
-): ActiveTabEntry[] {
-  const workspaceById = new Map(workspaces.map(workspace => [workspace.workspaceId, workspace]))
-  const ordered = orderedWorkspaceSpaces(layout, workspaces)
-  const workspaceIds: WorkspaceId[] = []
-  const listed = new Set<WorkspaceId>()
-  for (const group of ordered.groups) {
-    for (const workspaceId of group.workspaceIds) {
-      if (listed.has(workspaceId)) continue
-      listed.add(workspaceId)
-      workspaceIds.push(workspaceId)
-    }
-  }
-  for (const workspaceId of ordered.ungroupedWorkspaceIds) {
-    if (listed.has(workspaceId)) continue
-    listed.add(workspaceId)
-    workspaceIds.push(workspaceId)
-  }
+): OpenTabEntry[] {
+  const spaceBySession = new Map<SessionId, SessionPanelSpaceId>()
   for (const workspace of workspaces) {
-    if (listed.has(workspace.workspaceId)) continue
-    listed.add(workspace.workspaceId)
-    workspaceIds.push(workspace.workspaceId)
-  }
-  const entries: (ActiveTabEntry & { readonly order: number })[] = []
-  const seen = new Set<SessionId>()
-  const include = (spaceId: SessionPanelSpaceId, summary: SessionSummary): void => {
-    if (seen.has(summary.id)) return
-    seen.add(summary.id)
-    if (!isVisibleSession(summary, archived)) return
-    if (!isActiveSession(summary, statuses.get(summary.id))) return
-    entries.push({ spaceId, session: summary, order: entries.length })
-  }
-  for (const workspaceId of workspaceIds) {
-    const workspace = workspaceById.get(workspaceId)
-    if (workspace === undefined) continue
     for (const sessionId of workspace.sessionIds) {
-      const summary = list.byId[sessionId]
-      if (summary !== undefined) include(workspaceId, summary)
+      if (!spaceBySession.has(sessionId)) spaceBySession.set(sessionId, workspace.workspaceId)
     }
   }
-  const accounted = new Set<SessionId>(workspaces.flatMap(workspace => workspace.sessionIds))
-  for (const summary of orphanSessionSummaries(workspaces, list, archived)) {
-    if (accounted.has(summary.id) || seen.has(summary.id)) continue
-    include(LOOSE_SPACE_KEY, summary)
+  const entries: OpenTabEntry[] = []
+  const seen = new Set<SessionId>()
+  for (const id of openIds) {
+    if (seen.has(id)) continue
+    seen.add(id)
+    const summary = list.byId[id]
+    if (summary === undefined || !isVisibleSession(summary, archived)) continue
+    entries.push({ spaceId: spaceBySession.get(id) ?? LOOSE_SPACE_KEY, session: summary })
   }
-  entries.sort((left, right) => right.session.updatedAt - left.session.updatedAt || left.order - right.order)
-  return entries.map(({ spaceId, session }) => ({ spaceId, session }))
+  return entries
 }

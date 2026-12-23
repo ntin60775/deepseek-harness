@@ -552,9 +552,10 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     notifyArchivedNotOpenable: () => { notify({ kind: 'archivedNotOpenable' }) },
   })
   const activeTabsInjected = (): ActiveTabsInjected => ({
-    hooks: { workspaceGroups: workspaceGroups.list },
+    hooks: { workspaceGroups: workspaceGroups.list, openTabs: uiWorkspace.openTabs },
     openSession,
     selectSessionSpace,
+    closeTab: (sessionId) => { uiWorkspace.closeTab(sessionId) },
   })
   ctx.slots.inject('main.tabs', () => ctx.slots.register({
     name: 'main.tabs',

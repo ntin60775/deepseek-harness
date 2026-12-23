@@ -253,6 +253,7 @@ describe('Open session tab strip', () => {
         summary('wait', now - 5 * 60_000, { title: 'Review task' }),
         summary('run', now - 60_000, { title: 'Build task' }),
         summary('idle', now - 10_000, { title: 'Quiet task' }),
+        summary('orphan', now - 1_000, { title: 'Orphan task' }),
       ],
       openTabs: ['wait', 'run', 'idle', 'orphan'],
       statuses,
@@ -323,11 +324,11 @@ describe('Open session tab strip', () => {
     expect(b.closeTab).toHaveBeenCalledExactlyOnceWith(sid('s1'))
     expect(b.openSession).not.toHaveBeenCalled()
 
-    fireEvent.auxClick(card('s2'), { button: 1 })
+    fireEvent(card('s2'), new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
     expect(b.closeTab).toHaveBeenLastCalledWith(sid('s2'))
     expect(b.closeTab).toHaveBeenCalledTimes(2)
 
-    fireEvent.auxClick(card('s2'), { button: 0 })
+    fireEvent(card('s2'), new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 0 }))
     expect(b.closeTab).toHaveBeenCalledTimes(2)
     expect(b.openSession).not.toHaveBeenCalled()
   })

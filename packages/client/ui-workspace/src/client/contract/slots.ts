@@ -349,16 +349,20 @@ export interface SessionPanelState {
   readonly open: boolean
 }
 
-/** Injected share of the active-session strip occupying `main.tabs`. */
+/** Injected share of the open-session tab strip occupying `main.tabs`. */
 export interface ActiveTabsInjected {
   hooks: {
     /** Current durable group layout snapshot. */
     workspaceGroups: HostObservable<WorkspaceGroupsSnapshot>
+    /** Ordered open Session ids owned by the navigation service. */
+    openTabs: HostObservable<readonly SessionId[]>
   }
   /** Open a Session, returning the main area to its Conversation without opening the session panel. */
   openSession: (sessionId: SessionId) => void
   /** Select a panel space while preserving whether the session panel is open. */
   selectSessionSpace: (spaceId: SessionPanelSpaceId) => void
+  /** Close one open tab without archiving or deleting its Session. */
+  closeTab: (sessionId: SessionId) => void
 }
 
 /**
@@ -455,7 +459,7 @@ export type SessionPanelProps =
   & PropsHooks<SessionPanelInjected['hooks']>
   & PropsLocale<'workspace'>
 
-/** Full props of the active-session strip occupying `main.tabs`. */
+/** Full props of the open-session tab strip occupying `main.tabs`. */
 export type ActiveTabsProps =
   PropsRuntime<'main.tabs'>
   & Omit<ActiveTabsInjected, 'hooks'>

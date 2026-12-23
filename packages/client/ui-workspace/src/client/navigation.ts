@@ -17,6 +17,7 @@ import type {} from '@deepseek-ai/dsh-agent-preset-registry/types'
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type {} from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SubagentAddress } from '@deepseek-ai/dsh-subagent/client'
+import { brandString } from '@deepseek-ai/dsh-brand'
 import type {
   IWorkspaces, SessionActivity, WorkspaceId, WorkspaceSnapshot, WorkspaceView,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -24,6 +25,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { DraftInitializationOptions } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { RowToast, SessionDeleteOutcome } from './contract/slots.ts'
+import { isVisibleSession } from './groups.ts'
 import { pinOrderAccounts, pinOrderSource } from './pin-order.ts'
 import { RecentSessionViews } from './recent-views.ts'
 import type { WorkspaceViewStoreActions } from './stores.ts'
@@ -32,6 +34,9 @@ interface MainSelection {
   readonly sessionId?: SessionId
   readonly subagentAddress?: SubagentAddress
 }
+
+/** Browser-local storage key of the ordered open Session tab ids. */
+export const SESSION_TABS_STORAGE_KEY = 'dsh.sessionTabs.v1'
 
 /** Content preparation and Agent preset for the Session a Workspace flow opens. */
 export interface StartSessionOptions extends DraftInitializationOptions {
@@ -197,6 +202,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   private readonly selection = createSnapshotStore<MainSelection>(
     {}, { persist: { name: 'dsh.sessions.current' } },
   )
+  private readonly openTabsStore = createSnapshotStore<readonly SessionId[]>(readStoredOpenTabs())
+  /** Ordered open Session ids; unknown, archived, and origin-hidden ids drop once both catalogs are ready. */
+  readonly openTabs: ObservableSnapshot<readonly SessionId[]> = this.openTabsStore
+  private openTabsSyncedAtReady = false
   private mainReference: SessionReference | undefined
   private readonly recentViews: RecentSessionViews
   private restorationNavigation: AbortSignal | undefined
@@ -325,6 +334,16 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     this.replaceMain(target, this.lifetime.signal, 'reveal')
   }
 
+  /**
+   * Close one open tab without archiving or deleting its Session. Closing the
+   * active tab activates its right neighbor, then its left neighbor, or clears
+   * the main Session when it was the last open tab.
+   * @param sessionId - Session whose open tab closes.
+   */
+  closeTab(sessionId: SessionId): void {
+    this.removeTabs([sessionId])
+  }
+
   openWorkspace(
     workspaceId: WorkspaceId,
     beforeOpen?: (sessionId: SessionId) => void,
@@ -432,6 +451,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   async archiveSession(sessionId: SessionId, options: { readonly stopActivity?: boolean } = {}): Promise<void> {
     await this.workspaces.archiveSession(sessionId, options)
+    this.removeTabs([sessionId])
     if (this.mainReference?.sessionId === sessionId) this.clearMain()
   }
 
@@ -450,7 +470,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   async archiveAllSessions(workspaceId: WorkspaceId): Promise<readonly SessionId[]> {
     const archived = await this.workspaces.archiveAllSessions(workspaceId)
     const current = this.mainReference?.sessionId
-    if (current !== undefined && archived.includes(current)) this.clearMain()
+    this.removeTabs(archived)
+    if (current !== undefined && archived.includes(current) && this.mainReference?.sessionId === current) this.clearMain()
     return archived
   }
 
@@ -498,6 +519,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     let initial: 'waiting' | 'connecting' | 'done' = 'waiting'
     const reconcile = (): void => {
       if (this.lifetime.signal.aborted) return
+      this.reconcileOpenTabs()
       if (this.clearArchivedCurrent()) return
       if (initial !== 'waiting' || this.restorationNavigation?.aborted === true) return
       const workspace = this.workspaces.list.getSnapshot()
@@ -574,8 +596,85 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const current = this.mainReference?.sessionId
     if (current === undefined
       || !this.workspaces.list.getSnapshot().archivedSessionIds.includes(current)) return false
-    this.clearMain()
+    this.removeTabs([current])
+    if (this.mainReference?.sessionId === current) this.clearMain()
     return true
+  }
+
+  private catalogsReady(): boolean {
+    return this.workspaces.list.getSnapshot().phase === 'ready'
+      && this.sessions.list.getSnapshot().phase === 'ready'
+  }
+
+  private writeOpenTabsStorage(ids: readonly SessionId[]): void {
+    if (typeof localStorage === 'undefined') return
+    try {
+      localStorage.setItem(SESSION_TABS_STORAGE_KEY, JSON.stringify(ids))
+    } catch (error) {
+      console.warn('session tabs storage write failed:', error)
+    }
+  }
+
+  private setOpenTabs(next: readonly SessionId[]): void {
+    this.openTabsStore.set(next)
+    if (this.catalogsReady()) this.writeOpenTabsStorage(next)
+  }
+
+  private ensureOpenTab(sessionId: SessionId): void {
+    const summary = this.sessions.list.getSnapshot().byId[sessionId]
+    const archived = this.workspaces.list.getSnapshot().archivedSessionIds
+    if (summary !== undefined && !isVisibleSession(summary, new Set(archived))) return
+    const current = this.openTabsStore.getSnapshot()
+    if (current.includes(sessionId)) return
+    this.setOpenTabs([...current, sessionId])
+  }
+
+  /** Remove a batch of ids from the tab list and resolve the main neighbor once the whole batch is applied. */
+  private removeTabs(sessionIds: readonly SessionId[], keepUnknownMain = false): void {
+    if (sessionIds.length === 0) return
+    const targets = new Set(sessionIds)
+    const open = this.openTabsStore.getSnapshot()
+    const removed = new Set<SessionId>()
+    for (const id of open) {
+      if (targets.has(id)) removed.add(id)
+    }
+    if (removed.size === 0) return
+    const next = open.filter(id => !removed.has(id))
+    this.setOpenTabs(next)
+
+    const mainId = this.mainReference?.sessionId
+    if (mainId === undefined || !removed.has(mainId)) return
+    if (keepUnknownMain && this.sessions.list.getSnapshot().byId[mainId] === undefined) return
+    const mainIndex = open.indexOf(mainId)
+    const surviving = new Set<SessionId>(next)
+    let neighbor: SessionId | undefined
+    for (let index = mainIndex + 1; index < open.length && neighbor === undefined; index++) {
+      const candidate = open[index]
+      if (candidate !== undefined && surviving.has(candidate)) neighbor = candidate
+    }
+    for (let index = mainIndex - 1; index >= 0 && neighbor === undefined; index--) {
+      const candidate = open[index]
+      if (candidate !== undefined && surviving.has(candidate)) neighbor = candidate
+    }
+    if (neighbor !== undefined) this.replaceMain(neighbor, this.lifetime.signal, 'reveal')
+    else this.clearMain()
+  }
+
+  private reconcileOpenTabs(): void {
+    if (!this.catalogsReady()) return
+    const open = this.openTabsStore.getSnapshot()
+    const list = this.sessions.list.getSnapshot()
+    const archived = new Set(this.workspaces.list.getSnapshot().archivedSessionIds)
+    const invalid = open.filter((id) => {
+      const summary = list.byId[id]
+      return summary === undefined || !isVisibleSession(summary, archived)
+    })
+    const firstReady = !this.openTabsSyncedAtReady
+    this.openTabsSyncedAtReady = true
+    if (invalid.length > 0) this.removeTabs(invalid, firstReady)
+    else if (firstReady) this.writeOpenTabsStorage(open)
+    const mainId = this.mainReference?.sessionId
+    if (mainId !== undefined && list.byId[mainId] !== undefined) this.ensureOpenTab(mainId)
   }
 
   private clearMain(): void {
@@ -589,6 +688,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   /** Release the main-view reference when it names the Session being deleted. */
   private closeForDelete(sessionId: SessionId): void {
+    this.removeTabs([sessionId])
     if (this.mainReference?.sessionId === sessionId) this.clearMain()
   }
 
@@ -636,9 +736,40 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     // Both main references are held here, so the previous Session moves to the recent views without a gap.
     this.recentViews.show(reference.sessionId)
     previous?.release()
+    this.ensureOpenTab(reference.sessionId)
     if (panel === 'reveal') this.ctx.layout.selectPanel(null)
   }
 
+}
+
+/** Read persisted open-tab ids as a deduplicated string array; invalid shapes read as empty. */
+function readStoredOpenTabs(): SessionId[] {
+  if (typeof localStorage === 'undefined') return []
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(SESSION_TABS_STORAGE_KEY)
+  } catch (error) {
+    console.warn('session tabs storage read failed:', error)
+    return []
+  }
+  if (raw === null) return []
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch (error) {
+    console.warn('session tabs storage parse failed:', error)
+    return []
+  }
+  if (!Array.isArray(parsed)) return []
+  const seen = new Set<string>()
+  const ids: SessionId[] = []
+  for (const item of parsed) {
+    if (typeof item !== 'string') return []
+    if (seen.has(item)) continue
+    seen.add(item)
+    ids.push(brandString<SessionId>(item))
+  }
+  return ids
 }
 
 /**
