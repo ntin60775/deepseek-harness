@@ -65,7 +65,7 @@ describe('web e2e: workspace groups', () => {
     const page = await openPage()
     onTestFailed(() => saveFailureShot(page, 'web-e2e-workspace-groups-g3'))
     try {
-      await page.locator(`[data-space-id="${workspace.id}"]`).waitFor({ timeout: 20_000 })
+      await page.locator(`[data-groups-scroll] [data-space-id="${workspace.id}"]:not([data-session-id])`).waitFor({ timeout: 20_000 })
       expect(await page.locator('[data-group-key="__ungrouped"]').count()).toBe(1)
       expect(await page.locator('[data-group-key="__loose"]').count()).toBe(1)
       expect(await page.locator('[role="treeitem"]').count()).toBe(0)
@@ -218,7 +218,7 @@ describe('web e2e: workspace groups', () => {
     const page = await openPage()
     onTestFailed(() => saveFailureShot(page, 'web-e2e-workspace-groups-g7'))
     try {
-      await page.locator(`[data-space-id="${beta.id}"]`).waitFor({ timeout: 20_000 })
+      await page.locator(`[data-groups-scroll] [data-space-id="${beta.id}"]:not([data-session-id])`).waitFor({ timeout: 20_000 })
       expect(await page.locator('[data-group-key="__ungrouped"]').count()).toBe(1)
       expect(await page.locator('[data-group-key="__loose"]').count()).toBe(1)
 

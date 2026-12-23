@@ -183,7 +183,7 @@ describe.each(['MacIntel', 'Win32', 'Linux x86_64'])('web context menus on %s', 
   it('shares Workspace menus and keeps folder gestures independent from expansion', async () => {
     onTestFailed(() => saveFailureShot(page, 'context-menus-workspace'))
     await closeWorkspaceSessionPanel(page)
-    const workspace = page.locator('[data-space-id]').filter({ hasText: 'Menu workspace' })
+    const workspace = page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: 'Menu workspace' })
     await workspace.click({ button: 'right' })
     const menu = page.getByRole('menu')
     await menu.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor()

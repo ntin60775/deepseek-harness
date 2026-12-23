@@ -416,7 +416,7 @@ export async function revealNavigationDrawer(page: Page, locale: 'en' | 'zh' | '
 
 /** Start the blank Session of a freshly connected Workspace through its card menu. */
 async function startConnectedWorkspaceSession(page: Page, name: string, label: string, composer: string): Promise<void> {
-  const named = page.locator('[data-space-id]').filter({ hasText: name })
+  const named = page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: name })
   await named.first().waitFor({ timeout: 15_000 })
   const card = named.last()
   await card.locator('[data-context-menu-trigger]').click()
@@ -494,7 +494,7 @@ export async function connectFreshWorkspaceZh(page: Page, root: string, name = '
  * @returns the open session panel.
  */
 export async function openWorkspaceSessions(page: Page, workspaceTitle?: string): Promise<Locator> {
-  const cards = page.locator('[data-space-id]')
+  const cards = page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])')
   const card = workspaceTitle === undefined ? cards.first() : cards.filter({ hasText: workspaceTitle }).first()
   await card.click()
   const panel = page.locator('[data-workspace-session-panel]')
@@ -516,7 +516,7 @@ export async function openWorkspaceTopSession(
   options: { readonly keepPanelOpen?: boolean } = {},
 ): Promise<Locator> {
   let panel: Locator
-  if (workspaceTitle === undefined && await page.locator('[data-space-id]').count() === 0) {
+  if (workspaceTitle === undefined && await page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').count() === 0) {
     panel = await openUngroupedSessions(page)
   } else {
     panel = await openWorkspaceSessions(page, workspaceTitle)
@@ -548,7 +548,7 @@ export async function openAnySessionsPanel(page: Page): Promise<Locator> {
   if (await page.locator('[data-workspace-session-panel]').count() > 0) {
     return page.locator('[data-workspace-session-panel]')
   }
-  if (await page.locator('[data-space-id]').count() > 0) return await openWorkspaceSessions(page)
+  if (await page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').count() > 0) return await openWorkspaceSessions(page)
   return await openUngroupedSessions(page)
 }
 
@@ -562,7 +562,7 @@ export async function openAnySessionsPanel(page: Page): Promise<Locator> {
 export async function openSessionByTitle(page: Page, title: string, workspaceTitle?: string): Promise<Locator> {
   const existing = page.locator('[data-workspace-session-panel] [role="treeitem"]').filter({ hasText: title })
   if (await existing.count() === 0) {
-    if (workspaceTitle === undefined && await page.locator('[data-space-id]').count() === 0) {
+    if (workspaceTitle === undefined && await page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').count() === 0) {
       await openUngroupedSessions(page)
     } else {
       await openWorkspaceSessions(page, workspaceTitle)

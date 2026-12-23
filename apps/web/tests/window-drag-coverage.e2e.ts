@@ -461,7 +461,7 @@ describe('web e2e: macOS window drag coverage', () => {
       expect(await panel.locator('[data-dockkit-strip][data-window-drag]').count()).toBe(0)
       expect(await panel.locator('[data-dockkit-pane]').evaluate(element => getComputedStyle(element).getPropertyValue('app-region')))
         .toBe('no-drag')
-      expect(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('[data-dockkit-strip]')), point)).toBe(true)
+      expect(await page.evaluate(({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('[data-sidebar-right-panel]')), point)).toBe(true)
       const surface = await collectedSurface(page, INTERACTIVE_SELECTOR)
       expect(isDraggableAt(surface.regions, point.x, point.y), 'fullscreen chrome does not expose the covered conversation drag row').toBe(false)
       expect(swallowedBoxes(surface)).toEqual([])
@@ -857,6 +857,14 @@ describe('web e2e: macOS window drag coverage', () => {
       const opener = page.locator('[data-sidebar-opener]')
       await opener.waitFor()
       await settled(page)
+      // Close every open tab so the tooltip covers an empty, draggable strip
+      // instead of a tab card, which owns its pixels as an interactive control.
+      for (;;) {
+        const count = await page.locator('[data-active-tab]').count()
+        if (count === 0) break
+        await page.locator('[data-active-tab] [data-tab-close]').first().click()
+        await expect.poll(() => page.locator('[data-active-tab]').count(), { timeout: 10_000 }).toBeLessThan(count)
+      }
 
       /** Check a surface against the drag geometry captured before it opened. */
       const assertOverlay = async (overlay: Locator, before: readonly RegionRect[]): Promise<void> => {
@@ -881,7 +889,7 @@ describe('web e2e: macOS window drag coverage', () => {
       await opener.click()
       const workspace = 'drag-overlay-workspace'
       await connectFreshWorkspace(page, scaffold.workspaceCwd, workspace)
-      const row = page.locator('[data-space-id]').filter({ hasText: workspace })
+      const row = page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: workspace })
       // Keep the shipped HoverCard and its portal; move only its anchor so the card crosses window chrome.
       await row.locator('..').evaluate((element) => {
         Object.assign((element as HTMLElement).style, { position: 'fixed', left: '320px', top: '12px', width: '260px', zIndex: '2000' })
@@ -918,7 +926,7 @@ describe('web e2e: macOS window drag coverage', () => {
       const strip = await page.locator('[data-active-strip]').boundingBox()
       expect(strip, 'the active strip covers the window top').not.toBeNull()
       expect(rect.y, 'the page head starts below the active strip').toBeCloseTo(strip!.height, 0)
-      expect(isDraggableAt(regions, strip!.x + 40, strip!.y + 4), 'the active strip above the page head').toBe(true)
+      expect(isDraggableAt(regions, strip!.x + strip!.width - 4, strip!.y + 4), 'the active strip above the page head').toBe(true)
       // The page head owns its run, clearance included: that is the entry page's
       // window strip, with no frame band behind it.
       expect(
@@ -975,7 +983,7 @@ describe('web e2e: macOS window drag coverage', () => {
       const strip = await page.locator('[data-active-strip]').boundingBox()
       expect(strip, 'the active strip covers the window top').not.toBeNull()
       expect(headRect.y, 'the detail head row starts below the active strip').toBeCloseTo(strip!.height, 0)
-      expect(isDraggableAt(regions, strip!.x + 40, strip!.y + 4), 'the active strip above the detail head').toBe(true)
+      expect(isDraggableAt(regions, strip!.x + strip!.width - 4, strip!.y + 4), 'the active strip above the detail head').toBe(true)
       expect(
         isDraggableAt(regions, headRect.x + headRect.width / 2, headRect.y + 4),
         'the detail head row’s top inset',

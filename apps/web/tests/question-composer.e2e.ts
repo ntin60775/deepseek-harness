@@ -22,7 +22,7 @@ import {
 } from './scaffold.ts'
 import {
   connectFreshWorkspace, expandTurnProcesses, newEnglishPage, pinBrowserClock, pinHostClock, saveFailureShot,
-  WEB_FIXTURE_TIME, openWorkspaceSessions, openWorkspaceTopSession,
+  WEB_FIXTURE_TIME, openSessionByTitle, openWorkspaceSessions, openWorkspaceTopSession,
 } from './support.ts'
 
 const SNAPSHOT_DIR = fileURLToPath(new URL('../../../snapshots/web/question-composer', import.meta.url))
@@ -473,7 +473,7 @@ describe('web e2e: resident question composer round trip', () => {
       await page.getByRole('button', { name: 'New session', exact: true }).last().click()
       await page.getByText('Into the Unknown', { exact: true }).waitFor({ timeout: 15_000 })
       await expect.poll(() => composer.count(), { timeout: 10_000 }).toBe(0)
-      await openWorkspaceSessions(page)
+      await openSessionByTitle(page, 'Use the ask_user_question tool to')
       await composer.waitFor({ timeout: 15_000 })
       expect(await blue.getAttribute('aria-checked')).toBe('true')
       expect(await custom.inputValue()).toBe('Include accessibility notes')

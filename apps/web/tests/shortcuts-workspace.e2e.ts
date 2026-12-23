@@ -140,7 +140,7 @@ describe.skipIf(mode === 'record')('web e2e: workspace shortcuts', () => {
     const workspace = (await scaffold.ctx.workspaceRegistry.resolveByPath(join(scaffold.workspaceCwd, 'keyboard-project')))!
 
     const workspaceLabel = basename(workspace.path)
-    const workspaceCard = page.locator('[data-space-id]').filter({ hasText: workspaceLabel }).first()
+    const workspaceCard = page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: workspaceLabel }).first()
     const details = page.getByRole('button', { name: `Copy: ${workspace.path}`, exact: true })
     await workspaceCard.getByText(workspaceLabel, { exact: true }).hover()
     await details.waitFor()

@@ -70,7 +70,7 @@ it.each([false, true])('keeps workspace and archived session actions reachable w
   await page.goto(scaffold.authenticatedUrl)
   await connectFreshWorkspace(page, scaffold.workspaceCwd)
   await openFixture()
-  const card = page.locator('[data-space-id]').filter({ hasText: 'workspace' }).first()
+  const card = page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: 'workspace' }).first()
   const workspaceActions = card.getByRole('button', { name: 'Workspace actions for workspace', exact: true })
   await page.mouse.move(0, 0)
   expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(hasTouch)

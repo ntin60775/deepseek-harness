@@ -84,7 +84,7 @@ describe('web e2e: workspace management (create / rename / directory dialog)', (
     onTestFailed(() => saveFailureShot(page, 'web-e2e-ws-create'))
     const add = async (name: string): Promise<void> => {
       await addNewFolderWorkspace(scaffold.workspaceCwd, name)
-      await expect.poll(() => page.locator('[data-space-id]').filter({ hasText: name }).count(), {
+      await expect.poll(() => page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: name }).count(), {
         timeout: 10_000,
       }).toBeGreaterThanOrEqual(1)
     }
@@ -99,24 +99,24 @@ describe('web e2e: workspace management (create / rename / directory dialog)', (
 
   it('renames a workspace inline over the wire with an inline title editor', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-ws-rename'))
-    const card = page.locator('[data-space-id]').filter({ hasText: 'alpha-ws' }).first()
+    const card = page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: 'alpha-ws' }).first()
     await card.getByRole('button', { name: 'Workspace actions for alpha-ws', exact: true }).click()
     await page.getByRole('menuitem', { name: 'Rename', exact: true }).click()
     const input = page.getByRole('textbox', { name: 'Workspace name', exact: true })
     await input.waitFor({ timeout: 10_000 })
     await input.fill('gamma-ws')
     await input.press('Enter')
-    await expect.poll(() => page.locator('[data-space-id]').filter({ hasText: 'gamma-ws' }).count(), {
+    await expect.poll(() => page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: 'gamma-ws' }).count(), {
       timeout: 10_000,
     }).toBeGreaterThanOrEqual(1)
-    expect(await page.locator('[data-space-id]').filter({ hasText: 'alpha-ws' }).count()).toBe(0)
+    expect(await page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: 'alpha-ws' }).count()).toBe(0)
     // Host durability, then reload: the projection is rebuilt from the wire.
     expect(scaffold.ctx.workspaceRegistry.list().map(workspace => workspace.title)).toContain('gamma-ws')
     const warningStart = tripwire.warnings.length
     await page.reload({ waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
     acknowledgeReloadConnectionLoss(tripwire, warningStart)
-    await expect.poll(() => page.locator('[data-space-id]').filter({ hasText: 'gamma-ws' }).count(), {
+    await expect.poll(() => page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: 'gamma-ws' }).count(), {
       timeout: 15_000,
     }).toBeGreaterThanOrEqual(1)
     // Session restoration focuses the composer; the Workspace list can arrive

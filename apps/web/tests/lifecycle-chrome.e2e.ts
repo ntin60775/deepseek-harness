@@ -376,7 +376,7 @@ describe('web e2e: lifecycle & chrome (workspace flow / reload / dark mode)', ()
     // compact layout dropped group session counts, so the group row itself is
     // the barrier.
     await expect.poll(
-      () => page.locator('[data-space-id]').filter({ hasText: 'workspace' }).count(),
+      () => page.locator('[data-groups-scroll] [data-space-id]:not([data-session-id])').filter({ hasText: 'workspace' }).count(),
       { timeout: 15_000 },
     ).toBeGreaterThanOrEqual(1)
     await expect.poll(() => page.locator('[data-conversation-session]').count(), { timeout: 10_000 }).toBeGreaterThanOrEqual(1)
