@@ -273,7 +273,6 @@ describe('Workspace group sidebar', () => {
       sessions,
       pinned: ['pinned-idle'],
     })
-    // Pinned idle still sorts after every active session.
     fireEvent.click(card('a'))
     expect(b.openSessionPanel.mock.calls).toEqual([['a']])
     expect(b.open).not.toHaveBeenCalled()

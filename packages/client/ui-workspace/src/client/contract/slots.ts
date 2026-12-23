@@ -391,7 +391,7 @@ export type WorkspaceGroupsBrowserInjected = WorkspaceBrowserInjected & {
   moveWorkspaceToGroup: (workspaceId: WorkspaceId, groupId: GroupId | null, beforeWorkspaceId?: WorkspaceId) => Promise<void>
   /** Reorder a group before an anchor. */
   moveGroup: (groupId: GroupId, beforeGroupId?: GroupId) => Promise<void>
-  /** Open the session panel for one space; a Session argument also opens it and adds its tab. */
+  /** Open the session panel for one space; a Session argument also opens it through the shared open path. */
   openSessionPanel: (spaceId: SessionPanelSpaceId, sessionId?: SessionId) => void
   /** Close the session panel. */
   closeSessionPanel: () => void

@@ -504,7 +504,7 @@ export async function openWorkspaceSessions(page: Page, workspaceTitle?: string)
 
 /**
  * Open the first Workspace's session panel and return its top Session row.
- * Selecting a Workspace card opens the panel and the top Session together.
+ * Selecting a Workspace card opens only the panel; this helper then clicks the top Session row.
  * @param page - page under test.
  * @param workspaceTitle - card title to match; the first card when omitted.
  * @param options - close the panel after selecting unless `keepPanelOpen` is set.
