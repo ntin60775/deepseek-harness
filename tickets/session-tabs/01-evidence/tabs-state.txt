@@ -1,0 +1,191 @@
+КРИТЕРИЙ: К1.1 (Г1 — открытые вкладки и порядок)
+Ветка: session-tabs-01. Базовый коммит тикета: начало ветки (ref master на момент исполнения).
+Итоговый код на момент финальных прогонов: ветка session-tabs-01 после коммита исправления гонки каталога
+и тестовых маркеров (доработка №1). Hex-хеши в этом файле намеренно не записываются (гейт repository references).
+
+ОЖИДАНИЕ КРИТЕРИЯ
+Unit-спеки `UiWorkspaceService` и `apply`, компонентные спеки `ui-workspace`:
+явный упорядоченный список открытых сессий; повторное открытие активирует вкладку;
+порядок по первому открытию; активность, `updatedAt`, закрепление и прочтение порядок не меняют;
+активная вкладка следует основной сессии; скрытая сессия не делает вкладку активной;
+закрытие активной передаёт выбор правому соседу, затем левому; закрытие последней очищает основную сессию;
+пакетное удаление учитывает всю пачку; архивирование, удаление, скрытие `origin` и исчезновение из каталога удаляют вкладку;
+ключ `dsh.sessionTabs.v1` и невалидная форма; при старте список не очищается до готовности каталога и пространств;
+после `ready` неизвестные id отбрасываются; восстановленные вкладки сохраняют порядок;
+существующий старт с пустым выбором добавляет вкладку blank-сессии; пустое состояние после перезагрузки не сохраняется.
+Старые ожидания и `invariant:`-маркеры обновлены, новое поведение падает на базовом коммите.
+
+BASE-PROOF 1: новые unit/apply тесты на базовой реализации (src не менялся, HEAD = базовый коммит тикета)
+Тесты написаны и запущены до правок src. Затем коммит тестов после базовой пробы закрепил их первым коммитом поверх базы.
+
+Команда (дословно):
+  pnpm exec vitest run packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-workspace/tests/apply.client.spec.ts
+
+Код возврата: 1 (не ноль).
+Ключевой вывод (лог /tmp/base-k11.log):
+   Test Files  2 failed (2)
+        Tests  19 failed | 162 passed (181)
+  Примеры ошибок:
+  FAIL apply.client.spec.ts > exposes ordered open tabs and closeTab in main.tabs injection without opening the session panel
+  TypeError: Cannot read properties of undefined (reading 'getSnapshot')
+  FAIL workspaces-service.client.spec.ts > ... > closes only the requested tab without archiving, deleting, or changing the main session when inactive
+  TypeError: b.uiWorkspace.closeTab is not a function
+
+Разбор base-proof (почему одних падений интерфейса мало и чем дополнено):
+Новый сервисный контракт (свойство `openTabs` и метод `closeTab` на `UiWorkspaceService` и одноимённые поля инъекции `main.tabs`)
+на базовом коммите не существует по определению задачи Г1. Поэтому для нового API падение TypeError на отсутствии интерфейса
+ожидаемо: любой тест, читающий новый метод или хранилище, упадёт до сравнения поведения. Такое падение доказывает отсутствие
+механизма на базе, но само по себе не проверяет, что старая логика вкладок ведёт себя иначе. Поэтому ниже добавлена
+поведенческая проба (BASE-PROOF 3) против существовавшей на базе функции `activeTabEntries` из `src/client/groups.ts`:
+она вызывает реальную базовую функцию и падает на сравнении результата (поведение), а не на `is not a function`.
+
+BASE-PROOF 2 (поведенческий): существующая функция `activeTabEntries` из базового коммита
+Чтобы запустить базовую логику без правки текущего дерева, во временную копию выгружен исходный `groups.ts` из базы
+(у него только один относительный type-only импорт `./contract/slots.ts`, поэтому копия в `src/client/` работает изолированно).
+Временный тест ожидал новое поведение Г1: видимая открытая (в т.ч. неактивная idle) сессия присутствует, порядок равен порядку
+первого открытия, а активная но не открытая сессия в список не попадает.
+
+Команды пробы (дословно; ref master — базовый коммит тикета):
+  git show master:packages/client/ui-workspace/src/client/groups.ts > packages/client/ui-workspace/src/client/tmp-base-groups.ts
+  pnpm exec vitest run packages/client/ui-workspace/tests/tmp-base-behavior.client.spec.ts
+
+Код возврата: 1 (не ноль). Вывод прогона (лог /tmp/base-k11-behavioral.log):
+       × expects open visible sessions in first-open order regardless of activity and excludes unopened active ones 9ms
+   AssertionError: expected [ 'never-opened', 'second-opened' ] to deeply equal [ 'first-opened', 'second-opened' ]
+   - Expected
+   + Received
+   -   "first-opened",
+   +   "never-opened",
+       "second-opened",
+    Test Files  1 failed (1)
+         Tests  1 failed (1)
+
+Смысл падения: реальная базовая `activeTabEntries` вернула только активные сессии, отсортированные по `updatedAt` по убыванию
+(`never-opened` первым из-за updatedAt 99, неактивная `first-opened` исключена), тогда как новое поведение требует
+`['first-opened', 'second-opened']` в порядке первого открытия. Это поведенческое несовпадение, а не ошибка отсутствия функции.
+
+Очистка временных файлов (выполнена сразу после прогона):
+  rm /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-01/packages/client/ui-workspace/src/client/tmp-base-groups.ts /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-01/packages/client/ui-workspace/tests/tmp-base-behavior.client.spec.ts
+Проверка `git status --short` после удаления показала только каталог evidence — временных файлов в дереве нет.
+
+TARGET-PROOF: регрессионный тест реентерабельности на коде до фикса реентерабельности
+В момент пробы HEAD в ветке указывал на коммит фикса реентерабельности, а HEAD~1 — на предшествующий ему коммит без фикса
+(версия `navigation.ts` в HEAD~1 побайтово совпадает с версией в коммите документации перед фиксом; проверено `git diff`).
+Файл предварительно скопирован в /tmp, после прогона возвращён копией обратно (ветка не переключалась).
+
+Команды пробы (дословно):
+  NAV=packages/client/ui-workspace/src/client/navigation.ts
+  cp "$NAV" /tmp/navigation-fixed.ts
+  git show HEAD~1:packages/client/ui-workspace/src/client/navigation.ts > "$NAV"
+  pnpm exec vitest run packages/client/ui-workspace/tests/workspaces-service.client.spec.ts -t "does not re-add a closed active tab"
+  cp /tmp/navigation-fixed.ts "$NAV"
+
+Код возврата тестового прогона: 1 (ожидаемый 1; возврат файла прошёл, `git status` по `navigation.ts` после возврата чист).
+Вывод падения (лог /tmp/target-proof.log):
+       × does not re-add a closed active tab when mainView retain republishes the catalog mid-replace 24ms
+   AssertionError: expected [ 'a', 'c', 'b' ] to deeply equal [ 'a', 'c' ]
+   - Expected
+   + Received
+       "a",
+       "c",
+   +   "b",
+        Test Files  1 failed (1)
+             Tests  1 failed | 138 skipped (139)
+
+Это именно поведенческое падение: закрытая активная вкладка `b` вернулась в конец списка (`['a', 'c', 'b']` вместо `['a', 'c']`),
+потому что старый `reconcileOpenTabs` повторно добавлял `mainReference` при синхронной публикации каталога внутри `retain`.
+
+Обновление старых ожиданий и маркеров:
+- В `active-tabs.client.spec.tsx` и e2e шапки обновлены на `spec: docs/plans/session-tabs.md (Г3)` и новый `invariant:`.
+- Над блоком `describe('open session tabs')` в `workspaces-service.client.spec.ts` стоит маркер
+  `spec: docs/plans/session-tabs.md (Г1)` и `invariant:` блока; над тестом реентерабельности стоит `target: К1.1 (docs/plans/session-tabs.md, Г1)`;
+  над новыми тестами гонки `byId` стоят `spec:` с трассировкой к Г1 и К1.1; над тестом в `apply.client.spec.ts` — `spec:`/`invariant:`.
+- Ключ хранилища `SESSION_TABS_STORAGE_KEY` в `navigation.ts` сделан локальной константой без `export`; тесты используют литерал `'dsh.sessionTabs.v1'`.
+
+FINAL (итоговое дерево после доработки №1)
+
+1. Полный прогон пакета (дословно):
+   Команда: pnpm exec vitest run packages/client/ui-workspace
+   Код возврата: 0
+   Вывод:
+     Test Files  18 passed (18)
+          Tests  468 passed (468)
+        Duration  9.39s
+
+2. Спеки UiWorkspaceService и apply verbose (дословно):
+   Команда: pnpm exec vitest run packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-workspace/tests/apply.client.spec.ts --reporter=verbose
+   Код возврата: 0
+   Вывод (новые проверки блока):
+     ✓ apply > exposes ordered open tabs and closeTab in main.tabs injection without opening the session panel
+     ✓ open session tabs > owns an explicit insertion-ordered open list, and reopening activates without reordering
+     ✓ open session tabs > does not reorder or drop tabs on activity, updatedAt, pin, or reading changes
+     ✓ open session tabs > never gives archived or origin-hidden sessions a tab, while rewind stays visible
+     ✓ open session tabs > closes only the requested tab without archiving, deleting, or changing the main session when inactive
+     ✓ open session tabs > activates the right neighbor then the left neighbor when closing the active tab
+     ✓ open session tabs > clears the main session when the last tab closes and keeps the session itself
+     ✓ open session tabs > does not re-add a closed active tab when mainView retain republishes the catalog mid-replace
+     ✓ open session tabs > keeps a freshly shown main tab when its catalog row is missing at ready, then keeps it once visible
+     ✓ open session tabs > drops the late main tab when its catalog row is origin-hidden without losing other tabs or main view
+     ✓ open session tabs > removes tabs on archive, archiveSession, deleteSession, origin hiding, and catalog disappearance
+     ✓ open session tabs > chooses the neighbor only after applying a whole batch archive and clears main when none remain
+     ✓ open session tabs > chooses the left neighbor after a batch removes the active tab and every tab to its right
+     ✓ open session tabs > treats stored invalid JSON as an empty open list (и null, an object, non-string entries, a bare string)
+     ✓ open session tabs > restores a stored array of ids under dsh.sessionTabs.v1 in its stored order once catalogs are ready
+     ✓ open session tabs > neither clears nor rewrites stored tabs until both catalogs are ready, then drops unknown and archived ids
+     ✓ open session tabs > keeps the startup blank-session tab added by the ordinary open path
+     ✓ open session tabs > keeps an empty list after closing the last tab only until reload, when startup blank adds its tab
+      Test Files  2 passed (2)
+           Tests  184 passed (184)
+
+3. Проверки типов, хешей и чистоты диффа:
+   Команда: pnpm run typecheck -> код возврата 0 (`run-gates: 5 passed, 0 failed, 0 skipped in 13.70s`).
+   Команда: pnpm exec tsx scripts/verify-no-unknown-casts.ts -> код возврата 0 (`no new assertions; 1164 existing assertions remain`).
+   Команда: git diff --check -> код возврата 0 (вывод пустой).
+   Команда: git diff --check <базовый коммит>..HEAD -> код возврата 0 (вывод пустой).
+   Изменений в `snapshots/`, сервере, `SessionEventMap` и модель-видимых поверхностях нет.
+
+СОПОСТАВЛЕНИЕ УСЛОВИЙ КРИТЕРИЯ С ТЕСТАМИ
+- Явный упорядоченный список, порядок по первому открытию, повторное открытие активирует без перестановки:
+  тест «owns an explicit insertion-ordered open list, and reopening activates without reordering» (и сохранение массива в `dsh.sessionTabs.v1`).
+- Активность, `updatedAt`, закрепление и прочтение не меняют порядок:
+  тест «does not reorder or drop tabs on activity, updatedAt, pin, or reading changes» (имя исправлено под реально проверяемое; членство там не меняется).
+- Активная вкладка следует основной сессии; скрытая сессия в main не делает вкладку активной и не получает вкладку:
+  сервисный тест «never gives archived or origin-hidden sessions a tab, while rewind stays visible» и компонентный тест
+  «marks the active tab from mainView without mapping a hidden main session to an ancestor tab» (aria-selected=false у всех, остальные вкладки на месте).
+- Закрытие неактивной вкладки удаляет только её запись:
+  тест «closes only the requested tab without archiving, deleting, or changing the main session when inactive».
+- Закрытие активной передаёт выбор правому соседу, затем левому:
+  тест «activates the right neighbor then the left neighbor when closing the active tab».
+- Закрытие последней очищает основную сессию (но не сессию):
+  тест «clears the main session when the last tab closes and keeps the session itself».
+- Пакетное удаление/архивирование учитывает всю пачку, сосед после пачки, при пустом остатке очистка main:
+  тесты «chooses the neighbor only after applying a whole batch archive and clears main when none remain» и «chooses the left neighbor after a batch removes the active tab and every tab to its right».
+- Архивирование, удаление, скрытие `origin`, исчезновение из каталога удаляют вкладку:
+  тест «removes tabs on archive, archiveSession, deleteSession, origin hiding, and catalog disappearance».
+- Ключ `dsh.sessionTabs.v1` и невалидная форма:
+  пять `it.each` тестов «treats stored <форма> as an empty open list» (строковый литерал ключа в тестах).
+- Список не очищается/не переписывается до готовности каталога и пространств, после ready неизвестные отбрасываются:
+  тест «neither clears nor rewrites stored tabs until both catalogs are ready, then drops unknown and archived ids» (отдельно фаза `sessions ready` + `workspaces pending`, затем полная готовность).
+- Восстановленные вкладки сохраняют порядок:
+  тест «restores a stored array of ids under dsh.sessionTabs.v1 in its stored order once catalogs are ready» (`['second', 'first']` сохраняется, основная `first`).
+- Старт с пустым выбором добавляет вкладку blank-сессии; пустое состояние после перезагрузки не сохраняется:
+  тесты «keeps the startup blank-session tab added by the ordinary open path» и «keeps an empty list after closing the last tab only until reload, when startup blank adds its tab».
+- Проводка `apply` в `main.tabs`:
+  тест «exposes ordered open tabs and closeTab in main.tabs injection without opening the session panel».
+- Реентерабельность при синхронном `retain` (target):
+  тест «does not re-add a closed active tab when mainView retain republishes the catalog mid-replace» (доказан красным в TARGET-PROOF и зелёным в FINAL).
+- Доработка №1 — гонка временно отсутствующей строки текущей `main` в `byId` (оба новых unit-теста):
+  (а) «keeps a freshly shown main tab when its catalog row is missing at ready, then keeps it once visible»:
+      сессия показана через `openSession` при готовых каталогах; републикация `ready`-каталога без её строки в `byId` НЕ очищает
+      `main` и НЕ удаляет вкладку (`openTabs` остаётся `['a', 'fresh']`, `currentMain` остаётся `'fresh'`); после появления видимой
+      строки в `byId` вкладка остаётся на месте. Отбор восстановленных из хранилища неизвестных id не ослаблен: неизвестные id,
+      не равные текущей `mainId`, по-прежнему отбрасываются после `ready` (тест «neither clears nor rewrites...» с `ghost`).
+  (б) «drops the late main tab when its catalog row is origin-hidden without losing other tabs or main view»:
+      после републикации без строки `byId` строка появляется с `origin: 'subagent'` — вкладка `'fresh'` исчезает из списка
+      (`openTabs` = `['a']`), остальная открытая вкладка `'a'` сохранена, основная область НЕ переключена на соседа и НЕ очищена
+      (`currentMain` остаётся `'fresh'`, в полосе нет активной вкладки по правилу Г1).
+
+ФИНАЛЬНАЯ ПРОВЕРКА РЕПОЗИТОРНЫХ ССЫЛОК (на итоговом дереве после очистки хешей в evidence):
+Команда: pnpm exec tsx scripts/verify-repository-references.ts
+Код возврата: 0
+Вывод: verify-repository-references: maintained files contain no prohibited references (decimal-only tokens are ignored).

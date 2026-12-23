@@ -1,0 +1,115 @@
+КРИТЕРИЙ: К1.4 (Г4 — словари и документация среза тикета 01)
+Ветка: session-tabs-01. Базовый коммит тикета: начало ветки (ref master на момент исполнения).
+Hex-хеши коммитов в файле не используются (гейт repository references).
+
+ОЖИДАНИЕ КРИТЕРИЯ
+Новые typed-строки пустой полосы, кнопки закрытия и доступного имени полосы есть во всех восьми словарях `workspace`;
+новые строки используют «сессия»; `tab.aria` называет открытые вкладки;
+статусные строки панели сохранены;
+README `ui-workspace` и `docs/subsystems/web-client.md` описывают открытые вкладки (и по доработке `workspace.md`);
+`verify-client-ui-i18n` зелёный; по `pnpm run test:docs` честно зафиксирован предсуществующий сбой pairing вне файлов тикета.
+
+BASE-PROOF (на базовом коммите тикета до правок словарей и документации)
+
+1. Команда (дословно):
+     grep -nE "'tab\.(empty|close)'" packages/client/ui-workspace/src/client/locales.ts
+   Код возврата: 1 (совпадений нет — ключей `tab.empty` и `tab.close` не было).
+
+2. Значения `tab.aria` на базе (команда `grep -n "'tab.aria'" packages/client/ui-workspace/src/client/locales.ts`, код возврата 0):
+   zh `'活动会话'`, en `'Active sessions'`, ja `'アクティブなセッション'`, es `'Sesiones activas'`,
+   fr `'Séances actives'`, de `'Aktive Sitzungen'`, ru `'Активные сессии'`, pt `'Sessões ativas'`.
+   На базе `tab.aria` называл только активные сессии.
+
+3. Документация на базе:
+   Команда: `grep -nE "active-session strip|active strip's empty state is minimal" packages/client/ui-workspace/README.md` -> код 0, найдены строки 2, 14, 30, 40 (`### The active-session strip`), 84 и 269 (`- **The active strip's empty state is minimal** ...`).
+   Команда: `grep -nE "active-session strip|active tabs|active strip" docs/subsystems/web-client.md` -> код 0, найдены строки 54 и 75.
+   На базе также `docs/subsystems/workspace.md` в разделе Consumers содержал `active-session strip`.
+
+4. Спека словарей на базе (дословно):
+     pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+   Код возврата: 1 (не ноль). Вывод: `Tests 2 failed | 3 passed (5)` (упали наличие новых ключей и проверка открытого aria/словарей).
+
+FINAL (итоговое дерево после доработки №1)
+
+1. Полный прогон пакета и спека словарей (дословно):
+   Команда: pnpm exec vitest run packages/client/ui-workspace
+   Код возврата: 0 -> `Test Files 18 passed (18); Tests 468 passed (468)`.
+   Команда: pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/browser-styles.client.spec.ts packages/client/ui-workspace/tests/groups-locales.client.spec.ts --reporter=verbose
+   Код возврата: 0 -> `Tests 31 passed (31)`, в том числе:
+     ✓ has every new key in all eight dictionaries with non-empty localized copy
+     ✓ keeps the reserved synthetic group names required by the spec in every dictionary
+     ✓ names the aggregated pending tab status in all eight dictionaries
+     ✓ ships open-strip empty, close, and strip aria strings in all eight dictionaries using session wording
+     ✓ preserves the existing session panel status strings unchanged
+
+2. Проверка локализации клиента (дословно):
+   Команда: pnpm run verify-client-ui-i18n
+   Код возврата: 0
+   Вывод: `verify-client-ui-i18n: 1649 Client UI source file(s) use locale-owned copy.`
+
+3. Содержимое словарей в итоговом файле:
+   `tab.empty` во всех 8 словарях:
+     zh `没有打开的会话`, en `No open sessions`, ja `開いているセッションはありません`, es `No hay sesiones abiertas`,
+     fr `Aucune session ouverte`, de `Keine geöffneten Sitzungen`, ru `Нет открытых сессий`, pt `Nenhuma sessão aberta`.
+   `tab.close` во всех 8 словарях (с плейсхолдером `{title}`):
+     zh `关闭会话 {title}`, en `Close session {title}`, ja `セッション「{title}」を閉じる`, es `Cerrar sesión {title}`,
+     fr `Fermer la session {title}`, de `Sitzung {title} schließen`, ru `Закрыть сессию {title}`, pt `Fechar sessão {title}`.
+   `tab.aria` во всех 8 словарях:
+     zh `打开的会话标签`, en `Open session tabs`, ja `開いているセッションのタブ`, es `Pestañas de sesiones abiertas`,
+     fr `Onglets des sessions ouvertes`, de `Tabs geöffneter Sitzungen`, ru `Вкладки открытых сессий`, pt `Abas de sessões abertas`.
+   Все русские новые значения содержат корень «сесси» и не содержат «сеанс» (проверено тестом регулярками `/сесси/` и `!/сеанс/i`).
+   Типизация `satisfies Record<WorkspaceKey, string>` в `locales.ts` проверена зелёным `pnpm run typecheck` (код 0).
+
+4. Документация и pairing:
+   - README `ui-workspace`: раздел `### The open-session tab strip`, обновлённые description/Summary/Use/инварианты/реализация/View state, удалён пункт про минимальное пустое состояние из Known Limitations. Старые упоминания `active-session strip` и минимального пустого состояния не находятся grep (код 1).
+   - `docs/subsystems/web-client.md`: строка 54 (раздел Workspaces) и строка 75 (таблица Workspace state) описывают `open-session tab strip`, `dsh.sessionTabs.v1` и открытые вкладки; старых упоминаний нет.
+   - `docs/subsystems/workspace.md` (доработка №1, раздел Consumers, строка 185): фрагмент заменён на `renders the group sidebar, session panel, and the always-mounted 60px open-session tab strip (ordered open tabs persisted in dsh.sessionTabs.v1) from those projections`. Пара `docs/subsystems/workspace.zh.md` обновлена зеркально (`始终挂载的 60px 打开的会话标签条...`), запись `workspace.i18n.yaml` перезаписана штатной командой `verify-translation-pairing --write` без `dsh-translate-docs`.
+   Команда (дословно):
+     pnpm run verify-translation-pairing docs/subsystems/web-client.md packages/client/ui-workspace/README.md docs/subsystems/workspace.md
+   Код возврата: 0
+   Вывод: `verify-translation-pairing: 3 named pair(s) consistent; the corpus-wide check still runs in doc-sync.`
+
+5. Дополнительные статические проверки (дословно, итоговые коды):
+   - `pnpm run fork:invariants` -> код возврата 0 (`Test Files 2 passed (2); Tests 27 passed (27)`).
+   - `pnpm exec tsx scripts/verify-no-unknown-casts.ts` -> код возврата 0 (`verify-no-unknown-casts: no new assertions; 1164 existing assertions remain.`).
+   - `git diff --check` -> код возврата 0 (вывод пустой).
+   - `pnpm exec tsx scripts/verify-repository-references.ts` -> результат приведён в блоке ниже.
+
+6. `pnpm run test:docs` — честная запись внешнего сбоя (без правки чужих файлов):
+   Результат финального прогона и точные счётчики приведены в блоке «РЕЗУЛЬТАТ TEST:DOCS» в конце этого файла.
+   Предсуществующая причина: в корпусном `verify-translation-pairing` не хватает пар для двух чужих документов из базового коммита
+   (`docs/plans/interrupt-agent-presets.md` и `docs/reference/fork-standard-preset-interrupt-tool.md`), не тронутых веткой
+   (они внесены базовым коммитом юнита `interrupt-agent-presets` до начала ветки). Для наших пар ошибок в корпусном прогоне нет.
+   Эти два чужих файла и их возможные `.zh.md` не создавались и не правились по прямому указанию (решение принимает оркестратор с оператором).
+
+СОПОСТАВЛЕНИЕ УСЛОВИЙ КРИТЕРИЯ С ПРОВЕРКАМИ
+- Новые typed-строки пустой полосы, кнопки закрытия и доступного имени полосы во всех восьми словарях `workspace`:
+  `locales.ts` (все 8 словарей типизированы общим `WorkspaceKey`), значения перечислены в п.3, тесты «has every new key...» и «ships open-strip...» зелёные во всех 8 языках.
+- Новые строки используют «сессия»:
+  тест проверяет `/сесси/` и отсутствие «сеанс» для ru и `/session/i` для en по ключам `tab.aria`, `tab.empty`, `tab.close`.
+- `tab.aria` называет открытые вкладки:
+  новые значения перечислены выше; тест проверяет равенство новым строкам и неравенство старым активным значениям.
+- Статусные строки панели сохранены:
+  существующие ключи `status.*` и `panel.*` в diff `locales.ts` не менялись; тест «preserves the existing session panel status strings unchanged» сверяет точные прежние значения ru и en.
+- README `ui-workspace` и `docs/subsystems/web-client.md` описывают открытые вкладки; `workspace.md` тоже обновлён:
+  подтверждено diff, grep отсутствия старого текста и зелёным pairing для всех трёх пар (код 0).
+- `verify-client-ui-i18n` зелёный: код возврата 0.
+- `test:docs` / статические гейты: смотрите ниже фактические выводы.
+
+1. Команда: pnpm exec tsx scripts/verify-repository-references.ts
+   Код возврата: 0
+   Вывод: verify-repository-references: maintained files contain no prohibited references (decimal-only tokens are ignored).
+
+2. Команда: pnpm run test:docs
+   Код возврата: 1 (только предсуществующий внешний гейт translation pairing).
+   Фактический вывод агрегата:
+     run-gates: PASS repository references (11.00s) — гейт repository references внутри test:docs теперь зелёный.
+     == FAILED translation pairing (22.11s) ==
+     command: pnpm run verify-translation-pairing
+     outcome: exit 1
+     verify-translation-pairing: bilingual pairing rules violated (see docs/i18n/README.md):
+       docs/plans/interrupt-agent-presets.md: in-scope documentation must merge bilingual (docs/i18n/README.md); add the counterpart and record the pair
+       docs/reference/fork-standard-preset-interrupt-tool.md: in-scope documentation must merge bilingual (docs/i18n/README.md); add the counterpart and record the pair
+     run-gates: 21 passed, 1 failed, 0 skipped in 31.19s.
+     unsuccessful gates: только translation pairing (exit 1).
+   Все остальные 21 гейтов doc-quick (включая repository references, markdown-links, markdown-wrap, package README checks, doc budgets, doc ownership, concrete-terms, type-equivalence) зелёные.

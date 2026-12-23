@@ -1,0 +1,111 @@
+КРИТЕРИЙ: К1.2 (Г3 — полоса вкладок и карточка вкладки)
+Ветка: session-tabs-01. Базовый коммит тикета: начало ветки (ref master на момент исполнения).
+Hex-хеши коммитов в файле не используются (гейт repository references).
+
+ОЖИДАНИЕ КРИТЕРИЯ
+Компонентная спека `ActiveTabs` и проверка геометрии:
+слот `main.tabs` смонтирован всегда; высота полосы 60 px при любом числе вкладок и при нуле;
+верхний и нижний отступы 2 px; до готовности каталога полоса остаётся 60 px без подписи;
+карточка 244×55 px, две строки; точка статуса 10 px; точка показывает выполнение, ожидание и простой цветами темы;
+плашек статуса нет; рамка цветом группы, для «Разгруппированные» `#8f7f6a`;
+активная карточка имеет более светлый фон, белое название и линию снизу;
+тёмная тема даёт линию 55% цвета группы и 45% белого, светлая — 55% цвета группы и 45% чёрного;
+неактивные карточки приглушены; кнопка закрытия и средняя кнопка мыши закрывают вкладку;
+горизонтальная прокрутка, прокрутка активной вкладки в видимую область и скрытая полоса прокрутки;
+стрелки, Home, End, Enter и Space; при готовом каталоге и нуле вкладок видна локализованная подпись «Нет открытых сессий».
+Старые ожидания и маркеры обновлены, новое поведение падает на базовом коммите.
+
+BASE-PROOF (реализация src и CSS не менялась, базовый коммит тикета)
+Команда (дословно):
+  pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+
+Код возврата: 1 (не ноль).
+Ключевой вывод базового прогона (лог /tmp/base-k12.log):
+  × keeps the open-session tab strip at 60px with a horizontally scrollable 244px card row
+  × stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs
+  × keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change
+  × marks the active tab from mainView without mapping a hidden main session to an ancestor tab
+  × colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a
+  × renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip
+  × pins strip and card geometry in CSS: 60px strip, 2px block padding, 244x55 card, hidden scrollbar, active treatment
+  × closes a tab from its localized keyboard button and middle mouse click without activating it
+  × switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view
+  AssertionError: expected undefined to be '60px' // Object.is equality
+  AssertionError: expected [ 'unopened-running', 'second', …(1) ] to deeply equal [ 'first', 'second', 'third' ]
+   Test Files  2 failed (2)
+        Tests  9 failed | 17 passed (26)
+
+Обновление ожиданий и маркеров:
+Шапка `active-tabs.client.spec.tsx` содержит `spec: docs/plans/session-tabs.md (Г3)` и новый `invariant:` под открытые вкладки;
+`browser-styles.client.spec.ts` обновлён под 60px/244px и снабжён маркером `spec: docs/plans/session-tabs.md (Г3)` над проверкой геометрии.
+
+FINAL (итоговое дерево после доработки №1)
+
+1. Компонентная, геометрическая и словарная спеки (дословно):
+   Команда: pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/browser-styles.client.spec.ts packages/client/ui-workspace/tests/groups-locales.client.spec.ts --reporter=verbose
+   Код возврата: 0
+   Вывод: Test Files 3 passed (3); Tests 31 passed (31).
+   Ключевые тесты (все зелёные):
+     ✓ Open session tab strip > stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs
+     ✓ Open session tab strip > keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change
+     ✓ Open session tab strip > marks the active tab from mainView without mapping a hidden main session to an ancestor tab
+     ✓ Open session tab strip > colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a
+     ✓ Open session tab strip > renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip
+     ✓ Open session tab strip > pins strip and card geometry in CSS: 60px strip, 2px block padding, 244x55 card, hidden scrollbar, active treatment
+     ✓ Open session tab strip > closes a tab from its localized keyboard button and middle mouse click without activating it
+     ✓ Open session tab strip > switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view
+     ✓ WorkspaceBrowser.module.css list > keeps the open-session tab strip at 60px with a horizontally scrollable 244px card row
+   Проверка фона активной карточки в спеке ужесточена в доработке №1: `expect(cssRule('.tabSelected')?.get('background')).toBe('var(--dsw-alias-interactive-bg-hover-solid)')` — точное значение вместо `toBeTruthy()`.
+
+2. Полный прогон пакета (дословно):
+   Команда: pnpm exec vitest run packages/client/ui-workspace
+   Код возврата: 0
+   Вывод: Test Files 18 passed (18); Tests 468 passed (468).
+
+3. Браузерная геометрия и e2e (после зелёного `pnpm run build` с кодом 0):
+   Команда: pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/workspace-groups-active-strip.e2e.ts
+   Код возврата: 0
+   Вывод: Tests 1 passed (1). Сценарий измеряет boundingBox карточки (244×55), точки (10×10), высоту полосы (60) и paddingTop/paddingBottom (2px) в реальном Chromium.
+
+4. Стилевые гейты и инварианты форка:
+   - Команда: pnpm run fork:invariants -> код возврата 0 (`Test Files 2 passed (2); Tests 27 passed (27)` — `elevation-styles` и `sidebar-styles`).
+   - Стилевые спеки темы `color-tokens`, `elevation-styles`, `app-region-styles`, `hover-styles`, `corner-shape-styles`, `radius-styles`, `focus-ring-styles`, `scrollbar-styles` проходили прогон (зелёные).
+   - Команда: pnpm run verify-client-ui-i18n -> код возврата 0 (`1649 Client UI source file(s) use locale-owned copy`).
+   - `verify-css-selectors` (запускался ранее в срезе) -> код возврата 0.
+
+5. Минимальный визуальный осмотр собранной страницы (скилл dsh-client-ui-ux):
+   Выполнен на собранном приложении временным Playwright-скриптом (удалён, не закоммичен). Осмотрены тёмная и светлая темы с 5 вкладками,
+   узкая ширина 560 px с горизонтальным переполнением и пустое состояние после закрытия всех вкладок.
+   Результат: две строки карточек, точки 10 px без плашек, цветные рамки групп (включая тёплый `#8f7f6a` у «Разгруппированные»),
+   приглушенные неактивные карточки, более светлый фон активной карточки с контрастной нижней линией, белое название активной в тёмной
+   теме и тёмное читаемое в светлой, фиксированная высота полосы и видимая локализованная подпись в пустом состоянии.
+   Полный визуальный контур со снимками в тикет и GIF остаётся в тикете 03.
+
+СОПОСТАВЛЕНИЕ УСЛОВИЙ КРИТЕРИЯ С ТЕСТАМИ
+- Слот `main.tabs` смонтирован всегда:
+  регистрация в `main.tabs` проверена в `apply.client.spec.ts`; `AppFrame` рендерит слот без условий; `strip.isVisible()` в e2e на всех страницах и при нуле вкладок.
+- Высота 60 px при любом числе вкладок и при нуле, отступы 2 px:
+  CSS-проверки `.strip` (`height: '60px'`, `padding: '2px 10px 2px 12px'`) в двух спеках и браузерные замеры 60 / 2px / 2px в e2e.
+- До готовности каталога 60 px без подписи, при готовом каталоге и нуле вкладок подпись «Нет открытых сессий»:
+  компонентный тест 1 проверяет отсутствие `[data-tab-empty]` при `phase: 'pending'`, появление подписи после перехода в `'ready'` и точный русский текст «Нет открытых сессий» через словарь `ru`.
+- Карточка 244×55 px, две строки:
+  CSS `flex: '0 0 244px'`, `height: '55px'`; `main.childElementCount === 2` в тесте карточки; boundingBox 244×55 в браузере.
+- Точка 10 px, цвета темы выполнения/ожидания/простоя:
+  CSS `.statusDot` 10×10 и фоны `var(--dsw-alias-state-idle-primary)` / `var(--dsw-alias-state-business-primary)` / `var(--dsw-alias-state-warn-primary)`; атрибуты `data-status` в компонентном тесте; boundingBox 10×10 и переход running -> idle в e2e.
+- Плашек статуса нет:
+  в тексте карточек нет ярлыков статуса/ожидания, CSS-правил `.pill`, `.pillRunning`, `.pillWaiting` нет; полный статус и pending-ярлык проверены в `title` подсказке.
+- Рамка цветом группы, «Разгруппированные» `#8f7f6a`:
+  тест цветов проверяет `--gc` `#4fb3a5` (группа), `#6e6e76` (No group), `#8f7f6a` (loose) и `border: 1.5px solid var(--gc)`.
+- Активная карточка (фон, белое название, линия 55/45) и приглушение неактивных:
+  точное CSS-ожидание фона `var(--dsw-alias-interactive-bg-hover-solid)`, `box-shadow` `inset 0 -3px 0 light-dark(color-mix(in srgb, var(--gc) 55%, black), color-mix(in srgb, var(--gc) 55%, white))` (светлая тема = 45% чёрного, тёмная = 45% белого), цвет названия `light-dark(var(--dsw-alias-label-primary), var(--dsw-alias-label-on-color))`, `opacity` 0.82 у неактивных и 1 у активной. Компонентно активная определяется `mainView` без маппинга предка (тест 3).
+- Кнопка закрытия с клавиатуры и средняя кнопка мыши:
+  тест «closes a tab from its localized keyboard button and middle mouse click without activating it» (нативная кнопка `type="button"` с локализованным `aria-label`, click и `auxclick` button 1 вызывают `closeTab`, неактивирующие события не закрывают); крестик проверен и в e2e.
+- Горизонтальная прокрутка, прокрутка активной в видимую область, скрытый скроллбар:
+  CSS `overflow-x: auto`, `scrollbar-width: none`, `.tabs::-webkit-scrollbar { display: none }`; `scrollIntoView` активной вкладки проверен в тесте 8; переполнение на 560 px осмотрено визуально.
+- Стрелки, Home, End, Enter и Space:
+  тест 8 проверяет циклические ArrowLeft/ArrowRight, Home, End и вызов открытия по Enter и Space без закрытия и без открытия панели.
+
+ФИНАЛЬНАЯ ПРОВЕРКА РЕПОЗИТОРНЫХ ССЫЛОК (на итоговом дереве после очистки хешей в evidence):
+Команда: pnpm exec tsx scripts/verify-repository-references.ts
+Код возврата: 0
+Вывод: verify-repository-references: maintained files contain no prohibited references (decimal-only tokens are ignored).

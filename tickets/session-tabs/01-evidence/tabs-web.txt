@@ -1,0 +1,81 @@
+КРИТЕРИЙ: К1.3 (Г3 — keyless web-сценарий полосы вкладок)
+Ветка: session-tabs-01. Базовый коммит тикета: начало ветки (ref master на момент исполнения).
+Hex-хеши коммитов в файле не используются (гейт repository references).
+
+ОЖИДАНИЕ КРИТЕРИЯ
+Keyless web-сценарий:
+полоса видна в чате, на страницах плагинов и задач; высота 60 px;
+несколько открытых сессий остаются после снятия активности;
+клик по вкладке переключает сессию без открытия панели;
+закрытие вкладки работает; пустая полоса остаётся высотой 60 px и показывает подпись.
+Ожидания обновлены по механическому критерию; новое поведение падает на базовом коммите.
+
+BASE-PROOF (прогон на базовом билде)
+Сначала на базовом коммите тикета выполнен полный билд до любых правок `src`:
+  Команда: pnpm run build
+  Код возврата: 0 (`run-gates: 10 passed, 0 failed, 0 skipped`, собраны базовые `lib/` и web-бандл).
+
+Затем на неизменённой реализации запущен обновлённый e2e:
+Команда (дословно):
+  pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/workspace-groups-active-strip.e2e.ts
+
+Код возврата: 1 (не ноль).
+Ключевой вывод базового прогона (лог /tmp/base-k13.log):
+  ❯ |web| apps/web/tests/workspace-groups-active-strip.e2e.ts (1 test | 1 failed) 26600ms
+      × keeps open tabs without activity at 60px on chat, plugin, and task pages, switches and closes tabs, and labels empty strip 20120ms
+  FAIL  |web| apps/web/tests/workspace-groups-active-strip.e2e.ts > web e2e: open-session tab strip across main pages > keeps open tabs without activity at 60px on chat, plugin, and task pages, switches and closes tabs, and labels empty strip
+  AssertionError: expected false to be true // Object.is equality
+   ❯ apps/web/tests/workspace-groups-active-strip.e2e.ts:69:116
+  Caused by: Error: Matcher did not succeed in time.
+   Test Files  1 failed (1)
+        Tests  1 failed (1)
+        Duration  28.51s
+
+Пояснение: базовая полоса строится только из активных сессий (`running` или `pendingInteraction`), а её пустое состояние не имеет подписи.
+Стартовая blank-сессия неактивна, поэтому ни вкладок, ни подписи в течение таймаута не появилось — новое поведение падает на базе.
+
+Обновление ожиданий и маркеров:
+Комментарии шапки e2e обновлены на `spec: docs/plans/session-tabs.md (Г3)` и новый `invariant:` про 60 px открытую полосу на чате,
+плагинах и задачах и переключение вкладки без открытия панели. В сценарий добавлены браузерные замеры геометрии (244×55, точка 10×10, отступы 2 px)
+из Г3. Порядок шагов исключает клики по вкладкам, пока оверлей открытой панели сессий накрывает левую часть полосы: панель закрывается своей кнопкой Close panel.
+
+FINAL (итоговое дерево после доработки №1)
+
+0. Сборка перед e2e (дословно):
+   Команда: pnpm run build
+   Код возврата: 0
+   Вывод: `run-gates: 10 passed, 0 failed, 0 skipped in 145.30s` (Web build PASS, client aggregate check PASS, recorded 463 client artifact(s)).
+
+1. Целевой keyless web-сценарий (дословно):
+   Команда: pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/workspace-groups-active-strip.e2e.ts
+   Код возврата: 0
+   Вывод финального прогона:
+      RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-01
+      ✓ |web| apps/web/tests/workspace-groups-active-strip.e2e.ts (1 test) 6855ms
+          ✓ keeps open tabs without activity at 60px on chat, plugin, and task pages, switches and closes tabs, and labels empty strip  2527ms
+       Test Files  1 passed (1)
+            Tests  1 passed (1)
+           Duration  8.70s
+   Модельные вызовы: 0 (keyless, только сидированные сессии и Host-события `api-session/status`). `tripwire.pageErrors` проверен на `[]`.
+
+СОПОСТАВЛЕНИЕ УСЛОВИЙ КРИТЕРИЯ СО ШАГАМИ E2E
+- Полоса видна в чате, на страницах плагинов и задач; высота 60 px:
+  `strip.isVisible()` и `stripHeight() === 60` проверены в начале, на странице Plugins (с заголовком h1 Plugins), на странице Automation tasks
+  (с `[data-testid="task-manager-page"]`), после переключения вкладки и в пустом состоянии.
+- Несколько открытых сессий остаются после снятия активности:
+  открыты FIRST и SECOND через строки панели; после `api-session/status` true видна точка `running`; после эмита false точка становится `idle`,
+  при этом `tabs.count()` остаётся 2, а массив `data-session-id` равен сохранённому `insertionOrder` без перестановки.
+- Клик по вкладке переключает сессию без открытия панели:
+  со страницы Automation tasks клик по `[role="tab"]` SECOND даёт `[data-conversation-session="SECOND"]` (возврат в Conversation),
+  `aria-selected="true"`, видимую полосу 60 px и `count()` панели сессий равным 0 (панель перед этим была закрыта кнопкой Close panel).
+- Закрытие вкладки работает:
+  клик по `[data-tab-close]` неактивной вкладки снижает число вкладок до 1, клик по крестику последней активной — до 0.
+  Закрытие не удаляет и не архивирует сессии: в финале открывается панель пространства, и строки FIRST и SECOND присутствуют в ней.
+- Пустая полоса остаётся высотой 60 px и показывает подпись:
+  после закрытия последней вкладки проверены `tabs.count() === 0`, `strip.isVisible() === true`, высота 60 и видимость локализованной подписи `No open sessions`.
+- Дополнительная геометрия браузера из Г3: boundingBox карточки округлённо 244 и 55, точки — 10 и 10, `paddingTop`/`paddingBottom` равны `'2px'`.
+
+ФИНАЛЬНАЯ ПРОВЕРКА РЕПОЗИТОРНЫХ ССЫЛОК (на итоговом дереве после очистки хешей в evidence):
+Команда: pnpm exec tsx scripts/verify-repository-references.ts
+Код возврата: 0
+Вывод: verify-repository-references: maintained files contain no prohibited references (decimal-only tokens are ignored).
