@@ -3,29 +3,29 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-workspace/README.md
 /:
-  en: e11d4f8a6788bfca
-  zh: ff7a4d057cd9edf6
+  en: 0e565a20534eb0b5
+  zh: b0d17b3c60976bc9
 /deepseek-ai-dsh-client-ui-workspace:
   en: b286adf3aca51710
   zh: 3c80cb9e978da00c
 /deepseek-ai-dsh-client-ui-workspace/summary:
-  en: 1ffd001f783c9b28
-  zh: 293e8a74e5fde236
+  en: 938e497db273fd89
+  zh: 88ef7fefc12c25bf
 /deepseek-ai-dsh-client-ui-workspace/table-of-contents:
   en: d152484eb41ac6b4
   zh: 09388d293f9be9cb
 /deepseek-ai-dsh-client-ui-workspace/use-this-package:
-  en: f7c644569d4ca777
-  zh: a6c512b174b192f7
+  en: be47431b41879459
+  zh: 022a38a34729a529
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/groups-and-workspaces-in-the-sidebar:
   en: 1282347a21049ba3
   zh: ff4d61488851e692
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/the-session-panel:
-  en: 90818c67f0f9affd
-  zh: 3484ba70389e376e
-/deepseek-ai-dsh-client-ui-workspace/use-this-package/the-active-session-strip:
-  en: 49cd9b86b4b1545d
-  zh: d1994ba617c0afbf
+  en: 78f0884f5f0a3363
+  zh: eb85f1d92c02b08f
+/deepseek-ai-dsh-client-ui-workspace/use-this-package/the-open-session-tab-strip:
+  en: 2050cbddd41e55b5
+  zh: 4116eaad11ca48a8
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/search:
   en: 59bf4761a2296a1e
   zh: 0a23cb9e5081e838
@@ -36,11 +36,11 @@
   en: d3b1b11b608b9ca5
   zh: 7bf38e791f842eb0
 /deepseek-ai-dsh-client-ui-workspace/use-this-package/active-schedule-markers:
-  en: 328170bb03386384
-  zh: 706ac80507467eb9
+  en: ae76b3770d9d5126
+  zh: ae32ff90aa7185ca
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation:
-  en: 80b3a2f2e92411ca
-  zh: f640c326ea9169f4
+  en: 42fa9bae12cb6c0e
+  zh: b8a3cd1226649344
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation/the-directory-flow-hole:
   en: b4c44f1b6d96966d
   zh: c3c021b693902166
@@ -57,8 +57,8 @@
   en: ad4a333892f2fe92
   zh: 01540ea078740f75
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation/view-state:
-  en: 3cce978ba9c3913e
-  zh: 6f5361399c4d777b
+  en: 7d8d9fd73ee03cb9
+  zh: bfc929a082fc8d36
 /deepseek-ai-dsh-client-ui-workspace/understand-the-implementation/hover-cards:
   en: 92ed5670e6d3fff8
   zh: f256ba8e46aff324
@@ -72,8 +72,8 @@
   en: ca75c51c89c2c9b0
   zh: a3c677e4bc93f6f7
 /deepseek-ai-dsh-client-ui-workspace/known-limitations-and-deferred-work:
-  en: 8e9cdb100c414498
-  zh: ac305dede6c0c141
+  en: 40742d30109b713c
+  zh: 3426bab51476d271
 /deepseek-ai-dsh-client-ui-workspace/known-limitations-and-deferred-work/dev-note:
   en: e67f633dc6fe7773
   zh: e88aeb617ffb74ea
