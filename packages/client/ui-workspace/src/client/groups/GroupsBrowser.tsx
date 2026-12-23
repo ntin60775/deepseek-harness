@@ -159,13 +159,16 @@ function SpaceCard({
         const rect = event.currentTarget.getBoundingClientRect()
         const before = event.clientY < rect.top + rect.height / 2
         const beforeWorkspaceId = before ? workspace.workspaceId : nextId
-        setSpaceDrag(current => current === null ? current : {
-          ...current,
-          target: {
-            groupId,
-            ...(beforeWorkspaceId === undefined ? {} : { beforeWorkspaceId }),
-            overId: workspace.workspaceId,
-          },
+        setSpaceDrag((current) => {
+          if (current === null) return current
+          return {
+            ...current,
+            target: {
+              groupId,
+              ...(beforeWorkspaceId === undefined ? {} : { beforeWorkspaceId }),
+              overId: workspace.workspaceId,
+            },
+          }
         })
         const same = spaceDrag.workspaceId === workspace.workspaceId
         event.dataTransfer.dropEffect = same ? 'none' : 'move'
@@ -587,8 +590,11 @@ export function WorkspaceGroupsBrowser({
             const remainingGroups = groupNames.filter(candidate => candidate.groupId !== groupDrag.groupId)
             const targetAt = remainingGroups.findIndex(candidate => candidate.groupId === group.groupId)
             const anchor = before ? group.groupId : remainingGroups[targetAt + 1]?.groupId
-            setGroupDrag(current => current === null ? current : {
-              ...current, target: { ...(anchor === undefined ? {} : { beforeGroupId: anchor }), overId: group.groupId },
+            setGroupDrag((current) => {
+              if (current === null) return current
+              return {
+                ...current, target: { ...(anchor === undefined ? {} : { beforeGroupId: anchor }), overId: group.groupId },
+              }
             })
           }
         }}
@@ -886,6 +892,75 @@ export function WorkspaceGroupsBrowser({
     )
   }
 
+  const renderScrollContent = () => {
+    if (searchQuery === '') {
+      return (
+        <>
+          {groupWorkspaces.groups.map(entry => renderGroup(entry.group))}
+          {renderUngrouped()}
+          {renderLoose()}
+        </>
+      )
+    }
+    if (searchResults.items.length === 0) {
+      if (searchPending) {
+        return (
+          <div className={css.emptyHint} role="status" aria-label={t('search.pending')}>
+            {t('search.pending')}
+          </div>
+        )
+      }
+      return (
+        <>
+          {searchFailed && <div className={css.searchStatus} role="status">{t('search.error')}</div>}
+          <div className={css.emptyHint}>{t('search.noMatches')}</div>
+        </>
+      )
+    }
+    return (
+      <>
+        {searchResults.items.map(result => (
+          <button
+            key={result.session.id}
+            type="button"
+            className={css.searchResult}
+            data-space-id={result.spaceId}
+            data-session-id={result.session.id}
+            onClick={() => { openSearchResult(result.spaceId, result.session.id) }}
+          >
+            <span className={css.searchResultIcon} aria-hidden="true">
+              {isActiveSession(result.session, statuses.get(result.session.id))
+                ? <span className={css.miniSpinner} />
+                : <span className={css.searchDot} />}
+            </span>
+            <span className={css.searchResultMain}>
+              <span className={css.searchResultTitle}>{sessionRowTitle(result.session, t)}</span>
+              <span className={css.searchResultSpace}>
+                {result.spaceId === LOOSE_SPACE_KEY
+                  ? looseTitle
+                  : workspaceById.get(result.spaceId)?.title ?? ''}
+              </span>
+              {result.snippet !== undefined && result.snippet !== '' && (
+                <span className={css.searchResultSnippet}>{result.snippet}</span>
+              )}
+            </span>
+          </button>
+        ))}
+        {searchPending && (
+          <div className={css.searchStatus} role="status" aria-label={t('search.pending')}>
+            {t('search.pending')}
+          </div>
+        )}
+        {searchFailed && (
+          <div className={css.searchStatus} role="status">{t('search.error')}</div>
+        )}
+        {searchResults.hasMore && (
+          <div className={css.searchStatus}>{t('search.hasMore', { n: searchResultLimit })}</div>
+        )}
+      </>
+    )
+  }
+
   return (
     <div className={css.root}>
       <div className={css.sectionHeader} data-sidebar-workspace-header="">
@@ -947,69 +1022,7 @@ export function WorkspaceGroupsBrowser({
         />
       </div>
       <div className={css.scroll} data-groups-scroll="">
-        {searchQuery !== ''
-          ? (searchResults.items.length === 0
-            ? (searchPending
-              ? (
-                <div className={css.emptyHint} role="status" aria-label={t('search.pending')}>
-                  {t('search.pending')}
-                </div>
-              )
-              : (
-                <>
-                  {searchFailed && <div className={css.searchStatus} role="status">{t('search.error')}</div>}
-                  <div className={css.emptyHint}>{t('search.noMatches')}</div>
-                </>
-              ))
-            : (
-              <>
-                {searchResults.items.map(result => (
-                  <button
-                    key={result.session.id}
-                    type="button"
-                    className={css.searchResult}
-                    data-space-id={result.spaceId}
-                    data-session-id={result.session.id}
-                    onClick={() => { openSearchResult(result.spaceId, result.session.id) }}
-                  >
-                    <span className={css.searchResultIcon} aria-hidden="true">
-                      {isActiveSession(result.session, statuses.get(result.session.id))
-                        ? <span className={css.miniSpinner} />
-                        : <span className={css.searchDot} />}
-                    </span>
-                    <span className={css.searchResultMain}>
-                      <span className={css.searchResultTitle}>{sessionRowTitle(result.session, t)}</span>
-                      <span className={css.searchResultSpace}>
-                        {result.spaceId === LOOSE_SPACE_KEY
-                          ? looseTitle
-                          : workspaceById.get(result.spaceId)?.title ?? ''}
-                      </span>
-                      {result.snippet !== undefined && result.snippet !== '' && (
-                        <span className={css.searchResultSnippet}>{result.snippet}</span>
-                      )}
-                    </span>
-                  </button>
-                ))}
-                {searchPending && (
-                  <div className={css.searchStatus} role="status" aria-label={t('search.pending')}>
-                    {t('search.pending')}
-                  </div>
-                )}
-                {searchFailed && (
-                  <div className={css.searchStatus} role="status">{t('search.error')}</div>
-                )}
-                {searchResults.hasMore && (
-                  <div className={css.searchStatus}>{t('search.hasMore', { n: searchResultLimit })}</div>
-                )}
-              </>
-            ))
-          : (
-            <>
-              {groupWorkspaces.groups.map(entry => renderGroup(entry.group))}
-              {renderUngrouped()}
-              {renderLoose()}
-            </>
-          )}
+        {renderScrollContent()}
       </div>
       <WorkspacePickFlow
         t={t}

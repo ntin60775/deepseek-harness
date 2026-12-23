@@ -75,14 +75,12 @@ function sessionStatuses(
   const running = status?.running ?? summary.running
   const completed = status?.completionUnread === true
   const failed = status?.completionFailed === true
+  const subagentsKey = runningSubagentCount === 1 ? 'status.subagentsRunning.one' : 'status.subagentsRunning.other'
   const subagents: SessionRowStatus | undefined = runningSubagentCount === 0
     ? undefined
     : {
       state: 'ongoing',
-      label: t(
-        runningSubagentCount === 1 ? 'status.subagentsRunning.one' : 'status.subagentsRunning.other',
-        { n: runningSubagentCount },
-      ),
+      label: t(subagentsKey, { n: runningSubagentCount }),
     }
   let pending: SessionRowStatus | undefined
   switch (visiblePendingKind(status?.pendingInteraction?.kind)) {
@@ -240,6 +238,7 @@ function SessionRow({
     event.stopPropagation()
     onRenameRequest(summary.id, rawTitle)
   }, [onRenameRequest, summary.id, rawTitle])
+  const titleDoubleClickHandler = summary.blank || !renamable ? undefined : titleDoubleClick
   const titleRef = useRef<HTMLSpanElement>(null)
   const marquee = useHoverMarquee(titleRef, { hold: menuOpen })
   const rowRef = useRef<HTMLDivElement>(null)
@@ -306,7 +305,7 @@ function SessionRow({
               <MarqueeText
                 ref={titleRef}
                 className={css.rowTitle}
-                onDoubleClick={summary.blank || !renamable ? undefined : titleDoubleClick}
+                onDoubleClick={titleDoubleClickHandler}
               >
                 {title}
               </MarqueeText>
@@ -531,20 +530,16 @@ export function SessionPanel({
     endPanelResize()
   }, [applyPanelWidth, endPanelResize, panelWidth])
 
-  const normalSessions = useMemo(() => sortPanelSessions(
-    loose
-      ? orphanSessionSummaries(workspaceRows, list, archived)
-      : workspace === undefined ? [] : workspaceSessionSummaries(workspace, list, archived),
-    statuses,
-    pinned,
-  ), [loose, workspaceRows, list, archived, workspace, statuses, pinned])
-  const archivedSessions = useMemo(() => sortPanelSessions(
-    loose
-      ? orphanArchivedSessionSummaries(workspaceRows, list, archived)
-      : workspace === undefined ? [] : workspaceArchivedSessionSummaries(workspace, list, archived),
-    statuses,
-    pinned,
-  ), [loose, workspaceRows, list, archived, workspace, statuses, pinned])
+  const normalSessions = useMemo(() => {
+    if (loose) return sortPanelSessions(orphanSessionSummaries(workspaceRows, list, archived), statuses, pinned)
+    if (workspace === undefined) return []
+    return sortPanelSessions(workspaceSessionSummaries(workspace, list, archived), statuses, pinned)
+  }, [loose, workspaceRows, list, archived, workspace, statuses, pinned])
+  const archivedSessions = useMemo(() => {
+    if (loose) return sortPanelSessions(orphanArchivedSessionSummaries(workspaceRows, list, archived), statuses, pinned)
+    if (workspace === undefined) return []
+    return sortPanelSessions(workspaceArchivedSessionSummaries(workspace, list, archived), statuses, pinned)
+  }, [loose, workspaceRows, list, archived, workspace, statuses, pinned])
   const pool = showArchived ? archivedSessions : normalSessions
   const allIds = useMemo(
     () => new Set([...normalSessions, ...archivedSessions].map(session => session.id)),
@@ -575,9 +570,10 @@ export function SessionPanel({
 
   if (!panel.open || spaceId === null) return null
   if (!loose && workspace === undefined) return null
-  const title = loose
-    ? t('group.loose')
-    : workspace === undefined ? '' : workspaceDisplayTitle(workspace.title, t('workspace.defaultName'))
+  let title: string
+  if (loose) title = t('group.loose')
+  else if (workspace === undefined) title = ''
+  else title = workspaceDisplayTitle(workspace.title, t('workspace.defaultName'))
   const normalizedQuery = query.trim().toLowerCase()
   const visible = normalizedQuery === ''
     ? pool

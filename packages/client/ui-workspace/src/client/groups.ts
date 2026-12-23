@@ -165,7 +165,8 @@ export function sortPanelSessions(
     const pin = Number(pinned.has(right.id)) - Number(pinned.has(left.id))
     if (pin !== 0) return pin
     if (right.updatedAt !== left.updatedAt) return right.updatedAt - left.updatedAt
-    return left.id < right.id ? -1 : left.id > right.id ? 1 : 0
+    if (left.id < right.id) return -1
+    return left.id > right.id ? 1 : 0
   })
 }
 
