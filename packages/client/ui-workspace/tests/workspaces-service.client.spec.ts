@@ -2019,6 +2019,28 @@ describe('UiWorkspaceService', () => {
       expect(b.sessions.list.getSnapshot().byId[sid('a')]).toBeDefined()
     })
 
+    it('does not re-add a closed active tab when mainView retain republishes the catalog mid-replace', () => {
+      const b = readyBench(['a', 'b', 'c'])
+      b.uiWorkspace.openSession(sid('b'))
+      const originalRetain = b.sessions.retain.getMockImplementation()
+      if (originalRetain === undefined) throw new Error('retain mock has no implementation')
+      b.sessions.retain.mockImplementation((target, options) => {
+        const reference = originalRetain(target, options)
+        if (options?.source === 'mainView') {
+          b.sessions.list.update(state => ({
+            ...state,
+            byId: Object.fromEntries(Object.entries(state.byId).map(([id, row]) => [
+              id, { ...row, retainedBy: { ...row.retainedBy, mainView: String(id) === String(target) ? 1 : 0 } },
+            ])),
+          }))
+        }
+        return reference
+      })
+      b.uiWorkspace.closeTab(sid('b'))
+      expect(openTabsOf(b)).toEqual(['a', 'c'])
+      expect(currentMain(b)).toBe('c')
+    })
+
     it('removes tabs on archive, archiveSession, deleteSession, origin hiding, and catalog disappearance', async () => {
       const b = readyBench(['a', 'b', 'c', 'd', 'e', 'f'])
       b.workspaces.list.update(state => ({ ...state, archivedSessionIds: [sid('a')] }))

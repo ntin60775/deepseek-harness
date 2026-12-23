@@ -673,8 +673,6 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     this.openTabsSyncedAtReady = true
     if (invalid.length > 0) this.removeTabs(invalid, firstReady)
     else if (firstReady) this.writeOpenTabsStorage(open)
-    const mainId = this.mainReference?.sessionId
-    if (mainId !== undefined && list.byId[mainId] !== undefined) this.ensureOpenTab(mainId)
   }
 
   private clearMain(): void {
