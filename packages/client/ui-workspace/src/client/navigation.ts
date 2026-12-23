@@ -25,7 +25,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { DraftInitializationOptions } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { RowToast, SessionDeleteOutcome } from './contract/slots.ts'
-import { isVisibleSession } from './groups.ts'
+import { isHiddenOrigin, isVisibleSession } from './groups.ts'
 import { pinOrderAccounts, pinOrderSource } from './pin-order.ts'
 import { RecentSessionViews } from './recent-views.ts'
 import type { WorkspaceViewStoreActions } from './stores.ts'
@@ -36,7 +36,7 @@ interface MainSelection {
 }
 
 /** Browser-local storage key of the ordered open Session tab ids. */
-export const SESSION_TABS_STORAGE_KEY = 'dsh.sessionTabs.v1'
+const SESSION_TABS_STORAGE_KEY = 'dsh.sessionTabs.v1'
 
 /** Content preparation and Agent preset for the Session a Workspace flow opens. */
 export interface StartSessionOptions extends DraftInitializationOptions {
@@ -630,7 +630,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   }
 
   /** Remove a batch of ids from the tab list and resolve the main neighbor once the whole batch is applied. */
-  private removeTabs(sessionIds: readonly SessionId[], keepUnknownMain = false): void {
+  private removeTabs(sessionIds: readonly SessionId[]): void {
     if (sessionIds.length === 0) return
     const targets = new Set(sessionIds)
     const open = this.openTabsStore.getSnapshot()
@@ -644,7 +644,6 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
     const mainId = this.mainReference?.sessionId
     if (mainId === undefined || !removed.has(mainId)) return
-    if (keepUnknownMain && this.sessions.list.getSnapshot().byId[mainId] === undefined) return
     const mainIndex = open.indexOf(mainId)
     const surviving = new Set<SessionId>(next)
     let neighbor: SessionId | undefined
@@ -662,17 +661,33 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   private reconcileOpenTabs(): void {
     if (!this.catalogsReady()) return
-    const open = this.openTabsStore.getSnapshot()
     const list = this.sessions.list.getSnapshot()
     const archived = new Set(this.workspaces.list.getSnapshot().archivedSessionIds)
-    const invalid = open.filter((id) => {
+    const mainId = this.mainReference?.sessionId
+    const open = this.openTabsStore.getSnapshot()
+    const next = open.filter((id) => {
       const summary = list.byId[id]
-      return summary === undefined || !isVisibleSession(summary, archived)
+      // A live main Session temporarily missing from byId keeps its tab; restored unknown ids drop at ready.
+      if (summary === undefined) return id === mainId
+      return isVisibleSession(summary, archived)
     })
     const firstReady = !this.openTabsSyncedAtReady
     this.openTabsSyncedAtReady = true
-    if (invalid.length > 0) this.removeTabs(invalid, firstReady)
-    else if (firstReady) this.writeOpenTabsStorage(open)
+    if (next.length === open.length) {
+      if (firstReady) this.writeOpenTabsStorage(open)
+      return
+    }
+    const nextSet = new Set(next)
+    const removedIds = open.filter(id => !nextSet.has(id))
+    const mainRemoved = mainId !== undefined && removedIds.includes(mainId)
+    const mainSummary = mainId === undefined ? undefined : list.byId[mainId]
+    if (mainRemoved && mainSummary !== undefined && isHiddenOrigin(mainSummary.origin)) {
+      // Hidden-origin main Session stays in the main view without a tab; other open tabs stay.
+      this.setOpenTabs(next)
+    } else {
+      // Archived or externally removed ids (including a whole batch) resolve main once after removal.
+      this.removeTabs(removedIds)
+    }
   }
 
   private clearMain(): void {
