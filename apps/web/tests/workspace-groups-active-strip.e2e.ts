@@ -166,6 +166,32 @@ describe('web e2e: open-session tab strip across main pages', () => {
     })
     expect(stripPadding).toEqual({ top: '2px', bottom: '2px' })
 
+    // A long title must not stretch a fixed 244px card at narrow width: the
+    // title truncates inside the card and never overlaps its close button.
+    const originalViewport = page.viewportSize()
+    await scaffold.ctx.sessionController.rename({
+      sessionId: FIRST,
+      title: 'A very long session title that must stay inside the fixed card width without overlapping the close button',
+    })
+    await expect.poll(async () =>
+      (await page.locator(`[data-active-tab][data-session-id="${FIRST}"] [data-tab-main]`).getAttribute('title'))
+        ?.startsWith('A very long session title'),
+    { timeout: 10_000 }).toBe(true)
+    await page.setViewportSize({ width: 640, height: 1000 })
+    await expect.poll(async () =>
+      Math.round((await page.locator(`[data-active-tab][data-session-id="${FIRST}"]`).boundingBox())?.width ?? 0),
+    { timeout: 10_000 }).toBe(244)
+    const longTitle = page.locator(
+      `[data-active-tab][data-session-id="${FIRST}"] [data-tab-main] > span:first-child > span:not([data-status])`,
+    )
+    expect(await longTitle.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true)
+    const longTitleRight = await longTitle.evaluate(element => element.getBoundingClientRect().right)
+    const longCloseLeft = await page.locator(`[data-active-tab][data-session-id="${FIRST}"] [data-tab-close]`)
+      .evaluate(element => element.getBoundingClientRect().left)
+    expect(longTitleRight).toBeLessThanOrEqual(longCloseLeft)
+    expect(await stripHeight()).toBe(60)
+    await page.setViewportSize(originalViewport ?? { width: 1680, height: 1000 })
+
     // Tabs appear for running Sessions and stay after activity ends, in the same order.
     scaffold.ctx.emit('api-session/status', FIRST, true)
     scaffold.ctx.emit('api-session/status', SECOND, true)

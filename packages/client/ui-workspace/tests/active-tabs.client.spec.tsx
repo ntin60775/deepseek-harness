@@ -299,6 +299,10 @@ describe('Open session tab strip', () => {
     expect(cssRule('.tabs')?.get('scrollbar-width')).toBe('none')
     expect(cssRule('.tabs::-webkit-scrollbar')?.get('display')).toBe('none')
     expect(cssRule('.tab')?.get('flex')).toBe('0 0 244px')
+    // A long title must not raise the flex item's automatic minimum above the
+    // fixed card width and stretch one card over its neighbours.
+    expect(cssRule('.tab')?.get('min-width')).toBe('0')
+    expect(cssRule('.tab')?.get('max-width')).toBe('100%')
     expect(cssRule('.tab')?.get('height')).toBe('55px')
     expect(cssRule('.tab')?.get('opacity')).toBe('0.82')
     expect(cssRule('.tabSelected')?.get('opacity')).toBe('1')
@@ -387,6 +391,8 @@ describe('Open session tab strip', () => {
         ]))
       })
       expect(scrolled.at(-1)?.closest('[data-active-tab]')).toBe(card('s2'))
+      // The whole card scrolls so its close button cannot stay clipped off-screen.
+      expect(scrolled.at(-1)?.hasAttribute('data-active-tab')).toBe(true)
     } finally {
       if (original === undefined) Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
       else Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)

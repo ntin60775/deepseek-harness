@@ -78,7 +78,7 @@ export function ActiveTabs({
   const tabsRef = useRef<HTMLDivElement>(null)
   const entryKey = entries.map(entry => entry.session.id).join('\u0000')
   useEffect(() => {
-    const selected = tabsRef.current?.querySelector<HTMLElement>('[data-tab-main][aria-current="page"]')
+    const selected = tabsRef.current?.querySelector<HTMLElement>('[data-active-tab][data-selected]')
     if (selected === null || selected === undefined) return
     /* v8 ignore next -- browsers provide scrollIntoView; jsdom omits it. */
     if (typeof selected.scrollIntoView === 'function') selected.scrollIntoView({ block: 'nearest', inline: 'nearest' })
