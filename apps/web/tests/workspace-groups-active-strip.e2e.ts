@@ -189,6 +189,19 @@ describe('web e2e: open-session tab strip across main pages', () => {
     const longCloseLeft = await page.locator(`[data-active-tab][data-session-id="${FIRST}"] [data-tab-close]`)
       .evaluate(element => element.getBoundingClientRect().left)
     expect(longTitleRight).toBeLessThanOrEqual(longCloseLeft)
+    // In the narrow drawer the frame mounts its leading opener over the
+    // header; the strip must reserve the same clearance so the first card
+    // starts strictly after the opener instead of sliding beneath it.
+    const opener = page.locator('[data-sidebar-opener]')
+    await expect.poll(() => page.locator('[data-sidebar-drawer]').count(), { timeout: 10_000 }).toBe(1)
+    await expect.poll(() => opener.count(), { timeout: 10_000 }).toBe(1)
+    const firstCard = page.locator('[data-active-tab]').first()
+    await expect.poll(async () => {
+      const card = await firstCard.boundingBox()
+      const button = await opener.boundingBox()
+      if (card === null || button === null) return Number.NEGATIVE_INFINITY
+      return card.x - (button.x + button.width)
+    }, { timeout: 10_000 }).toBeGreaterThan(0)
     expect(await stripHeight()).toBe(60)
     await page.setViewportSize(originalViewport ?? { width: 1680, height: 1000 })
 

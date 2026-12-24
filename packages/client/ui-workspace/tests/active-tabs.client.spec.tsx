@@ -294,7 +294,7 @@ describe('Open session tab strip', () => {
 
   it('pins strip and card geometry in CSS: 60px strip, 2px block padding, 244x55 card, hidden scrollbar, active treatment', () => {
     expect(cssRule('.strip')?.get('height')).toBe('60px')
-    expect(cssRule('.strip')?.get('padding')).toBe('2px 10px 2px 12px')
+    expect(cssRule('.strip')?.get('padding')).toBe('2px 10px 2px max(12px, var(--dsh-frame-leading-clearance, 0px))')
     expect(cssRule('.tabs')?.get('overflow-x')).toBe('auto')
     expect(cssRule('.tabs')?.get('scrollbar-width')).toBe('none')
     expect(cssRule('.tabs::-webkit-scrollbar')?.get('display')).toBe('none')

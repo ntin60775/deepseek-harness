@@ -4,7 +4,7 @@
   height: 60px;
   display: flex;
   align-items: center;
-  padding: 2px 10px 2px 12px;
+  padding: 2px 10px 2px max(12px, var(--dsh-frame-leading-clearance, 0px));
   background: var(--dsw-specific-sidebar-fill);
   border-bottom: 0.5px solid var(--dsw-alias-border-l3);
   box-sizing: border-box;

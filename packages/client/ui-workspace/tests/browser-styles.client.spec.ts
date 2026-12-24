@@ -251,7 +251,8 @@ describe('WorkspaceBrowser.module.css list', () => {
   // spec: docs/plans/session-tabs.md (Г3)
   it('keeps the open-session tab strip at 60px with a horizontally scrollable 244px card row', () => {
     expect(declarationsFrom(activeTabsCss, '.strip')?.get('height')).toBe('60px')
-    expect(declarationsFrom(activeTabsCss, '.strip')?.get('padding')).toBe('2px 10px 2px 12px')
+    expect(declarationsFrom(activeTabsCss, '.strip')?.get('padding'))
+      .toBe('2px 10px 2px max(12px, var(--dsh-frame-leading-clearance, 0px))')
     const tabs = declarationsFrom(activeTabsCss, '.tabs')
     expect(tabs?.get('display')).toBe('flex')
     expect(tabs?.get('overflow-x')).toBe('auto')
