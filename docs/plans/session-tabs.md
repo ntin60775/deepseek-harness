@@ -3,9 +3,9 @@ node_type: plan
 title: Вкладки сессий как в браузере
 service: _platform
 status: active
-unit: open
+unit: done
 upgrade: none
-updated: 2026-12-23
+updated: 2026-12-24
 tags: [ui, sessions, tabs, workspace, web-client, ontoship]
 links:
   part_of: [README.md]
