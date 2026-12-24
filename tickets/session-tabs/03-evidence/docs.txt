@@ -1,0 +1,147 @@
+КРИТЕРИЙ: К3.1 (Г4 — документация, словари, проверки)
+Ветка: session-tabs-03. База тикета: HEAD на момент старта воркера (коммит, помеченный как влитие тикета 02).
+Финальное состояние: слияние master, B-коррекция базы, исправление наложения полосы и закрытие находок ревью; документация проверена.
+Hex-хеши коммитов в файле не используются (гейт repository references).
+
+СЛИЯНИЕ MASTER, ДОКУМЕНТАЦИЯ БАЗЫ И ФИНАЛЬНЫЕ ПРОВЕРКИ
+
+Слияние master выполнено командой `git merge master --no-edit`.
+Конфликты затронули `packages/client/ui-workspace/README.md`, `README.zh.md` и `README.i18n.yaml`.
+В README сохранены фраза о закрытии узкого drawer и контракт открытых вкладок.
+Принята формулировка master о точке активности без числа, счётчике видимых сессий и счётчике в заголовке панели.
+Запись `README.i18n.yaml` приведена командой `pnpm run verify-translation-pairing --write packages/client/ui-workspace/README.md`.
+Проверка i18n после слияния: 1649 файлов, RC=0. Лог: `/home/prog7/t03-logs/merge-i18n-check.log`.
+
+Обновлён `docs/reference/fork-known-red-baseline.md` (правки справочника после ревью вошли в коммит `test(web): stabilize flaky baseline follow-ups, fix review findings`).
+Файл англоязычный и исключён из парного перевода.
+В нём перечислены предсуществующая база, опции проверок фикстуры и итоговые числа веб-контура на 2026-12-24.
+
+Финальные проверки документации после закрытия находок ревью:
+- `pnpm run test:docs` (последний прогон): RC=0; 21 passed, 0 failed. Лог: `/home/prog7/t03-logs/new-worker-testdocs-after-evidence.log`.
+- Промежуточный прогон после правки baseline-документа: RC=0; 21 passed. Лог: `/home/prog7/t03-logs/final-testdocs-pre.log`.
+- `verify-client-ui-i18n`: RC=0; 1649 файлов. Лог: `/home/prog7/t03-logs/new-worker-i18n.log`.
+- KB lint: RC=0; 0 ERR, 1 WARN (1914 файлов). Лог: `/home/prog7/t03-logs/final-kb.log`.
+- `pnpm run build`: RC=0; 10 гейтов, 463 артефакта. Лог: `/home/prog7/t03-logs/new-worker-build.log`.
+
+ЗАКРЫТИЕ НАХОДОК РЕВЬЮ ПО ДОКУМЕНТАЦИИ
+
+`docs/reference/fork-known-red-baseline.md`:
+- `compareReplaySession: false`: 45 файлов всего; 14 новых, 31 предсуществующий. `steering.e2e.ts` входит в 31.
+- `skipReplayFixtureConsumption: true`: 2 файла, обе новые. Уникальных файлов с новой опцией: 15.
+- Раздел `beforeAll setup timeout`: восемь тестов Vitest уже считал skipped из-за падения `beforeAll`. Теперь у них явный `it.skip`; хук не запускается, активное покрытие не потеряно.
+- В `Current baseline` добавлены 79 обновлённых снимков `snapshots/web` по решению оператора.
+- Файл заканчивается одним переводом строки.
+`docs/reference/README.md`: строка индекса обновлена на baseline 2026-12-24 с 79 обновлёнными UI-эталонами.
+
+ИСТОРИЧЕСКИЕ ЗАПИСИ (ДО СЛИЯНИЯ MASTER И ДО B-КОРРЕКЦИИ)
+
+ИСХОДНОЕ СОСТОЯНИЕ (BASE-PROOF, до правки тикета 03)
+
+Содержательная правка документации выполнена в тикетах 01 и 02 и уже влита в базу тикета 03.
+Синтетическую правку «до/после» в тикете 03 не делали. Ниже — фактические grep-проверки базы
+тикета 03 до правки тикета 03. Отсутствие старых формулировок и наличие новых подтверждает,
+что критерий документации удовлетворён базой.
+
+1. Проверка отсутствия устаревших формулировок (дословно):
+   Команда:
+     grep -n -i -E "active-session strip|active strip|Active sessions|minimal|минимальн|первую сессию" packages/client/ui-workspace/README.md docs/subsystems/web-client.md
+   Код возврата: 1 (совпадений нет).
+   Вывод: пусто.
+   Пояснение: упоминаний полосы активных сессий, минимального пустого состояния и автовыбора первой сессии в документации нет.
+
+2. Проверка наличия обновлённого текста (дословно):
+   Команда:
+     grep -n -E "open-session tab strip|without selecting a Session|No open sessions|Нет открытых сессий|dsh\.sessionTabs\.v1|tab\.empty|tab\.close|tab\.aria" packages/client/ui-workspace/README.md docs/subsystems/web-client.md
+   Код возврата: 0.
+   Ключевые строки вывода:
+     packages/client/ui-workspace/README.md:40:### The open-session tab strip
+     packages/client/ui-workspace/README.md:42:The `main.tabs` slot always renders the open-session tab strip above the main panel ... Before the Session catalog reaches `ready` it shows an empty 60px surface; once ready with zero open tabs it shows the localized empty caption (`tab.empty`, "No open sessions" in English).
+     packages/client/ui-workspace/README.md:44:`uiWorkspace` owns the ordered list of open Session ids and persists it in `localStorage` under `dsh.sessionTabs.v1` as a JSON array of strings ...
+     packages/client/ui-workspace/README.md:48:Clicking a tab card's main button opens its space and Session ... The localized close button (`tab.close`) and middle mouse click close only that open tab ...
+     packages/client/ui-workspace/README.md:38:Choosing a Workspace card or the Ungrouped header opens the left session panel over the main area without selecting a Session; the main Session, active tab, and open tab list stay unchanged.
+     docs/subsystems/web-client.md:54:... Opening the left session panel from a Workspace card or the Ungrouped header only shows its rows without selecting a Session: the main Session, active tab, and open tab list stay unchanged. ... The `main.tabs` open-session tab strip is always 60px high and keeps `ui-workspace`'s explicit ordered list of open Session ids (`localStorage` key `dsh.sessionTabs.v1`, a JSON array of strings) ...
+     docs/subsystems/web-client.md:54:... The ready empty strip shows a localized caption, and each card uses a 10px status dot without status pills and group-colored borders with a light-dark bottom line.
+
+3. Проверка описания панели без автовыбора (дословно):
+   Команда:
+     grep -n -E "only shows its rows without selecting a Session|opens the left session panel over the main area without selecting a Session" docs/subsystems/web-client.md packages/client/ui-workspace/README.md
+   Код возврата: 0.
+   Вывод: обе строки найдены — README строка 38 и docs/subsystems/web-client.md строка 54 (текст приведён в пункте 2).
+
+ПРАВКА ДОКУМЕНТАЦИИ В ТИКЕТЕ 03
+
+При визуальной приёмке найден дефект: на узкой ширине открытие панели сессий не закрывало
+боковой drawer, и панель была перекрыта. Код исправлен в `packages/client/ui-workspace/src/client/index.ts`.
+Описание поведения обновлено в паре README:
+
+- `packages/client/ui-workspace/README.md`, раздел «The session panel», строка 38:
+  добавлено предложение "In narrow layouts, where the sidebar is a drawer, opening the panel closes that drawer so the panel stays visible."
+- `packages/client/ui-workspace/README.zh.md`, раздел «会话面板», строка 38:
+  добавлено парное предложение "在窄布局中，侧栏是抽屉；打开面板会关闭该抽屉，使面板保持可见。"
+- `packages/client/ui-workspace/README.i18n.yaml`: запись пары обновлена командой
+  `pnpm run verify-translation-pairing --write packages/client/ui-workspace/README.md`.
+  Вывод команды: `verify-translation-pairing: 0 record(s) written; run the check to validate the pairs.` (код 0).
+- `docs/subsystems/web-client.md` и его китайская пара в тикете 03 не менялись: они уже
+  описывали открытые вкладки и панель без автовыбора (тикеты 01 и 02).
+
+Проверка наличия новой формулировки (дословно):
+  grep -n "In narrow layouts, where the sidebar is a drawer" packages/client/ui-workspace/README.md
+  packages/client/ui-workspace/README.md:38:... In narrow layouts, where the sidebar is a drawer, opening the panel closes that drawer so the panel stays visible. ...
+  grep -n "在窄布局中，侧栏是抽屉" packages/client/ui-workspace/README.zh.md
+  packages/client/ui-workspace/README.zh.md:38:... 在窄布局中，侧栏是抽屉；打开面板会关闭该抽屉，使面板保持可见。 ...
+Код возврата обеих команд: 0.
+Коммит документации: `docs(ui-workspace): note the narrow drawer closes when the panel opens`.
+Сопутствующие тесты: unit-тест `apply.client.spec.ts` (закрытие drawer) и e2e
+`workspace-groups-active-strip.e2e.ts`, `session-panel-layout.e2e.ts`, `client-plugin-live.e2e.ts`.
+
+СЛОВАРИ (8 шт.) — packages/client/ui-workspace/src/client/locales.ts
+
+Проверка выполнена временным скриптом tsx (файл вне рабочего дерева, удалён после прогона).
+Команда: pnpm exec tsx /tmp/t03-locales-check.ts
+Код возврата: 0.
+Вывод:
+  zh: dictionaries=8 tabKeys=tab.aria,tab.empty,tab.close,tab.updated statusKeys=14
+  en: dictionaries=8 tabKeys=tab.aria,tab.empty,tab.close,tab.updated statusKeys=14
+  ja: dictionaries=8 tabKeys=tab.aria,tab.empty,tab.close,tab.updated statusKeys=14
+  es: dictionaries=8 tabKeys=tab.aria,tab.empty,tab.close,tab.updated statusKeys=14
+  fr: dictionaries=8 tabKeys=tab.aria,tab.empty,tab.close,tab.updated statusKeys=14
+  de: dictionaries=8 tabKeys=tab.aria,tab.empty,tab.close,tab.updated statusKeys=14
+  ru: dictionaries=8 tabKeys=tab.aria,tab.empty,tab.close,tab.updated statusKeys=14 ruEmpty=Нет открытых сессий
+  pt: dictionaries=8 tabKeys=tab.aria,tab.empty,tab.close,tab.updated statusKeys=14
+  ru tab keys: tab.aria, tab.close, tab.empty, tab.updated
+  ru tab values: tab.aria=Вкладки открытых сессий | tab.close=Закрыть сессию {title} | tab.empty=Нет открытых сессий | tab.updated=обновлено {t}
+
+Пояснение:
+- во всех восьми словарях есть tab.aria, tab.empty, tab.close и tab.updated;
+- русские новые значения: tab.empty = «Нет открытых сессий», tab.close = «Закрыть сессию {title}», tab.aria = «Вкладки открытых сессий»;
+- статусные строки панели (`status.*`, 14 ключей на словарь) сохранены;
+- существующие строки с «сеансом» (вне ключей tab.*) не менялись. Проверка: grep -n "сеанс" packages/client/ui-workspace/src/client/locales.ts показывает прежние ключи shortcut.*, search.*, menu.*, toast.*, actions.session.aria и другие вне нового набора.
+
+ПРОВЕРКИ К3.1 (команды с лимитами окружения)
+
+1. Команда:
+     VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run test:docs
+   Код возврата: 0.
+   Ключевой вывод:
+     run-gates: 21 passed, 0 failed, 0 skipped.
+   Финальный прогон после последних правок эталонов и evidence:
+     код 0; лог `/home/prog7/t03-logs/final3-testdocs.log`.
+
+2. Команда:
+     VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run verify-client-ui-i18n
+   Код возврата: 0
+   Вывод:
+     verify-client-ui-i18n: 1649 Client UI source file(s) use locale-owned copy.
+
+3. Команда:
+     python3 .agents/skills/kb-search/gitmark.py lint --strict
+   Код возврата: 0
+   Вывод:
+     0 ERR · 1 WARN  (1914 файлов · I8×1)
+     WARN I8 docs/ontology.md — модель онтологии разошлась с пакетной копией — предсуществующее предупреждение вне тикета.
+   После линта git status --short показывает только неотслеживаемый каталог tickets/session-tabs/03-evidence/;
+   неигнорируемых артефактов индекса KB нет.
+
+ИТОГ: критерий К3.1 выполнен. В тикете 03 документация изменена одной парной фразой
+(README.md и README.zh.md, запись README.i18n.yaml обновлена); полный набор документации,
+словарей и проверок К3.1 согласован.

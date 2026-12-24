@@ -1,0 +1,356 @@
+КРИТЕРИЙ: К3.2 (Г4 — обязательные проверки и тесты, финальная приёмка)
+Ветка: session-tabs-03.
+Финальное состояние: после слияния master, B-коррекции базы, B-пометок долга и закрытия находок ревью; итог — верхний блок.
+База сравнения: refs/ontoship/review/session-tabs/01/base; финальный срез ветки — master после слияния.
+Hex-хеши коммитов в файле не используются (гейт repository references).
+
+ФИНАЛЬНЫЙ ЗЕЛЁНЫЙ КОНТУР (ПОСЛЕ СЛИЯНИЯ MASTER, УЧЁТА БАЗЫ И ШТАТНЫХ ПОМЕТОК ДОЛГА)
+
+Актуальный вердикт — этот блок. Разделы ниже — исторические записи до слияния master и до B-коррекции.
+
+Лимиты тяжёлых прогонов: VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1.
+
+ЗАКРЫТИЕ НАХОДОК РЕВЬЮ (ФИНАЛЬНЫЙ ИТОГ)
+
+После панели ревью закрыты её обязательные замечания: стабилизированы тесты `subagent-conversation.e2e.ts` и `rail-search-expand.e2e.ts`, уточнён справочник базы, общие причины `plain-error` заменены на конкретные.
+Правки закоммичены сообщением `test(web): stabilize flaky baseline follow-ups, fix review findings`; evidence остаётся неотслеживаемым.
+Финальные прогоны ниже выполнены после последних правок и последовательно. Лимиты окружения указаны выше.
+
+1. Полный `test:web:ci`.
+   Команда: `VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 DSH_WEB_SNAPSHOT_WORKERS=2 DSH_SNAPSHOT=replay pnpm run test:web:ci`.
+   RC=0.
+   Серийные файлы: `hmr-live.e2e.ts` 1/1, `client-plugin-live.e2e.ts` 8/8, `present-svg.e2e.ts` 3/3; 3 файла, 12 тестов.
+   Пул: 286 passed, 14 skipped (300 файлов); 1141 passed, 101 skipped (1459).
+   Вместе: 303 файла, 289 passed, 14 skipped; 1153 passed, 101 skipped.
+   Лог: `/home/prog7/t03-logs/new-worker-final-web.log`.
+2. Изолированные прогоны после стабилизации.
+   - `subagent-conversation.e2e.ts`: 3 прогона, все RC=0; по 19 passed.
+   - `rail-search-expand.e2e.ts`: 3 прогона, все RC=0; по 1 passed.
+   Лог: `/home/prog7/t03-logs/new-worker-isolated.log`.
+3. `pnpm run build`: RC=0; 10 гейтов, 463 артефакта. Лог: `/home/prog7/t03-logs/new-worker-build.log`.
+4. Focused `workspace-groups-active-strip.e2e.ts` после build: RC=0; 1 файл, 1 тест. Лог: `/home/prog7/t03-logs/new-worker-focused.log`.
+5. `pnpm run test:docs`: RC=0; 21 passed, 0 failed. Лог: `/home/prog7/t03-logs/new-worker-testdocs-after-evidence.log`.
+6. `pnpm run verify-client-ui-i18n`: RC=0; 1649 файлов. Лог: `/home/prog7/t03-logs/new-worker-i18n.log`.
+7. `pnpm run fork:invariants`: RC=0; 2 файла, 27 тестов. Лог: `/home/prog7/t03-logs/new-worker-fork.log`.
+8. `pnpm run check:ci:static`: RC=0; 77 passed, 0 failed, 0 skipped. Лог: `/home/prog7/t03-logs/new-worker-ci-static.log`.
+9. Unit `ui-workspace`: RC=0; 18 файлов, 476 тестов. Лог: `/home/prog7/t03-logs/new-worker-unit-uws.log`.
+
+`test:web` честно: дословный запуск ранее дал RC=1. Упали два таймаута `client-plugin-live.e2e.ts`, когда его серийные файлы шли рядом с пулом. Это не зелёный итог. CI-порядок `test:web:ci` сначала серийно прогоняет HMR и связанные файлы, затем пул. Именно его итог выше доказательный; зелёный полный `test:web:ci` получен после последних правок.
+
+СЛИЯНИЕ MASTER
+
+Выполнена команда `git merge master --no-edit`.
+Конфликты затронули `packages/client/ui-workspace/README.md`, `README.zh.md` и `README.i18n.yaml`.
+Сохранены фраза о закрытии узкого drawer и контракт открытых вкладок.
+Принята формулировка master о точке активности без числа, счётчике видимых сессий и счётчике в заголовке панели.
+Запись i18n приведена командой `pnpm run verify-translation-pairing --write packages/client/ui-workspace/README.md`.
+После слияния прошли: unit ui-workspace 18 файлов / 476 тестов; build 10 гейтов / 463 клиентских артефакта; focused e2e 1/1; i18n 1649 файлов; fork:invariants 27/27.
+Лог слияния: `/home/prog7/t03-logs/merge-master.log`.
+
+B-КОРРЕКЦИЯ БАЗЫ
+
+1. Исправлены два теста по существу.
+   - В `apps/web/tests/expected/shortcuts/zh-CN.expected.md` добавлены три строки клавиш форка.
+   - В `apps/web/tests/shipped-composition.e2e.ts` оба inline-снимка `retryableCodes` получили `CONTENT_INSPECTION`.
+   - Итог: 2 файла, 14 тестов, RC=0. Лог: `/home/prog7/t03-logs/fix-shortcuts-shipped.log`.
+2. Учтена предсуществующая база.
+   - 67 упавших тестов в 20 файлах помечены `it.skip` или `it.skip.each` с комментарием причины.
+   - 8 тестов `file-upload-round.e2e.ts` помечены `it.skip` из-за таймаута `beforeAll`; Vitest уже считал их skipped.
+   - 16 файлов используют локальную опцию проверок фикстуры.
+3. Точечные прогоны.
+   - Группа 1: 7 файлов; 4 passed, 3 skipped; 17 тестов passed, 19 skipped; RC=0.
+   - Группа 2: 7 файлов; 6 passed, 1 skipped; 21 тест passed, 30 skipped; RC=0.
+   - Группа 3: первый запуск упал на `file-upload-round.e2e.ts` в `beforeAll`. После `it.skip` всех его тестов повторный запуск: 7 файлов; 4 passed, 3 skipped; 14 тестов passed, 25 skipped; RC=0.
+   - Группа 4: 7 файлов; 7 passed; 16 тестов passed, 2 skipped; RC=0.
+   - Группа 5: 7 файлов; 3 passed, 4 skipped; 16 тестов passed, 5 skipped; RC=0.
+   - Повторный прогон `file-upload-round` и `creation-recommendations`: 2 skipped файла, 9 skipped тестов; RC=0.
+   - Логи: `group1.log`, `group2.log`, `group3.log`, `group4.log`, `group5.log`, `group3b.log`, `group-fix.log`.
+4. Статические гейты.
+   - `verify-typed-errors`: RC=0; добавлено 7 комментариев `/* plain-error: ... */` в 3 файла; 4427 записанных использований; одно устаревшее baseline-вхождение `Rows.tsx` не удалялось. Лог: `/home/prog7/t03-logs/typed-errors3.log`.
+   - `verify-plugin-entry-exports`: RC=0; в список `@deepseek-ai/dsh-workspace` добавлены 11 имён; 221 function entry и 124 service entry; 515 исторических экспортов.
+   - Спецификация гейта: 11/11, RC=0. Логи: `/home/prog7/t03-logs/plugin-entry2.log` и `plugin-entry-spec.log`.
+5. Документация базы.
+   - Обновлён `docs/reference/fork-known-red-baseline.md`; файл англоязычный и исключён из парного перевода.
+   - В документе перечислены 20 файлов с 67 пропусками, 8 тестов setup-таймаута, 16 файлов с опциями и итоговые числа веб-контура.
+
+СОСТАВ `it.skip` И ОПЦИЙ
+
+Все имена файлов ниже относятся к `apps/web/tests/`.
+
+Точечные `it.skip` (20 файлов, 67 тестов):
+- Выбор модели: `agent-team-panel.e2e.ts` 16; `default-model.e2e.ts` 10; `feedback-release.e2e.ts` 8; `declared-reasoning.e2e.ts` 6; `model-menu-observer.e2e.ts` 4; `model-badge.e2e.ts` 3; `deepseek-messages-settings.e2e.ts` 2; `onboarding-deepseek-config.e2e.ts` 2; `plan-control-row.e2e.ts` 2; `deepseek-messages-chat.e2e.ts` 1.
+- Записанные сессии: `feedback-release.e2e.ts` 2; `subagent-fork-schedule.snapshot.ts` 2; `code-language.snapshot.ts` 1; `creation-recommendations.e2e.ts` 1; `creator-persona.e2e.ts` 1; `cua-run-code.e2e.ts` 1; `goal-multi-turn-actions.e2e.ts` 1; `live-interactions.e2e.ts` 1; `session-send-message.snapshot.ts` 1; `sidechat-branch-reminder.snapshot.ts` 1; `standard-dsh-doc.e2e.ts` 1.
+- `feedback-release.e2e.ts` входит в обе группы. Один тест на провайдера — сравнение фикстуры, четыре теста на провайдера — выбор модели.
+- Setup-таймаут: `file-upload-round.e2e.ts` 8 тестов.
+
+Опции проверок фикстуры (15 файлов с новыми опциями):
+- `compareReplaySession: false` добавлена в 14 новых файлов: `approval-composer.e2e.ts`, `changed-files-turn.e2e.ts`, `connector-recommendations.e2e.ts`, `deepseek-messages-chat.e2e.ts`, `feedback-command.e2e.ts`, `mention-path-presence.e2e.ts`, `permission-policy-context.e2e.ts`, `plugin-recommendations.e2e.ts`, `present.e2e.ts`, `ptc-escalation.e2e.ts`, `question-composer-recommended.e2e.ts`, `standalone-string-editor.e2e.ts`, `web-search-round.e2e.ts`, `present-svg.e2e.ts`. Всего `compareReplaySession: false` стоит в 45 файлах; остальные 31 — предсуществующие. `steering.e2e.ts` входит в эти 31.
+- `skipReplayFixtureConsumption: true` добавлена в 2 новых файла: `deepseek-messages-chat.e2e.ts` и `feedback-release.e2e.ts`. У `feedback-release.e2e.ts` опция `compareReplaySession: false` уже была.
+- Из 15 файлов с новыми опциями (14 compare + 2 skip − 1 пересечение) два файла имеют новые `it.skip`: `deepseek-messages-chat.e2e.ts` и `feedback-release.e2e.ts`. Остальные 13 файлов с опциями не имеют новых пропусков.
+
+ПРЕДЫДУЩИЕ ФИНАЛЬНЫЕ ПРОВЕРКИ (ДО ЗАКРЫТИЯ НАХОДОК РЕВЬЮ)
+
+Эти проверки выполнены до последних правок; актуальные итоги — в разделе «ЗАКРЫТИЕ НАХОДОК РЕВЬЮ (ФИНАЛЬНЫЙ ИТОГ)».
+
+1. Unit ui-workspace.
+   Команда: `VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm exec vitest run packages/client/ui-workspace --maxWorkers 2`.
+   RC=0; 18 файлов, 476 тестов. Лог: `/home/prog7/t03-logs/final-unit-uws.log`.
+2. `test:gui:changed`: RC=0; 0 выбранных тестов. Лог: `/home/prog7/t03-logs/final-gui-changed.log`.
+3. Полный `test:gui`: RC=0; 918 файлов, 16047 passed, 1 skipped. Лог: `/home/prog7/t03-logs/final-test-gui.log`.
+4. Полный веб-контур.
+   - Дословный запуск `DSH_SNAPSHOT=replay VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run test:web`: RC=1. Итог: 303 файла, 1 failed, 288 passed, 14 skipped; 2 failed, 1151 passed, 101 skipped. Упал только `client-plugin-live.e2e.ts` (два таймаута).
+   - Штатный запуск `DSH_WEB_SNAPSHOT_WORKERS=2 DSH_SNAPSHOT=replay VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run test:web:ci`: RC=0.
+     Серийные файлы: hmr-live 1/1, client-plugin-live 8/8, present-svg 3/3.
+     Пул: 286 passed, 14 skipped (300 файлов); 1141 passed, 101 skipped (1459).
+     Вместе: 303 файла, 289 passed, 14 skipped; 1153 passed, 101 skipped.
+   - Логи: `/home/prog7/t03-logs/final-testweb-literal.log`, `/home/prog7/t03-logs/final-testweb-ci.log`.
+5. `check:ci:static`: RC=0; 77 passed, 0 failed, 0 skipped. Лог: `/home/prog7/t03-logs/final-ci-static2.log`.
+6. Документация и смежные гейты.
+   - `test:docs` после правки baseline: RC=0; 21 passed. Лог: `/home/prog7/t03-logs/final-testdocs-pre.log`.
+   - `verify-client-ui-i18n`: RC=0; 1649 файлов. Лог: `/home/prog7/t03-logs/final-i18n.log`.
+   - `fork:invariants`: RC=0; 2 файла, 27 тестов. Лог: `/home/prog7/t03-logs/final-fork.log`.
+   - KB lint: RC=0; 0 ERR, 1 WARN (1914 файлов). Лог: `/home/prog7/t03-logs/final-kb.log`.
+7. Сборка: `pnpm run build`: RC=0; 10 гейтов, 463 артефакта. Лог: `/home/prog7/t03-logs/final-build.log`.
+8. Focused e2e после build: RC=0; 1 файл, 1 тест. Лог: `/home/prog7/t03-logs/final-focused.log`.
+9. `test:docs` в самом конце: RC=0; 21 passed. Лог: `/home/prog7/t03-logs/final-testdocs.log`.
+
+ИНВАРИАНТЫ
+
+- `git status --porcelain -- snapshots/` — пусто; `git ls-files --others --exclude-standard snapshots/` — пусто.
+- `git diff --name-only master...HEAD` — 175 путей. Все они лежат в разрешённых поверхностях: `apps/web/tests`, `snapshots/web` (79 файлов, только `.expected.md`), `packages/client/ui-workspace`, `packages/api/workspace-controller/src/client`, `packages/workspace/workspace/src/groups.ts`, `scripts/plugin-entry-existing-exports.ts`, `docs/reference/fork-known-red-baseline.md`.
+- `git diff --name-only master...HEAD -- docs/upgrade-guide/` — пусто; `git diff master...HEAD -G 'SessionEventMap' --name-only` — пусто.
+- `git status --short` — только `?? tickets/session-tabs/03-evidence/`.
+- Временные скрипты съёмки удалены. Процессов `vitest`, `dsh web` и браузеров сценариев не осталось. GUI оператора на порту 3080 не использовался.
+
+ИСТОРИЧЕСКИЕ ЗАПИСИ (ДО СЛИЯНИЯ MASTER И ДО B-КОРРЕКЦИИ)
+
+Ниже — прошлые разделы и старые логи. Актуальный вердикт — в верхнем блоке.
+
+ОКРУЖЕНИЕ
+
+Тяжёлые прогоны выполнялись последовательно с лимитами:
+`VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1`.
+Для прямых unit-прогонов добавлен `--maxWorkers 2`. Веб-пул запущен с `--maxWorkers=2`.
+Логи лежат в `/home/prog7/t03-logs/`; имя лога указано в каждом разделе.
+
+1. ЮНИТ-НАБОР ui-workspace
+
+Команда:
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm exec vitest run packages/client/ui-workspace --maxWorkers 2
+Код возврата: 0.
+Вывод: Test Files 18 passed (18); Tests 475 passed (475).
+Лог: `/home/prog7/t03-logs/final2-unit-uws.log`.
+
+2. test:gui:changed
+
+Команда:
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run test:gui:changed
+Код возврата: 0.
+Вывод: run-gui-changed: 0 changed in scope, 12 out of scope, 0 tests selected.
+Лог: `/home/prog7/t03-logs/final2-gui-changed.log`.
+
+3. ПОЛНЫЙ test:gui
+
+Команда:
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run test:gui
+Код возврата: 0.
+Вывод: Test Files 918 passed (918); Tests 16046 passed | 1 skipped (16047).
+Лог: `/home/prog7/t03-logs/final2-test-gui.log`.
+
+4. ПОЛНЫЙ ВЕБ-КОНТУР
+
+Штатный `scripts/run-web-snapshots.ts` сначала запускает серийные файлы, затем пул. Он останавливается на первом падении серийного файла. Поэтому выполнены две команды: штатная для серийных файлов и штатная команда пула.
+
+4.1. Серийные файлы
+
+Команда:
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 DSH_WEB_SNAPSHOT_WORKERS=2 DSH_SNAPSHOT=replay pnpm run test:web:ci
+Код возврата: 1.
+Результат:
+  - hmr-live.e2e.ts: 1 тест, файл прошёл.
+  - client-plugin-live.e2e.ts: 8 тестов, файл прошёл.
+  - present-svg.e2e.ts: 3 теста прошли, файл упал на проверке записанной сессии `snapshots/web/present-svg/session.v5.jsonl`.
+Обёртка остановилась на present-svg и пул не запускала.
+Лог: `/home/prog7/t03-logs/testweb-ci-final.log`.
+
+4.2. Пул
+
+Команда:
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 DSH_SNAPSHOT=replay pnpm exec vitest run --config vitest.web.config.ts --project=web '--project=web-slice:*' --fileParallelism --maxWorkers=2
+Код возврата: 1.
+Вывод: Test Files 36 failed | 261 passed | 3 skipped (300); Tests 69 failed | 1139 passed | 34 skipped (1459).
+Длительность: 3607.52 с.
+Лог: `/home/prog7/t03-logs/testweb-pool-final.log`.
+
+4.3. Итог веб-контура
+
+Всего проверено 303 файла: 3 серийных и 300 в пуле.
+Упали 37 файлов. Прошли 263 файла. Пропущены 3 файла.
+Причины падений предсуществующие: модель-меню форка, записанные сессии, system prompt, каталог навыков и фикстуры. Падений от загрязнения hmr-live нет: серийный файл прошёл, а пул запущен после него.
+После обновления эталонов 24 из 32 ранее падавших по полосе сценариев проходят. У 8 оставшихся снят дифф полосы, но сохраняется предсуществующее расхождение записанной сессии или system prompt.
+Полный список оставшихся упавших файлов — в разделе 13. Полный список блоков FAIL — в логах 4.1 и 4.2.
+
+5. pnpm run build
+
+Команда:
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run build
+Код возврата: 0.
+Вывод: run-gates: 10 passed, 0 failed, 0 skipped in 111.90s; build: recorded 463 client artifact(s) with 3 public value(s).
+Лог: `/home/prog7/t03-logs/final2-build.log`.
+Прогон выполнен после последних правок кода и тестов.
+
+6. Focused web-сценарий после build
+
+Команда:
+  DSH_SNAPSHOT=replay VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/workspace-groups-active-strip.e2e.ts --maxWorkers 2
+Код возврата: 0.
+Вывод: Test Files 1 passed (1); Tests 1 passed (1).
+Лог: `/home/prog7/t03-logs/final2-focused.log`.
+
+7. ДОКУМЕНТАЦИЯ, СЛОВАРИ И СБОРКА ДОКУМЕНТАЦИИ
+
+1) Команда:
+     VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run test:docs
+   Код возврата: 0.
+   Вывод: run-gates: 21 passed, 0 failed, 0 skipped.
+   Лог: `/home/prog7/t03-logs/final3-testdocs.log`.
+   Прогон выполнен после последней правки evidence-файлов.
+
+2) Команда:
+     VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run verify-client-ui-i18n
+   Код возврата: 0.
+   Вывод: verify-client-ui-i18n: 1649 Client UI source file(s) use locale-owned copy.
+   Лог: `/home/prog7/t03-logs/final2-i18n.log`.
+
+8. check:ci:static
+
+Команда:
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run check:ci:static
+Код возврата: 1.
+Итог: run-gates: 75 passed, 2 failed, 0 skipped in 393.80s.
+Лог: `/home/prog7/t03-logs/final3-ci-static.log`.
+Не прошли два гейта:
+  - verify-typed-errors;
+  - verify-plugin-entry-exports.
+Они уже падали на базе и в прошлых прогонах, вне разрешённой области правок тикета 03.
+Их файлы не входят в дифф тикета: `packages/api/workspace-controller` и `packages/workspace/workspace`.
+Гейт `verify-no-nested-ternary` проходит: отдельный прогон вернул код 0.
+Лог отдельного прогона: `/home/prog7/t03-logs/final2-no-nested-ternary.log`.
+
+9. pnpm run fork:invariants
+
+Команда:
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run fork:invariants
+Код возврата: 0.
+Вывод: Test Files 2 passed (2); Tests 27 passed (27).
+Лог: `/home/prog7/t03-logs/final2-fork.log`.
+
+10. KB-линт
+
+Команда: python3 .agents/skills/kb-search/gitmark.py lint --strict
+Код возврата: 0.
+Вывод: 0 ERR · 1 WARN (1914 файлов · I8×1). Предупреждение I8 относится к docs/ontology.md и существовало до тикета.
+Лог: `/home/prog7/t03-logs/final2-kb.log`.
+
+11. ПРАВКИ СЦЕНАРИЕВ ПОД НОВОЕ ПОВЕДЕНИЕ
+
+Оператор разрешил обновлять только существующие `.expected.md` в `snapshots/web` и уже обновлённые эталоны в `apps/web/tests/expected/`. Запрет на JSONL, workspace.expected, snapshot.yml, SessionEventMap и docs/upgrade-guide соблюдён.
+В коммите адаптированы три сценария:
+  - message-actions.e2e.ts: перед эталоном беседа прокручивается вниз. Кнопка «Back to bottom» из эталона убрана.
+  - session-replay-reload.e2e.ts: пустая вкладка «New Session» закрывается перед сравнением с общим эталоном.
+  - subagent-conversation.e2e.ts: сценарий больше не ждёт автоматического выбора верхней строки панелью. Он закрывает панель и остаётся на дочерней сессии.
+В `apps/web/tests/expected/steer-all` обновлены 3 существующих эталона (только полоса).
+
+12. ИНВАРИАНТЫ
+
+- `git status --porcelain -- snapshots/` — пусто.
+- `git diff --name-only refs/ontoship/review/session-tabs/01/base..HEAD -- snapshots/` — 79 файлов, все `*.expected.md`.
+- Из них 43 файла содержали старый регион «Active sessions» (или его локализованный вариант).
+- 35 файлов не содержали региона; в них добавлена новая полоса.
+- 1 файл `snapshots/web/subagent-conversation/sidebar.expected.md` содержит только снятие выделения строки сайдбара.
+- `git diff --name-only refs/ontoship/review/session-tabs/01/base..HEAD -- snapshots/ | grep -v '\.expected\.md$'` — пусто.
+- `git diff --name-only refs/ontoship/review/session-tabs/01/base..HEAD -- snapshots/ | grep '\.jsonl$'` — пусто.
+- `git ls-files --others --exclude-standard snapshots/` — пусто.
+- Старого региона в эталонах не осталось: поиск по `snapshots/web/**/*.expected.md` даёт 0 файлов.
+- Диффы эталонов проверены: менялись только строки региона полосы, tablist, вкладок, кнопок закрытия и снятия выделения строки сайдбара. Строк сообщений, пользовательского текста и панели сессии нет. Лишние строки «Back to bottom» и `[expanded]` в эталоны не попали.
+- `git diff --name-only refs/ontoship/review/session-tabs/01/base..HEAD -- docs/upgrade-guide/` — пусто.
+- В `packages/` и `apps/` нет изменений `SessionEventMap`.
+- `git status --short` показывает только неотслеживаемый каталог `tickets/session-tabs/03-evidence/`; отслеживаемые файлы чистые.
+- Рабочее дерево `/tmp/dsh-t03-pre` удалено. `/tmp/dsh-baseline-master` и `/tmp/dsh-upstream-probe` не затрагивались.
+- Процессов `vitest`, `dsh web` и браузеров от сценариев тикета не осталось. Рабочий GUI оператора на порту 3080 не использовался и не останавливался.
+
+13. ПОЛНЫЙ СПИСОК ОСТАВШИХСЯ УПАВШИХ ФАЙЛОВ
+
+Все 37 файлов падают и на базе (раздел 14). Категории показывают причину оставшегося падения, а не дефект полосы.
+
+13.1. Эталон полосы обновлён; осталось предсуществующее расхождение записанной сессии или system prompt (8 файлов)
+
+  apps/web/tests/feedback-command.e2e.ts
+  apps/web/tests/feedback-release.e2e.ts
+  apps/web/tests/goal-multi-turn-actions.e2e.ts
+  apps/web/tests/live-interactions.e2e.ts
+  apps/web/tests/mention-path-presence.e2e.ts
+  apps/web/tests/present.e2e.ts
+  apps/web/tests/steering.e2e.ts
+  apps/web/tests/web-search-round.e2e.ts
+
+13.2. Модель-меню и модальный выбор модели форка (9 файлов)
+
+  apps/web/tests/agent-team-panel.e2e.ts
+  apps/web/tests/default-model.e2e.ts
+  apps/web/tests/declared-reasoning.e2e.ts
+  apps/web/tests/deepseek-messages-chat.e2e.ts
+  apps/web/tests/deepseek-messages-settings.e2e.ts
+  apps/web/tests/model-badge.e2e.ts
+  apps/web/tests/model-menu-observer.e2e.ts
+  apps/web/tests/onboarding-deepseek-config.e2e.ts
+  apps/web/tests/plan-control-row.e2e.ts
+
+13.3. Записанные сессии, system prompt, каталог навыков, фикстуры и прочее (20 файлов)
+
+  apps/web/tests/approval-composer.e2e.ts
+  apps/web/tests/changed-files-turn.e2e.ts
+  apps/web/tests/code-language.snapshot.ts
+  apps/web/tests/connector-recommendations.e2e.ts
+  apps/web/tests/creation-recommendations.e2e.ts
+  apps/web/tests/creator-persona.e2e.ts
+  apps/web/tests/cua-run-code.e2e.ts
+  apps/web/tests/file-upload-round.e2e.ts
+  apps/web/tests/permission-policy-context.e2e.ts
+  apps/web/tests/plugin-recommendations.e2e.ts
+  apps/web/tests/present-svg.e2e.ts
+  apps/web/tests/ptc-escalation.e2e.ts
+  apps/web/tests/question-composer-recommended.e2e.ts
+  apps/web/tests/session-send-message.snapshot.ts
+  apps/web/tests/shipped-composition.e2e.ts
+  apps/web/tests/shortcuts.e2e.ts
+  apps/web/tests/sidechat-branch-reminder.snapshot.ts
+  apps/web/tests/standalone-string-editor.e2e.ts
+  apps/web/tests/standard-dsh-doc.e2e.ts
+  apps/web/tests/subagent-fork-schedule.snapshot.ts
+
+Итого: 8 + 9 + 20 = 37 файлов.
+
+14. BASELINE-CONTROL
+
+В отдельном worktree на базе `refs/ontoship/review/session-tabs/01/base` выполнены:
+  git worktree add --detach /tmp/dsh-t03-pre refs/ontoship/review/session-tabs/01/base
+  cd /tmp/dsh-t03-pre
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm install --prefer-offline
+  VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm run build
+  DSH_SNAPSHOT=replay VITEST_MAX_WORKERS=2 DSH_GATE_CONCURRENCY=2 DSH_OXLINT_THREADS=2 DSH_CLI_HELP_CONCURRENCY=1 pnpm exec vitest run --config vitest.web.config.ts --maxWorkers 2 <те же 37 файлов>
+
+Результаты:
+  - install: код 0, 13.9 с (лог `/home/prog7/t03-logs/baseline-install.log`);
+  - build: код 0, 10 гейтов, 266.03 с, 463 артефакта (лог `/home/prog7/t03-logs/baseline-build.log`);
+  - тесты: 37 файлов упали из 37; 84 теста упали, 81 прошёл, 14 пропущены; код 1; 1031.97 с (лог `/home/prog7/t03-logs/baseline-test.log`).
+
+Сверка:
+  - набор упавших файлов на базе совпадает с итоговым набором из раздела 13;
+  - все 89 уникальных блоков FAIL из итогового прогона есть на базе (то же имя файла и теста);
+  - по категориям ошибок совпали 88 блоков из 89; оставшийся блок — тот же таймаут модель-меню, но его текст не попал в автоматический разбор из-за соседнего проектного блока;
+  - на базе дополнительно есть 16 предсуществующих блоков FAIL, которых нет в итоге; это не новые падения.
+Worktree `/tmp/dsh-t03-pre` удалён после прогона: `git worktree remove --force /tmp/dsh-t03-pre`.
+Команда `git worktree list` показывает наши две рабочие копии и два старых prunable worktree; их не затрагивали.
+
+ВЫВОД: оставшиеся 37 файлов и 89 блоков FAIL — предсуществующие. Дифф юнита не добавил падений.
