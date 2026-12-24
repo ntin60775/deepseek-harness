@@ -1,4 +1,9 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Quote history Ungrouped Updated 1min" [selected]
+    - button "Close session Quote history"
+    - tab "Other session Ungrouped Updated 1min"
+    - button "Close session Other session"
 - banner:
   - navigation "Session hierarchy": Quote history
   - button "Session panel"

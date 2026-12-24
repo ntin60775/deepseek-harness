@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "Use one run_code program to workspace Updated now" [selected]
+    - button "Close session Use one run_code program to"
 - banner:
   - navigation "Session hierarchy": Use one run_code program to
   - text: PTC mode

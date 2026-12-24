@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "Reply with a one-sentence description workspace Updated now" [selected]
+    - button "Close session Reply with a one-sentence description"
 - banner:
   - navigation "Session hierarchy": Reply with a one-sentence description
   - text: Standard mode

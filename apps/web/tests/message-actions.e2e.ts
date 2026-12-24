@@ -333,6 +333,10 @@ describe('web e2e: message IconActions and clocks on settled history', () => {
     await copy.press('Shift+Tab')
     await page.keyboard.press('Tab')
     await page.getByRole('tooltip', { name: 'Copy', exact: true }).waitFor({ state: 'visible', timeout: 5_000 })
+    // Keep the settled conversation at the bottom: the taller open-tab strip
+    // otherwise leaves the scroll control visible in the captured state.
+    await page.locator('[data-conversation-scroll]').evaluate((element) => { element.scrollTop = element.scrollHeight })
+    await expect.poll(() => page.getByRole('button', { name: 'Back to bottom' }).count(), { timeout: 5_000 }).toBe(0)
     const snapshot = (await captureStableAria(page, '[class*="centerCol"]', scaffold.workspaceCwd))
       .split(SEED_ID).join('{{seededId}}')
     await compareOrRefreshGolden(UI_EXPECTED, snapshot, MODE)

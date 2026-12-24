@@ -834,10 +834,9 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       scaffold.workspaceCwd,
     )
     await compareOrRefreshGolden(SIDEBAR_EXPECTED, sidebar, MODE)
-    // Opening the workspace panel selects its top row; return to the child
-    // through the subagent list so the following scenarios stay on it.
-    await (await showSubagentsSection(page)).locator('[data-activity-row]').getByRole('button').filter({ hasText: LABEL }).click()
-    await dismissSessionPanel(page)
+    // Opening the workspace panel leaves the main view on the child; the
+    // panel no longer selects its top row. Close it so the following
+    // scenarios stay on the child.
     await closeWorkspaceSessionPanel(page)
   })
 

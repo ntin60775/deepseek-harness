@@ -1,4 +1,7 @@
-- region "アクティブなセッション"
+- region "開いているセッションのタブ":
+  - tablist:
+    - 'tab "Using ONE run_code program: run workspace 更新 今" [selected]'
+    - 'button "セッション「Using ONE run_code program: run」を閉じる"'
 - banner:
   - navigation "セッション階層": "Using ONE run_code program: run"
   - text: PTC モード

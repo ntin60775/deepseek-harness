@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Load the editing-cordis-compositions ski Ungrouped Updated 1min" [selected]
+    - button "Close session Load the editing-cordis-compositions ski"
 - banner:
   - navigation "Session hierarchy": Load the editing-cordis-compositions ski
   - button "Session panel"

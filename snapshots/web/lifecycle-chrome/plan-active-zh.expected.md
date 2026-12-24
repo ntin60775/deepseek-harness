@@ -18,7 +18,10 @@
   - button "工作区“workspace”的操作"
 - button "未分组 0"
 - button "账号菜单": 更多
-- region "活动会话"
+- region "打开的会话标签":
+  - tablist:
+    - tab "新会话 workspace 更新于 刚刚" [selected]
+    - button "关闭会话 新会话"
 - banner:
   - button "打开右侧边栏"
 - text: 探索未至之境 预览版

@@ -18,7 +18,10 @@
   - button "Workspace actions for workspace"
 - button "Ungrouped 0"
 - button "Account menu": More
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "New Session workspace Updated now" [selected]
+    - button "Close session New Session"
 - banner:
   - button "Open right sidebar"
 - text: Into the Unknown Preview

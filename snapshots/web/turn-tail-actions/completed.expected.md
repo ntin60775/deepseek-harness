@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Begin your reply with the workspace Updated now" [selected]
+    - button "Close session Begin your reply with the"
 - banner:
   - navigation "Session hierarchy": Begin your reply with the
   - text: Standard mode

@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Use read_image to inspect red.png. Ungrouped Updated now" [selected]
+    - button "Close session Use read_image to inspect red.png."
 - banner:
   - navigation "Session hierarchy": Use read_image to inspect red.png.
   - text: Minimal mode

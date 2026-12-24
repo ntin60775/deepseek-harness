@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Reply with the single word workspace Updated now" [selected]
+    - button "Close session Reply with the single word"
 - banner:
   - navigation "Session hierarchy": Reply with the single word
   - text: Standard mode

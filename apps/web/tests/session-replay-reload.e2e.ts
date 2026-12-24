@@ -70,6 +70,11 @@ describe.skipIf(webSnapshotMode() === 'record')('web session replay', () => {
       await page.getByText('Into the Unknown', { exact: true }).waitFor()
       await openSessionByTitle(page, 'Use the bash tool to')
       await page.getByText('DONE', { exact: true }).waitFor({ timeout: 15_000 })
+      // The blank Session keeps its own open tab; close it so the reopened
+      // conversation's strip matches the same historical golden.
+      const blankTab = page.locator('[data-active-tab]').filter({ hasText: 'New Session' })
+      await blankTab.locator('[data-tab-close]').click()
+      await expect.poll(() => page.locator('[data-active-tab]').count()).toBe(1)
       await compareOrRefreshGolden(UI_EXPECTED,
         await captureExpandedTurnProcessAria(page, '[class*="centerCol"]', scaffold.workspaceCwd), 'replay')
       expect(tripwire.pageErrors).toEqual([])

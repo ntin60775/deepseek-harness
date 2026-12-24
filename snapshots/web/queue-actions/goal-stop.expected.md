@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "Queue item to remove workspace Updated now" [selected]
+    - button "Close session Queue item to remove"
 - banner:
   - navigation "Session hierarchy": Queue item to remove
   - text: Standard mode

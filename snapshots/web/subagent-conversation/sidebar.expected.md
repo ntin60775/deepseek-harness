@@ -1,5 +1,5 @@
 - tree "Sessions":
-  - treeitem "Ask a research subagent to now Session actions for Ask a research subagent to Pin session Archive session Delete session" [selected]:
+  - treeitem "Ask a research subagent to now Session actions for Ask a research subagent to Pin session Archive session Delete session":
     - text: Ask a research subagent to now
     - button "Session actions for Ask a research subagent to"
     - button "Pin session"

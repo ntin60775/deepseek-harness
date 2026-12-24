@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "@ceshi @随便写点文字 @LICENSE @doc workspace Updated now" [selected]
+    - button "Close session @ceshi @随便写点文字 @LICENSE @doc"
 - banner:
   - navigation "Session hierarchy": "@ceshi @随便写点文字 @LICENSE @doc"
   - text: Standard mode

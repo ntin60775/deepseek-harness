@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - 'tab "Run two shell commands: wait Ungrouped Updated now" [selected]'
+    - 'button "Close session Run two shell commands: wait"'
 - banner:
   - navigation "Session hierarchy": "Run two shell commands: wait"
   - button "Session panel"

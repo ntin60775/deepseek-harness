@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Use the read tool twice Ungrouped Updated now" [selected]
+    - button "Close session Use the read tool twice"
 - banner:
   - navigation "Session hierarchy": Use the read tool twice
   - button "Session panel"

@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Use the web_fetch tool exactly Ungrouped Updated now" [selected]
+    - button "Close session Use the web_fetch tool exactly"
 - banner:
   - navigation "Session hierarchy": Use the web_fetch tool exactly
   - button "Session panel"

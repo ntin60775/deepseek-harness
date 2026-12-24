@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Reply exactly CHAT_PRESET_REQUEST_OK and Ungrouped Updated now" [selected]
+    - button "Close session Reply exactly CHAT_PRESET_REQUEST_OK and"
 - banner:
   - navigation "Session hierarchy": Reply exactly CHAT_PRESET_REQUEST_OK and
   - text: Chat mode

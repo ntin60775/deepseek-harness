@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - 'tab "Plan a small change: add workspace Updated now" [selected]'
+    - 'button "Close session Plan a small change: add"'
 - banner:
   - navigation "Session hierarchy": "Plan a small change: add"
   - text: Standard mode

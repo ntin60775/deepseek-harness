@@ -1,5 +1,7 @@
-- region "Active sessions":
-  - button "Use the ask_user_question tool to Waiting for input Ungrouped Waiting for answer Updated now"
+- region "Open session tabs":
+  - tablist:
+    - tab "Use the ask_user_question tool to Ungrouped Updated now" [selected]
+    - button "Close session Use the ask_user_question tool to"
 - banner:
   - navigation "Session hierarchy": Use the ask_user_question tool to
   - button "Session panel"

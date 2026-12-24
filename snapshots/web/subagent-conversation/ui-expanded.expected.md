@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Ask a research subagent to workspace Updated now"
+    - button "Close session Ask a research subagent to"
 - banner:
   - navigation "Session hierarchy":
     - button "Ask a research subagent to"

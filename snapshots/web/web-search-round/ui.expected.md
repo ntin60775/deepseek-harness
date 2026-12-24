@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "Use web_search once with queries workspace Updated now" [selected]
+    - button "Close session Use web_search once with queries"
 - banner:
   - navigation "Session hierarchy": Use web_search once with queries
   - text: Standard mode

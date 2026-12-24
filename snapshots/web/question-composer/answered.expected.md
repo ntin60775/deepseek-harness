@@ -1,4 +1,9 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Use the ask_user_question tool to workspace Updated now" [selected]
+    - button "Close session Use the ask_user_question tool to"
+    - tab "New Session workspace Updated now"
+    - button "Close session New Session"
 - banner:
   - navigation "Session hierarchy": Use the ask_user_question tool to
   - text: Standard mode

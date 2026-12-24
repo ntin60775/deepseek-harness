@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "Use the bash tool to Default workspace Updated now" [selected]
+    - button "Close session Use the bash tool to"
 - banner:
   - navigation "Session hierarchy": Use the bash tool to
   - text: Standard mode

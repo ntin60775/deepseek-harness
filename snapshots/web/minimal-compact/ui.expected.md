@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - 'tab "Remember the project requirements: imple Ungrouped Updated now" [selected]'
+    - 'button "Close session Remember the project requirements: imple"'
 - banner:
   - navigation "Session hierarchy": "Remember the project requirements: imple"
   - text: Minimal mode

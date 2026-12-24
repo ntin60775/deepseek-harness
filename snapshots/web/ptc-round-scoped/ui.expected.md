@@ -1,4 +1,7 @@
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - 'tab "Using ONE run_code program: run workspace Updated now" [selected]'
+    - 'button "Close session Using ONE run_code program: run"'
 - banner:
   - navigation "Session hierarchy": "Using ONE run_code program: run"
   - text: PTC mode

@@ -1,3 +1,7 @@
+- region "Open session tabs":
+  - tablist:
+    - tab "New Session workspace Updated now" [selected]
+    - button "Close session New Session"
 - banner:
   - button "Open right sidebar"
 - text: Into the Unknown Preview

@@ -1,6 +1,9 @@
 ## Collapsed
 
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Untitled Ungrouped Updated now" [selected]
+    - button "Close session Untitled"
 - banner:
   - navigation "Session hierarchy": {{workspace}}
   - button "Session panel"
@@ -29,7 +32,10 @@
 
 ## Expanded
 
-- region "Active sessions"
+- region "Open session tabs":
+  - tablist:
+    - tab "Untitled Ungrouped Updated now" [selected]
+    - button "Close session Untitled"
 - banner:
   - navigation "Session hierarchy": {{workspace}}
   - button "Session panel"
