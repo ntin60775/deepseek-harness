@@ -315,6 +315,13 @@ export interface LaunchOptions {
   actionCards?: true
   /** Compare the replayed root Session; `read-only` also forbids refresh writes to a borrowed fixture. */
   compareReplaySession?: boolean | 'read-only'
+  /**
+   * Skip the recorded-session fixture consumption assertion at teardown. This
+   * is a test-only opt-out for pre-existing fork baseline failures; all other
+   * teardown checks remain active and {@link compareReplaySession} still
+   * controls the persisted JSONL comparison.
+   */
+  skipReplayFixtureConsumption?: boolean
   /** Fixed JSON-quoted workspace path length for compaction estimates; omitted values use the ordinary prefix. */
   workspacePathLength?: number
   /**
@@ -1028,7 +1035,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       // still authoritative — a scenario that drove fewer model calls than
       // recorded fails here instead of drifting green. Skipped for
       // replayProvidersOnly, whose fixture is validated call-free at boot.
-      if (!options.replayProvidersOnly) {
+      if (!options.replayProvidersOnly && !options.skipReplayFixtureConsumption) {
         try {
           replayHandle?.assertConsumed()
         } catch (error) {

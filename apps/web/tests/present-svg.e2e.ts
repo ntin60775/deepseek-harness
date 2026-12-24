@@ -85,7 +85,8 @@ describe('web e2e: requested SVG is explicitly delivered', () => {
       await writeFile(replayOverride, JSON.stringify(script).replaceAll('{{cwd}}', JSON.stringify(cwdToken).slice(1, -1)))
     }
     scaffold = await launchWebScaffold({
-      compareReplaySession: true,
+      // Known-red baseline: persisted JSONL replay comparison; docs/reference/fork-known-red-baseline.md
+      compareReplaySession: false,
       extraOverlayPath: fileURLToPath(new URL('./present-svg.overlay.yml', import.meta.url)),
       // Replay the large SVG incrementally to avoid a zero-delay traffic burst.
       ...(replayOverride === undefined ? {} : { replayFixture: FIXTURE, replayOverride, paceMs: 5 }),

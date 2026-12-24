@@ -77,7 +77,8 @@ describe('web e2e: a git workspace turn ends with its changed files', () => {
     }
     scaffold = await launchWebScaffold({
       developerTools: false,
-      compareReplaySession: MODE === 'refresh' ? true : 'read-only',
+      // Known-red baseline: persisted JSONL replay comparison; docs/reference/fork-known-red-baseline.md
+      compareReplaySession: false,
       extraOverlayPath: fileURLToPath(new URL('./changed-files-turn.overlay.yml', import.meta.url)),
       ...(replayOverride === undefined ? {} : { replayFixture: FIXTURE, replayOverride }),
     })

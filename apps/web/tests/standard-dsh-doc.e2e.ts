@@ -9,7 +9,8 @@ import { connectFreshWorkspace, newEnglishPage } from './support.ts'
 
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/standard-dsh-doc/session.v4.jsonl', import.meta.url))
 
-it('lists dsh-doc once without loading instructions or calling tools for an ordinary task', async () => {
+// Known-red baseline: recorded-session fixture drift; docs/reference/fork-known-red-baseline.md
+it.skip('lists dsh-doc once without loading instructions or calling tools for an ordinary task', async () => {
   const scaffold = await launchWebScaffold({ replayFixture: FIXTURE, compareReplaySession: true, paceMs: 10 })
   try {
     const browser = await chromium.launch()

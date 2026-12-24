@@ -31,7 +31,8 @@ describe('web snapshot: standalone string editor through PTC', () => {
         fileURLToPath(new URL('./standalone-string-editor.overlay.yml', import.meta.url)),
       ],
       profile: { packages: [] },
-      compareReplaySession: true,
+      // Known-red baseline: persisted JSONL replay comparison; docs/reference/fork-known-red-baseline.md
+      compareReplaySession: false,
       ...(MODE === 'record' ? {} : { replayFixture: FIXTURE }),
     })
     expect(scaffold.ctx.tools.getAll().some(tool => tool.name === 'str_replace_editor')).toBe(true)

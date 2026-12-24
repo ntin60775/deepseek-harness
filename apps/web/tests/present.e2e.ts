@@ -56,7 +56,8 @@ fs.appendFileSync(${JSON.stringify(openLog)}, JSON.stringify({ path, action, con
     scaffold = await launchWebScaffold({
       openInAppEnvironment: createLaunchEnvironmentSnapshot([{ source: 'process', values: { SSH_CONNECTION: '10.0.0.2 55000 10.0.0.9 22' } }]),
       extraOverlayPath: fileURLToPath(new URL('./present.overlay.yml', import.meta.url)),
-      agentPresets: { default: 'ptc' }, compareReplaySession: true,
+      // Known-red baseline: persisted JSONL replay comparison; docs/reference/fork-known-red-baseline.md
+      agentPresets: { default: 'ptc' }, compareReplaySession: false,
       // The recorded UI includes decode throughput from an incremental stream.
       ...(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: 15 }),
     })

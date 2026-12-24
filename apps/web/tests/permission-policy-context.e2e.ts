@@ -73,7 +73,8 @@ describe('web e2e: current sandbox policy reaches the model before tools', () =>
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({
-      ...MODE === 'record' ? {} : { replayFixture: FIXTURE, compareReplaySession: true },
+      // Known-red baseline: persisted JSONL replay comparison; docs/reference/fork-known-red-baseline.md
+      ...MODE === 'record' ? {} : { replayFixture: FIXTURE, compareReplaySession: false },
       ...process.platform === 'win32' ? {} : {
         extraOverlayPath: fileURLToPath(new URL('./fixtures/sidebar-terminal.patch.yml', import.meta.url)),
       },

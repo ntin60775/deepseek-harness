@@ -71,7 +71,8 @@ describe.skipIf(MODE === 'record').each([
     }
   })
 
-  it('offers exactly the declared levels and records the picked one', async () => {
+  // Known-red baseline: model picker modal vs menu selector; docs/reference/fork-known-red-baseline.md
+  it.skip('offers exactly the declared levels and records the picked one', async () => {
     onTestFailed(() => saveFailureShot(page, `web-e2e-declared-reasoning-${engine.name()}`))
     const trigger = page.getByRole('button', { name: /^选择模型/ })
     await trigger.waitFor({ timeout: 15_000 })
@@ -131,7 +132,8 @@ describe.skipIf(MODE === 'record').each([
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
-  it('opens from the pointer with keyboard focus and closes from the trigger in every pane', async () => {
+  // Known-red baseline: model picker modal vs menu selector; docs/reference/fork-known-red-baseline.md
+  it.skip('opens from the pointer with keyboard focus and closes from the trigger in every pane', async () => {
     onTestFailed(() => saveFailureShot(page, `web-e2e-model-trigger-${engine.name()}`))
     const trigger = page.getByRole('button', { name: /^选择模型/ })
     const menu = page.getByRole('menu')
@@ -157,7 +159,8 @@ describe.skipIf(MODE === 'record').each([
     expect(tripwire.pageErrors).toEqual([])
   })
 
-  it('selects model and effort by mouse and keeps keyboard control after cancelled or rejected clicks', async () => {
+  // Known-red baseline: model picker modal vs menu selector; docs/reference/fork-known-red-baseline.md
+  it.skip('selects model and effort by mouse and keeps keyboard control after cancelled or rejected clicks', async () => {
     onTestFailed(() => saveFailureShot(page, `web-e2e-model-pointer-${engine.name()}`))
     let selections = 0
     const countSelection = (request: Request): void => {

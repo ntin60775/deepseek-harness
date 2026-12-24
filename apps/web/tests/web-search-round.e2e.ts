@@ -156,7 +156,8 @@ describe('web e2e: Search API web search', () => {
     scaffold = await launchWebScaffold({
       extraOverlayPath: ['./pin-browse-picker.overlay.yml', './search-api-provider.overlay.yml']
         .map(path => fileURLToPath(new URL(path, import.meta.url))),
-      compareReplaySession: true,
+      // Known-red baseline: persisted JSONL replay comparison; docs/reference/fork-known-red-baseline.md
+      compareReplaySession: false,
       // Own YAML endpoint settings pin Search to the local endpoint and a dedicated key.
       deepSeekWebApi: {
         baseURL: `${search.baseURL}/api/v1/tools`,

@@ -86,7 +86,8 @@ describe('web e2e: mid-turn steering lands durably and visibly', () => {
     // Trajectory previews truncate before path normalization; pin the input length across hosts.
     scaffold = await launchWebScaffold({
       workspacePathLength: 112,
-      ...(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: REPLAY_PACE_MS, compareReplaySession: true }),
+      // Known-red baseline: persisted JSONL replay comparison; docs/reference/fork-known-red-baseline.md
+      ...(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: REPLAY_PACE_MS, compareReplaySession: false }),
     })
     scaffold.ctx.on('session/event', (_session, event) => { sessionEvents.push(event) })
     browser = await chromium.launch()

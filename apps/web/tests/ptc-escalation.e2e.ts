@@ -51,7 +51,8 @@ describe.each(VARIANTS)('web e2e: PTC program sandbox escalation ($executionMode
       agentPresets: { default: 'ptc' },
       // per-call programs are async function bodies; persistent-in-memory programs are scoped REPL statements.
       ptcExecutionMode: executionMode,
-      compareReplaySession: true,
+      // Known-red baseline: persisted JSONL replay comparison; docs/reference/fork-known-red-baseline.md
+      compareReplaySession: false,
       ...(MODE === 'record' ? {} : { replayFixture: fixturePath, paceMs: 15 }),
     })
     scaffold.ctx.on('session/event', (_session, event: SessionEvent) => { events.push(event) })

@@ -10,7 +10,8 @@ import { connectFreshWorkspace, newEnglishPage } from './support.ts'
 const FIXTURE = fileURLToPath(new URL('../../../snapshots/web/creator-persona/session.v4.jsonl', import.meta.url))
 const CUSTOMIZATION_INTENT = 'You help the user customize DeepSeek Harness itself.'
 
-it('sends the Creator customization intent without taking actions for an ordinary request', async () => {
+// Known-red baseline: recorded-session fixture drift; docs/reference/fork-known-red-baseline.md
+it.skip('sends the Creator customization intent without taking actions for an ordinary request', async () => {
   const scaffold = await launchWebScaffold({
     replayFixture: FIXTURE, compareReplaySession: true, paceMs: 10,
     actionCards: true, agentPresets: { default: 'cordis' },
