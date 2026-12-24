@@ -225,6 +225,19 @@ describe('Session panel', () => {
     expect(b.startSession).toHaveBeenCalledWith('alpha')
   })
 
+  it('shows the non-archived count in the header like the Workspace card and switches to the archive count in archive view', () => {
+    mount({
+      workspaces: [workspace('alpha', ['s1', 's2', 'old'])],
+      sessions: [summary('s1', 2), summary('s2', 1), summary('old', 3)],
+      archived: ['old'],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    const headerTitle = screen.getByTitle('alpha')
+    expect(headerTitle.parentElement?.textContent).toBe('alpha2')
+    fireEvent.click(screen.getByRole('button', { name: '归档 1' }))
+    expect(headerTitle.parentElement?.textContent).toBe('alpha1')
+  })
+
   /**
    * spec: docs/plans/session-tabs.md (Г2)
    * invariant: a row is selected only when it is the active tab: the main
@@ -551,7 +564,7 @@ describe('Session panel', () => {
       renderSlot,
     })
     expect(rowIds()).toEqual(['live'])
-    expect(screen.getByText('alpha').parentElement?.textContent).toContain('2')
+    expect(screen.getByTitle('alpha').parentElement?.textContent).toBe('alpha1')
     const toggle = screen.getByRole('button', { name: '归档 1' })
     const search = screen.getByPlaceholderText('搜索会话名称')
     fireEvent.change(search, { target: { value: 'Gone' } })
@@ -565,7 +578,7 @@ describe('Session panel', () => {
       sessionId: sid('gone'), displayTitle: 'Gone session',
     })
     expect(screen.queryByText('Hidden session')).toBeNull()
-    expect(screen.getByText('alpha').parentElement?.textContent).toContain('2')
+    expect(screen.getByTitle('alpha').parentElement?.textContent).toBe('alpha1')
     fireEvent.click(screen.getByRole('button', { name: '返回会话' }))
     expect(rowIds()).toEqual(['live'])
     fireEvent.click(screen.getByRole('button', { name: '归档 1' }))
@@ -585,10 +598,11 @@ describe('Session panel', () => {
       panel: { spaceId: LOOSE_SPACE_KEY, open: true },
     })
     expect(rowIds()).toEqual(['o1', 'o2'])
-    expect(screen.getByText('未分组').parentElement?.textContent).toContain('3')
+    expect(screen.getByTitle('未分组').parentElement?.textContent).toBe('未分组2')
     expect(screen.getByRole('button', { name: '归档 1' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '归档 1' }))
     expect(rowIds()).toEqual(['archived'])
+    expect(screen.getByTitle('未分组').parentElement?.textContent).toBe('未分组1')
     expect(screen.queryByText('Hidden archived')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: '返回会话' }))
     expect(rowIds()).toEqual(['o1', 'o2'])

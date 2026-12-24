@@ -8,7 +8,7 @@ import { de, en, es, fr, ja, pt, ru, zh } from '../src/client/locales.ts'
 const dictionaries = { zh, en, ja, es, fr, de, ru, pt }
 const NEW_KEYS = [
   'group.noGroup', 'group.loose', 'group.new', 'group.newNumbered', 'group.nameField', 'group.delete',
-  'group.drag', 'group.empty', 'group.ungroupedEmpty', 'group.activeSessions', 'group.renameHint',
+  'group.drag', 'group.empty', 'group.ungroupedEmpty', 'group.activeSessions', 'group.sessionCount', 'group.renameHint',
   'group.moveTo', 'panel.aria', 'panel.close', 'panel.empty', 'panel.noMatches', 'toast.groupFailed',
   'status.waitingInput', 'tab.aria', 'tab.updated', 'tab.empty', 'tab.close',
   'search.error',

@@ -580,7 +580,7 @@ export function SessionPanel({
     : pool.filter(session => sessionRowTitle(session, t).toLowerCase().includes(normalizedQuery))
   const selectedId = activeTabSessionId(list, openIds)
   const now = Date.now()
-  const totalCount = normalSessions.length + archivedSessions.length
+  const poolCount = pool.length
   let emptyText = showArchived ? t('panel.archiveEmpty') : t('panel.empty')
   if (normalizedQuery !== '') emptyText = t('panel.noMatches')
 
@@ -596,7 +596,7 @@ export function SessionPanel({
         <div className={css.titleRow}>
           <span className={css.folder} aria-hidden="true"><IconFolderCloseRegular size={15} /></span>
           <span className={css.title} title={title}>{title}</span>
-          <span className={css.count}>{totalCount}</span>
+          <span className={css.count}>{poolCount}</span>
         </div>
         <div className={css.actions}>
           {!loose && workspace !== undefined && canCreate && (
