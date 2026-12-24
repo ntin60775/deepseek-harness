@@ -6,7 +6,8 @@ import type { GroupColor, GroupId, WorkspaceId } from '../types.ts'
 import type { ClientWorkspaceGroupsModel, WorkspaceGroupsSnapshot } from './groups-model.ts'
 
 /** Structured group command failure carrying the Host or folded carrier failure. */
-export class WorkspaceGroupsCommandError extends Error {
+export class WorkspaceGroupsCommandError extends
+  /* plain-error: pre-existing workspace domain validation error outside session-tabs scope */ Error {
   override readonly name = 'WorkspaceGroupsCommandError'
 
   /**

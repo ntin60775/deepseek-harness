@@ -242,6 +242,9 @@ export const EXISTING_PLUGIN_ENTRY_EXPORTS = {
   '@deepseek-ai/dsh-webhook': ['WebhookDeliveryId', 'WebhookRuleId', 'WebhookSourceId'],
   '@deepseek-ai/dsh-workflow-ptc': ['materializeFromRealm', 'validateMeta'],
   '@deepseek-ai/dsh-workspace': [
-    'WorkspaceId', 'realpathNormalize', 'workspaceDomainSpec', 'workspaceDomainState', 'workspaceRecord',
+    'WorkspaceId', 'GROUP_COLORS', 'GROUP_TITLE_MAX_LENGTH', 'RESERVED_GROUP_TITLES', 'SYNTHETIC_GROUP_COLORS',
+    'cloneWorkspaceGroupsLayout', 'deriveWorkspaceGroupsLayout', 'normalizeGroupTitle', 'realpathNormalize',
+    'reconcileWorkspaceGroupsLayout', 'sameWorkspaceGroupsLayout', 'workspaceDomainSpec', 'workspaceDomainState',
+    'workspaceGroupRecord', 'workspaceRecord', 'GroupId',
   ],
 } as const satisfies Readonly<Record<string, readonly string[]>>

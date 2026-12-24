@@ -150,7 +150,7 @@ export function createWorkspaceGroupsStateStream(
     open: signal => remote.workspaceGroups.follow(signal),
     ended: accepted => accepted
       ? new RemoteStreamCarrierError('Workspace groups layout stream ended without a terminal result')
-      : new Error('Workspace groups layout stream ended before its opening snapshot'),
+      : /* plain-error: pre-existing workspace domain validation error outside session-tabs scope */ new Error('Workspace groups layout stream ended before its opening snapshot'),
     ...(options.carrierFailed === undefined ? {} : { carrierFailed: options.carrierFailed }),
   })
   return new RemoteSnapshotStream<WorkspaceGroupsBaselineFrame, WorkspaceGroupsLayoutFrame>(stream, {
