@@ -7,7 +7,7 @@ import type { ClientWorkspaceGroupsModel, WorkspaceGroupsSnapshot } from './grou
 
 /** Structured group command failure carrying the Host or folded carrier failure. */
 export class WorkspaceGroupsCommandError extends
-  /* plain-error: pre-existing workspace domain validation error outside session-tabs scope */ Error {
+  /* plain-error: public command error class carries Host or carrier failure */ Error {
   override readonly name = 'WorkspaceGroupsCommandError'
 
   /**

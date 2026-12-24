@@ -19,7 +19,7 @@ A baseline red is a failure that already exists on the untouched base commit, so
 
 ## Current baseline
 
-On 2026-12-24 the fork isolated the pre-existing web baseline after merging `master` and its workspace-activity change; no product behavior changed. The literal `test:web` run failed only on two `client-plugin-live` timeouts while its serial files ran beside the pool. The CI-order `test:web:ci` lane passed those serial files (3 files, 12 tests) and the pool (286 files passed and 14 skipped; 1141 tests passed and 101 skipped). The combined lane has 303 files, 289 passed and 14 skipped, with 1153 passed tests and 101 skipped tests. The earlier 2026-11-22 no-red statement for the web lane is superseded. The baseline debt is test-only.
+On 2026-12-24 the fork isolated the pre-existing web baseline after merging `master` and its workspace-activity change; no product behavior changed. The literal `test:web` run failed only on two `client-plugin-live` timeouts while its serial files ran beside the pool. The CI-order `test:web:ci` lane passed those serial files (3 files, 12 tests) and the pool (286 files passed and 14 skipped; 1141 tests passed and 101 skipped). The combined lane has 303 files, 289 passed and 14 skipped, with 1153 passed tests and 101 skipped tests. The earlier 2026-11-22 no-red statement for the web lane is superseded. The same 2026-12-24 branch refreshed 79 `snapshots/web` UI reference snapshots under the operator's decision. The baseline debt is test-only.
 
 ### Model picker modal vs menu selector (54 skipped cases)
 
@@ -56,7 +56,7 @@ These cases fail on persisted JSONL streams, recorded event arrays or related fi
 
 ### Persisted JSONL comparison and replay fixture consumption
 
-The remaining pre-existing suite-level checks are skipped locally at the fixture owner; no `.jsonl` file and no product file changed. `compareReplaySession: false` is set in 15 files:
+The remaining pre-existing suite-level checks are skipped locally at the fixture owner; no `.jsonl` file and no product file changed. This change adds `compareReplaySession: false` in 14 files:
 
 - `approval-composer.e2e.ts`
 - `changed-files-turn.e2e.ts`
@@ -70,15 +70,14 @@ The remaining pre-existing suite-level checks are skipped locally at the fixture
 - `ptc-escalation.e2e.ts`
 - `question-composer-recommended.e2e.ts`
 - `standalone-string-editor.e2e.ts`
-- `steering.e2e.ts`
 - `web-search-round.e2e.ts`
 - `present-svg.e2e.ts`
 
-`skipReplayFixtureConsumption: true` is set in `deepseek-messages-chat.e2e.ts` and `feedback-release.e2e.ts`; `feedback-release.e2e.ts` already used `compareReplaySession: false`. Of these 16 files, `deepseek-messages-chat.e2e.ts` and `feedback-release.e2e.ts` also carry the skipped tests above; the other 14 have no newly skipped tests.
+Across `apps/web/tests`, 45 files carry `compareReplaySession: false`; the other 31 are pre-existing. `steering.e2e.ts` is one of the pre-existing files. `skipReplayFixtureConsumption: true` is set in 2 files total, both added here: `deepseek-messages-chat.e2e.ts` and `feedback-release.e2e.ts`; the latter already used `compareReplaySession: false`. The 14 compare files and the 2 skip files form 15 distinct files with at least one new option. Of these 15, `deepseek-messages-chat.e2e.ts` and `feedback-release.e2e.ts` also carry the skipped tests above; the other 13 have no newly skipped tests.
 
 ### beforeAll setup timeout (8 skipped cases)
 
-`file-upload-round.e2e.ts` times out in its pre-existing `beforeAll` while waiting for the fixture workspace card; Vitest reports all eight tests as skipped because the hook fails and the file is red. All eight tests are explicitly marked `it.skip`, so the suite hooks do not run and no active tests are lost.
+`file-upload-round.e2e.ts` has a pre-existing `beforeAll` timeout while waiting for the fixture workspace card. Vitest reported these eight tests as skipped because the hook failed, and the file was red. All eight tests now carry an explicit `it.skip` with the reason; the failing hook no longer runs, and no active coverage is lost.
 
 The marker set covers 75 of the lane's 101 skipped tests: the 67 failures above plus `file-upload-round.e2e.ts`'s eight. The other 26 are existing unrelated skips. Remove each marker and option when the named selector, recorded fixture, skill catalog or replay fixture is repaired; the comment at each marker names the cause.
 

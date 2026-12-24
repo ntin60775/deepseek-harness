@@ -1,3 +1,8 @@
+// spec: docs/plans/subagent-route-visibility.md
+// invariant: direct child rows in the composer reference menu keep their live
+// label, and a cold child's recorded model route can be changed to
+// Vision-Exp/max and restored to DeepSeek-V4-Flash without changing the agent
+// default.
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -207,6 +212,7 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     const liveMenu = page.getByRole('listbox', { name: 'Trigger suggestions' })
     await writeComposerDraft(page, liveInput, '@')
     await liveMenu.getByText('Subagents', { exact: true }).waitFor({ timeout: 15_000 })
+    await liveMenu.getByRole('option', { name: new RegExp(LABEL) }).waitFor({ timeout: 15_000 })
     liveReferenceOptions = await liveMenu.getByRole('option').allTextContents()
     await page.keyboard.press('Escape')
     await writeComposerDraft(page, liveInput, '')
@@ -881,16 +887,25 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
     const defaults = scaffold.ctx.agentDefaultModel.currentSelection()
     const before = await readPersistedEvents(scaffold, childId)
     const trigger = page.getByRole('button', { name: /^Select model/ })
+    let modelChanged = false
     try {
       await observer.goto(page.url(), { waitUntil: 'load' })
       const observerTrigger = observer.getByRole('button', { name: /^Select model/ })
       await observerTrigger.waitFor({ timeout: 15_000 })
       await trigger.click()
       const picker = page.getByRole('dialog', { name: 'Model and reasoning effort', exact: true })
+      modelChanged = true
       await picker.getByRole('option', { name: /DeepSeek-V4-Flash-Vision-Exp/ }).click()
       await expect.poll(() => trigger.getAttribute('aria-label')).toContain('Vision-Exp')
       await expect.poll(() => observerTrigger.getAttribute('aria-label')).toContain('Vision-Exp')
-      await page.getByRole('group', { name: 'Effort', exact: true }).getByRole('button', { name: 'max', exact: true }).click()
+      // The model option closes the picker. During its closing transition the
+      // picker's row chips and the composer's effort chips both carry the
+      // Effort label; wait for the picker to leave before clicking max.
+      await expect.poll(() => picker.count(), { timeout: 10_000 }).toBe(0)
+      const effort = page.getByRole('group', { name: 'Effort', exact: true })
+        .getByRole('button', { name: 'max', exact: true })
+      await expect.poll(() => effort.count(), { timeout: 10_000 }).toBe(1)
+      await effort.click()
       await expect.poll(() => trigger.getAttribute('aria-label')).toContain('reasoning effort max')
       await expect.poll(() => observerTrigger.getAttribute('aria-label')).toContain('reasoning effort max')
       // Labels follow the in-memory Session; release follows the durability check.
@@ -910,10 +925,26 @@ describe('web e2e: persisted subagent conversation and human continuation', () =
       await page.getByRole('option', { name: /^Model/ }).click()
       await page.getByRole('option', { name: 'DeepSeek-V4-Flash', exact: true }).click()
       await expect.poll(() => trigger.getAttribute('aria-label')).toBe('Select model, current DeepSeek-V4-Flash')
+      modelChanged = false
       await expect.poll(() => observerTrigger.getAttribute('aria-label')).toBe('Select model, current DeepSeek-V4-Flash')
       await expect.poll(() => scaffold.ctx.agents.get(childId), { timeout: 10_000 }).toBeUndefined()
       expect(scaffold.ctx.agentDefaultModel.currentSelection()).toEqual(defaults)
-    } finally { await observer.close() }
+    } finally {
+      try {
+        if (modelChanged) {
+          // A failed selection must not leave the child on Vision-Exp for the
+          // following aria goldens; restore the child through the Host.
+          await page.keyboard.press('Escape')
+          await scaffold.ctx.subagents.selectModelByUser({
+            childSessionId: childId,
+            provider: 'deepseek-official',
+            model: 'deepseek-v4-flash',
+          }, new AbortController().signal)
+        }
+      } finally {
+        await observer.close()
+      }
+    }
   })
 
   it('continues through FIFO follow-up admission and receives the child follow events', async () => {

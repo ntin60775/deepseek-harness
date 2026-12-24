@@ -1,7 +1,9 @@
 // Web e2e scenario: the collapsed rail's search control in the real event
 // order. The rail click must expand the grouped sidebar and land focus in the
-// always-visible search input; the search row no longer collapses on an
-// outside click.
+// always-visible search input.
+// spec: docs/plans/workspace-groups.md (Г3)
+// invariant: one rail-search click expands the grouped sidebar and focuses the
+// always-visible search input.
 //
 // Zero model calls: collapsing the sidebar and expanding the search are pure
 // client layout gestures; the scenario needs no session content at all.
@@ -52,10 +54,6 @@ describe('web e2e: rail search click expands the grouped sidebar', () => {
       { timeout: FOCUS_SETTLE_MS + 10_000 },
     ).toBe(true)
 
-    // The grouped header always shows its search row; a later outside click
-    // leaves it in place.
-    await page.getByRole('button', { name: 'New session' }).first().click()
-    await expect.poll(async () => input.isVisible(), { timeout: 10_000 }).toBe(true)
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 })

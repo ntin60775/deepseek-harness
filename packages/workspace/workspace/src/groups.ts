@@ -49,7 +49,7 @@ export interface WorkspaceGroupsLayout {
 
 /** A group operation named an unknown group. */
 export class WorkspaceGroupNotFoundError extends
-  /* plain-error: pre-existing workspace domain validation error outside session-tabs scope */ Error {
+  /* plain-error: public workspace group domain error with structured fields */ Error {
   /** @param groupId - the unknown group id. */
   constructor(readonly groupId: GroupId) {
     super(`workspace group '${groupId}' does not exist`)
@@ -59,7 +59,7 @@ export class WorkspaceGroupNotFoundError extends
 
 /** A group title is empty, too long, or reserved for a synthetic group. */
 export class WorkspaceGroupInvalidTitleError extends
-  /* plain-error: pre-existing workspace domain validation error outside session-tabs scope */ Error {
+  /* plain-error: public workspace group domain error with structured fields */ Error {
   /**
    * @param title - the raw title that was rejected.
    * @param maxLength - the title length limit in code points.
@@ -72,7 +72,7 @@ export class WorkspaceGroupInvalidTitleError extends
 
 /** Another group already uses the requested title. */
 export class WorkspaceGroupNameConflictError extends
-  /* plain-error: pre-existing workspace domain validation error outside session-tabs scope */ Error {
+  /* plain-error: public workspace group domain error with structured fields */ Error {
   /** @param title - the trimmed conflicting title. */
   constructor(readonly title: string) {
     super(`workspace group title '${title}' is already in use`)
@@ -82,7 +82,7 @@ export class WorkspaceGroupNameConflictError extends
 
 /** A moveWorkspace request named an unknown Workspace, group, or anchor. */
 export class WorkspaceGroupMoveInvalidError extends
-  /* plain-error: pre-existing workspace domain validation error outside session-tabs scope */ Error {
+  /* plain-error: public workspace group domain error with structured fields */ Error {
   /**
    * @param workspaceId - the moved Workspace id.
    * @param groupId - target group id, or null for ungrouped.
@@ -100,7 +100,7 @@ export class WorkspaceGroupMoveInvalidError extends
 
 /** A moveGroup request named an unknown group or anchor. */
 export class WorkspaceGroupReorderInvalidError extends
-  /* plain-error: pre-existing workspace domain validation error outside session-tabs scope */ Error {
+  /* plain-error: public workspace group domain error with structured fields */ Error {
   /**
    * @param groupId - the moved group id.
    * @param beforeGroupId - optional anchor group id.
