@@ -12,7 +12,7 @@ import clsx from 'clsx'
 import {
   HoverCard, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, IconCloseFillRegular,
   IconDragHandleOutlineRegular, IconFolderCloseRegular, IconPlusOutlineRegular, IconProjectAddOutlineRegular,
-  IconSearchOutlineRegular, Tooltip,
+  IconSearchOutlineRegular, StateDot, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionSearchResultItem } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -81,6 +81,15 @@ function WorkspaceHoverContent({ label, cwd, createdAt, t }: {
   )
 }
 
+/** Non-interactive activity marker matching the session panel's ongoing status dot. */
+function ActivityIndicator({ label }: { label: string }) {
+  return (
+    <span className={css.activityIndicator} role="img" aria-label={label} title={label}>
+      <StateDot state="ongoing" size={16} appearance="segments" />
+    </span>
+  )
+}
+
 interface SpaceCardProps {
   workspace: WorkspaceView
   orderedIds: readonly WorkspaceId[]
@@ -107,7 +116,7 @@ interface SpaceCardProps {
   useWorkspaceAccess: WorkspaceGroupsBrowserProps['useWorkspaceAccess']
 }
 
-/** One Workspace card with counts, group menu, inline rename, drag wiring, and hover card. */
+/** One Workspace card with an activity indicator, total count, group menu, inline rename, drag wiring, and hover card. */
 function SpaceCard({
   workspace, orderedIds, groupId, selected, activeCount, visibleCount, canMoveWorkspace, editingRequested,
   spaceDrag, setSpaceDrag, clearGroupDrag, endDrag, moveSpace, onSelect, onStartRename, onCommitRename, onCancelRename,
@@ -207,12 +216,9 @@ function SpaceCard({
           </span>
         )}
       {activeCount > 0 && (
-        <span className={css.activeCount} title={t('group.activeSessions', { n: activeCount })}>
-          <span className={css.miniSpinner} aria-hidden="true" />
-          {activeCount}
-        </span>
+        <ActivityIndicator label={t('group.activeSessions', { n: activeCount })} />
       )}
-      <span className={css.count}>{visibleCount}</span>
+      <span className={css.count} title={t('group.sessionCount', { n: visibleCount })}>{visibleCount}</span>
       <span className={css.cardMenu}>
         {renderFactorySlot('contextMenu.button', {
           target: menuTarget,
@@ -817,10 +823,7 @@ export function WorkspaceGroupsBrowser({
           <span className={css.groupDot} aria-hidden="true" />
           <span className={css.groupName}>{looseTitle}</span>
           {activeCount > 0 && (
-            <span className={css.activeCount} title={t('group.activeSessions', { n: activeCount })}>
-              <span className={css.miniSpinner} aria-hidden="true" />
-              {activeCount}
-            </span>
+            <ActivityIndicator label={t('group.activeSessions', { n: activeCount })} />
           )}
           <span className={css.groupCount}>{looseSessions.length}</span>
         </div>

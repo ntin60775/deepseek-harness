@@ -325,14 +325,17 @@
   font-size: 12px;
 }
 
-.activeCount {
+.activityIndicator {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.activityIndicator svg[data-state='ongoing'] {
+  color: var(--dsw-alias-state-business-primary);
 }
 
 .miniSpinner {
