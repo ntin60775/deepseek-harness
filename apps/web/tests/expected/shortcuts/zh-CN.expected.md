@@ -55,6 +55,15 @@
         - button "修改关闭当前页面／窗口快捷键"
         - text: 关闭当前页面／窗口 ⌥ ⌘ W
       - listitem:
+        - button "修改下一个推理等级快捷键"
+        - text: 下一个推理等级 ⌥ ⌘ E
+      - listitem:
+        - button "修改上一个推理等级快捷键"
+        - text: 上一个推理等级 ⌥ ⇧ ⌘ E
+      - listitem:
+        - button "修改打开模型选择快捷键"
+        - text: 打开模型选择 ⌥ ⌘ M
+      - listitem:
         - button "修改切换已读/未读快捷键"
         - text: 切换已读/未读 ⇧ ⌘ U
   - region "消息输入":

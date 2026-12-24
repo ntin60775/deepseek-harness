@@ -545,6 +545,7 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
       "maxRetries": 5,
       "mode": "normal",
       "retryableCodes": [
+        "CONTENT_INSPECTION",
         "EMPTY_RESPONSE",
         "INVALID_TOOL_ARGUMENTS",
         "RATE_LIMIT",
@@ -579,6 +580,7 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
       "maxRetries": 5,
       "mode": "normal",
       "retryableCodes": [
+        "CONTENT_INSPECTION",
         "EMPTY_RESPONSE",
         "INVALID_TOOL_ARGUMENTS",
         "RATE_LIMIT",
