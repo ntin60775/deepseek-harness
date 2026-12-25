@@ -529,4 +529,73 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
     await closeRightPanel()
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
+
+  // spec: docs/plans/session-tabs-management.md (Г5)
+  it('switches and closes open tabs from the composer and shows the live tab shortcut in the all-tabs menu', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-shortcuts'))
+    await resetPanels()
+    const before = await cards().evaluateAll(elements => elements.map(element => element.getAttribute('data-session-id')))
+    for (const id of before.filter((value): value is string => value !== null).slice(5)) {
+      await page.locator(`[data-active-tab][data-session-id="${id}"] [data-tab-close]`).click()
+      await expect.poll(() => page.locator(`[data-active-tab][data-session-id="${id}"]`).count(), { timeout: 10_000 }).toBe(0)
+    }
+    await expect.poll(() => cards().count(), { timeout: 10_000 }).toBe(5)
+    const tabs = (await cards().evaluateAll(elements => elements.map(element => element.getAttribute('data-session-id'))))
+      .filter((value): value is string => value !== null)
+    expect(tabs).toHaveLength(5)
+    const selectedId = () => page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')
+    const focusComposer = async (): Promise<void> => {
+      const composer = page.locator('[data-composer-input][contenteditable="true"]').last()
+      await composer.waitFor({ timeout: 15_000 })
+      await composer.click()
+      await expect.poll(() => composer.evaluate(element => element === document.activeElement), { timeout: 10_000 }).toBe(true)
+      // Mirrors the keyboard adapter's editable-region predicate before each press.
+      expect(await composer.evaluate(element =>
+        element.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]') !== null)).toBe(true)
+    }
+
+    await page.locator(`[data-active-tab][data-session-id="${tabs[0]}"] [data-tab-main]`).click()
+    await expect.poll(selectedId, { timeout: 10_000 }).toBe(tabs[0])
+    await focusComposer()
+    await page.keyboard.press('Control+Alt+2')
+    await expect.poll(selectedId, { timeout: 10_000 }).toBe(tabs[1])
+
+    await page.locator(`[data-active-tab][data-session-id="${tabs[4]}"] [data-tab-main]`).click()
+    await expect.poll(selectedId, { timeout: 10_000 }).toBe(tabs[4])
+    await focusComposer()
+    await page.keyboard.press('Control+Alt+BracketRight')
+    await expect.poll(selectedId, { timeout: 10_000 }).toBe(tabs[0])
+    await focusComposer()
+    await page.keyboard.press('Control+Alt+BracketLeft')
+    await expect.poll(selectedId, { timeout: 10_000 }).toBe(tabs[4])
+
+    const closed = tabs[4]!
+    await focusComposer()
+    await page.keyboard.press('Control+Alt+Shift+KeyW')
+    await expect.poll(() => page.locator(`[data-active-tab][data-session-id="${closed}"]`).count(), { timeout: 10_000 }).toBe(0)
+    await expect.poll(() => cards().count(), { timeout: 10_000 }).toBe(4)
+    await expect.poll(selectedId, { timeout: 10_000 }).toBe(tabs[3])
+    const closedId = brandString<SessionId>(closed)
+    expect(scaffold.ctx.sessions.list().some(session => session.id === closedId)).toBe(true)
+    expect(scaffold.ctx.workspaceRegistry.archivedSessionIds.includes(closedId)).toBe(false)
+
+    await page.keyboard.press('Control+Slash')
+    const reference = page.getByRole('dialog', { name: 'Keyboard shortcuts', exact: true })
+    await reference.waitFor({ timeout: 10_000 })
+    const catalogRow = reference.getByRole('listitem').filter({ hasText: 'Go to tab 1' })
+    await expect.poll(() => catalogRow.locator('kbd').count(), { timeout: 10_000 }).toBeGreaterThan(0)
+    const catalogKeys = (await catalogRow.locator('kbd').allTextContents()).join('')
+    await page.keyboard.press('Escape')
+    await reference.waitFor({ state: 'hidden', timeout: 10_000 })
+    await allTabsButton().click()
+    const menu = page.locator('[role="menu"]')
+    await menu.waitFor({ timeout: 10_000 })
+    const firstItem = menu.getByRole('menuitem').first()
+    const menuKeys = (await firstItem.locator('kbd').allTextContents()).join('')
+    expect(menuKeys).not.toBe('')
+    expect(menuKeys).toBe(catalogKeys)
+    expect(await firstItem.getAttribute('aria-keyshortcuts')).not.toBeNull()
+    await page.keyboard.press('Escape')
+    expect(tripwire.pageErrors).toEqual([])
+  }, 180_000)
 })

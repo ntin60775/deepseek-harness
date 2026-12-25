@@ -97,6 +97,15 @@ export interface UiWorkspace {
    * whether existing text or attachments are kept, replaced, or followed by the prompt.
    */
   startSession(workspaceId?: WorkspaceId, options?: StartSessionOptions): void
+  /** Ordered open Session ids; persistent storage keeps `dsh.sessionTabs.v1` as a JSON string array. */
+  readonly openTabs: ObservableSnapshot<readonly SessionId[]>
+  /**
+   * Close one open tab without archiving or deleting its Session. Closing the
+   * active tab activates its right neighbor, then its left neighbor, or clears
+   * the main Session when it was the last open tab.
+   * @param sessionId - Session whose open tab closes.
+   */
+  closeTab(sessionId: SessionId): void
   /**
    * Archive a Session and clear it when it is the current selection.
    * @param sessionId - Session to archive.

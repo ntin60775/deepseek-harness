@@ -7,7 +7,7 @@ import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionListState, SessionSummary, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import { SessionForkError } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { ShortcutCommand, ShortcutGesture, ShortcutPlatform } from '@deepseek-ai/dsh-client-shortcuts/client'
+import type { ShortcutCommand, ShortcutCommandId, ShortcutGesture, ShortcutPlatform } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { PanelInfo, MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import { ShortcutRegistry } from '../../shortcuts/src/client/registry.ts'
 import { provideSessionStatus } from './session-status.client.ts'
@@ -24,7 +24,39 @@ const row = (id: string, main = false): SessionSummary => ({
   id: sid(id), title: id, displayTitle: id, cwd: `/workspace/${id}`, blank: false,
   running: false, updatedAt: 0, retainedBy: main ? { mainView: 1 } : {},
 })
-async function bench(runtime: 'web' | 'desktop' = 'desktop', platform: ShortcutPlatform = 'macos') {
+const SIX_PROFILES = [
+  'desktop:macos', 'desktop:windows', 'desktop:linux',
+  'web:macos', 'web:windows', 'web:linux',
+] as const
+const TAB_COMMAND_IDS = [
+  'session.tab1', 'session.tab2', 'session.tab3', 'session.tab4', 'session.tab5',
+  'session.tab6', 'session.tab7', 'session.tab8', 'session.tab9',
+  'session.nextTab', 'session.prevTab', 'session.closeTab',
+] as const
+/**
+ * Defaults copied from the real competing commands: `page.close` in
+ * `ui-sidebar-right/src/client/shortcuts.ts`, `sidebar.left.toggle` in
+ * `ui-layout/src/client/index.ts`, and `browser.new` in
+ * `ui-sidebar-browser/src/client/index.ts`. Their desktop defaults use the
+ * code with `primary`; `web:macos` and `web:windows` use `primary` + `alt`.
+ */
+function competingCommand(id: string, code: string): ShortcutCommand {
+  const desktop = { code, modifiers: ['primary'] } as const
+  const web = { code, modifiers: ['primary', 'alt'] } as const
+  return {
+    id: id as ShortcutCommandId, label: () => id, aliases: [],
+    defaults: {
+      'desktop:macos': desktop, 'desktop:windows': desktop, 'desktop:linux': desktop,
+      'web:macos': web, 'web:windows': web,
+    },
+    regions: ['page', 'editable', 'terminal'], modals: [], resolve: () => ({ status: 'pass' }),
+  }
+}
+async function bench(
+  runtime: 'web' | 'desktop' = 'desktop',
+  platform: ShortcutPlatform = 'macos',
+  options: { readonly competitors?: boolean } = {},
+) {
   const ctx = new Context()
   onTestFinished(async () => { await ctx.fiber.dispose() })
   const registry = new ShortcutRegistry(runtime, platform)
@@ -45,7 +77,10 @@ async function bench(runtime: 'web' | 'desktop' = 'desktop', platform: ShortcutP
   ctx.provide('sessions', { list, binding: (id: SessionId) => bindings.get(id) })
   const panelInfo = createSnapshotStore<PanelInfo>({ activePanelId: null })
   ctx.provide('layout', { panelInfo })
-  const workspaces = createSnapshotStore<{ readonly archivedSessionIds: readonly SessionId[] }>({ archivedSessionIds: [] })
+  const workspaces = createSnapshotStore<{
+    readonly archivedSessionIds: readonly SessionId[]
+    readonly items: readonly { readonly workspaceId: string; readonly sessionIds: readonly SessionId[] }[]
+  }>({ archivedSessionIds: [], items: [{ workspaceId: 'w', sessionIds: [sid('a'), sid('b')] }] })
   ctx.provide('workspaces', { list: workspaces } as never)
   const status = provideSessionStatus(ctx)
   const access = createSnapshotStore(true)
@@ -56,12 +91,19 @@ async function bench(runtime: 'web' | 'desktop' = 'desktop', platform: ShortcutP
   locale.register('workspace', { en, zh })
   locale.setLocale('en')
   ctx.provide('locale', locale)
+  const openTabs = createSnapshotStore<readonly SessionId[]>([sid('a'), sid('b')])
   const navigation = {
     startSession: vi.fn(), forkSession: vi.fn(async () => 'fork-child' as SessionId), archiveSession: vi.fn(async (_sessionId: SessionId) => {}),
+    openSession: vi.fn(), openTabs, closeTab: vi.fn(),
   }
   const controls = createWorkspaceShortcutControls()
   const reportForkFailure = vi.fn()
   const markSession = vi.fn()
+  if (options.competitors === true) {
+    registry.register(competingCommand('page.close', 'KeyW'))
+    registry.register(competingCommand('sidebar.left.toggle', 'KeyB'))
+    registry.register(competingCommand('browser.new', 'KeyT'))
+  }
   const fiber = ctx.plugin((scoped) => {
     installWorkspaceShortcuts(scoped, navigation, controls,
       (id) => { void navigation.archiveSession(id) }, reportForkFailure, markSession)
@@ -71,7 +113,7 @@ async function bench(runtime: 'web' | 'desktop' = 'desktop', platform: ShortcutP
     [sid('a')]: row('a', id === 'a'), [sid('b')]: row('b', id === 'b'),
   } }) }
   return { ctx, fiber, registry, commands, navigation, controls, reportForkFailure, list, directory,
-    select, history, loadOlder, panelInfo, status, access, markSession, workspaces }
+    select, history, loadOlder, panelInfo, status, access, markSession, workspaces, openTabs }
 }
 
 afterEach(() => { vi.restoreAllMocks() })
@@ -98,20 +140,178 @@ describe('workspace shortcut ownership', () => {
     expect(b.commands.get(id)!.modals).toContain('sidebar')
   })
 
+  // spec: docs/plans/session-tabs-management.md (Г5)
   it('registers commands with Desktop and Web defaults and removes registrations with the plugin', async () => {
     const b = await bench()
     expect(b.registry.catalog.getSnapshot().map(row => row.id)).toEqual([
       'session.new', 'session.search', 'workspace.add', 'session.rename', 'session.fork', 'session.archive',
-      'session.toggleRead',
+      'session.toggleRead', 'session.tab1', 'session.tab2', 'session.tab3', 'session.tab4', 'session.tab5',
+      'session.tab6', 'session.tab7', 'session.tab8', 'session.tab9',
+      'session.nextTab', 'session.prevTab', 'session.closeTab',
     ])
     expect(b.registry.catalog.getSnapshot().every(row => row.keys.length > 0)).toBe(true)
     const web = await bench('web')
     expect(web.registry.catalog.getSnapshot().map(row => row.aria)).toEqual([
       'Alt+Meta+N', 'Alt+Meta+K', 'Alt+Meta+O', 'Alt+Meta+G', 'Shift+Meta+F', 'Alt+Meta+A',
-      'Shift+Meta+U',
+      'Shift+Meta+U', 'Alt+Meta+1', 'Alt+Meta+2', 'Alt+Meta+3', 'Alt+Meta+4', 'Alt+Meta+5',
+      'Alt+Meta+6', 'Alt+Meta+7', 'Alt+Meta+8', 'Alt+Meta+9',
+      'Alt+Meta+]', 'Alt+Meta+[', 'Alt+Shift+Meta+W',
     ])
+    for (const id of TAB_COMMAND_IDS) {
+      const command = b.commands.get(id)!
+      expect(command.regions).toEqual(['page', 'editable'])
+      expect(Object.keys(command.defaults).sort()).toEqual([...SIX_PROFILES].sort())
+    }
+    for (let number = 1; number <= 9; number++) {
+      const command = b.commands.get(`session.tab${number}`)!
+      expect(command.label()).toBe(`Go to tab ${number}`)
+      expect(command.aliases).toEqual([`session tab ${number}`])
+    }
+    expect(b.commands.get('session.nextTab')!.label()).toBe('Next tab')
+    expect(b.commands.get('session.nextTab')!.aliases).toEqual(['next session tab'])
+    expect(b.commands.get('session.prevTab')!.label()).toBe('Previous tab')
+    expect(b.commands.get('session.prevTab')!.aliases).toEqual(['previous session tab'])
+    expect(b.commands.get('session.closeTab')!.label()).toBe('Close tab')
+    expect(b.commands.get('session.closeTab')!.aliases).toEqual(['close session tab'])
     await b.fiber.dispose()
     expect(b.registry.catalog.getSnapshot()).toEqual([])
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г5)
+  it.each([
+    { runtime: 'web', platform: 'macos' }, { runtime: 'web', platform: 'windows' },
+    { runtime: 'web', platform: 'linux' }, { runtime: 'desktop', platform: 'macos' },
+    { runtime: 'desktop', platform: 'windows' }, { runtime: 'desktop', platform: 'linux' },
+  ] as const)('registers the twelve tab commands on $runtime/$platform beside the real competing defaults', async ({ runtime, platform }) => {
+    const b = await bench(runtime, platform, { competitors: true })
+    const catalog = b.registry.catalog.getSnapshot()
+    for (const id of TAB_COMMAND_IDS) {
+      const row = catalog.find(candidate => candidate.id === id)
+      expect(row).toBeDefined()
+      expect(row?.binding).not.toBeNull()
+      expect(row?.keys.length ?? 0).toBeGreaterThan(0)
+      expect(row?.issue).toBeNull()
+    }
+    const tab1 = catalog.find(candidate => candidate.id === 'session.tab1')
+    expect(tab1?.aria).toBe(platform === 'macos' ? 'Alt+Meta+1' : 'Control+Alt+1')
+    const close = catalog.find(candidate => candidate.id === 'session.closeTab')
+    expect(close?.aria).toBe(platform === 'macos' ? 'Alt+Shift+Meta+W' : 'Control+Alt+Shift+W')
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г5)
+  it.each([
+    { runtime: 'web', platform: 'macos', passes: true }, { runtime: 'web', platform: 'windows', passes: true },
+    { runtime: 'web', platform: 'linux', passes: true }, { runtime: 'desktop', platform: 'linux', passes: true },
+    { runtime: 'desktop', platform: 'windows', passes: false }, { runtime: 'desktop', platform: 'macos', passes: false },
+  ] as const)('keeps the terminal region contract for tab gestures on $runtime/$platform', async ({ runtime, platform, passes }) => {
+    const b = await bench(runtime, platform, { competitors: true })
+    b.openTabs.set([sid('a'), sid('b')])
+    b.select('a')
+    const primary = { meta: platform === 'macos', control: platform !== 'macos' }
+    const gestures = [
+      key('Digit2', { ...primary, alt: true }),
+      key('BracketRight', { ...primary, alt: true }),
+      key('KeyW', { ...primary, alt: true, shift: true }),
+    ]
+    for (const gesture of gestures) {
+      const consume = vi.fn()
+      const result = b.registry.dispatch(gesture, { ...context, region: 'terminal' }, consume)
+      if (passes) {
+        expect(result).toEqual({ status: 'pass' })
+        expect(consume).not.toHaveBeenCalled()
+      } else {
+        expect(result.status).toBe('handled')
+        expect(consume).toHaveBeenCalledOnce()
+      }
+    }
+    if (passes) {
+      expect(b.navigation.openSession).not.toHaveBeenCalled()
+      expect(b.navigation.closeTab).not.toHaveBeenCalled()
+    } else {
+      expect(b.navigation.openSession).toHaveBeenCalledWith(sid('b'))
+      expect(b.navigation.closeTab).toHaveBeenCalledExactlyOnceWith(sid('a'))
+    }
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г5)
+  it('resolves numbered tab commands from the current open tabs and blocks missing numbers and empty lists', async () => {
+    const b = await bench()
+    b.openTabs.set([sid('a'), sid('b'), sid('c')])
+    const resolution = b.commands.get('session.tab2')!.resolve(context)
+    expect(resolution.status).toBe('handled')
+    if (resolution.status === 'handled') resolution.run()
+    expect(b.navigation.openSession).toHaveBeenCalledExactlyOnceWith(sid('b'))
+
+    const missing = b.commands.get('session.tab4')!.resolve(context)
+    expect(missing).toMatchObject({ status: 'blocked', reason: 'Session tab not found' })
+    expect(missing.status === 'blocked' ? missing.reason : '').not.toBe('shortcut.tabMissing')
+
+    b.openTabs.set([])
+    for (const id of ['session.tab1', 'session.nextTab', 'session.prevTab', 'session.closeTab']) {
+      const blocked = b.commands.get(id)!.resolve(context)
+      expect(blocked).toMatchObject({ status: 'blocked', reason: en['shortcut.noSession'] })
+      expect(blocked.status === 'blocked' ? blocked.reason : '').not.toBe('shortcut.noSession')
+    }
+    expect(b.navigation.openSession).toHaveBeenCalledOnce()
+    expect(b.navigation.closeTab).not.toHaveBeenCalled()
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г5)
+  it('cycles next and previous tabs and selects an edge when no active tab is in the list', async () => {
+    const b = await bench()
+    const setMain = (active: string | undefined): void => {
+      b.list.set({
+        ...b.list.getSnapshot(),
+        byId: Object.fromEntries(['a', 'b', 'c'].map(id => [sid(id), row(id, id === active)])),
+      })
+    }
+    const invoke = (id: string): void => {
+      const resolution = b.commands.get(id)!.resolve(context)
+      expect(resolution.status).toBe('handled')
+      if (resolution.status === 'handled') resolution.run()
+    }
+    b.openTabs.set([sid('a'), sid('b'), sid('c')])
+    setMain('b')
+    invoke('session.nextTab')
+    expect(b.navigation.openSession).toHaveBeenLastCalledWith(sid('c'))
+    setMain('c')
+    invoke('session.nextTab')
+    expect(b.navigation.openSession).toHaveBeenLastCalledWith(sid('a'))
+    setMain('a')
+    invoke('session.prevTab')
+    expect(b.navigation.openSession).toHaveBeenLastCalledWith(sid('c'))
+
+    setMain(undefined)
+    invoke('session.nextTab')
+    expect(b.navigation.openSession).toHaveBeenLastCalledWith(sid('a'))
+    invoke('session.prevTab')
+    expect(b.navigation.openSession).toHaveBeenLastCalledWith(sid('c'))
+
+    setMain('b')
+    b.openTabs.set([sid('c'), sid('a')])
+    invoke('session.nextTab')
+    expect(b.navigation.openSession).toHaveBeenLastCalledWith(sid('c'))
+    invoke('session.prevTab')
+    expect(b.navigation.openSession).toHaveBeenLastCalledWith(sid('a'))
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г5)
+  it('closes the active Session tab only when it is open and never archives or deletes it', async () => {
+    const b = await bench()
+    b.select('a')
+    b.openTabs.set([sid('a'), sid('b')])
+    const resolution = b.commands.get('session.closeTab')!.resolve(context)
+    expect(resolution.status).toBe('handled')
+    if (resolution.status === 'handled') resolution.run()
+    expect(b.navigation.closeTab).toHaveBeenCalledExactlyOnceWith(sid('a'))
+    expect(b.navigation.archiveSession).not.toHaveBeenCalled()
+
+    b.select('a')
+    b.openTabs.set([sid('b')])
+    const blocked = b.commands.get('session.closeTab')!.resolve(context)
+    expect(blocked).toMatchObject({ status: 'blocked', reason: en['shortcut.noSession'] })
+    if (blocked.status === 'handled') blocked.run()
+    expect(b.navigation.closeTab).toHaveBeenCalledOnce()
   })
 
   it.each([
@@ -278,9 +478,9 @@ it('blocks reading shortcuts while unavailable or outside the main Conversation 
   b.panelInfo.set({ activePanelId: 'plugins' as MainPanelId })
   expect(command.resolve(context)).toMatchObject({ status: 'blocked', reason: en['shortcut.closePanel'] })
   b.panelInfo.set({ activePanelId: null })
-  b.workspaces.set({ archivedSessionIds: [sid('a')] })
+  b.workspaces.set({ archivedSessionIds: [sid('a')], items: [] })
   expect(command.resolve(context)).toMatchObject({ status: 'blocked', reason: en['shortcut.archivedReading'] })
-  b.workspaces.set({ archivedSessionIds: [] })
+  b.workspaces.set({ archivedSessionIds: [], items: [] })
   b.list.set({ ...b.list.getSnapshot(), byId: { [sid('a')]: { ...row('a', true), blank: true } } })
   expect(command.resolve(context)).toMatchObject({ status: 'blocked', reason: en['shortcut.noSession'] })
   b.select('none')

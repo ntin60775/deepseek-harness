@@ -22,7 +22,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { SyncedConfig } from '@deepseek-ai/dsh-client-config/types'
 import type { WorkspaceNavigationConfig } from '../types.ts'
 import type { RemoteHostFacts } from '@deepseek-ai/dsh-api-remotes/client'
-import type { ISessions, SessionForkError } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { ISessions, SessionForkError, SessionTarget } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {
   GroupId, IWorkspaces, IWorkspaceGroups, SessionActivity, WorkspaceArchiveError, WorkspaceId, WorkspaceSnapshot,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -238,6 +238,12 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     const state = sessionPanel.getSnapshot()
     if (state.spaceId !== spaceId) sessionPanel.set({ ...state, spaceId })
   }
+  const openTab = (target: SessionTarget): void => {
+    const sessionId = typeof target === 'string' ? target : target.sessionId
+    const workspace = workspaces.list.getSnapshot().items.find(row => row.sessionIds.includes(sessionId))
+    selectSessionSpace(workspace?.workspaceId ?? LOOSE_SPACE_KEY)
+    uiWorkspace.openSession(target)
+  }
   const setGroupEditTarget: WorkspaceGroupsBrowserInjected['setGroupEditTarget'] = (groupId) => {
     groupEditTarget.set(groupId)
   }
@@ -330,8 +336,14 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const deleteInjected = (): DeleteSessionInjected => ({
     requestDeleteSession: (sessionId, displayTitle) => { deleteRequest.set({ sessionId, displayTitle }) },
   })
-  installWorkspaceShortcuts(ctx, uiWorkspace, shortcutControls, archiveInjected().archiveSession,
-    (reason) => { notify({ kind: 'shortcutForkFailed', reason }) }, markSession)
+  installWorkspaceShortcuts(ctx, {
+    startSession: (workspaceId, options) => { uiWorkspace.startSession(workspaceId, options) },
+    forkSession: (sessionId, onCreated, options) => uiWorkspace.forkSession(sessionId, onCreated, options),
+    openSession: openTab,
+    openTabs: uiWorkspace.openTabs,
+    closeTab: (sessionId) => { uiWorkspace.closeTab(sessionId) },
+  }, shortcutControls, archiveInjected().archiveSession,
+  (reason) => { notify({ kind: 'shortcutForkFailed', reason }) }, markSession)
   const archiveConfirmInjected = (): SessionArchiveConfirmInjected => ({
     hooks: { archiveRequest },
     settleSessionArchive: () => { archiveRequest.set(null) },
@@ -562,7 +574,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     notifyArchivedNotOpenable: () => { notify({ kind: 'archivedNotOpenable' }) },
   })
   const activeTabsInjected = (): ActiveTabsInjected => ({
-    hooks: { workspaceGroups: workspaceGroups.list, openTabs: uiWorkspace.openTabs },
+    hooks: { workspaceGroups: workspaceGroups.list, openTabs: uiWorkspace.openTabs, shortcuts: ctx.shortcuts.catalog },
     openSession,
     selectSessionSpace,
     closeTab: (sessionId) => { uiWorkspace.closeTab(sessionId) },

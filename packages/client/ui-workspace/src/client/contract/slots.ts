@@ -356,6 +356,8 @@ export interface ActiveTabsInjected {
     workspaceGroups: HostObservable<WorkspaceGroupsSnapshot>
     /** Ordered open Session ids owned by the navigation service. */
     openTabs: HostObservable<readonly SessionId[]>
+    /** Localized command catalog used for the live tab shortcut hints. */
+    shortcuts: HostObservable<readonly ShortcutCatalogEntry[]>
   }
   /** Open a Session, returning the main area to its Conversation without opening the session panel. */
   openSession: (sessionId: SessionId) => void

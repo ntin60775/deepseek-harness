@@ -2,10 +2,12 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionForkError } from '@deepseek-ai/dsh-api-session-controller/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { ShortcutCommand, ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
+import type { ShortcutBinding, ShortcutCommand, ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { UiWorkspace } from './navigation.ts'
+import { activeTabSessionId } from './groups.ts'
+import type { WorkspaceKey } from './locales.ts'
 
 /** Transient requests consumed by the existing workspace browser. */
 export interface WorkspaceShortcutState {
@@ -49,8 +51,10 @@ export function createWorkspaceShortcutControls(): WorkspaceShortcutControls {
 /**
  * Register navigation commands against the existing workspace owner.
  * Rename requires a nonblank main Conversation with no modal other than the navigation drawer obscuring it.
+ * Tab commands read the current open-tab list; switching tabs opens the tab's Session through
+ * the supplied navigation path, which also selects that tab's owning panel space.
  * @param ctx - plugin context with the shortcut, locale, and model services.
- * @param navigation - session creation and forking from the pointer controls' navigation service.
+ * @param navigation - session creation and forking plus the open-tab list, tab closing, and tab opening from the workspace owner.
  * @param controls - browser-owned opening requests.
  * @param archiveSession - shared archive action, including running-work confirmation and notices.
  * @param reportForkFailure - publish a classified failure through the frame-wide notice channel.
@@ -58,7 +62,7 @@ export function createWorkspaceShortcutControls(): WorkspaceShortcutControls {
  */
 export function installWorkspaceShortcuts(
   ctx: Context,
-  navigation: Pick<UiWorkspace, 'startSession' | 'forkSession'>,
+  navigation: Pick<UiWorkspace, 'startSession' | 'forkSession' | 'openSession' | 'openTabs' | 'closeTab'>,
   controls: ReturnType<typeof createWorkspaceShortcutControls>,
   archiveSession: (sessionId: SessionId) => void,
   reportForkFailure: (reason: 'unavailable' | 'failed') => void,
@@ -77,6 +81,17 @@ export function installWorkspaceShortcuts(
         'desktop:macos': { code, modifiers }, 'desktop:windows': { code, modifiers }, 'desktop:linux': { code, modifiers },
         'web:macos': { code, modifiers: webModifiers }, 'web:windows': { code, modifiers: webModifiers },
       },
+      regions: ['page', 'editable'], modals: ['sidebar'], resolve,
+    }), `ui-workspace: ${id}`)
+  }
+  const registerTab = (id: string, label: () => string, aliases: string[], code: string,
+    modifiers: ('primary' | 'alt' | 'shift')[], resolve: ShortcutCommand['resolve']): void => {
+    const defaults: Record<keyof ShortcutCommand['defaults'], ShortcutBinding> = {
+      'desktop:macos': { code, modifiers }, 'desktop:windows': { code, modifiers }, 'desktop:linux': { code, modifiers },
+      'web:macos': { code, modifiers }, 'web:windows': { code, modifiers }, 'web:linux': { code, modifiers },
+    }
+    ctx.effect(() => ctx.shortcuts.register({
+      id: id as ShortcutCommandId, label, aliases, defaults,
       regions: ['page', 'editable'], modals: ['sidebar'], resolve,
     }), `ui-workspace: ${id}`)
   }
@@ -143,4 +158,54 @@ export function installWorkspaceShortcuts(
       return { status: 'handled', run: () => { markSession(target.id, !unread) } }
     },
   }), 'ui-workspace: session.toggleRead')
+
+  const resolveTab = (number: number): ReturnType<ShortcutCommand['resolve']> => {
+    const tabs = navigation.openTabs.getSnapshot()
+    if (tabs.length === 0) return { status: 'blocked', reason: t('shortcut.noSession') }
+    const target = tabs[number - 1]
+    return target === undefined
+      ? { status: 'blocked', reason: t('shortcut.tabMissing') }
+      : { status: 'handled', run: () => { navigation.openSession(target) } }
+  }
+  const resolveStep = (direction: 1 | -1): ReturnType<ShortcutCommand['resolve']> => {
+    const tabs = navigation.openTabs.getSnapshot()
+    if (tabs.length === 0) return { status: 'blocked', reason: t('shortcut.noSession') }
+    const active = activeTabSessionId(ctx.sessions.list.getSnapshot(), tabs)
+    const index = active === undefined ? undefined : tabs.indexOf(active)
+    const target = index === undefined
+      ? tabs[direction === 1 ? 0 : tabs.length - 1]
+      : tabs[(index + direction + tabs.length) % tabs.length]
+    return target === undefined
+      ? { status: 'blocked', reason: t('shortcut.noSession') }
+      : { status: 'handled', run: () => { navigation.openSession(target) } }
+  }
+  const resolveClose = (): ReturnType<ShortcutCommand['resolve']> => {
+    const tabs = navigation.openTabs.getSnapshot()
+    if (tabs.length === 0) return { status: 'blocked', reason: t('shortcut.noSession') }
+    const target = current()
+    if (target === undefined || !tabs.includes(target.id)) {
+      return { status: 'blocked', reason: t('shortcut.noSession') }
+    }
+    return { status: 'handled', run: () => { navigation.closeTab(target.id) } }
+  }
+  const tabShortcuts = [
+    { label: 'shortcut.tab1', alias: 'shortcut.tab1.alias', code: 'Digit1' },
+    { label: 'shortcut.tab2', alias: 'shortcut.tab2.alias', code: 'Digit2' },
+    { label: 'shortcut.tab3', alias: 'shortcut.tab3.alias', code: 'Digit3' },
+    { label: 'shortcut.tab4', alias: 'shortcut.tab4.alias', code: 'Digit4' },
+    { label: 'shortcut.tab5', alias: 'shortcut.tab5.alias', code: 'Digit5' },
+    { label: 'shortcut.tab6', alias: 'shortcut.tab6.alias', code: 'Digit6' },
+    { label: 'shortcut.tab7', alias: 'shortcut.tab7.alias', code: 'Digit7' },
+    { label: 'shortcut.tab8', alias: 'shortcut.tab8.alias', code: 'Digit8' },
+    { label: 'shortcut.tab9', alias: 'shortcut.tab9.alias', code: 'Digit9' },
+  ] as const satisfies readonly { readonly label: WorkspaceKey; readonly alias: WorkspaceKey; readonly code: string }[]
+  tabShortcuts.forEach(({ label, alias, code }, index) => {
+    registerTab(`session.tab${index + 1}`, () => t(label), [t(alias)], code, ['primary', 'alt'], () => resolveTab(index + 1))
+  })
+  registerTab('session.nextTab', () => t('shortcut.nextTab'), [t('shortcut.nextTab.alias')], 'BracketRight',
+    ['primary', 'alt'], () => resolveStep(1))
+  registerTab('session.prevTab', () => t('shortcut.prevTab'), [t('shortcut.prevTab.alias')], 'BracketLeft',
+    ['primary', 'alt'], () => resolveStep(-1))
+  registerTab('session.closeTab', () => t('shortcut.closeTab'), [t('shortcut.closeTab.alias')], 'KeyW',
+    ['primary', 'alt', 'shift'], resolveClose)
 }

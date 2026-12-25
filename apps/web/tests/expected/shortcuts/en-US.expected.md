@@ -64,6 +64,42 @@
         - button "Edit shortcut for Open model picker"
         - text: Open model picker Ctrl + Alt + M
       - listitem:
+        - button "Edit shortcut for Close tab"
+        - text: Close tab Ctrl + Alt + Shift + W
+      - listitem:
+        - button "Edit shortcut for Next tab"
+        - text: Next tab Ctrl + Alt + ]
+      - listitem:
+        - button "Edit shortcut for Previous tab"
+        - text: Previous tab Ctrl + Alt + [
+      - listitem:
+        - button "Edit shortcut for Go to tab 1"
+        - text: Go to tab 1 Ctrl + Alt + 1
+      - listitem:
+        - button "Edit shortcut for Go to tab 2"
+        - text: Go to tab 2 Ctrl + Alt + 2
+      - listitem:
+        - button "Edit shortcut for Go to tab 3"
+        - text: Go to tab 3 Ctrl + Alt + 3
+      - listitem:
+        - button "Edit shortcut for Go to tab 4"
+        - text: Go to tab 4 Ctrl + Alt + 4
+      - listitem:
+        - button "Edit shortcut for Go to tab 5"
+        - text: Go to tab 5 Ctrl + Alt + 5
+      - listitem:
+        - button "Edit shortcut for Go to tab 6"
+        - text: Go to tab 6 Ctrl + Alt + 6
+      - listitem:
+        - button "Edit shortcut for Go to tab 7"
+        - text: Go to tab 7 Ctrl + Alt + 7
+      - listitem:
+        - button "Edit shortcut for Go to tab 8"
+        - text: Go to tab 8 Ctrl + Alt + 8
+      - listitem:
+        - button "Edit shortcut for Go to tab 9"
+        - text: Go to tab 9 Ctrl + Alt + 9
+      - listitem:
         - button "Edit shortcut for Toggle read/unread"
         - text: Toggle read/unread Ctrl + Shift + U
   - region "Message input":

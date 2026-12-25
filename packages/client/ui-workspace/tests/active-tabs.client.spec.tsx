@@ -24,6 +24,7 @@ import type {
 import type { SessionStatus, SessionStatusSnapshot } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { SessionPendingInteraction } from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import { zh as commonZh } from '@deepseek-ai/dsh-client-locale/src/locales/zh.ts'
 import { en as commonEn } from '@deepseek-ai/dsh-client-locale/src/locales/en.ts'
 import { ru as commonRu } from '@deepseek-ai/dsh-client-locale/src/locales/ru.ts'
@@ -92,12 +93,14 @@ function mount(options: {
   menuAvailable?: boolean
   contextMenuOpen?: (target: ContextMenuTarget, point: MenuPoint, opener?: string) => void
   useSessionAccess?: ActiveTabsProps['useSessionAccess']
+  shortcuts?: readonly ShortcutCatalogEntry[]
 } = {}) {
   const sessions = createSnapshotStore<SessionListState>(sessionState(options.sessions ?? [], options.phase ?? 'ready'))
   const workspaces = createSnapshotStore<WorkspaceSnapshot>(workspaceState(options.workspaces ?? [], options.archived))
   const statuses = createSnapshotStore<SessionStatusSnapshot>(options.statuses ?? new Map())
   const groups = createSnapshotStore<WorkspaceGroupsSnapshot>(groupsState(options.layout ?? { groups: [], ungroupedWorkspaceIds: [] }))
   const openTabs = createSnapshotStore<readonly SessionId[]>((options.openTabs ?? []).map(sid))
+  const shortcuts = createSnapshotStore<readonly ShortcutCatalogEntry[]>(options.shortcuts ?? [])
   const openSession = vi.fn()
   const selectSessionSpace = vi.fn()
   const closeTab = vi.fn()
@@ -125,12 +128,13 @@ function mount(options: {
       </button>
     )
   }) as ActiveTabsProps['renderFactorySlot']
-  const props: ActiveTabsProps = {
+  const props = {
     useSessions: bindSnapshotSelector(sessions),
     useSessionStatus: bindSnapshotSelector(statuses),
     useWorkspaces: bindSnapshotSelector(workspaces),
     useWorkspaceGroups: bindSnapshotSelector(groups),
     useOpenTabs: bindSnapshotSelector(openTabs),
+    useShortcuts: bindSnapshotSelector(shortcuts),
     ...allowAllAccess,
     ...options.useSessionAccess === undefined ? {} : { useSessionAccess: options.useSessionAccess },
     useSessionRetainInfo: () => undefined,
@@ -146,10 +150,10 @@ function mount(options: {
     requestDeleteSession,
     startSession,
     t: options.translate ?? t,
-  }
+  } as ActiveTabsProps
   const view = render(<ActiveTabs {...props} />)
   return {
-    view, props, sessions, workspaces, statuses, groups, openTabs, openSession, selectSessionSpace, closeTab,
+    view, props, sessions, workspaces, statuses, groups, openTabs, shortcuts, openSession, selectSessionSpace, closeTab,
     archiveSession, requestDeleteSession, startSession, factoryCalls,
   }
 }
@@ -833,6 +837,58 @@ describe('Open session tab strip', () => {
     } finally {
       if (original === undefined) Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
       else Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)
+    }
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г5)
+  it('shows live catalog tab shortcuts in the first nine menu rows and card titles only when keys exist', () => {
+    const sessions = Array.from({ length: 10 }, (_, index) =>
+      summary(`s${index + 1}`, 100 - index, { title: `Tab ${index + 1}` }))
+    const shortcuts: ShortcutCatalogEntry[] = Array.from({ length: 9 }, (_, index) => {
+      const keys = index === 7 ? [] : ['Alt', 'Meta', String(index + 1)]
+      return {
+        id: `session.tab${index + 1}` as ShortcutCatalogEntry['id'],
+        label: `Go to tab ${index + 1}`,
+        aliases: [],
+        keys,
+        aria: keys.length === 0 ? undefined : `Alt+Meta+${index + 1}`,
+        binding: keys.length === 0 ? null : { code: `Digit${index + 1}`, modifiers: ['alt', 'meta'] },
+        modified: false,
+        conflicts: [],
+        issue: null,
+      }
+    })
+    mount({
+      workspaces: [workspace('w', sessions.map(session => session.id))],
+      sessions,
+      openTabs: sessions.map(session => session.id),
+      shortcuts,
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+    })
+    const component = readFileSync(
+      resolve(process.cwd(), 'packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx'), 'utf8',
+    )
+    expect(component).not.toMatch(/Ctrl\+Alt\+/)
+    for (let index = 0; index < 10; index++) {
+      const title = tabButton(`s${index + 1}`).getAttribute('title') ?? ''
+      if (index < 7 || index === 8) expect(title).toContain(`AltMeta${index + 1}`)
+      else expect(title).not.toContain('AltMeta')
+    }
+    fireEvent.click(screen.getByRole('button', { name: t('tab.menu') }))
+    const menu = document.querySelector<HTMLElement>('[role="menu"]')
+    expect(menu).not.toBeNull()
+    const items = within(menu!).getAllByRole('menuitem')
+    expect(items).toHaveLength(10)
+    for (let index = 0; index < 10; index++) {
+      const item = items[index]!
+      const kbd = [...item.querySelectorAll('kbd')].map(node => node.textContent)
+      if (index < 7 || index === 8) {
+        expect(item.getAttribute('aria-keyshortcuts')).toBe(`Alt+Meta+${index + 1}`)
+        expect(kbd).toEqual(['Alt', 'Meta', String(index + 1)])
+      } else {
+        expect(item.getAttribute('aria-keyshortcuts')).toBeNull()
+        expect(kbd).toEqual([])
+      }
     }
   })
 })

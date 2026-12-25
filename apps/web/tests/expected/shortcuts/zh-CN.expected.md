@@ -64,6 +64,42 @@
         - button "修改打开模型选择快捷键"
         - text: 打开模型选择 ⌥ ⌘ M
       - listitem:
+        - button "修改关闭会话标签快捷键"
+        - text: 关闭会话标签 ⌥ ⇧ ⌘ W
+      - listitem:
+        - button "修改下一个会话标签快捷键"
+        - text: 下一个会话标签 ⌥ ⌘ ]
+      - listitem:
+        - button "修改上一个会话标签快捷键"
+        - text: 上一个会话标签 ⌥ ⌘ [
+      - listitem:
+        - button "修改转到会话标签 1快捷键"
+        - text: 转到会话标签 1 ⌥ ⌘ 1
+      - listitem:
+        - button "修改转到会话标签 2快捷键"
+        - text: 转到会话标签 2 ⌥ ⌘ 2
+      - listitem:
+        - button "修改转到会话标签 3快捷键"
+        - text: 转到会话标签 3 ⌥ ⌘ 3
+      - listitem:
+        - button "修改转到会话标签 4快捷键"
+        - text: 转到会话标签 4 ⌥ ⌘ 4
+      - listitem:
+        - button "修改转到会话标签 5快捷键"
+        - text: 转到会话标签 5 ⌥ ⌘ 5
+      - listitem:
+        - button "修改转到会话标签 6快捷键"
+        - text: 转到会话标签 6 ⌥ ⌘ 6
+      - listitem:
+        - button "修改转到会话标签 7快捷键"
+        - text: 转到会话标签 7 ⌥ ⌘ 7
+      - listitem:
+        - button "修改转到会话标签 8快捷键"
+        - text: 转到会话标签 8 ⌥ ⌘ 8
+      - listitem:
+        - button "修改转到会话标签 9快捷键"
+        - text: 转到会话标签 9 ⌥ ⌘ 9
+      - listitem:
         - button "修改切换已读/未读快捷键"
         - text: 切换已读/未读 ⇧ ⌘ U
   - region "消息输入":

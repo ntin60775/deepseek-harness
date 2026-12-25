@@ -64,6 +64,42 @@
         - button "Edit shortcut for Open model picker"
         - text: Open model picker ⌥ ⌘ M
       - listitem:
+        - button "Edit shortcut for Close tab"
+        - text: Close tab ⌥ ⇧ ⌘ W
+      - listitem:
+        - button "Edit shortcut for Next tab"
+        - text: Next tab ⌥ ⌘ ]
+      - listitem:
+        - button "Edit shortcut for Previous tab"
+        - text: Previous tab ⌥ ⌘ [
+      - listitem:
+        - button "Edit shortcut for Go to tab 1"
+        - text: Go to tab 1 ⌥ ⌘ 1
+      - listitem:
+        - button "Edit shortcut for Go to tab 2"
+        - text: Go to tab 2 ⌥ ⌘ 2
+      - listitem:
+        - button "Edit shortcut for Go to tab 3"
+        - text: Go to tab 3 ⌥ ⌘ 3
+      - listitem:
+        - button "Edit shortcut for Go to tab 4"
+        - text: Go to tab 4 ⌥ ⌘ 4
+      - listitem:
+        - button "Edit shortcut for Go to tab 5"
+        - text: Go to tab 5 ⌥ ⌘ 5
+      - listitem:
+        - button "Edit shortcut for Go to tab 6"
+        - text: Go to tab 6 ⌥ ⌘ 6
+      - listitem:
+        - button "Edit shortcut for Go to tab 7"
+        - text: Go to tab 7 ⌥ ⌘ 7
+      - listitem:
+        - button "Edit shortcut for Go to tab 8"
+        - text: Go to tab 8 ⌥ ⌘ 8
+      - listitem:
+        - button "Edit shortcut for Go to tab 9"
+        - text: Go to tab 9 ⌥ ⌘ 9
+      - listitem:
         - button "Edit shortcut for Toggle read/unread"
         - text: Toggle read/unread ⇧ ⌘ U
   - region "Message input":

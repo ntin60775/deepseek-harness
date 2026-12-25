@@ -20,6 +20,7 @@ import {
   MarqueeText, Menu, useHoverMarquee,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { SessionStatus } from '@deepseek-ai/dsh-client-ui-session-status/client'
 import type { ActiveTabsProps } from '../contract/slots.ts'
@@ -91,6 +92,7 @@ interface TabCardProps {
   closeLabel: string
   groupColor: string
   status: SessionStatus | undefined
+  shortcutTitle: string | undefined
   t: ActiveTabsProps['t']
   onActivate: (spaceId: SessionPanelSpaceId, sessionId: SessionId) => void
   onKeyDown: (event: KeyboardEvent<HTMLElement>, index: number) => void
@@ -104,7 +106,7 @@ interface TabCardProps {
 
 /** One open-tab card with its own menu trigger, title marquee, and action controls. */
 function TabCard({
-  entry, index, selected, title, spaceTitle, updated, closeLabel, groupColor, status, t,
+  entry, index, selected, title, spaceTitle, updated, closeLabel, groupColor, status, shortcutTitle, t,
   onActivate, onKeyDown, onClose, onArchive, onDeleteRequest,
   renderFactorySlot, useSessionAccess, useContextMenu,
 }: TabCardProps) {
@@ -136,7 +138,7 @@ function TabCard({
   const dotState = tabDotState(status, running, selected)
   const pending = pendingLabel(status?.pendingInteraction?.kind, t)
   const statusText = tabStatusLabel(dotState, t)
-  const tooltip = [title, spaceTitle, statusText, pending, updated].filter(Boolean).join(' · ')
+  const tooltip = [title, shortcutTitle, spaceTitle, statusText, pending, updated].filter(Boolean).join(' · ')
   const stopAction = (event: { stopPropagation: () => void }): void => { event.stopPropagation() }
 
   return (
@@ -232,6 +234,7 @@ export function ActiveTabs({
   useWorkspaces,
   useWorkspaceGroups,
   useOpenTabs,
+  useShortcuts,
   useSessionAccess,
   useContextMenu,
   renderFactorySlot,
@@ -248,6 +251,7 @@ export function ActiveTabs({
   const workspaceRows = useWorkspaces(state => state.items)
   const layout = useWorkspaceGroups(state => state.layout)
   const openIds = useOpenTabs(state => state)
+  const shortcuts = useShortcuts(rows => rows)
   const defaultWorkspaceName = t('workspace.defaultName')
   const workspaces = useMemo(
     () => workspaceRows.map(workspace => ({
@@ -371,14 +375,22 @@ export function ActiveTabs({
     setMenuOpen(false)
     activate(entry.spaceId, entry.session.id)
   }, [activate, entries])
+  const tabShortcut = (index: number) => {
+    const entry = index < 9
+      ? shortcuts.find(row => row.id === (`session.tab${index + 1}` as ShortcutCommandId))
+      : undefined
+    return entry !== undefined && entry.keys.length > 0 ? entry : undefined
+  }
   const now = Date.now()
-  const menuItems = entries.map((entry) => {
+  const menuItems = entries.map((entry, index) => {
     const status = statuses.get(entry.session.id)
     const state = tabDotState(status, status?.running ?? entry.session.running, entry.session.id === currentId)
+    const shortcut = tabShortcut(index)
     return {
       id: entry.session.id,
       label: sessionRowTitle(entry.session, t),
       icon: <span className={css.menuDot} data-status={state} aria-hidden="true" />,
+      ...(shortcut === undefined ? {} : { shortcut: { keys: shortcut.keys, aria: shortcut.aria } }),
     }
   })
 
@@ -396,6 +408,7 @@ export function ActiveTabs({
             const updated = t('tab.updated', { t: sessionTimeLabel(session.updatedAt, now, t) })
             const closeLabel = t('tab.close', { title })
             const selected = session.id === currentId
+            const shortcut = tabShortcut(index)
             return (
               <TabCard
                 key={session.id}
@@ -408,6 +421,7 @@ export function ActiveTabs({
                 closeLabel={closeLabel}
                 groupColor={activeTabColor(layout, spaceId)}
                 status={status}
+                shortcutTitle={shortcut?.keys.join('')}
                 t={t}
                 onActivate={activate}
                 onKeyDown={onTabKeyDown}

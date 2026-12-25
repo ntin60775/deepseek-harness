@@ -141,4 +141,32 @@ describe('workspace group and panel dictionaries', () => {
     expect(en['status.idle']).toBe('Idle')
     expect(en['status.waitingInput']).toBe('Waiting for input')
   })
+
+  // spec: docs/plans/session-tabs-management.md (Г5, Г7)
+  it('ships the twelve tab shortcut labels, aliases, and missing-tab notice in all eight dictionaries', () => {
+    const keys = [
+      'shortcut.tabMissing',
+      ...Array.from({ length: 9 }, (_, index) => [`shortcut.tab${index + 1}`, `shortcut.tab${index + 1}.alias`]).flat(),
+      'shortcut.nextTab', 'shortcut.nextTab.alias',
+      'shortcut.prevTab', 'shortcut.prevTab.alias',
+      'shortcut.closeTab', 'shortcut.closeTab.alias',
+    ] as const
+    const textOf = (dictionary: object, key: string): string => {
+      const value: unknown = Reflect.get(dictionary, key)
+      return typeof value === 'string' ? value : ''
+    }
+    for (const [language, dictionary] of Object.entries(dictionaries)) {
+      for (const key of keys) expect(textOf(dictionary, key), `${language} ${key}`).toBeTruthy()
+    }
+    expect(textOf(en, 'shortcut.tab1')).toBe('Go to tab 1')
+    expect(textOf(en, 'shortcut.tab9')).toBe('Go to tab 9')
+    expect(textOf(en, 'shortcut.nextTab')).toBe('Next tab')
+    expect(textOf(en, 'shortcut.prevTab')).toBe('Previous tab')
+    expect(textOf(en, 'shortcut.closeTab')).toBe('Close tab')
+    expect(textOf(en, 'shortcut.tabMissing')).toBe('Session tab not found')
+    for (const key of keys) {
+      expect(textOf(ru, key), key).toMatch(/сесси/)
+      expect(textOf(ru, key), key).not.toMatch(/сеанс/i)
+    }
+  })
 })
