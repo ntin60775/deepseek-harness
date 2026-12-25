@@ -169,3 +169,12 @@ EXIT=1
 
 $ git checkout HEAD -- packages/client/ui-workspace/src/client/locales.ts && git diff --exit-code
 EXIT=0
+
+### MUTATION TYPE CONTRACT — same 'tab.menu' removal fails the typed dictionary contract
+$ pnpm exec tsc -p packages/client/ui-workspace/tsconfig.client.json --noEmit
+packages/client/ui-workspace/src/client/index.ts(198,74): error TS2741: Property '"tab.menu"' is missing in type '{ 'defaultWorkspace.failed': string; 'draft.workspaceRequired': string; 'draft.initializationFailed': string; 'group.ungrouped': string; 'group.noGroup': string; 'group.loose': string; 'group.new': string; 'group.newNumbered': string; 'group.nameField': string; ... 173 more ...; 'tab.scrollRight': string; }' but required in type 'LocaleDictOf<"workspace">'.
+packages/client/ui-workspace/src/client/locales.ts(1511,3): error TS2741: Property '"tab.menu"' is missing in type '{ 'defaultWorkspace.failed': string; 'draft.workspaceRequired': string; 'draft.initializationFailed': string; 'group.ungrouped': string; 'group.noGroup': string; 'group.loose': string; 'group.new': string; 'group.newNumbered': string; 'group.nameField': string; ... 173 more ...; 'tab.scrollRight': string; }' but required in type 'Record<"actions.archive" | "actions.delete" | "actions.newSession" | "actions.newSession.aria" | "actions.pin" | "actions.session.aria" | "actions.unarchive" | "actions.unpin" | ... 175 more ... | "workspace.add", string>'.
+EXIT=2
+
+$ git checkout HEAD -- packages/client/ui-workspace/src/client/locales.ts && git diff --exit-code
+EXIT=0
