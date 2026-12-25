@@ -1,0 +1,23 @@
+Механик mechanic-03-r2 после первого раунда доработки (маршрут mechanic -> minimax-off). Все команды последовательно под `nice -n 19` с `--maxWorkers=2`. Код не менялся, коммитов нет.
+
+1. nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/shortcuts.client.spec.ts
+Код возврата: 0
+ Test Files  1 passed (1)
+      Tests  42 passed (42)
+
+2. nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/shortcuts.client.spec.ts packages/client/shortcuts
+Код возврата: 0
+ Test Files  11 passed (11)
+      Tests  156 passed (156)
+
+3. nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/shortcuts.client.spec.ts packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+Код возврата: 0
+ Test Files  3 passed (3)
+      Tests  69 passed (69)
+
+4. nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests
+Код возврата: 0
+ Test Files  18 passed (18)
+      Tests  510 passed (510)
+
+git status --porcelain: пустой вывод.

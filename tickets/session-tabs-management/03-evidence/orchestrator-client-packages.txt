@@ -1,0 +1,2 @@
+$ tsx scripts/verify-client-packages.ts
+verify-client-packages: 83 client packages (81 dynamic, 2 statically linked) satisfy package-mode, module-request, package-asset, and /client spelling rules; 10 explicit external request(s), 6 package-asset export(s), 1463 /client reference(s) to 3 package(s) whose root reuses the ./client declarations, 160 of them augmentations.
