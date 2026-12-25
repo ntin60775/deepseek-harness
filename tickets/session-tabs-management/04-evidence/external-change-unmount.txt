@@ -262,3 +262,48 @@ The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths r
    Start at  19:27:17
    Duration  4.53s (transform 3.33s, setup 118ms, import 5.14s, tests 1.98s, environment 1.05s)
 EXIT=0
+
+== РАУНД 2, БАЗА ПО ИТОГОВЫМ ТЕСТАМ К4.3 ==
+CSS обратно на базу не возвращался.
+$ git checkout a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f -- packages/client/ui-workspace/src/client/navigation.ts packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx packages/client/ui-workspace/src/client/groups/SessionPanel.tsx packages/client/ui-workspace/src/client/index.ts packages/client/ui-workspace/src/client/contract/slots.ts
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > keeps the strip scroll when a tab is added in the background and scrolls when the main tab changes
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > starts a tab drag only from data-tab-main with the primary button
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > moves neighbors with local transforms beyond 8px and commits the reordered ids once on release
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > suppresses the next click on the dragged card and activates the following click
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag with Escape, resets transforms, and suppresses only the next click
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > suppresses the click after a cancelled drag and clears the suppressor when no click follows
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag on pointercancel without reordering
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag on window blur without reordering
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag when pointer capture is lost before release
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag when openTabs changes externally and keeps the external order
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > unmounts mid-drag without reordering or storage writes and releases capture, listeners, and observers
+ FAIL  packages/client/ui-workspace/tests/session-panel.client.spec.tsx > Session panel > opens a row in the background on middle click and Ctrl/Meta click without switching the main session
+ FAIL  packages/client/ui-workspace/tests/session-panel.client.spec.tsx > Session panel > does not background-open an archived row on modified or middle click
+
+ Test Files  2 failed (2)
+      Tests  13 failed | 43 passed (56)
+   Start at  20:06:33
+   Duration  4.58s (transform 3.36s, setup 121ms, import 5.20s, tests 1.99s, environment 1.04s)
+EXIT=1
+
+$ git checkout HEAD -- packages/client/ui-workspace/src/client/navigation.ts packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx packages/client/ui-workspace/src/client/groups/SessionPanel.tsx packages/client/ui-workspace/src/client/index.ts packages/client/ui-workspace/src/client/contract/slots.ts
+$ git diff --exit-code -- packages/client/ui-workspace/src/client/navigation.ts packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx packages/client/ui-workspace/src/client/groups/SessionPanel.tsx packages/client/ui-workspace/src/client/index.ts packages/client/ui-workspace/src/client/contract/slots.ts
+EXIT=0
+
+== РАУНД 2, ИТОГОВЫЙ HEAD К4.3 ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (30 tests) 770ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/session-panel.client.spec.tsx (26 tests) 1257ms
+
+ Test Files  2 passed (2)
+      Tests  56 passed (56)
+   Start at  19:52:08
+   Duration  4.53s (transform 3.37s, setup 121ms, import 5.13s, tests 2.03s, environment 1.05s)
+EXIT=0
+
+== Разбор расхождений ожидание/факт: ==
+- База: 13 failed | 43 passed (56), EXIT=1. В `active-tabs` упали 11 проверок жеста, отмены и прокрутки; в `session-panel` упали проверки фонового открытия по средней кнопке, Ctrl/Meta и проверка архивированной строки. Ожидания не выполнены, потому что в базовом production нет pointer-жеста, подавителя, фонового открытия строки и зависимости прокрутки только от активной вкладки. Это ожидаемая краснота базы новых spec-тестов; дефекта тестов нет.
+- После правки расхождений ожидание/факт: не было — итоговый HEAD 56 passed (56), EXIT=0.

@@ -203,3 +203,62 @@ The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths r
    Start at  19:24:32
    Duration  3.84s (transform 1.66s, setup 60ms, import 2.48s, tests 683ms, environment 505ms)
 EXIT=0
+
+== РАУНД 2, БАЗА ПО ОБНОВЛЁННЫМ ТЕСТАМ ЖЕСТА ==
+CSS обратно на базу не возвращался: проверялся именно жест и прокрутка, а не независимые CSS-проверки стилей.
+$ git checkout a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f -- packages/client/ui-workspace/src/client/navigation.ts packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx packages/client/ui-workspace/src/client/groups/SessionPanel.tsx packages/client/ui-workspace/src/client/index.ts packages/client/ui-workspace/src/client/contract/slots.ts
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/active-tabs.client.spec.tsx -t 'suppresses the click after a cancelled drag|moves neighbors with local transforms beyond 8px|keeps the strip scroll when a tab is added in the background'
+
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > keeps the strip scroll when a tab is added in the background and scrolls when the main tab changes
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > moves neighbors with local transforms beyond 8px and commits the reordered ids once on release
+ FAIL  packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > suppresses the click after a cancelled drag and clears the suppressor when no click follows
+
+ Test Files  1 failed (1)
+      Tests  3 failed | 27 skipped (30)
+   Start at  19:51:30
+   Duration  3.35s (transform 1.64s, setup 62ms, import 2.47s, tests 179ms, environment 514ms)
+EXIT=1
+
+Причины падения на базе:
+- `suppresses the click after a cancelled drag and clears the suppressor when no click follows`: `AssertionError: expected "vi.fn()" to not be called at all, but actually been called 1 times` с вызовом `openSession('s1')`. Клик после отменённого драга не был подавлен, потому что базовый production не начинает драг и не ставит подавитель.
+- `moves neighbors with local transforms beyond 8px and commits the reordered ids once on release`: `AssertionError: expected '' to be 'translateX(8px)'`. Базовый production не двигает карточку и не строит transform соседей. Новая фаза `< 8 px` с `pointerup` и обычным кликом входит в этот же `it`.
+- `keeps the strip scroll when a tab is added in the background and scrolls when the main tab changes`: `AssertionError: expected "vi.fn()" not to have been called`. На базе эффект прокрутки зависит от `entryKey` и двигает полосу при добавлении фоновой вкладки.
+
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/active-tabs.client.spec.tsx
+
+     × keeps the strip scroll when a tab is added in the background and scrolls when the main tab changes 14ms
+     × starts a tab drag only from data-tab-main with the primary button 14ms
+     × moves neighbors with local transforms beyond 8px and commits the reordered ids once on release 12ms
+     × suppresses the next click on the dragged card and activates the following click 12ms
+     × cancels an active drag with Escape, resets transforms, and suppresses only the next click 8ms
+     × suppresses the click after a cancelled drag and clears the suppressor when no click follows 11ms
+     × cancels an active drag on pointercancel without reordering 8ms
+     × cancels an active drag on window blur without reordering 8ms
+     × cancels an active drag when pointer capture is lost before release 8ms
+     × cancels an active drag when openTabs changes externally and keeps the external order 10ms
+     × unmounts mid-drag without reordering or storage writes and releases capture, listeners, and observers 10ms
+
+ Test Files  1 failed (1)
+      Tests  11 failed | 19 passed (30)
+   Start at  19:51:36
+   Duration  3.83s (transform 1.66s, setup 59ms, import 2.47s, tests 648ms, environment 513ms)
+EXIT=1
+
+$ git checkout HEAD -- packages/client/ui-workspace/src/client/navigation.ts packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx packages/client/ui-workspace/src/client/groups/SessionPanel.tsx packages/client/ui-workspace/src/client/index.ts packages/client/ui-workspace/src/client/contract/slots.ts
+$ git diff --exit-code -- packages/client/ui-workspace/src/client/navigation.ts packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx packages/client/ui-workspace/src/client/groups/SessionPanel.tsx packages/client/ui-workspace/src/client/index.ts packages/client/ui-workspace/src/client/contract/slots.ts
+EXIT=0
+
+== РАУНД 2, ИТОГОВЫЙ HEAD ЖЕСТА ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/active-tabs.client.spec.tsx
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (30 tests) 735ms
+
+ Test Files  1 passed (1)
+      Tests  30 passed (30)
+   Start at  19:52:02
+   Duration  3.92s (transform 1.68s, setup 63ms, import 2.50s, tests 735ms, environment 505ms)
+EXIT=0
+
+== Разбор расхождений ожидание/факт: ==
+- База: 11 failed | 19 passed (30), EXIT=1; в целевом прогоне трёх обновлённых тестов 3 failed | 27 skipped (30), EXIT=1. Ожидание нового поведения не выполняется на базе: нет методов и состояния pointer-жеста, нет transform соседей, нет подавителя клика, нет отмены жеста и нет зависимости прокрутки только от активной вкладки. Это ожидаемая краснота базы нового поведения, а не дефект тестов. Новая фаза `< 8 px` находится в уже красном на базе `it` «moves neighbors...», поэтому отдельного зелёного на базе падения нет.
+- После правки расхождений ожидание/факт: не было — итоговый HEAD 30 passed (30), EXIT=0.

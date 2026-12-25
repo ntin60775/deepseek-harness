@@ -498,3 +498,19 @@ The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths r
    Start at  19:26:52
    Duration  2.75s (transform 1.82s, setup 107ms, import 2.66s, tests 33ms, environment 0ms)
 EXIT=0
+
+== РАУНД 2, ИТОГОВЫЙ HEAD И РАЗБОР РАСХОЖДЕНИЙ ==
+Правки раунда не меняли проверки порядка и удержания вкладок; прогон повторён на итоговом дереве.
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-workspace/tests/recent-views.client.spec.ts
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (145 tests) 2358ms
+
+ Test Files  2 passed (2)
+      Tests  157 passed (157)
+   Start at  19:52:15
+   Duration  5.11s (transform 1.84s, setup 122ms, import 2.66s, tests 2.37s, environment 0ms)
+EXIT=0
+
+== Разбор расхождений ожидание/факт: ==
+- Инвариантный прогон на базе: расхождений поведения с инвариантом не было (зелёный на базе и на HEAD). Фильтрованный прогон порядка и удержания на базе дал 14 passed | 143 skipped (157), EXIT=0; такой же фильтрованный прогон на HEAD дал 14 passed | 143 skipped (157), EXIT=0. Полный базовый прогон дал 3 failed | 154 passed (157), EXIT=1, но упали только новые spec-тесты методов `reorderTabs` и `openTabInBackground`, которых нет в базовом production; инвариантная проверка не падала.
+- После правки расхождений ожидание/факт: не было — итоговый HEAD 157 passed (157), EXIT=0.

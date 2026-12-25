@@ -27,3 +27,27 @@ verify-md-links: 2518 file(s) checked, all relative cross-links and fragments re
 EXIT=0
 
 Итоговая сборка nice -n 19 pnpm run build: 10 из 10 ворот, код 0. Лог в reorder-background-e2e.txt.
+
+== РАУНД 2, ИТОГОВЫЕ ГЕЙТЫ ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests
+
+ Test Files  18 passed (18)
+      Tests  526 passed (526)
+   Start at  19:52:22
+   Duration  16.48s (transform 4.93s, setup 310ms, import 14.64s, tests 10.21s, environment 5.31s)
+EXIT=0
+
+$ nice -n 19 pnpm run verify-export-jsdoc
+$ tsx scripts/verify-export-jsdoc.ts
+verify-export-jsdoc: every exported name in each package API is documented.
+EXIT=0
+
+$ nice -n 19 pnpm run verify-client-ui-i18n
+$ tsx scripts/verify-client-ui-i18n.ts
+verify-client-ui-i18n: 1649 Client UI source file(s) use locale-owned copy.
+EXIT=0
+
+== Разбор расхождений ожидание/факт: ==
+- Финальный полный набор модульных тестов пакета: 18 passed (18), 526 passed (526), EXIT=0. Итоговые гейты JSDoc и i18n: EXIT=0. После правки расхождений ожидание/факт: не было.
+- Базовые падения новых spec-тестов и инвариантные прогоны разобраны в профильных файлах reorder-service-unit.txt, pointer-gesture-unit.txt, external-change-unmount.txt, reorder-background-e2e.txt и no-auto-reorder-invariant.txt.
+- Итоговая сборка раунда 2: 10 из 10 ворот, EXIT=0; полный лог и хеш коммита сборки в reorder-background-e2e.txt.

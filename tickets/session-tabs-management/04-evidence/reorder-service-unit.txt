@@ -252,3 +252,20 @@ session tabs storage parse failed: SyntaxError: Expected property name or '}' in
    Start at  19:27:09
    Duration  5.18s (transform 1.73s, setup 62ms, import 2.58s, tests 2.43s, environment 0ms)
 EXIT=0
+
+== РАУНД 2, ИТОГОВЫЙ HEAD ==
+Правки раунда не меняли navigation.ts и workspaces-service.client.spec.ts; проверка повторена на итоговом дереве.
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (145 tests) 2469ms
+
+ Test Files  1 passed (1)
+      Tests  145 passed (145)
+   Start at  19:51:54
+   Duration  5.24s (transform 1.74s, setup 54ms, import 2.60s, tests 2.47s, environment 0ms)
+EXIT=0
+
+== Разбор расхождений ожидание/факт: ==
+- База a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f: 3 failed | 142 passed (145), EXIT=1. Упали `reorders a matching id set and immediately writes the manual order even before catalogs are ready` и `writes nothing for the same order and rejects foreign, missing, or duplicated ids` с `TypeError: api.reorderTabs is not a function`, а также `adds an existing visible non-archived session in the background without changing the main session` с `TypeError: api.openTabInBackground is not a function`. Это ожидаемая краснота базы нового поведения: в базовом production нет публичных методов `reorderTabs` и `openTabInBackground`, поэтому новые spec-тесты падают до проверки поведения. Дефекта теста нет.
+- Инвариантные проверки порядка: расхождений поведения с инвариантом не было (зелёный на базе и на HEAD); реальные числа есть в no-auto-reorder-invariant.txt, в фильтрованном прогоне 14 passed на базе и на HEAD.
+- После правки расхождений ожидание/факт: не было — итоговый HEAD 145 passed (145), EXIT=0.

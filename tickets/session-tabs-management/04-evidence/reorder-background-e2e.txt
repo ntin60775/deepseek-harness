@@ -205,3 +205,79 @@ $ nice -n 19 pnpm exec vitest run --maxWorkers=1 --config vitest.web.config.ts -
    Start at  19:29:43
    Duration  19.81s (transform 977ms, setup 0ms, import 1.58s, tests 18.13s, environment 0ms)
 EXIT=0
+
+== РАУНД 2, ДОКАЗАТЕЛЬСТВО БАЗОВОГО PRODUCTION ПРИ БАЗОВОЙ СБОРКЕ ==
+$ git log --oneline --stat -1 8cf024abab
+8cf024abab test(session-tabs-management): cover tab reorder and background open
+ apps/web/tests/session-tabs-management.e2e.ts      | 120 ++++++++++
+ .../ui-workspace/tests/active-tabs.client.spec.tsx | 241 ++++++++++++++++++++-
+ .../tests/session-panel.client.spec.tsx            |  60 ++++-
+ .../tests/workspaces-service.client.spec.ts        | 103 ++++++++-
+ 4 files changed, 516 insertions(+), 8 deletions(-)
+
+$ git diff --stat a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f 8cf024abab -- packages/client/ui-workspace/src/
+(вывод пустой)
+$ git diff --exit-code a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f 8cf024abab -- packages/client/ui-workspace/src/
+EXIT=0
+
+Базовая сборка и базовый e2e выше выполнены на коммите 8cf024abab. Относительно базы a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f этот коммит меняет только тесты. Production-код `packages/client/ui-workspace/src/` идентичен базе, это подтверждает пустой diff и код 0. Поэтому переключать или возвращать production-код при базовой сборке не требовалось.
+
+== РАУНД 2, ИТОГОВАЯ СБОРКА ==
+$ nice -n 19 pnpm run build
+$ tsx scripts/build.ts --stage-dsh-docs
+build: TypeScript compiler typescript6 6.0.3
+run-gates: build running 10 gate(s) with 6 worker(s) from 6 local default worker(s) of 12 CPU(s).
+run-gates: start native addon
+run-gates: start Host Typert
+run-gates: PASS native addon (0.65s)
+run-gates: PASS Host Typert (9.97s)
+run-gates: start host compiler
+run-gates: PASS host compiler (0.96s)
+run-gates: start Host bundle
+run-gates: start host aggregate check
+run-gates: PASS Host bundle (14.57s)
+run-gates: start Desktop bundle
+run-gates: PASS Desktop bundle (2.49s)
+run-gates: start client compiler
+run-gates: PASS host aggregate check (17.07s)
+run-gates: PASS client compiler (31.29s)
+run-gates: start Client bundle
+run-gates: start client aggregate check
+run-gates: PASS Client bundle (16.45s)
+run-gates: start Web build
+run-gates: PASS Web build (3.36s)
+run-gates: PASS client aggregate check (71.50s)
+
+run-gates: 10 passed, 0 failed, 0 skipped in 130.79s.
+build: staged published docs into apps/cli/docs in 0.4s
+build: recorded 463 client artifact(s) with 2 public value(s)
+EXIT=0
+
+Сборка выполнена на коммите d3cd4c7661, в нём production-код и стили раунда. Следующие коммиты раунда fe471f9e00, e56cea4188 и b6de72c380 изменили только apps/web/tests/session-tabs-management.e2e.ts. Проверка `git diff --exit-code d3cd4c7661..HEAD -- packages/client/ui-workspace/src apps/web/src` вернула EXIT=0, поэтому пересборка не требовалась.
+
+== РАУНД 2, ИТОГОВЫЙ ПОЛНЫЙ E2E НА СОБРАННЫХ АРТЕФАКТАХ ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=1 --config vitest.web.config.ts apps/web/tests/session-tabs-management.e2e.ts
+
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts (14 tests) 17942ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  20:05:50
+   Duration  19.58s (transform 933ms, setup 0ms, import 1.53s, tests 17.94s, environment 0ms)
+EXIT=0
+
+== РАУНД 2, ОДИНОЧНЫЙ ЗАПУСК СЦЕНАРИЯ ФОНОВОГО ОТКРЫТИЯ ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=1 --config vitest.web.config.ts apps/web/tests/session-tabs-management.e2e.ts -t 'opens sessions in the background from middle and Control clicks without switching the main session'
+
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts (14 tests | 13 skipped) 7310ms
+     ✓ opens sessions in the background from middle and Control clicks without switching the main session  479ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 13 skipped (14)
+   Start at  20:05:34
+   Duration  8.98s (transform 953ms, setup 0ms, import 1.56s, tests 7.31s, environment 0ms)
+EXIT=0
+
+== Разбор расхождений ожидание/факт: ==
+- Базовая сборка на 8cf024abab и базовый e2e: 2 failed | 12 passed (14), EXIT=1. Сценарий фонового открытия ожидал 5 карточек и получил 4: в базовом production нет фонового открытия средней и Ctrl-кнопкой. Сценарий перестановки ожидал у соседа `translateX(-225px)` и получил пустую строку: в базовом production нет pointer-драга и transform соседей. Это ожидаемая краснота базы новых сценариев e2e; дефекта тестов нет.
+- После правки расхождений ожидание/факт: не было. Итоговая сборка: 10 passed, 0 failed, 0 skipped, EXIT=0. Полный e2e: 14 passed (14), EXIT=0. Одиночный сценарий фонового открытия: 1 passed | 13 skipped (14), EXIT=0.
