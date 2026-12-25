@@ -313,7 +313,7 @@
 .tab:hover .separator,
 .tab:focus-within .updated,
 .tab:focus-within .separator {
-  visibility: hidden;
+  display: none;
 }
 
 .empty {

@@ -519,8 +519,8 @@ describe('Open session tab strip', () => {
     expect(cssRule('[data-tab-actions]')?.get('gap')).toBe('2px')
     expect(cssRule('[data-tab-actions]')?.get('visibility')).toBe('hidden')
     expect(cssRule('.tab:focus-within .meta')?.get('padding-right')).toBe('68px')
-    expect(cssRule('.tab:focus-within .updated')?.get('visibility')).toBe('hidden')
-    expect(cssRule('.tab:focus-within .separator')?.get('visibility')).toBe('hidden')
+    expect(cssRule('.tab:focus-within .updated')?.get('display')).toBe('none')
+    expect(cssRule('.tab:focus-within .separator')?.get('display')).toBe('none')
   })
 
   // spec: docs/plans/session-tabs-management.md (Г1)

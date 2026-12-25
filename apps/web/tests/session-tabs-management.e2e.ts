@@ -314,12 +314,12 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
         spaceRight: spaceRect.right,
         actionsLeft: actionsRect.left,
         spaceWidth: spaceRect.width,
-        timeVisibility: getComputedStyle(time).visibility,
+        timeDisplay: getComputedStyle(time).display,
       }
     })
     expect(hovered).not.toBeNull()
     expect(hovered?.visibility).toBe('visible')
-    expect(hovered?.timeVisibility).toBe('hidden')
+    expect(hovered?.timeDisplay).toBe('none')
     expect(hovered?.spaceWidth).toBeGreaterThanOrEqual(130)
     expect(hovered?.spaceRight ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(hovered?.actionsLeft ?? 0)
 
@@ -346,20 +346,20 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
         spaceRight: spaceRect.right,
         actionsLeft: actionsRect.left,
         spaceWidth: spaceRect.width,
-        timeVisibility: getComputedStyle(time).visibility,
+        timeDisplay: getComputedStyle(time).display,
       }
     })
     expect(focused).not.toBeNull()
     expect(focused?.focusedMain).toBe(true)
     expect(focused?.focusWithin).toBe(true)
     expect(focused?.visibility).toBe('visible')
-    expect(focused?.timeVisibility).toBe('hidden')
+    expect(focused?.timeDisplay).toBe('none')
     expect(focused?.spaceWidth).toBeGreaterThanOrEqual(130)
     expect(focused?.spaceRight ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(focused?.actionsLeft ?? 0)
 
     const blankCards = page.locator('[data-active-tab]:not(:has([data-tab-actions]))')
     await expect.poll(() => blankCards.count(), { timeout: 10_000 }).toBe(1)
-    expect(await blankCards.locator('[data-tab-main]').innerText()).toContain('New session')
+    expect(await blankCards.locator('[data-tab-main]').innerText()).toContain('New Session')
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
@@ -443,7 +443,7 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
       })), { timeout: 15_000 }).toMatchObject({ space: workspaceId })
       await expect.poll(async () => await page.locator('[data-active-tab][data-selected]')
         .evaluate(card => card.querySelector('[data-tab-main]')?.textContent ?? ''), { timeout: 15_000 })
-        .toContain('New session')
+        .toContain('New Session')
     } finally {
       await page.emulateMedia({ reducedMotion: 'no-preference' })
     }
@@ -507,7 +507,7 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
     })), { timeout: 15_000 }).toMatchObject({ space: workspaceId })
     await expect.poll(async () => await page.locator('[data-active-tab][data-selected]')
       .evaluate(card => card.querySelector('[data-tab-main]')?.textContent ?? ''), { timeout: 15_000 })
-      .toContain('New session')
+      .toContain('New Session')
     await closeRightPanel()
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
