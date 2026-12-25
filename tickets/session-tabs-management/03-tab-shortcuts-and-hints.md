@@ -1,5 +1,8 @@
 # Тикет 03 — Сочетания клавиш вкладок и подсказки
 
+Статус: влит 2026-12-25
+Диапазон обзора: `git diff fa17ab69704446748223f9f8fb646d1ccd3321ed..0ed44908ee41c74204d0b6eb386e93337bad6f3d` (`refs/ontoship/review/session-tabs-management/03/base` и `refs/ontoship/review/session-tabs-management/03/tip`).
+
 Блокеры: 02.
 Спека: [session-tabs-management.md](../../docs/plans/session-tabs-management.md), Г5, Г7 (словари сочетаний, тесты точного списка, golden и срез документации клавиш).
 Гейт проекций: [00-projection-report.md](00-projection-report.md).
