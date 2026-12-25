@@ -600,11 +600,6 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
   it('opens sessions in the background from middle and Control clicks without switching the main session', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-background-open'))
     await resetPanels()
-    while (await cards().count() > 0) {
-      const count = await cards().count()
-      await cards().first().locator('[data-tab-close]').click()
-      await expect.poll(() => cards().count(), { timeout: 10_000 }).toBe(count - 1)
-    }
     await page.locator(`[data-groups-scroll] [data-space-id="${workspaceId}"]`).first().click()
     await sessionPanel().waitFor({ timeout: 15_000 })
     try {
@@ -613,13 +608,24 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
       const candidates = rowIds.filter(id => SEEDED.some(seeded => String(seeded) === id)).slice(0, 3)
       expect(candidates).toHaveLength(3)
       const [mainId, middleId, ctrlId] = candidates as [string, string, string]
+      await closeSessionPanel()
+      for (const id of [middleId, ctrlId]) {
+        const tab = page.locator(`[data-active-tab][data-session-id="${id}"]`)
+        if (await tab.count() === 0) continue
+        await tab.locator('[data-tab-close]').click()
+        await expect.poll(() => tab.count(), { timeout: 10_000 }).toBe(0)
+      }
+      await page.locator(`[data-groups-scroll] [data-space-id="${workspaceId}"]`).first().click()
+      await sessionPanel().waitFor({ timeout: 15_000 })
       const selectedId = () => page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')
       await sessionPanel().locator(`[data-row-key="session:${mainId}"]`).click()
       await expect.poll(selectedId, { timeout: 10_000 }).toBe(mainId)
       const openBefore = (await cards().evaluateAll(elements =>
         elements.map(element => element.getAttribute('data-session-id'))))
         .filter((value): value is string => value !== null)
-      expect(openBefore).toEqual([mainId])
+      expect(openBefore).toContain(mainId)
+      expect(openBefore).not.toContain(middleId)
+      expect(openBefore).not.toContain(ctrlId)
 
       await sessionPanel().locator(`[data-row-key="session:${middleId}"]`).click({ button: 'middle' })
       await expect.poll(() => cards().count(), { timeout: 10_000 }).toBe(openBefore.length + 1)
