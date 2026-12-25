@@ -1,0 +1,171 @@
+### BASE (locales.ts at ad02967943594e5417c42d4e60a23bc373bdc559; tests from HEAD) — new keys absent
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-02
+
+ ❯ |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts (6 tests | 2 failed) 12ms
+     × has every new key in all eight dictionaries with non-empty localized copy 6ms
+     ✓ keeps the reserved synthetic group names required by the spec in every dictionary 2ms
+     ✓ names the aggregated pending tab status in all eight dictionaries 0ms
+     ✓ ships open-strip empty, close, and strip aria strings in all eight dictionaries using session wording 1ms
+     × ships the overflow controls, new-session button, and archive-failure notice in all eight dictionaries 1ms
+     ✓ preserves the existing session panel status strings unchanged 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts > workspace group and panel dictionaries > has every new key in all eight dictionaries with non-empty localized copy
+AssertionError: zh tab.menu: expected undefined to be truthy
+
+- Expected:
+true
+
++ Received:
+undefined
+
+ ❯ packages/client/ui-workspace/tests/groups-locales.client.spec.ts:34:55
+     32|     for (const [language, dictionary] of Object.entries(dictionaries))…
+     33|       for (const key of NEW_KEYS) {
+     34|         expect(dictionary[key], `${language} ${key}`).toBeTruthy()
+       |                                                       ^
+     35|       }
+     36|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts > workspace group and panel dictionaries > ships the overflow controls, new-session button, and archive-failure notice in all eight dictionaries
+AssertionError: zh tab.menu: expected undefined to be truthy
+
+- Expected:
+true
+
++ Received:
+undefined
+
+ ❯ packages/client/ui-workspace/tests/groups-locales.client.spec.ts:101:55
+     99|     for (const [language, dictionary] of Object.entries(dictionaries))…
+    100|       for (const key of ['tab.menu', 'tab.new', 'tab.scrollLeft', 'tab…
+    101|         expect(dictionary[key], `${language} ${key}`).toBeTruthy()
+       |                                                       ^
+    102|       }
+    103|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 4 passed (6)
+   Start at  16:52:28
+   Duration  245ms (transform 80ms, setup 59ms, import 44ms, tests 12ms, environment 0ms)
+
+EXIT=1
+
+### FINAL (HEAD 68eed45f2d) — K2.6 gates
+$ pnpm run verify-client-ui-i18n
+$ tsx scripts/verify-client-ui-i18n.ts
+verify-client-ui-i18n: 1649 Client UI source file(s) use locale-owned copy.
+EXIT=0
+
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-02
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts (6 tests) 11ms
+
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  16:41:09
+   Duration  228ms (transform 79ms, setup 59ms, import 41ms, tests 11ms, environment 0ms)
+
+EXIT=0
+
+$ pnpm run verify-export-jsdoc
+$ tsx scripts/verify-export-jsdoc.ts
+verify-export-jsdoc: every exported name in each package API is documented.
+EXIT=0
+
+$ pnpm exec tsx scripts/verify-translation-pairing.ts packages/client/ui-workspace/README.md docs/subsystems/web-client.md
+verify-translation-pairing: 2 named pair(s) consistent; the corpus-wide check still runs in doc-sync.
+EXIT=0
+
+$ pnpm run verify-md-links
+$ tsx scripts/verify-md-links.ts
+verify-md-links: 2518 file(s) checked, all relative cross-links and fragments resolve.
+EXIT=0
+
+### MUTATION — remove 'tab.menu' from the Portuguese dictionary in locales.ts
+$ pnpm run verify-client-ui-i18n
+$ tsx scripts/verify-client-ui-i18n.ts
+verify-client-ui-i18n: 1649 Client UI source file(s) use locale-owned copy.
+EXIT=0
+NOTE: verify-client-ui-i18n owns hardcoded-copy detection; it does not compare dictionary keys. The dictionary completeness gate is groups-locales, which fails on the same mutation:
+$ pnpm exec vitest run packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-02
+
+ ❯ |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts (6 tests | 2 failed) 15ms
+     × has every new key in all eight dictionaries with non-empty localized copy 9ms
+     ✓ keeps the reserved synthetic group names required by the spec in every dictionary 2ms
+     ✓ names the aggregated pending tab status in all eight dictionaries 0ms
+     ✓ ships open-strip empty, close, and strip aria strings in all eight dictionaries using session wording 1ms
+     × ships the overflow controls, new-session button, and archive-failure notice in all eight dictionaries 1ms
+     ✓ preserves the existing session panel status strings unchanged 0ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts > workspace group and panel dictionaries > has every new key in all eight dictionaries with non-empty localized copy
+AssertionError: pt tab.menu: expected undefined to be truthy
+
+- Expected:
+true
+
++ Received:
+undefined
+
+ ❯ packages/client/ui-workspace/tests/groups-locales.client.spec.ts:34:55
+     32|     for (const [language, dictionary] of Object.entries(dictionaries))…
+     33|       for (const key of NEW_KEYS) {
+     34|         expect(dictionary[key], `${language} ${key}`).toBeTruthy()
+       |                                                       ^
+     35|       }
+     36|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts > workspace group and panel dictionaries > ships the overflow controls, new-session button, and archive-failure notice in all eight dictionaries
+AssertionError: pt tab.menu: expected undefined to be truthy
+
+- Expected:
+true
+
++ Received:
+undefined
+
+ ❯ packages/client/ui-workspace/tests/groups-locales.client.spec.ts:101:55
+     99|     for (const [language, dictionary] of Object.entries(dictionaries))…
+    100|       for (const key of ['tab.menu', 'tab.new', 'tab.scrollLeft', 'tab…
+    101|         expect(dictionary[key], `${language} ${key}`).toBeTruthy()
+       |                                                       ^
+    102|       }
+    103|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 4 passed (6)
+   Start at  16:41:58
+   Duration  240ms (transform 78ms, setup 58ms, import 42ms, tests 15ms, environment 0ms)
+
+EXIT=1
+
+$ git checkout HEAD -- packages/client/ui-workspace/src/client/locales.ts && git diff --exit-code
+EXIT=0

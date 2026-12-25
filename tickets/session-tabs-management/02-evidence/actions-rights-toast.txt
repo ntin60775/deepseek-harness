@@ -1,0 +1,1064 @@
+### BASE (production files at ad02967943594e5417c42d4e60a23bc373bdc559; new tests from HEAD) — K2.3 before implementation
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/session-actions.client.spec.tsx packages/client/ui-workspace/tests/apply.client.spec.ts packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-02
+
+ ❯ |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts (6 tests | 2 failed) 13ms
+     × has every new key in all eight dictionaries with non-empty localized copy 6ms
+     ✓ keeps the reserved synthetic group names required by the spec in every dictionary 2ms
+     ✓ names the aggregated pending tab status in all eight dictionaries 0ms
+     ✓ ships open-strip empty, close, and strip aria strings in all eight dictionaries using session wording 1ms
+     × ships the overflow controls, new-session button, and archive-failure notice in all eight dictionaries 1ms
+     ✓ preserves the existing session panel status strings unchanged 1ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (17 tests | 8 failed) 350ms
+     ✓ stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs 118ms
+     ✓ keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change 14ms
+     ✓ marks the active tab from mainView without mapping a hidden main session to an ancestor tab 27ms
+     ✓ colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a 6ms
+     ✓ renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip 27ms
+     ✓ pins the invariant strip and card geometry in CSS: 60px strip, 2px block padding, 55px card, hidden scrollbar, active treatment 1ms
+     ✓ pins the fixed 220px card width in CSS with no max-width cap 0ms
+     ✓ closes a tab from its localized keyboard button and middle mouse click without activating it 16ms
+     ✓ switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view 23ms
+     × renders the main selection button, the separate close button, and the action container without nested buttons 13ms
+     × derives the status dot in priority order and marks unread only on an inactive tab 9ms
+     × routes card actions through the shared callbacks, stops card activation, and shares one menu opener 4ms
+     × hides each card action without its own access and omits the action container when nothing renders 3ms
+     × renders arrows only when the strip can scroll and pages it by a viewport-minus-card step 40ms
+     × recomputes the arrows from a local ResizeObserver subscription and disconnects on unmount 5ms
+     × pans the strip with a non-passive wheel listener and removes it on unmount 6ms
+     × lists every open tab in the overflow menu, scrolls the selected card, and starts a session from plus 37ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/session-actions.client.spec.tsx (54 tests | 2 failed) 729ms
+     ✓ row button toggles the pin 130ms
+     ✓ offers neither toggle while the access snapshot excludes it for this Session 8ms
+     ✓ offers nothing on an archived Session 1ms
+     ✓ offers no archive button without access but checks restore separately 6ms
+     ✓ row button archives and restores 8ms
+     ✓ renders nothing until a confirmation is requested 2ms
+     ✓ names the session and lists every reported family with its items, then stops and archives on confirm 43ms
+     ✓ keeps the dialog open with a rejection surfaced, and Cancel settles without archiving 24ms
+     ✓ ignores Escape while the Host call is pending and reports a non-Error reason as text 16ms
+     ✓ describes a family merged by another provider with the generic line 7ms
+     ✓ selects the singular or plural English line by item count 9ms
+     ✓ offers no delete button without access 1ms
+     ✓ row button asks for the confirmation instead of deleting directly 4ms
+     ✓ renders nothing until a confirmation is requested 1ms
+     ✓ names the Session, deletes on confirm, and settles after success 15ms
+     ✓ lists the live work and switches the confirmation to stop and delete 27ms
+     ✓ reports a Session held by another window without offering a stop it cannot perform 18ms
+     ✓ keeps the dialog open with a rejection surfaced, and Cancel settles without deleting 15ms
+     ✓ ignores Escape while the Host call is pending and reports a non-Error reason as text 11ms
+     ✓ adds the archive filter action when the display mapping supplies no actions 2ms
+     ✓ updates locale and archive actions without restarting the same notice 37ms
+     ✓ renders nothing without a notice 8ms
+     ✓ keeps the zh fork notice after menu unmount and opens only on its action 13ms
+     ✓ keeps the en fork notice after menu unmount and opens only on its action 11ms
+     ✓ reports an unknown reading write outcome 10ms
+     ✓ reports an unknown reading write outcome 10ms
+     × reports a failed archive as a warning notice 17ms
+     × reports a failed archive as a warning notice 12ms
+     ✓ reports clipboard success and failure through the global toast 12ms
+     ✓ reports clipboard success and failure through the global toast 11ms
+     ✓ replaces other notices with plain shortcut fork failures and only keeps the latest 20ms
+     ✓ replaces other notices with plain shortcut fork failures and only keeps the latest 15ms
+     ✓ the stopped-and-archived notice offers the same undo and filter actions under its own wording 14ms
+     ✓ renders a archived follow-up in the same toast with undo 13ms
+     ✓ renders a stoppedAndArchived follow-up in the same toast with undo 12ms
+     ✓ the archived notice takes itself down, then undoes the archive or shows the archived rows 15ms
+     ✓ reports a Workspace archive count with the filter action and no undo 9ms
+     ✓ treats a view without a persisted filter as hidden for the Workspace archive notice 8ms
+     ✓ omits the Workspace archive filter action while the show filter shows archived rows 8ms
+     ✓ omits the Workspace archive filter action while the only filter shows archived rows 7ms
+     ✓ renders the Workspace archive notice { kind: 'workspaceSessionsArchived', count: 1 } in English 7ms
+     ✓ renders the Workspace archive notice { kind: 'workspaceSessionsArchived', count: 2 } in English 7ms
+     ✓ renders the Workspace archive notice { kind: 'workspaceSessionsActive', count: 1 } in English 7ms
+     ✓ renders the Workspace archive notice { kind: 'workspaceSessionsActive', count: 2 } in English 8ms
+     ✓ renders the Workspace archive notice { kind: 'workspaceSessionsArchiveFailed' } in English 7ms
+     ✓ treats a view without a persisted filter as the hidden default and keeps the filter action 13ms
+     ✓ omits the filter action while the show filter already shows archived rows 9ms
+     ✓ omits the filter action while the only filter already shows archived rows 8ms
+     ✓ shows the pinFailed warning and takes it down when its hold ends 8ms
+     ✓ shows the unpinFailed warning and takes it down when its hold ends 8ms
+     ✓ shows the archivedNotOpenable warning and takes it down when its hold ends 8ms
+     ✓ shows the defaultWorkspaceFailed warning and takes it down when its hold ends 8ms
+     ✓ shows a refused creation with the Host reason and holds it as long as the archived notice 8ms
+     ✓ the archived notice holds longer than a plain notice, and a repeat restarts its hold 9ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/apply.client.spec.ts (46 tests | 3 failed) 2700ms
+     ✓ declares the services it drives 3ms
+     ✓ publishes the Workspace access Hook over the remoteAccess service 22ms
+     ✓ hangs Workspace-guarded effects on the calling plugin, so they leave when it unloads 8ms
+     ✓ reports a default Workspace creation failure through the shared notice overlay 11ms
+     ✓ registers browser and pickers for declarations arriving before or after apply 13ms
+     ✓ registers the active-session strip in main.tabs and opens Sessions without expanding the panel 14ms
+     ✓ exposes ordered open tabs and closeTab in main.tabs injection without opening the session panel 13ms
+     ✓ closes the narrow sidebar drawer when a workspace card opens the session panel 12ms
+     ✓ opens the session panel without selecting a Session and exposes open tabs to the panel 9ms
+     × declares the two Session row lists and registers the shipped actions and overlay surfaces into them 15ms
+     ✓ marks cold Sessions silently and reports only failed writes 63ms
+     ✓ copies an ID directly without loading its Session (clipboard accepted: true) 9ms
+     ✓ copies an ID directly without loading its Session (clipboard accepted: false) 9ms
+     ✓ publishes shortcut fork failures through the same latest-notice source as row actions 110ms
+     ✓ derives the pinned and archived Sets from the Workspace snapshot, rebuilt only when it changes 4ms
+     ✓ pins through the navigation service, which fronts the Session in its group and the flat list of the browser view 107ms
+     ✓ raises the pin and unpin failure notices and writes no order 107ms
+     × archives through the navigation service and raises the archived notice or the archive-failure notice 1111ms
+     × reports archive failure from the tab card and the session panel while keeping the tab open 11ms
+     ✓ turns the Host's running-work refusal into the stop-and-archive confirmation, which archives with stopActivity 56ms
+     ✓ asks the confirmation from the row and menu, then deletes through the navigation service 6ms
+     ✓ the notice share takes the notice down, undoes an archive, and shows the archived rows 56ms
+     ✓ routes fork and inline rename through their shares, the session panel, and the browser face 32ms
+     ✓ forks a absent source without opening it locally 11ms
+     ✓ forks a cold source without opening it locally 7ms
+     ✓ forks a loading source without opening it locally 7ms
+     ✓ forks a error source without opening it locally 6ms
+     ✓ forks a closed source without opening it locally 6ms
+     ✓ offers to open a source only after the Host refuses migration and never retries the fork 68ms
+     ✓ keeps a fork source archived before the notice closed when its Toast action requests opening 81ms
+     ✓ keeps a fork source archived after the notice closed when its Toast action requests opening 82ms
+     ✓ forks opened read-only subagent history without selecting its child 25ms
+     ✓ keeps a fork failure silent after rejection (ordinary) 9ms
+     ✓ keeps a fork failure silent after rejection (other-remote) 8ms
+     ✓ keeps a fork failure silent after rejection (unwrapped-migration) 6ms
+     ✓ routes browser actions and picker creation to the services 4ms
+     ✓ declares the browser child slots and reports directory-flow occupancy per surface 4ms
+     ✓ registers the reusable picker Factory and its own directory-flow hole without an outside declaration 4ms
+     ✓ rejects the browser search callback on a Session Controller business error 3ms
+     ✓ unregisters every entry on teardown 14ms
+   ✓ keeps one archive notice for queued cleanup and replaces it on failure 56ms
+   ✓ returns to the ordinary archive notice when a queued cleanup settles without acting 71ms
+   ✓ falls back to the ordinary notice when a follow-up notice provider fails 59ms
+   ✓ captures Workspace menu requests, rechecks mutable access, and withdraws registrations on unload 7ms
+   ✓ removes a newly created group when moving the Workspace into it fails 55ms
+   ✓ archives a Workspace's Sessions from its menu and reports the outcome 299ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 15 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > renders the main selection button, the separate close button, and the action container without nested buttons
+AssertionError: expected null not to be null
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:496:25
+    494|     expect(normal.querySelector('[data-tab-close] [data-tab-actions]')…
+    495|     const actions = normal.querySelector<HTMLElement>('[data-tab-actio…
+    496|     expect(actions).not.toBeNull()
+       |                         ^
+    497|     expect(actions?.parentElement).toBe(normal)
+    498|     expect(main.contains(actions)).toBe(false)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > derives the status dot in priority order and marks unread only on an inactive tab
+AssertionError: expected 'idle' to be 'unread' // Object.is equality
+
+Expected: "unread"
+Received: "idle"
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:552:27
+    550|     expect(dot('wait')).toBe('waiting')
+    551|     expect(dot('run')).toBe('running')
+    552|     expect(dot('unread')).toBe('unread')
+       |                           ^
+    553|     expect(dot('selected-unread')).toBe('idle')
+    554|     expect(dot('idle')).toBe('idle')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > routes card actions through the shared callbacks, stops card activation, and shares one menu opener
+TypeError: Expected container to be an Element, a Document or a DocumentFragment but got null.
+ ❯ checkContainerType node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/helpers.js:61:11
+ ❯ queryAllByRole node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/queries/role.js:34:35
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:74:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:578:37
+    576|     })
+    577|     const actions = card('s1').querySelector<HTMLElement>('[data-tab-a…
+    578|     const archive = within(actions).getByRole('button', { name: t('act…
+       |                                     ^
+    579|     const remove = within(actions).getByRole('button', { name: t('acti…
+    580|     fireEvent.pointerDown(archive)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > hides each card action without its own access and omits the action container when nothing renders
+AssertionError: expected null not to be null
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:632:25
+    630|     })
+    631|     const actions = card('s1').querySelector<HTMLElement>('[data-tab-a…
+    632|     expect(actions).not.toBeNull()
+       |                         ^
+    633|     expect(within(actions!).queryByRole('button', { name: t('actions.a…
+    634|     expect(within(actions!).getByRole('button', { name: t('actions.del…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > renders arrows only when the strip can scroll and pages it by a viewport-minus-card step
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "tab.scrollRight"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "打开的会话标签":
+  <div
+    aria-label="打开的会话标签"
+    class="_strip_3333ec"
+    data-active-strip=""
+    data-window-drag="true"
+    role="region"
+  />
+
+  --------------------------------------------------
+  tablist:
+
+  Name "":
+  <div
+    class="_tabs_3333ec"
+    data-active-tabs=""
+    role="tablist"
+  />
+
+  --------------------------------------------------
+  tab:
+
+  Name "s1w更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="s1 · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  Name "s2w更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="s2 · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  Name "s3w更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="s3 · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "关闭会话 s1":
+  <button
+    aria-label="关闭会话 s1"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 s1"
+    type="button"
+  />
+
+  Name "关闭会话 s2":
+  <button
+    aria-label="关闭会话 s2"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 s2"
+    type="button"
+  />
+
+  Name "关闭会话 s3":
+  <button
+    aria-label="关闭会话 s3"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 s3"
+    type="button"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      aria-label="打开的会话标签"
+      class="_strip_3333ec"
+      data-active-strip=""
+      data-window-drag="true"
+      role="region"
+    >
+      <div
+        class="_tabs_3333ec"
+        data-active-tabs=""
+        role="tablist"
+      >
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s1"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="s1 · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                s1
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 s1"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 s1"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s2"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="s2 · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                s2
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 s2"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 s2"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s3"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="s3 · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                s3
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 s3"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 s3"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:674:30
+    672|       fireEvent.scroll(tabs)
+    673|       expect(screen.queryByRole('button', { name: t('tab.scrollLeft') …
+    674|       fireEvent.click(screen.getByRole('button', { name: t('tab.scroll…
+       |                              ^
+    675|       expect(scrollBy).toHaveBeenLastCalledWith({ left: 580, behavior:…
+    676|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > recomputes the arrows from a local ResizeObserver subscription and disconnects on unmount
+TypeError: Cannot read properties of undefined (reading 'elements')
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:707:21
+    705|     const tabs = document.querySelector<HTMLElement>('[data-active-tab…
+    706|     const observer = observers.at(-1)!
+    707|     expect(observer.elements).toContain(tabs)
+       |                     ^
+    708|     expect(screen.queryByRole('button', { name: t('tab.scrollRight') }…
+    709|     setStripGeometry(tabs, { clientWidth: 800, scrollWidth: 2000 })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > pans the strip with a non-passive wheel listener and removes it on unmount
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:738:38
+    736|       const wheel = new WheelEvent('wheel', { deltaY: 240, deltaMode: …
+    737|       tabs.dispatchEvent(wheel)
+    738|       expect(wheel.defaultPrevented).toBe(true)
+       |                                      ^
+    739|       expect(scrollBy).toHaveBeenLastCalledWith({ left: 60, behavior: …
+    740|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > lists every open tab in the overflow menu, scrolls the selected card, and starts a session from plus
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "tab.menu"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "打开的会话标签":
+  <div
+    aria-label="打开的会话标签"
+    class="_strip_3333ec"
+    data-active-strip=""
+    data-window-drag="true"
+    role="region"
+  />
+
+  --------------------------------------------------
+  tablist:
+
+  Name "":
+  <div
+    class="_tabs_3333ec"
+    data-active-tabs=""
+    role="tablist"
+  />
+
+  --------------------------------------------------
+  tab:
+
+  Name "First titlew更新于 57年":
+  <button
+    aria-current="page"
+    aria-selected="true"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="First title · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  Name "Second titlew更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="Second title · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  Name "Third titlew更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="Third title · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "关闭会话 First title":
+  <button
+    aria-label="关闭会话 First title"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 First title"
+    type="button"
+  />
+
+  Name "关闭会话 Second title":
+  <button
+    aria-label="关闭会话 Second title"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 Second title"
+    type="button"
+  />
+
+  Name "关闭会话 Third title":
+  <button
+    aria-label="关闭会话 Third title"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 Third title"
+    type="button"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      aria-label="打开的会话标签"
+      class="_strip_3333ec"
+      data-active-strip=""
+      data-window-drag="true"
+      role="region"
+    >
+      <div
+        class="_tabs_3333ec"
+        data-active-tabs=""
+        role="tablist"
+      >
+        <div
+          class="_tab_3333ec _tabSelected_3333ec"
+          data-active-tab=""
+          data-selected="true"
+          data-session-id="s1"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-current="page"
+            aria-selected="true"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="First title · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                First title
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 First title"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 First title"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s2"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="Second title · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                Second title
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 Second title"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 Second title"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s3"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="Third title · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                Third title
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 Third title"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 Third title"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:777:30
+    775|         layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+    776|       })
+    777|       fireEvent.click(screen.getByRole('button', { name: t('tab.menu')…
+       |                              ^
+    778|       const menu = document.querySelector<HTMLElement>('[role="menu"]')
+    779|       expect(menu).not.toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/apply.client.spec.ts > ui-workspace apply > declares the two Session row lists and registers the shipped actions and overlay surfaces into them
+AssertionError: expected [ 'readingFailed', …(17) ] to deeply equal [ 'readingFailed', …(18) ]
+
+- Expected
++ Received
+
+@@ -1,8 +1,7 @@
+  [
+    "readingFailed",
+-   "archiveFailed",
+    "sessionIdCopied",
+    "sessionIdCopyFailed",
+    "pinFailed",
+    "unpinFailed",
+    "groupFailed",
+
+ ❯ packages/client/ui-workspace/tests/apply.client.spec.ts:492:76
+    490|     const rowToastEntry = entry(b.slots, 'shell.overlay', 'workspace.r…
+    491|     expect(rowToastEntry.store).toBeUndefined()
+    492|     expect(b.slots.entries('workspace.toast').map(row => row.options.k…
+       |                                                                            ^
+    493|       'readingFailed', 'archiveFailed',
+    494|       'sessionIdCopied', 'sessionIdCopyFailed', 'pinFailed', 'unpinFai…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/apply.client.spec.ts > ui-workspace apply > archives through the navigation service and raises the archived notice or the archive-failure notice
+AssertionError: expected { kind: 'archived', …(2) } to match object { kind: 'archiveFailed' }
+(2 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "kind": "archiveFailed",
++   "kind": "archived",
+  }
+
+ ❯ packages/client/ui-workspace/tests/apply.client.spec.ts:734:72
+    732|       archive.archiveSession(sid('two'))
+    733|       await vi.waitFor(() => { expect(warn).toHaveBeenCalledWith('sess…
+    734|       await vi.waitFor(() => { expect(toast.hooks.toast.getSnapshot())…
+       |                                                                        ^
+    735|       archive.unarchiveSession(sid('two'))
+    736|       await vi.waitFor(() => { expect(warn).toHaveBeenCalledWith('sess…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/apply.client.spec.ts > ui-workspace apply > reports archive failure from the tab card and the session panel while keeping the tab open
+TypeError: tabs.archiveSession is not a function
+ ❯ packages/client/ui-workspace/tests/apply.client.spec.ts:764:12
+    762|       expect(openAfterSelecting).toContain('one')
+    763|
+    764|       tabs.archiveSession(sid('one'))
+       |            ^
+    765|       await vi.waitFor(() => {
+    766|         expect(toast.hooks.toast.getSnapshot()).toMatchObject({ kind: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts > workspace group and panel dictionaries > has every new key in all eight dictionaries with non-empty localized copy
+AssertionError: zh tab.menu: expected undefined to be truthy
+
+- Expected:
+true
+
++ Received:
+undefined
+
+ ❯ packages/client/ui-workspace/tests/groups-locales.client.spec.ts:34:55
+     32|     for (const [language, dictionary] of Object.entries(dictionaries))…
+     33|       for (const key of NEW_KEYS) {
+     34|         expect(dictionary[key], `${language} ${key}`).toBeTruthy()
+       |                                                       ^
+     35|       }
+     36|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts > workspace group and panel dictionaries > ships the overflow controls, new-session button, and archive-failure notice in all eight dictionaries
+AssertionError: zh tab.menu: expected undefined to be truthy
+
+- Expected:
+true
+
++ Received:
+undefined
+
+ ❯ packages/client/ui-workspace/tests/groups-locales.client.spec.ts:101:55
+     99|     for (const [language, dictionary] of Object.entries(dictionaries))…
+    100|       for (const key of ['tab.menu', 'tab.new', 'tab.scrollLeft', 'tab…
+    101|         expect(dictionary[key], `${language} ${key}`).toBeTruthy()
+       |                                                       ^
+    102|       }
+    103|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/15]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/session-actions.client.spec.tsx > RowActionToast > reports a failed archive as a warning notice
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/session-actions.client.spec.tsx > RowActionToast > reports a failed archive as a warning notice
+TestingLibraryElementError: Unable to find an accessible element with the role "alert"
+
+There are no accessible roles. But there might be some inaccessible roles. If you wish to access them, then set the `hidden` option to `true`. Learn more about this here: https://testing-library.com/docs/dom-testing-library/api-queries#byrole
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      data-plugin=""
+      data-slot="root"
+      style="display: contents;"
+    >
+      <div
+        data-slot="shell.overlay"
+        style="display: contents;"
+      >
+        <div
+          data-plugin=""
+          data-slot-item=""
+          style="display: contents;"
+        >
+          <div
+            data-plugin=""
+            data-slot="workspace.toast"
+            style="display: contents;"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ packages/client/ui-workspace/tests/session-actions.client.spec.tsx:539:19
+    537|     const { notify } = await toastSurface(undefined, translate)
+    538|     notify({ kind: 'archiveFailed' })
+    539|     expect(screen.getByRole('alert').textContent).toBe(translate('toas…
+       |                   ^
+    540|   })
+    541|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/15]⎯
+
+
+ Test Files  4 failed (4)
+      Tests  15 failed | 108 passed (123)
+   Start at  16:50:47
+   Duration  6.23s (transform 4.86s, setup 154ms, import 8.05s, tests 3.79s, environment 1.83s)
+
+EXIT=1
+
+### FINAL (HEAD 68eed45f2d) — K2.3
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/session-actions.client.spec.tsx packages/client/ui-workspace/tests/apply.client.spec.ts packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-02
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts (6 tests) 13ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (17 tests) 525ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/session-actions.client.spec.tsx (54 tests) 731ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/apply.client.spec.ts (46 tests) 1907ms
+   ✓ archives a Workspace's Sessions from its menu and reports the outcome  304ms
+
+ Test Files  4 passed (4)
+      Tests  123 passed (123)
+   Start at  16:42:55
+   Duration  5.45s (transform 4.98s, setup 170ms, import 8.11s, tests 3.18s, environment 1.75s)
+
+EXIT=0

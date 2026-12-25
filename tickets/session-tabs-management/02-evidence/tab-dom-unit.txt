@@ -1,0 +1,846 @@
+### BASE (production files at ad02967943594e5417c42d4e60a23bc373bdc559; new tests from HEAD) — K2.1 before implementation
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-02
+
+ ❯ |thread-safe| packages/client/ui-workspace/tests/browser-styles.client.spec.ts (19 tests | 1 failed) 22ms
+     ✓ hides touch timestamps without hiding pending-interaction labels 2ms
+     ✓ scrolls the expanded list area as the section's own scroller while rows keep natural height 1ms
+     ✓ overlays Windows-style rail arrows without intercepting the native bar 1ms
+     ✓ keeps the list scrollable without a scroll-state handoff to the viewport 0ms
+     ✓ fills the column height left by the pinned navigation, also while searching 1ms
+     ✓ keeps 2px between rows and 4px between workspace groups 1ms
+     ✓ draws drag targets as a leading chevron joined to the insertion line 1ms
+     ✓ keeps the overflow control, search field, and row heights 1ms
+     ✓ shares action spacing and inset backgrounds without moving the title column 1ms
+     ✓ extends native row action targets while retaining the compact layout footprint 1ms
+     ✓ enables header spacing transitions only for search gestures in wide layout 0ms
+     ✓ aligns the expanded search field without changing list scroll ownership 1ms
+     ✓ marquees a clipped session title on row hover 0ms
+     ✓ pins both rail controls to the shared left anchor during the column slide 1ms
+     ✓ keeps the Session quick actions visible on every row instead of revealing them on hover 0ms
+     ✓ enlarges the Session panel action strip and marks the delete glyph 1ms
+     ✓ lets the Session panel width follow the dragged preference and expose its edge handle 0ms
+     ✓ keeps the open-session tab strip at 60px with a horizontally scrollable 220px card row 0ms
+     × separates the card close button and action container and reveals actions on hover or focus 6ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (17 tests | 8 failed) 335ms
+     ✓ stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs 116ms
+     ✓ keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change 15ms
+     ✓ marks the active tab from mainView without mapping a hidden main session to an ancestor tab 23ms
+     ✓ colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a 7ms
+     ✓ renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip 25ms
+     ✓ pins the invariant strip and card geometry in CSS: 60px strip, 2px block padding, 55px card, hidden scrollbar, active treatment 1ms
+     ✓ pins the fixed 220px card width in CSS with no max-width cap 0ms
+     ✓ closes a tab from its localized keyboard button and middle mouse click without activating it 16ms
+     ✓ switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view 18ms
+     × renders the main selection button, the separate close button, and the action container without nested buttons 12ms
+     × derives the status dot in priority order and marks unread only on an inactive tab 9ms
+     × routes card actions through the shared callbacks, stops card activation, and shares one menu opener 4ms
+     × hides each card action without its own access and omits the action container when nothing renders 3ms
+     × renders arrows only when the strip can scroll and pages it by a viewport-minus-card step 37ms
+     × recomputes the arrows from a local ResizeObserver subscription and disconnects on unmount 5ms
+     × pans the strip with a non-passive wheel listener and removes it on unmount 6ms
+     × lists every open tab in the overflow menu, scrolls the selected card, and starts a session from plus 38ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 9 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > renders the main selection button, the separate close button, and the action container without nested buttons
+AssertionError: expected null not to be null
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:496:25
+    494|     expect(normal.querySelector('[data-tab-close] [data-tab-actions]')…
+    495|     const actions = normal.querySelector<HTMLElement>('[data-tab-actio…
+    496|     expect(actions).not.toBeNull()
+       |                         ^
+    497|     expect(actions?.parentElement).toBe(normal)
+    498|     expect(main.contains(actions)).toBe(false)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > derives the status dot in priority order and marks unread only on an inactive tab
+AssertionError: expected 'idle' to be 'unread' // Object.is equality
+
+Expected: "unread"
+Received: "idle"
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:552:27
+    550|     expect(dot('wait')).toBe('waiting')
+    551|     expect(dot('run')).toBe('running')
+    552|     expect(dot('unread')).toBe('unread')
+       |                           ^
+    553|     expect(dot('selected-unread')).toBe('idle')
+    554|     expect(dot('idle')).toBe('idle')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > routes card actions through the shared callbacks, stops card activation, and shares one menu opener
+TypeError: Expected container to be an Element, a Document or a DocumentFragment but got null.
+ ❯ checkContainerType node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/helpers.js:61:11
+ ❯ queryAllByRole node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/queries/role.js:34:35
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:74:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:578:37
+    576|     })
+    577|     const actions = card('s1').querySelector<HTMLElement>('[data-tab-a…
+    578|     const archive = within(actions).getByRole('button', { name: t('act…
+       |                                     ^
+    579|     const remove = within(actions).getByRole('button', { name: t('acti…
+    580|     fireEvent.pointerDown(archive)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > hides each card action without its own access and omits the action container when nothing renders
+AssertionError: expected null not to be null
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:632:25
+    630|     })
+    631|     const actions = card('s1').querySelector<HTMLElement>('[data-tab-a…
+    632|     expect(actions).not.toBeNull()
+       |                         ^
+    633|     expect(within(actions!).queryByRole('button', { name: t('actions.a…
+    634|     expect(within(actions!).getByRole('button', { name: t('actions.del…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > renders arrows only when the strip can scroll and pages it by a viewport-minus-card step
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "tab.scrollRight"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "打开的会话标签":
+  <div
+    aria-label="打开的会话标签"
+    class="_strip_3333ec"
+    data-active-strip=""
+    data-window-drag="true"
+    role="region"
+  />
+
+  --------------------------------------------------
+  tablist:
+
+  Name "":
+  <div
+    class="_tabs_3333ec"
+    data-active-tabs=""
+    role="tablist"
+  />
+
+  --------------------------------------------------
+  tab:
+
+  Name "s1w更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="s1 · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  Name "s2w更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="s2 · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  Name "s3w更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="s3 · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "关闭会话 s1":
+  <button
+    aria-label="关闭会话 s1"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 s1"
+    type="button"
+  />
+
+  Name "关闭会话 s2":
+  <button
+    aria-label="关闭会话 s2"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 s2"
+    type="button"
+  />
+
+  Name "关闭会话 s3":
+  <button
+    aria-label="关闭会话 s3"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 s3"
+    type="button"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      aria-label="打开的会话标签"
+      class="_strip_3333ec"
+      data-active-strip=""
+      data-window-drag="true"
+      role="region"
+    >
+      <div
+        class="_tabs_3333ec"
+        data-active-tabs=""
+        role="tablist"
+      >
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s1"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="s1 · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                s1
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 s1"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 s1"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s2"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="s2 · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                s2
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 s2"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 s2"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s3"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="s3 · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                s3
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 s3"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 s3"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:674:30
+    672|       fireEvent.scroll(tabs)
+    673|       expect(screen.queryByRole('button', { name: t('tab.scrollLeft') …
+    674|       fireEvent.click(screen.getByRole('button', { name: t('tab.scroll…
+       |                              ^
+    675|       expect(scrollBy).toHaveBeenLastCalledWith({ left: 580, behavior:…
+    676|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > recomputes the arrows from a local ResizeObserver subscription and disconnects on unmount
+TypeError: Cannot read properties of undefined (reading 'elements')
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:707:21
+    705|     const tabs = document.querySelector<HTMLElement>('[data-active-tab…
+    706|     const observer = observers.at(-1)!
+    707|     expect(observer.elements).toContain(tabs)
+       |                     ^
+    708|     expect(screen.queryByRole('button', { name: t('tab.scrollRight') }…
+    709|     setStripGeometry(tabs, { clientWidth: 800, scrollWidth: 2000 })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > pans the strip with a non-passive wheel listener and removes it on unmount
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:738:38
+    736|       const wheel = new WheelEvent('wheel', { deltaY: 240, deltaMode: …
+    737|       tabs.dispatchEvent(wheel)
+    738|       expect(wheel.defaultPrevented).toBe(true)
+       |                                      ^
+    739|       expect(scrollBy).toHaveBeenLastCalledWith({ left: 60, behavior: …
+    740|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > lists every open tab in the overflow menu, scrolls the selected card, and starts a session from plus
+TestingLibraryElementError: Unable to find an accessible element with the role "button" and name "tab.menu"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "打开的会话标签":
+  <div
+    aria-label="打开的会话标签"
+    class="_strip_3333ec"
+    data-active-strip=""
+    data-window-drag="true"
+    role="region"
+  />
+
+  --------------------------------------------------
+  tablist:
+
+  Name "":
+  <div
+    class="_tabs_3333ec"
+    data-active-tabs=""
+    role="tablist"
+  />
+
+  --------------------------------------------------
+  tab:
+
+  Name "First titlew更新于 57年":
+  <button
+    aria-current="page"
+    aria-selected="true"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="First title · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  Name "Second titlew更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="Second title · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  Name "Third titlew更新于 57年":
+  <button
+    aria-selected="false"
+    class="_tabMain_3333ec"
+    data-tab-main=""
+    role="tab"
+    title="Third title · w · 空闲 · 更新于 57年"
+    type="button"
+  />
+
+  --------------------------------------------------
+  button:
+
+  Name "关闭会话 First title":
+  <button
+    aria-label="关闭会话 First title"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 First title"
+    type="button"
+  />
+
+  Name "关闭会话 Second title":
+  <button
+    aria-label="关闭会话 Second title"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 Second title"
+    type="button"
+  />
+
+  Name "关闭会话 Third title":
+  <button
+    aria-label="关闭会话 Third title"
+    class="_close_3333ec"
+    data-tab-close=""
+    title="关闭会话 Third title"
+    type="button"
+  />
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      aria-label="打开的会话标签"
+      class="_strip_3333ec"
+      data-active-strip=""
+      data-window-drag="true"
+      role="region"
+    >
+      <div
+        class="_tabs_3333ec"
+        data-active-tabs=""
+        role="tablist"
+      >
+        <div
+          class="_tab_3333ec _tabSelected_3333ec"
+          data-active-tab=""
+          data-selected="true"
+          data-session-id="s1"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-current="page"
+            aria-selected="true"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="First title · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                First title
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 First title"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 First title"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s2"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="Second title · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                Second title
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 Second title"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 Second title"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+        <div
+          class="_tab_3333ec"
+          data-active-tab=""
+          data-session-id="s3"
+          data-space-id="w"
+          style="--gc: #6e6e76;"
+        >
+          <button
+            aria-selected="false"
+            class="_tabMain_3333ec"
+            data-tab-main=""
+            role="tab"
+            title="Third title · w · 空闲 · 更新于 57年"
+            type="button"
+          >
+            <span
+              class="_head_3333ec"
+            >
+              <span
+                aria-hidden="true"
+                class="_statusDot_3333ec"
+                data-status="idle"
+              />
+              <span
+                class="_title_3333ec"
+              >
+                Third title
+              </span>
+            </span>
+            <span
+              class="_meta_3333ec"
+            >
+              <span
+                class="_space_3333ec"
+              >
+                w
+              </span>
+              <span
+                aria-hidden="true"
+                class="_separator_3333ec"
+              >
+                ·
+              </span>
+              <span
+                class="_updated_3333ec"
+              >
+                更新于 57年
+              </span>
+            </span>
+          </button>
+          <button
+            aria-label="关闭会话 Third title"
+            class="_close_3333ec"
+            data-tab-close=""
+            title="关闭会话 Third title"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              data-icon="dsw-icon-close-outline-regular"
+              height="12"
+              width="12"
+            >
+              <use
+                href="#dsw-icon-close-outline-regular"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ Object.getElementError node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/.pnpm/@testing-library+dom@10.4.2/node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:777:30
+    775|         layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+    776|       })
+    777|       fireEvent.click(screen.getByRole('button', { name: t('tab.menu')…
+       |                              ^
+    778|       const menu = document.querySelector<HTMLElement>('[role="menu"]')
+    779|       expect(menu).not.toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/browser-styles.client.spec.ts > WorkspaceBrowser.module.css list > separates the card close button and action container and reveals actions on hover or focus
+AssertionError: expected undefined to be 'relative' // Object.is equality
+
+- Expected:
+"relative"
+
++ Received:
+undefined
+
+ ❯ packages/client/ui-workspace/tests/browser-styles.client.spec.ts:271:34
+    269|   it('separates the card close button and action container and reveals…
+    270|     const tab = declarationsFrom(activeTabsCss, '.tab')
+    271|     expect(tab?.get('position')).toBe('relative')
+       |                                  ^
+    272|     const head = declarationsFrom(activeTabsCss, '.head')
+    273|     expect(head?.get('padding-right')).toBe('22px')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  9 failed | 27 passed (36)
+   Start at  16:50:35
+   Duration  4.05s (transform 1.94s, setup 92ms, import 3.03s, tests 357ms, environment 545ms)
+
+EXIT=1
+
+### FINAL (HEAD 68eed45f2d) — K2.1
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/browser-styles.client.spec.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-02
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/browser-styles.client.spec.ts (19 tests) 18ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (17 tests) 479ms
+
+ Test Files  2 passed (2)
+      Tests  36 passed (36)
+   Start at  16:42:42
+   Duration  3.82s (transform 1.80s, setup 88ms, import 2.67s, tests 497ms, environment 545ms)
+
+EXIT=0
