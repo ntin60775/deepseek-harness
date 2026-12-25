@@ -1,5 +1,8 @@
 # Тикет 04 — Перестановка перетаскиванием и фоновое открытие
 
+Статус: влит 2026-12-25
+Диапазон обзора: `git diff a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f..aa52a79b6de1ca8567d5c02bc8c8bfa8eaddb9e0` (`refs/ontoship/review/session-tabs-management/04/base` и `refs/ontoship/review/session-tabs-management/04/tip`).
+
 Блокеры: 02, 03.
 Спека: [session-tabs-management.md](../../docs/plans/session-tabs-management.md), Г4, обновление маркера порядка из Г7 и Решения 8, срез документации порядка и фонового открытия из Г7.
 Гейт проекций: [00-projection-report.md](00-projection-report.md).
