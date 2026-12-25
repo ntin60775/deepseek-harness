@@ -1,0 +1,33 @@
+### BASE (original ticket base commit) — K1.6 README fullscreen wording check
+$ ! grep -n "Covers the entire viewport" packages/client/ui-sidebar-right/README.md
+46:| `fullscreen` | Retains the wide-screen normal track; automatic narrow-screen fullscreen takes no track | Covers the entire viewport |
+old fullscreen wording is present on base
+$ ! grep -n "fullscreen covers the viewport" packages/client/ui-sidebar-right/README.md
+39:Normal and fullscreen presentations share the same content tree, so switching does not remount tabs. The normal panel anchors to the right column; fullscreen covers the viewport while retaining the wide-screen columns underneath. Opening below 768px uses fullscreen automatically; leaving fullscreen on a narrow viewport closes the panel, and widening does not reopen a closed panel. A fullscreen opening keeps the underlying columns unchanged until its slide finishes, then prepares the normal track without a column transition. Before a fullscreen panel retreats, closing prepares a full-width conversation and restoring prepares the normal right track; the background does not animate during the retreat.
+old fullscreen wording is present on base
+$ pnpm exec tsx scripts/verify-translation-pairing.ts packages/client/ui-layout/README.md packages/client/ui-sidebar-right/README.md packages/client/ui-workspace/README.md
+verify-translation-pairing: 3 named pair(s) consistent; the corpus-wide check still runs in doc-sync.
+EXIT=0
+
+### AFTER implementation — K1.6
+$ pnpm run verify-translation-pairing --write packages/client/ui-layout/README.md packages/client/ui-sidebar-right/README.md packages/client/ui-workspace/README.md
+$ tsx scripts/verify-translation-pairing.ts --write packages/client/ui-layout/README.md packages/client/ui-sidebar-right/README.md packages/client/ui-workspace/README.md
+verify-translation-pairing: recorded packages/client/ui-layout/README.i18n.yaml
+verify-translation-pairing: recorded packages/client/ui-sidebar-right/README.i18n.yaml
+verify-translation-pairing: recorded packages/client/ui-workspace/README.i18n.yaml
+verify-translation-pairing: 3 record(s) written; run the check to validate the pairs.
+EXIT=0
+
+$ pnpm exec tsx scripts/verify-translation-pairing.ts packages/client/ui-layout/README.md packages/client/ui-sidebar-right/README.md packages/client/ui-workspace/README.md
+verify-translation-pairing: 3 named pair(s) consistent; the corpus-wide check still runs in doc-sync.
+EXIT=0
+
+$ pnpm run verify-md-links
+$ tsx scripts/verify-md-links.ts
+verify-md-links: 2518 file(s) checked, all relative cross-links and fragments resolve.
+EXIT=0
+
+$ ! grep -n "Covers the entire viewport" packages/client/ui-sidebar-right/README.md
+old fullscreen wording absent
+$ ! grep -n "fullscreen covers the viewport" packages/client/ui-sidebar-right/README.md
+old fullscreen wording absent

@@ -1,0 +1,266 @@
+### BASE (original ticket base commit) — K1.4 before implementation (built client from base source)
+
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/workspace-groups-active-strip.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ❯ |web| apps/web/tests/workspace-groups-active-strip.e2e.ts (1 test | 1 failed) 5493ms
+     × opens the panel without selecting a session and keeps the strip, row, search, and New Session tab behavior 1446ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |web| apps/web/tests/workspace-groups-active-strip.e2e.ts > web e2e: open-session tab strip across main pages > opens the panel without selecting a session and keeps the strip, row, search, and New Session tab behavior
+AssertionError: expected 244 to be 220 // Object.is equality
+
+- Expected
++ Received
+
+- 220
++ 244
+
+ ❯ apps/web/tests/workspace-groups-active-strip.e2e.ts:160:45
+    158|     expect(await stripHeight()).toBe(60)
+    159|     const cardBox = await page.locator(`[data-active-tab][data-session…
+    160|     expect(Math.round(cardBox?.width ?? 0)).toBe(220)
+       |                                             ^
+    161|     expect(Math.round(cardBox?.height ?? 0)).toBe(55)
+    162|     const dotBox = await page.locator(`[data-active-tab][data-session-…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  14:47:52
+   Duration  7.18s (transform 966ms, setup 0ms, import 1.58s, tests 5.49s, environment 0ms)
+
+EXIT=1
+
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/details-session-lifecycle.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ❯ |web| apps/web/tests/details-session-lifecycle.e2e.ts (1 test | 1 failed) 7724ms
+     × retains each Session sidebar and applies normal, fullscreen, and capacity-close geometry 3249ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |web| apps/web/tests/details-session-lifecycle.e2e.ts > web e2e: details panel follows the current Session lifecycle
+Error: llm-replay: fixture not fully consumed — 1 recorded script(s) never bound to a live session; the scenario drove fewer model calls than recorded
+ ❯ Object.assertConsumed packages/test-support/llm-replay/src/index.ts:1107:15
+    1105|       }
+    1106|       if (problems.length > 0) {
+    1107|         throw new Error(`llm-replay: fixture not fully consumed — ${pr…
+       |               ^
+    1108|       }
+    1109|     },
+ ❯ Object.close apps/web/tests/scaffold.ts:1040:25
+ ❯ apps/web/tests/details-session-lifecycle.e2e.ts:169:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |web| apps/web/tests/details-session-lifecycle.e2e.ts > web e2e: details panel follows the current Session lifecycle > retains each Session sidebar and applies normal, fullscreen, and capacity-close geometry
+AssertionError: expected { x: -1, y: +0, width: 768, …(1) } to deeply equal { x: -1, y: 60, width: 768, …(1) }
+
+- Expected
++ Received
+
+  {
+-   "height": 940,
++   "height": 1000,
+    "width": 768,
+    "x": -1,
+-   "y": 60,
++   "y": 0,
+  }
+
+ ❯ apps/web/tests/details-session-lifecycle.e2e.ts:204:10
+    202|         .toBe('none')
+    203|       await expect.poll(() => blankColumn.locator('[data-sidebar-right…
+    204|         .toEqual(fullscreenBox({ width: 767, height: blankViewport.hei…
+       |          ^
+    205|       // A preview the files page opened starts with its tree hidden; …
+    206|       const treeToggle = blankColumn.locator('[data-files-navigator-to…
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ apps/web/tests/details-session-lifecycle.e2e.ts:203:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  14:47:34
+   Duration  9.49s (transform 1.00s, setup 0ms, import 1.64s, tests 7.72s, environment 0ms)
+
+EXIT=1
+
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/layout-bottom.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ❯ |web| apps/web/tests/layout-bottom.e2e.ts (1 test | 1 failed) 3774ms
+   × reserves bottom content height without remounting it on main-panel navigation 3773ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |web| apps/web/tests/layout-bottom.e2e.ts > reserves bottom content height without remounting it on main-panel navigation
+AssertionError: expected { top: +0, height: 800, bottom: 800 } to deeply equal { top: 60, height: 740, bottom: 800 }
+
+- Expected
++ Received
+
+  {
+    "bottom": 800,
+-   "height": 740,
+-   "top": 60,
++   "height": 800,
++   "top": 0,
+  }
+
+ ❯ check apps/web/tests/layout-bottom.e2e.ts:61:33
+     59|         expect(result.sidebar).toEqual(page.viewportSize()!.width < 768
+     60|           ? { top: 0, height: viewportHeight, bottom: viewportHeight }…
+     61|         expect(result.rightbar).toEqual(belowTabs)
+       |                                 ^
+     62|         expect(result.overlay).toEqual({ top: 0, height: viewportHeigh…
+     63|         for (const handle of result.handles) expect(handle).toEqual(be…
+ ❯ apps/web/tests/layout-bottom.e2e.ts:67:46
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  14:48:02
+   Duration  5.50s (transform 956ms, setup 0ms, import 1.60s, tests 3.77s, environment 0ms)
+
+EXIT=1
+
+### AFTER implementation — build
+$ pnpm run build
+run-gates: build running 10 gate(s) with 6 worker(s) from 6 local default worker(s) of 12 CPU(s).
+run-gates: start native addon
+run-gates: start Host Typert
+run-gates: PASS native addon (1.66s)
+run-gates: PASS Host Typert (11.51s)
+run-gates: start host compiler
+run-gates: PASS host compiler (2.66s)
+run-gates: start Host bundle
+run-gates: start host aggregate check
+run-gates: PASS Host bundle (12.81s)
+run-gates: start Desktop bundle
+run-gates: PASS Desktop bundle (2.66s)
+run-gates: start client compiler
+run-gates: PASS client compiler (1.23s)
+run-gates: start Client bundle
+run-gates: start client aggregate check
+run-gates: PASS host aggregate check (21.56s)
+run-gates: PASS client aggregate check (9.27s)
+run-gates: PASS Client bundle (15.22s)
+run-gates: start Web build
+run-gates: PASS Web build (3.57s)
+
+run-gates: 10 passed, 0 failed, 0 skipped in 49.67s.
+build: staged published docs into apps/cli/docs in 0.7s
+build: recorded 463 client artifact(s) with 3 public value(s)
+EXIT=0
+
+### AFTER implementation — K1.4 focused e2e on the built client
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/workspace-groups-active-strip.e2e.ts apps/web/tests/sidebar-right.e2e.ts apps/web/tests/details-session-lifecycle.e2e.ts apps/web/tests/layout-bottom.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ✓ |web| apps/web/tests/sidebar-right.e2e.ts (24 tests) 51801ms
+       ✓ CONTROL: the old fileReferences namespace answers over the same wire  947ms
+       ✓ starts collapsed behind a header button and squeezes the conversation when opened  1422ms
+       ✓ covers the area below the tab strip in fullscreen without changing the underlying columns  915ms
+       ✓ keeps the conversation still during fullscreen entry and installs the hidden track without animation  2536ms
+       ✓ keeps the mobile conversation title still while the right sidebar slides at 390px  3049ms
+       ✓ keeps the mobile conversation title still while the right sidebar slides at 767px  3086ms
+       ✓ keeps a capacity-closed panel closed after widening and uses fullscreen on a narrow viewport  1425ms
+       ✓ survives grip drags past both clamps on a squeezed viewport  3544ms
+       ✓ opens content once, splits, and floats it outside the column  1123ms
+       ✓ keeps each session's surface to itself across switching and page reload  4502ms
+       ✓ §9.3/§9.4 runs the whole pointer chain in a real browser  3870ms
+       ✓ resists a floating panel dragged past the viewport edges and springs it back inside  2026ms
+       ✓ expands the collapsed column when a floating panel's dock control returns its tab  2273ms
+       ✓ drops a pane whose last tab closes, and follows the last-tab rule on the surface  2395ms
+       ✓ keeps a dragged tab when a middle click is chorded with the primary button  1442ms
+       ✓ closes background and active tabs with the middle button and keeps the last guide  1525ms
+       ✓ preserves the open surface after a reload  622ms
+       ✓ aligns the selected chip clear of the fade band without measuring chips in the commit  4670ms
+       ✓ keeps a chip fully visible where a split pane is too narrow for the full fade clearance  2603ms
+       ✓ renders the shipped Chinese copy on a Chinese page  2339ms
+ ✓ |web| apps/web/tests/details-session-lifecycle.e2e.ts (1 test) 21384ms
+     ✓ retains each Session sidebar and applies normal, fullscreen, and capacity-close geometry  16870ms
+ ✓ |web| apps/web/tests/workspace-groups-active-strip.e2e.ts (1 test) 6781ms
+     ✓ opens the panel without selecting a session and keeps the strip, row, search, and New Session tab behavior  2743ms
+ ✓ |web| apps/web/tests/layout-bottom.e2e.ts (1 test) 5602ms
+   ✓ reserves bottom content height without remounting it on main-panel navigation  5600ms
+
+ Test Files  4 passed (4)
+      Tests  27 passed (27)
+   Start at  14:57:56
+   Duration  89.53s (transform 1.05s, setup 0ms, import 3.52s, tests 85.57s, environment 0ms)
+
+EXIT=0

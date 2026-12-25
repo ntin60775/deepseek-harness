@@ -23,3 +23,19 @@
 ## Примечания
 
 Порядок вкладок в этом тикете по-прежнему задаётся первым открытием — ручная перестановка вводится только в тикете 04, поэтому старый маркер и тест `first-open` в `workspaces-service.client.spec.ts` здесь не трогаются и остаются зелёными. Разметка кнопок управления внутри карточки также не меняется в этом тикете (кроме ширины карточки до 220 px, которая проверяется вёрсткой без переполнения текста). Тесты нового поведения пишутся до кода реализации и их падение на базовом коммите фиксируется в артефактах до перезапуска на новом коде (base-proof). Все зависимости, манифесты `dsh.client` и `package.json` не меняются.
+
+Панель: reviewer-spec → minimax-high, high; reviewer-tests → minimax-high, high; reviewer-code → minimax-high, high; reviewer-kb — пропуск (пустая область: изменённых документов KB в `docs/`, индексов папок и runbook в диффе ветки нет).
+
+## Прогон панели 1 — агрегат
+
+- Ревьюер спеки (`reviewer-spec`, маршрут `minimax-high`, уровень `high`): вердикт «принять», находок нет. Повторных прогонов не было, рассрочки нет (три роли стартовали параллельно в одном прогоне).
+- Находки с дедупликацией:
+  - P2 — `packages/client/ui-layout/src/client/AppFrame.module.css:104` — `flex: none` на grid-элементе `.mainTabs` не действует (свойство существовало на базе, удалить в рамках правки селектора). Заметил: `reviewer-code`.
+  - P2 — `apps/web/tests/details-session-lifecycle.e2e.ts:105` — отсутствие `data-main-tabs` молча даёт `0` вместо явной ошибки. Заметил: `reviewer-code`.
+  - P2 — `packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:6` — маркер `invariant:` включает изменяемую ширину 220 px, а базовый прогон инвариантов снят до правки тестов (170 против 172). Заметили: `reviewer-tests` (также частично `P3` ниже).
+  - P2 — `apps/web/tests/workspace-groups-active-strip.e2e.ts:9` — маркер `invariant:` включает 220 px, хотя ширина проверяется критерием `spec` К1.4. Заметил: `reviewer-tests`.
+  - P2 — `apps/web/tests/session-tabs-management.e2e.ts:6` — новый spec-сценарий К1.5 несёт маркер `invariant:` про новое поведение. Заметил: `reviewer-tests`.
+  - P2 — `packages/client/ui-layout/tests/app-frame.client.spec.tsx:267` (также `:846`) и `apps/web/tests/details-session-lifecycle.e2e.ts:173` (также `sidebar-right.e2e.ts`, `layout-bottom.e2e.ts`) — изменённые тесты без точечного маркера `spec:`. Заметил: `reviewer-tests`.
+  - P3 — `packages/client/ui-layout/src/client/AppFrame.module.css:99` — комментарий «above every column» неточен: полоса начинается в колонке 2, левая сайдбар-колонка занимает строки `1 / 3`. Заметил: `reviewer-code`.
+  - P3 — `tickets/session-tabs-management/01-evidence/strip-invariants-unit.txt:1` — базовый прогон снят до правки тестов (170 против 172). Заметил: `reviewer-tests`.
+- Открытых зацепок (ишью вне рамок) на этом шаге нет.

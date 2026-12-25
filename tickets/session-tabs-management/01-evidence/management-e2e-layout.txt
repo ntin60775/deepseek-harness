@@ -1,0 +1,270 @@
+### BASE (original ticket base commit) — K1.5 new e2e before implementation (built client from base source)
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/session-tabs-management.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ❯ |web| apps/web/tests/session-tabs-management.e2e.ts (7 tests | 7 failed) 90142ms
+     × keeps every open tab card 220x55 and the strip 60px with 15 and 2 tabs, including a compressed center 99ms
+     × starts the push right panel below the tab strip at 1440px 15204ms
+     × starts the fullscreen right panel and its dockkit tab strip below the session tab strip 16027ms
+     × starts the automatically fullscreen right panel below the tab strip at 720px 15305ms
+     × lets a real click on the rightmost visible tab card pass in fullscreen 16116ms
+     × starts the session panel below the tab strip 10171ms
+     × makes the tab strip inert while the navigation drawer is open at 720px 10276ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > keeps every open tab card 220x55 and the strip 60px with 15 and 2 tabs, including a compressed center
+AssertionError: expected [ { width: 244, height: 55 }, …(14) ] to deeply equal [ { width: 220, height: 55 }, …(14) ]
+
+- Expected
++ Received
+
+  [
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+    {
+      "height": 55,
+-     "width": 220,
++     "width": 244,
+    },
+  ]
+
+ ❯ expectCards apps/web/tests/session-tabs-management.e2e.ts:83:19
+     81|       return { width: Math.round(rect.width), height: Math.round(rect.…
+     82|     }))
+     83|     expect(sizes).toEqual(Array.from({ length: count }, () => ({ width…
+       |                   ^
+     84|     const stripBox = await strip().boundingBox()
+     85|     expect(Math.round(stripBox?.height ?? 0)).toBe(60)
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:160:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > starts the push right panel below the tab strip at 1440px
+AssertionError: expected -60 to be greater than or equal to -1
+ ❯ expectPanelBelowStrip apps/web/tests/session-tabs-management.e2e.ts:94:30
+     92|       if (tabStrip === null || panel === null) return Number.NaN
+     93|       return panel.getBoundingClientRect().top - tabStrip.getBoundingC…
+     94|     }), { timeout: 15_000 }).toBeGreaterThanOrEqual(-1)
+       |                              ^
+     95|   }
+     96|
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:198:11
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ expectPanelBelowStrip apps/web/tests/session-tabs-management.e2e.ts:89:5
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:198:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > starts the fullscreen right panel and its dockkit tab strip below the session tab strip
+AssertionError: expected -60 to be greater than or equal to -1
+ ❯ expectPanelBelowStrip apps/web/tests/session-tabs-management.e2e.ts:94:30
+     92|       if (tabStrip === null || panel === null) return Number.NaN
+     93|       return panel.getBoundingClientRect().top - tabStrip.getBoundingC…
+     94|     }), { timeout: 15_000 }).toBeGreaterThanOrEqual(-1)
+       |                              ^
+     95|   }
+     96|
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:206:11
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ expectPanelBelowStrip apps/web/tests/session-tabs-management.e2e.ts:89:5
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:206:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > starts the automatically fullscreen right panel below the tab strip at 720px
+AssertionError: expected -60 to be greater than or equal to -1
+ ❯ expectPanelBelowStrip apps/web/tests/session-tabs-management.e2e.ts:94:30
+     92|       if (tabStrip === null || panel === null) return Number.NaN
+     93|       return panel.getBoundingClientRect().top - tabStrip.getBoundingC…
+     94|     }), { timeout: 15_000 }).toBeGreaterThanOrEqual(-1)
+       |                              ^
+     95|   }
+     96|
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:226:11
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ expectPanelBelowStrip apps/web/tests/session-tabs-management.e2e.ts:89:5
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:226:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > lets a real click on the rightmost visible tab card pass in fullscreen
+AssertionError: expected -60 to be greater than or equal to -1
+ ❯ expectPanelBelowStrip apps/web/tests/session-tabs-management.e2e.ts:94:30
+     92|       if (tabStrip === null || panel === null) return Number.NaN
+     93|       return panel.getBoundingClientRect().top - tabStrip.getBoundingC…
+     94|     }), { timeout: 15_000 }).toBeGreaterThanOrEqual(-1)
+       |                              ^
+     95|   }
+     96|
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:235:11
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ expectPanelBelowStrip apps/web/tests/session-tabs-management.e2e.ts:89:5
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:235:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > starts the session panel below the tab strip
+AssertionError: expected -60 to be greater than or equal to -1
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:269:30
+    267|       if (tabStrip === null || panel === null) return Number.NaN
+    268|       return panel.getBoundingClientRect().top - tabStrip.getBoundingC…
+    269|     }), { timeout: 10_000 }).toBeGreaterThanOrEqual(-1)
+       |                              ^
+    270|     await closeSessionPanel()
+    271|   }, 60_000)
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:264:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > makes the tab strip inert while the navigation drawer is open at 720px
+AssertionError: expected null to be 'inert' // Object.is equality
+
+- Expected:
+"inert"
+
++ Received:
+null
+
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:278:81
+    276|     await page.setViewportSize({ width: 720, height: 1000 })
+    277|     await revealNavigationDrawer(page, 'en')
+    278|     await expect.poll(() => strip().getAttribute('inert'), { timeout: …
+       |                                                                                 ^
+    279|     const focusedInside = await page.evaluate(() => {
+    280|       const tabStrip = document.querySelector('[data-main-tabs]')
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:278:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  7 failed (7)
+   Start at  14:43:33
+   Duration  91.89s (transform 980ms, setup 0ms, import 1.64s, tests 90.14s, environment 0ms)
+
+EXIT=1
+
+### AFTER implementation — K1.5 new e2e on the built client
+$ pnpm exec vitest run --config vitest.web.config.ts apps/web/tests/session-tabs-management.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts (7 tests) 13176ms
+     ✓ keeps every open tab card 220x55 and the strip 60px with 15 and 2 tabs, including a compressed center  2977ms
+     ✓ starts the push right panel below the tab strip at 1440px  446ms
+     ✓ starts the fullscreen right panel and its dockkit tab strip below the session tab strip  914ms
+     ✓ starts the automatically fullscreen right panel below the tab strip at 720px  837ms
+     ✓ lets a real click on the rightmost visible tab card pass in fullscreen  624ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  14:52:35
+   Duration  14.84s (transform 941ms, setup 0ms, import 1.56s, tests 13.18s, environment 0ms)
+
+EXIT=0
