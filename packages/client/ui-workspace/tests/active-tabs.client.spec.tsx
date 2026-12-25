@@ -39,12 +39,34 @@ const sid = (id: string) => id as SessionId
 const wid = (id: string) => id as WorkspaceId
 const gid = (id: string) => id as GroupId
 
+let pointerCapture = { set: vi.fn(), release: vi.fn(), has: vi.fn(() => true) }
+const pointerCaptureDescriptors = new Map<string, PropertyDescriptor | undefined>()
+
 afterEach(() => {
   cleanup()
+  for (const [name, descriptor] of pointerCaptureDescriptors) {
+    if (descriptor === undefined) Reflect.deleteProperty(Element.prototype, name)
+    else Object.defineProperty(Element.prototype, name, descriptor)
+  }
+  pointerCaptureDescriptors.clear()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
-beforeEach(() => { localStorage.clear() })
+beforeEach(() => {
+  localStorage.clear()
+  const set = vi.fn()
+  const release = vi.fn()
+  const has = vi.fn(() => true)
+  pointerCapture = { set, release, has }
+  for (const [name, value] of [
+    ['setPointerCapture', set],
+    ['releasePointerCapture', release],
+    ['hasPointerCapture', has],
+  ] as const) {
+    pointerCaptureDescriptors.set(name, Object.getOwnPropertyDescriptor(Element.prototype, name))
+    Object.defineProperty(Element.prototype, name, { configurable: true, writable: true, value })
+  }
+})
 
 const summary = (id: string, updatedAt: number, overrides: Partial<SessionSummary> = {}): SessionSummary => ({
   id: sid(id), title: id, displayTitle: id, running: false, blank: false, updatedAt,
@@ -81,6 +103,11 @@ const status = (overrides: Partial<SessionStatus> = {}): SessionStatus => ({
 })
 const pendingApproval = (id: SessionId) => ({ key: 'approval:1', kind: 'approval', sessionId: id }) as SessionPendingInteraction
 
+/** Manual reorder callback the tab-drag slice adds to ActiveTabs; typed locally for the base proof. */
+type DragActiveTabsProps = ActiveTabsProps & {
+  reorderTabs: (nextOrder: readonly SessionId[]) => void
+}
+
 function mount(options: {
   workspaces?: WorkspaceView[]
   sessions?: SessionSummary[]
@@ -107,6 +134,7 @@ function mount(options: {
   const archiveSession = vi.fn()
   const requestDeleteSession = vi.fn()
   const startSession = vi.fn()
+  const reorderTabs = vi.fn()
   const factoryCalls: {
     name: string
     props: { target: ContextMenuTarget; label: string; size?: string; opener?: string }
@@ -128,7 +156,7 @@ function mount(options: {
       </button>
     )
   }) as ActiveTabsProps['renderFactorySlot']
-  const props: ActiveTabsProps = {
+  const props: DragActiveTabsProps = {
     useSessions: bindSnapshotSelector(sessions),
     useSessionStatus: bindSnapshotSelector(statuses),
     useWorkspaces: bindSnapshotSelector(workspaces),
@@ -149,12 +177,13 @@ function mount(options: {
     archiveSession,
     requestDeleteSession,
     startSession,
+    reorderTabs,
     t: options.translate ?? t,
   }
   const view = render(<ActiveTabs {...props} />)
   return {
     view, props, sessions, workspaces, statuses, groups, openTabs, shortcuts, openSession, selectSessionSpace, closeTab,
-    archiveSession, requestDeleteSession, startSession, factoryCalls,
+    archiveSession, requestDeleteSession, startSession, reorderTabs, factoryCalls,
   }
 }
 
@@ -186,6 +215,34 @@ function cssRule(selector: string): Map<string, string> | undefined {
     }
   }
   return found.size === 0 ? undefined : found
+}
+
+/** One pointer event with client coordinates and pointer id for the tab gesture. */
+function pointerEvent(
+  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel' | 'lostpointercapture',
+  init: { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly button?: number },
+): MouseEvent {
+  const event = new MouseEvent(type, {
+    bubbles: true, cancelable: true, clientX: init.clientX, clientY: init.clientY, button: init.button ?? 0,
+  })
+  Object.defineProperty(event, 'pointerId', { configurable: true, value: init.pointerId })
+  return event
+}
+
+/** Card-to-card drag step from the real card width and `.tabs` gap in the stylesheet. */
+function tabDragStep(): number {
+  const width = Number.parseFloat(cssRule('.tab')?.get('width') ?? 'NaN')
+  const gap = Number.parseFloat(cssRule('.tabs')?.get('gap') ?? 'NaN')
+  return width + gap
+}
+
+function mountDraggable(ids: readonly string[]) {
+  return mount({
+    workspaces: [workspace('w', ids)],
+    sessions: ids.map((id, index) => summary(id, ids.length - index)),
+    openTabs: ids,
+    layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+  })
 }
 
 function setStripGeometry(element: HTMLElement, widths: { clientWidth: number; scrollWidth: number }): void {
@@ -915,5 +972,183 @@ describe('Open session tab strip', () => {
         expect(kbd).toEqual([])
       }
     }
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('starts a tab drag only from data-tab-main with the primary button', () => {
+    const b = mountDraggable(['s1', 's2', 's3'])
+    const targets = [
+      card('s1').querySelector<HTMLElement>('[data-tab-close]')!,
+      card('s1').querySelector<HTMLElement>('[data-tab-actions]')!,
+      card('s1').querySelector<HTMLElement>('[data-tab-actions] button')!,
+      card('s1'),
+    ]
+    for (const target of targets) {
+      fireEvent(target, pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+      fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 400, clientY: 100 }))
+      fireEvent(window, pointerEvent('pointerup', { pointerId: 1, clientX: 400, clientY: 100 }))
+      expect(b.reorderTabs).not.toHaveBeenCalled()
+      expect(card('s1').style.transform).toBe('')
+    }
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100, button: 2 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 400, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointerup', { pointerId: 1, clientX: 400, clientY: 100 }))
+    expect(b.reorderTabs).not.toHaveBeenCalled()
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('moves neighbors with local transforms beyond 8px and commits the reordered ids once on release', () => {
+    const b = mountDraggable(['s1', 's2', 's3', 's4', 's5'])
+    const step = tabDragStep()
+    expect(step).toBe(225)
+    const source = card('s1')
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 107, clientY: 103 }))
+    expect(source.style.transform).toBe('')
+    expect(pointerCapture.set).not.toHaveBeenCalled()
+    expect(b.reorderTabs).not.toHaveBeenCalled()
+
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 108, clientY: 100 }))
+    expect(source.style.transform).toBe('translateX(8px)')
+    expect(pointerCapture.set).toHaveBeenCalledWith(1)
+    const dx = 3 * step
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + dx, clientY: 100 }))
+    expect(source.style.transform).toBe(`translateX(${dx}px)`)
+    expect(card('s2').style.transform).toBe(`translateX(-${step}px)`)
+    expect(card('s3').style.transform).toBe(`translateX(-${step}px)`)
+    expect(card('s4').style.transform).toBe(`translateX(-${step}px)`)
+    expect(card('s5').style.transform).toBe('')
+    expect(tabIds()).toEqual(['s1', 's2', 's3', 's4', 's5'])
+    expect(document.querySelector('[data-active-tab][data-session-id="s1"]')).toBe(source)
+    expect(b.reorderTabs).not.toHaveBeenCalled()
+
+    fireEvent(window, pointerEvent('pointerup', { pointerId: 1, clientX: 100 + dx, clientY: 100 }))
+    expect(b.reorderTabs).toHaveBeenCalledExactlyOnceWith(['s2', 's3', 's4', 's1', 's5'])
+    expect(b.openSession).not.toHaveBeenCalled()
+    expect(b.selectSessionSpace).not.toHaveBeenCalled()
+    expect(source.style.transform).toBe('')
+    expect(card('s2').style.transform).toBe('')
+    expect(pointerCapture.release).toHaveBeenCalledWith(1)
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('suppresses the next click on the dragged card and activates the following click', () => {
+    const b = mountDraggable(['s1', 's2', 's3'])
+    const step = tabDragStep()
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + 2 * step, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointerup', { pointerId: 1, clientX: 100 + 2 * step, clientY: 100 }))
+    expect(b.reorderTabs).toHaveBeenCalledExactlyOnceWith(['s2', 's3', 's1'])
+    fireEvent.click(tabButton('s1'))
+    expect(b.openSession).not.toHaveBeenCalled()
+    fireEvent.click(tabButton('s1'))
+    expect(b.openSession).toHaveBeenCalledExactlyOnceWith(sid('s1'))
+    expect(b.selectSessionSpace).toHaveBeenCalledWith('w')
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('cancels an active drag with Escape, resets transforms, and suppresses only the next click', () => {
+    const b = mountDraggable(['s1', 's2', 's3'])
+    const step = tabDragStep()
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + step, clientY: 100 }))
+    expect(card('s2').style.transform).toBe(`translateX(-${step}px)`)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(card('s1').style.transform).toBe('')
+    expect(card('s2').style.transform).toBe('')
+    expect(b.reorderTabs).not.toHaveBeenCalled()
+    fireEvent.click(tabButton('s1'))
+    expect(b.openSession).not.toHaveBeenCalled()
+    fireEvent.click(tabButton('s1'))
+    expect(b.openSession).toHaveBeenCalledExactlyOnceWith(sid('s1'))
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('clears the click suppressor when no click follows the cancelled drag', () => {
+    vi.useFakeTimers()
+    try {
+      const b = mountDraggable(['s1', 's2', 's3'])
+      const step = tabDragStep()
+      fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+      fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + step, clientY: 100 }))
+      fireEvent.keyDown(window, { key: 'Escape' })
+      act(() => { vi.runOnlyPendingTimers() })
+      fireEvent.click(tabButton('s1'))
+      expect(b.openSession).toHaveBeenCalledExactlyOnceWith(sid('s1'))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it.each([
+    ['pointercancel', () => pointerEvent('pointercancel', { pointerId: 1, clientX: 400, clientY: 100 })],
+    ['window blur', () => new Event('blur')],
+  ])('cancels an active drag on %s without reordering', (_name, makeEvent) => {
+    const b = mountDraggable(['s1', 's2', 's3'])
+    const step = tabDragStep()
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + step, clientY: 100 }))
+    expect(card('s2').style.transform).toBe(`translateX(-${step}px)`)
+    fireEvent(window, makeEvent())
+    expect(card('s1').style.transform).toBe('')
+    expect(card('s2').style.transform).toBe('')
+    expect(b.reorderTabs).not.toHaveBeenCalled()
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('cancels an active drag when pointer capture is lost before release', () => {
+    const b = mountDraggable(['s1', 's2', 's3'])
+    const step = tabDragStep()
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + step, clientY: 100 }))
+    expect(card('s2').style.transform).toBe(`translateX(-${step}px)`)
+    fireEvent(card('s1'), pointerEvent('lostpointercapture', { pointerId: 1, clientX: 100 + step, clientY: 100 }))
+    expect(card('s1').style.transform).toBe('')
+    expect(card('s2').style.transform).toBe('')
+    expect(b.reorderTabs).not.toHaveBeenCalled()
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('cancels an active drag when openTabs changes externally and keeps the external order', () => {
+    const b = mountDraggable(['s1', 's2', 's3', 's4', 's5'])
+    const step = tabDragStep()
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + 2 * step, clientY: 100 }))
+    expect(card('s2').style.transform).toBe(`translateX(-${step}px)`)
+    act(() => { b.openTabs.set([sid('s1'), sid('s2'), sid('s4'), sid('s5')]) })
+    expect(b.reorderTabs).not.toHaveBeenCalled()
+    expect(card('s1').style.transform).toBe('')
+    expect(card('s2').style.transform).toBe('')
+    expect(tabIds()).toEqual(['s1', 's2', 's4', 's5'])
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('unmounts mid-drag without reordering or storage writes and releases capture, listeners, and observers', () => {
+    const observers = stubResizeObserver()
+    const removeEventListener = vi.spyOn(EventTarget.prototype, 'removeEventListener')
+    const setItem = vi.spyOn(Storage.prototype, 'setItem')
+    const b = mountDraggable(['s1', 's2', 's3', 's4', 's5'])
+    const step = tabDragStep()
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + step, clientY: 100 }))
+    expect(pointerCapture.set).toHaveBeenCalledWith(1)
+    const observer = observers.at(-1)!
+    const disconnect = vi.spyOn(observer, 'disconnect')
+    b.view.unmount()
+    expect(pointerCapture.release).toHaveBeenCalledWith(1)
+    expect(b.reorderTabs).not.toHaveBeenCalled()
+    expect(setItem).not.toHaveBeenCalled()
+    expect(removeEventListener).toHaveBeenCalledWith('keydown', expect.any(Function))
+    expect(removeEventListener).toHaveBeenCalledWith('pointermove', expect.any(Function))
+    expect(removeEventListener).toHaveBeenCalledWith('pointerup', expect.any(Function))
+    expect(removeEventListener).toHaveBeenCalledWith('pointercancel', expect.any(Function))
+    expect(removeEventListener).toHaveBeenCalledWith('blur', expect.any(Function))
+    expect(removeEventListener).toHaveBeenCalledWith('lostpointercapture', expect.any(Function))
+    expect(removeEventListener).toHaveBeenCalledWith('wheel', expect.any(Function), { passive: false })
+    expect(disconnect).toHaveBeenCalled()
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + 3 * step, clientY: 100 }))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(pointerCapture.release).toHaveBeenCalledTimes(1)
   })
 })

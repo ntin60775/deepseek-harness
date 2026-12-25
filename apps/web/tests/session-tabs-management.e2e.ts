@@ -595,4 +595,124 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
     await page.keyboard.press('Escape')
     expect(tripwire.pageErrors).toEqual([])
   }, 180_000)
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('opens sessions in the background from middle and Control clicks without switching the main session', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-background-open'))
+    await resetPanels()
+    await page.locator(`[data-groups-scroll] [data-space-id="${workspaceId}"]`).first().click()
+    await sessionPanel().waitFor({ timeout: 15_000 })
+    try {
+      const activeBefore = await page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')
+      expect(activeBefore).not.toBeNull()
+      const openBefore = (await cards().evaluateAll(elements =>
+        elements.map(element => element.getAttribute('data-session-id'))))
+        .filter((value): value is string => value !== null)
+      const openSet = new Set(openBefore)
+      const rowIds = await sessionPanel().locator('[data-row-key^="session:"]').evaluateAll(elements =>
+        elements.map(element => (element.getAttribute('data-row-key') ?? '').replace('session:', '')))
+      const candidates = rowIds
+        .filter(id => SEEDED.some(seeded => String(seeded) === id) && !openSet.has(id))
+        .slice(0, 2)
+      expect(candidates).toHaveLength(2)
+      const [middleId, ctrlId] = candidates as [string, string]
+
+      await sessionPanel().locator(`[data-row-key="session:${middleId}"]`).click({ button: 'middle' })
+      await expect.poll(() => cards().count(), { timeout: 10_000 }).toBe(openBefore.length + 1)
+      expect(await page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')).toBe(activeBefore)
+
+      await sessionPanel().locator(`[data-row-key="session:${ctrlId}"]`).click({ modifiers: ['Control'] })
+      await expect.poll(() => cards().count(), { timeout: 10_000 }).toBe(openBefore.length + 2)
+      expect(await page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')).toBe(activeBefore)
+      const openAfter = (await cards().evaluateAll(elements =>
+        elements.map(element => element.getAttribute('data-session-id'))))
+        .filter((value): value is string => value !== null)
+      expect(openAfter).toEqual([...openBefore, middleId, ctrlId])
+      expect(openAfter.filter(id => id === middleId)).toHaveLength(1)
+      expect(openAfter.filter(id => id === ctrlId)).toHaveLength(1)
+      const stored = await page.evaluate(() => localStorage.getItem('dsh.sessionTabs.v1'))
+      expect(JSON.parse(stored ?? '[]')).toEqual(openAfter)
+    } finally {
+      await closeSessionPanel()
+    }
+    expect(tripwire.pageErrors).toEqual([])
+  }, 120_000)
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('reorders a background tab by pointer drag and restores the manual order after reload', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-reorder'))
+    await resetPanels()
+    const count = await cards().count()
+    if (count < 5) {
+      await page.locator(`[data-groups-scroll] [data-space-id="${workspaceId}"]`).first().click()
+      await sessionPanel().waitFor({ timeout: 15_000 })
+      try {
+        const openSet = new Set((await cards().evaluateAll(elements =>
+          elements.map(element => element.getAttribute('data-session-id'))))
+          .filter((value): value is string => value !== null))
+        const rowIds = await sessionPanel().locator('[data-row-key^="session:"]').evaluateAll(elements =>
+          elements.map(element => (element.getAttribute('data-row-key') ?? '').replace('session:', '')))
+        for (const id of rowIds.filter(value => !openSet.has(value)).slice(0, 5 - count)) {
+          await sessionPanel().locator(`[data-row-key="session:${id}"]`).click()
+          await expect.poll(() => cards().count(), { timeout: 10_000 }).toBe(openSet.size + 1)
+          openSet.add(id)
+        }
+      } finally {
+        await closeSessionPanel()
+      }
+    }
+    await expect.poll(() => cards().count(), { timeout: 15_000 }).toBeGreaterThanOrEqual(5)
+    const scroller = tabsScroll()
+    await scroller.evaluate((element) => { element.scrollLeft = 0 })
+    await expect.poll(() => scroller.evaluate(element => element.scrollLeft), { timeout: 10_000 }).toBe(0)
+    const before = (await cards().evaluateAll(elements =>
+      elements.map(element => element.getAttribute('data-session-id'))))
+      .filter((value): value is string => value !== null)
+    const activeTarget = before[2]!
+    const selectedId = () => page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')
+    await page.locator(`[data-active-tab][data-session-id="${activeTarget}"] [data-tab-main]`).click()
+    await expect.poll(selectedId, { timeout: 10_000 }).toBe(activeTarget)
+    const sourceId = before[0]!
+    expect(sourceId).not.toBe(activeTarget)
+    const expected = [...before.slice(1, 4), sourceId, ...before.slice(4)]
+    const sourceBox = await page.locator(`[data-active-tab][data-session-id="${sourceId}"] [data-tab-main]`).boundingBox()
+    const targetBox = await page.locator(`[data-active-tab][data-session-id="${before[3]}"] [data-tab-main]`).boundingBox()
+    expect(sourceBox).not.toBeNull()
+    expect(targetBox).not.toBeNull()
+    const startX = sourceBox!.x + sourceBox!.width / 2
+    const startY = sourceBox!.y + sourceBox!.height / 2
+    const endX = targetBox!.x + targetBox!.width / 2
+    const initialOrder = await cards().evaluateAll(elements =>
+      elements.map(element => element.getAttribute('data-session-id')))
+    await page.mouse.move(startX, startY)
+    await page.mouse.down()
+    for (const fraction of [0.2, 0.5, 0.8, 1]) {
+      await page.mouse.move(startX + (endX - startX) * fraction, startY)
+    }
+    expect(await cards().evaluateAll(elements => elements.map(element => element.getAttribute('data-session-id'))))
+      .toEqual(initialOrder)
+    const neighborTransform = await page.locator(`[data-active-tab][data-session-id="${before[1]}"]`)
+      .evaluate(element => element.style.transform)
+    expect(neighborTransform).toBe('translateX(-225px)')
+    expect(await page.locator(`[data-active-tab][data-session-id="${sourceId}"]`)
+      .evaluate(element => element.style.transform)).not.toBe('')
+    expect(await selectedId()).toBe(activeTarget)
+    await page.mouse.up()
+    await expect.poll(async () => (await cards().evaluateAll(elements =>
+      elements.map(element => element.getAttribute('data-session-id'))))
+      .filter((value): value is string => value !== null), { timeout: 10_000 }).toEqual(expected)
+    expect(await selectedId()).toBe(activeTarget)
+    const stored = await page.evaluate(() => localStorage.getItem('dsh.sessionTabs.v1'))
+    expect(JSON.parse(stored ?? '[]')).toEqual(expected)
+
+    await page.reload({ waitUntil: 'load' })
+    await page.waitForSelector('[data-active-strip]', { timeout: 30_000 })
+    await page.locator('[data-active-tab]').first().waitFor({ timeout: 30_000 })
+    await expect.poll(async () => (await cards().evaluateAll(elements =>
+      elements.map(element => element.getAttribute('data-session-id'))))
+      .filter((value): value is string => value !== null), { timeout: 30_000 }).toEqual(expected)
+    const storedAfterReload = await page.evaluate(() => localStorage.getItem('dsh.sessionTabs.v1'))
+    expect(JSON.parse(storedAfterReload ?? '[]')).toEqual(expected)
+    expect(tripwire.pageErrors).toEqual([])
+  }, 180_000)
 })

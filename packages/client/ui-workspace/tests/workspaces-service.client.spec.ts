@@ -89,6 +89,17 @@ function sessionState(
   }
 }
 
+/** Manual tab-order methods of the open-tabs slice, viewed locally for the base proof. */
+interface TabOrderApi {
+  reorderTabs(nextOrder: readonly SessionId[]): void
+  openTabInBackground(sessionId: SessionId): void
+}
+
+/** The navigation service as the tab-order specs use it; implementation adds these methods. */
+function tabOrderApi(ui: UiWorkspaceService): UiWorkspaceService & TabOrderApi {
+  return ui as UiWorkspaceService & TabOrderApi
+}
+
 function workspaceState(
   items: WorkspaceSnapshot['items'] = [],
   archivedSessionIds: readonly SessionId[] = [],
@@ -1900,8 +1911,11 @@ describe('UiWorkspaceService', () => {
 
   /**
    * spec: docs/plans/session-tabs.md (Г1)
-   * invariant: open tabs stay in first-open order and a visible main session keeps its tab
-   * until explicit close, removal, or hidden-origin filtering, never losing other tabs.
+   * spec: docs/plans/session-tabs-management.md (Г4)
+   * invariant: open tabs keep first-open order as the default and an explicit manual order
+   * from reorderTabs; activity, updatedAt, server pin, and reading changes never reorder them,
+   * and a visible main session keeps its tab until explicit close, removal, or hidden-origin
+   * filtering, never losing other tabs (docs/plans/session-tabs-management.md, Решение 8(а)).
    */
   describe('open session tabs', () => {
     const tabsStorageKey = 'dsh.sessionTabs.v1'
@@ -1937,7 +1951,7 @@ describe('UiWorkspaceService', () => {
       return b
     }
 
-    it('owns an explicit insertion-ordered open list, and reopening activates without reordering', () => {
+    it('keeps first-open order as the default and reopening activates without reordering', () => {
       const backing = seedTabsStorage(undefined)
       const b = readyBench(['c'])
       for (const id of ['a', 'b']) b.uiWorkspace.openSession(sid(id))
@@ -1962,6 +1976,89 @@ describe('UiWorkspaceService', () => {
         [sid('b'), { running: false, pendingInteraction: undefined, completionUnread: true, completionFailed: false }],
       ]))
       expect(openTabsOf(b)).toEqual(['a', 'b', 'c'])
+    })
+
+    // spec: docs/plans/session-tabs-management.md (Г4) — manual order persists before catalogs are ready.
+    it('reorders a matching id set and immediately writes the manual order even before catalogs are ready', () => {
+      const backing = seedTabsStorage(JSON.stringify(['a', 'b', 'c']), { sessionId: sid('b') })
+      const b = bench()
+      const api = tabOrderApi(b.uiWorkspace)
+      const openSession = vi.spyOn(b.uiWorkspace, 'openSession')
+      const mainRetains = b.sessions.retain.mock.calls.filter(([, options]) => options?.source === 'mainView').length
+      const selectionBefore = backing.get('dsh.sessions.current')
+
+      api.reorderTabs([sid('c'), sid('a'), sid('b')])
+
+      expect(openTabsOf(b)).toEqual(['c', 'a', 'b'])
+      expect(JSON.parse(backing.get(tabsStorageKey)!)).toEqual(['c', 'a', 'b'])
+      expect(backing.get('dsh.sessions.current')).toBe(selectionBefore)
+      expect(b.sessions.retain.mock.calls.filter(([, options]) => options?.source === 'mainView')).toHaveLength(mainRetains)
+      expect(currentMain(b)).toBeUndefined()
+      expect(openSession).not.toHaveBeenCalled()
+      expect(b.selectPanel).not.toHaveBeenCalled()
+    })
+
+    // spec: docs/plans/session-tabs-management.md (Г4) — invalid sets and same order write nothing.
+    it('writes nothing for the same order and rejects foreign, missing, or duplicated ids', () => {
+      const raw = '["a", "b", "c"]'
+      const backing = seedTabsStorage(raw)
+      const b = bench()
+      const api = tabOrderApi(b.uiWorkspace)
+      const setItem = vi.spyOn(localStorage, 'setItem')
+      try {
+        api.reorderTabs([sid('a'), sid('b'), sid('c')])
+        expect(setItem).not.toHaveBeenCalled()
+        expect(backing.get(tabsStorageKey)).toBe(raw)
+        expect(openTabsOf(b)).toEqual(['a', 'b', 'c'])
+
+        for (const invalid of [
+          [sid('a'), sid('b'), sid('x')],
+          [sid('a'), sid('b')],
+          [sid('a'), sid('a'), sid('b')],
+          [sid('a'), sid('b'), sid('c'), sid('d')],
+        ]) {
+          api.reorderTabs(invalid)
+        }
+        expect(openTabsOf(b)).toEqual(['a', 'b', 'c'])
+        expect(backing.get(tabsStorageKey)).toBe(raw)
+        expect(setItem).not.toHaveBeenCalled()
+      } finally {
+        setItem.mockRestore()
+      }
+    })
+
+    // spec: docs/plans/session-tabs-management.md (Г4) — background open appends once through setOpenTabs.
+    it('adds an existing visible non-archived session in the background without changing the main session', () => {
+      const backing = seedTabsStorage(undefined)
+      const b = bench()
+      b.uiWorkspace.openSession(sid('a'))
+      b.workspaces.list.set(workspaceState(
+        [workspace('w', [sid('a'), sid('b'), sid('c'), sid('arch')])],
+        [sid('arch')],
+      ))
+      b.sessions.list.set(sessionState([
+        summary('a'), summary('b'), summary('c'), summary('arch'), summary('hidden', { origin: 'subagent' }),
+      ]))
+      const api = tabOrderApi(b.uiWorkspace)
+      expect(openTabsOf(b)).toEqual(['a'])
+      expect(currentMain(b)).toBe('a')
+      const openSession = vi.spyOn(b.uiWorkspace, 'openSession')
+      const mainRetains = b.sessions.retain.mock.calls.filter(([, options]) => options?.source === 'mainView').length
+      const selectionBefore = backing.get('dsh.sessions.current')
+
+      api.openTabInBackground(sid('b'))
+      api.openTabInBackground(sid('b'))
+      api.openTabInBackground(sid('ghost'))
+      api.openTabInBackground(sid('arch'))
+      api.openTabInBackground(sid('hidden'))
+
+      expect(openTabsOf(b)).toEqual(['a', 'b'])
+      expect(JSON.parse(backing.get(tabsStorageKey)!)).toEqual(['a', 'b'])
+      expect(currentMain(b)).toBe('a')
+      expect(backing.get('dsh.sessions.current')).toBe(selectionBefore)
+      expect(b.sessions.retain.mock.calls.filter(([, options]) => options?.source === 'mainView')).toHaveLength(mainRetains)
+      expect(openSession).not.toHaveBeenCalled()
+      expect(b.selectPanel).not.toHaveBeenCalled()
     })
 
     it('never gives archived or origin-hidden sessions a tab, while rewind stays visible', () => {

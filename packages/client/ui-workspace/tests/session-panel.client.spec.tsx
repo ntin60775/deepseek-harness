@@ -37,6 +37,12 @@ const summary = (id: string, updatedAt: number, overrides: Partial<SessionSummar
   id: sid(id), title: id, displayTitle: id, running: false, blank: false, updatedAt,
   retainedBy: {}, ...overrides,
 })
+
+/** Background-open callback the session panel adds for modified and middle clicks, typed locally for the base proof. */
+type BackgroundSessionPanelProps = SessionPanelProps & {
+  openTabInBackground: (sessionId: SessionId) => void
+}
+
 const sessionState = (items: readonly SessionSummary[]): SessionListState => ({
   ids: items.map(item => item.id),
   byId: Object.fromEntries(items.map(item => [item.id, item])),
@@ -78,6 +84,7 @@ function mount(options: {
   const renameTarget = createSnapshotStore<SessionRenameTarget | null>(null)
   const closeSessionPanel = vi.fn(() => { panel.set({ ...panel.getSnapshot(), open: false }) })
   const openSession = vi.fn()
+  const openTabInBackground = vi.fn()
   const startSession = vi.fn()
   const requestSessionRename = vi.fn((sessionId: SessionId, currentTitle: string) => {
     renameTarget.set({ sessionId, currentTitle })
@@ -86,7 +93,7 @@ function mount(options: {
   const renameSession = vi.fn(async () => {})
   const notifySessionRenameFailed = vi.fn()
   const notifyArchivedNotOpenable = vi.fn()
-  const props: SessionPanelProps = {
+  const props: BackgroundSessionPanelProps = {
     useSessions: bindSnapshotSelector(sessions),
     useSessionStatus: bindSnapshotSelector(statuses),
     useWorkspaces: bindSnapshotSelector(workspaces),
@@ -104,6 +111,7 @@ function mount(options: {
     useOpenTabs: bindSnapshotSelector(openTabs),
     closeSessionPanel,
     openSession,
+    openTabInBackground,
     startSession,
     requestSessionRename,
     settleSessionRename,
@@ -116,7 +124,8 @@ function mount(options: {
   }
   const view = render(<SessionPanel {...props} />)
   return {
-    view, props, sessions, workspaces, statuses, panel, openTabs, renameTarget, closeSessionPanel, openSession, startSession,
+    view, props, sessions, workspaces, statuses, panel, openTabs, renameTarget, closeSessionPanel, openSession,
+    openTabInBackground, startSession,
     requestSessionRename, settleSessionRename, renameSession, notifySessionRenameFailed, notifyArchivedNotOpenable,
   }
 }
@@ -223,6 +232,53 @@ describe('Session panel', () => {
     expect(b.openSession).toHaveBeenCalledWith('unnamed')
     fireEvent.click(screen.getByLabelText('在“alpha”中新建会话'))
     expect(b.startSession).toHaveBeenCalledWith('alpha')
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('opens a row in the background on middle click and Ctrl/Meta click without switching the main session', () => {
+    const b = mount({
+      workspaces: [workspace('alpha', ['s1', 's2', 's3'])],
+      sessions: [
+        summary('s1', 3, { retainedBy: { mainView: 1 } }),
+        summary('s2', 2),
+        summary('s3', 1),
+      ],
+      openTabs: ['s1'],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    const middle = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 })
+    fireEvent(row('s2'), middle)
+    expect(middle.defaultPrevented).toBe(true)
+    expect(b.openTabInBackground).toHaveBeenCalledWith(sid('s2'))
+    expect(b.openSession).not.toHaveBeenCalled()
+
+    fireEvent.click(row('s3'), { ctrlKey: true })
+    expect(b.openTabInBackground).toHaveBeenLastCalledWith(sid('s3'))
+    expect(b.openSession).not.toHaveBeenCalled()
+
+    fireEvent.click(row('s3'), { metaKey: true })
+    expect(b.openTabInBackground).toHaveBeenCalledTimes(3)
+    expect(b.openSession).not.toHaveBeenCalled()
+
+    fireEvent.click(row('s2'))
+    expect(b.openSession).toHaveBeenCalledExactlyOnceWith(sid('s2'))
+    expect(b.openTabInBackground).toHaveBeenCalledTimes(3)
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('does not background-open an archived row on modified or middle click', () => {
+    const b = mount({
+      workspaces: [workspace('alpha', ['old'])],
+      sessions: [summary('old', 1)],
+      archived: ['old'],
+      panel: { spaceId: wid('alpha'), open: true },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '归档 1' }))
+    fireEvent.click(row('old'), { ctrlKey: true })
+    fireEvent(row('old'), new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 }))
+    expect(b.openTabInBackground).not.toHaveBeenCalled()
+    expect(b.openSession).not.toHaveBeenCalled()
+    expect(b.notifyArchivedNotOpenable).toHaveBeenCalledTimes(2)
   })
 
   it('shows the non-archived count in the header like the Workspace card and switches to the archive count in archive view', () => {
