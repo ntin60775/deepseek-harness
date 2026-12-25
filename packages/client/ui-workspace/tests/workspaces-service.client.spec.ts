@@ -1979,6 +1979,7 @@ describe('UiWorkspaceService', () => {
       expect(openTabsOf(b)).toEqual(['a', 'rewind'])
     })
 
+    // invariant: closing a tab removes only its open-tab record and never archives or deletes its Session.
     it('closes only the requested tab without archiving, deleting, or changing the main session when inactive', () => {
       const b = readyBench(['a', 'b', 'c'])
       expect(currentMain(b)).toBe('c')

@@ -387,6 +387,7 @@ describe('Open session tab strip', () => {
     expect(cssRule('.tab')?.get('max-width')).toBeUndefined()
   })
 
+  // invariant: closing a tab removes only its open-tab record and never archives or deletes its Session.
   it('closes a tab from its localized keyboard button and middle mouse click without activating it', () => {
     const b = mount({
       workspaces: [workspace('w', ['s1', 's2'])],
