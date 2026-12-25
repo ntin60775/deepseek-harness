@@ -294,6 +294,7 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
+  // spec: docs/plans/session-tabs-management.md (Г1, Г2)
   it('reveals card actions on hover and keyboard focus while keeping the space title clear, and omits them on the blank card', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-card-actions'))
     await resetPanels()
@@ -325,6 +326,11 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
 
     await page.mouse.move(0, 0)
     const main = target.locator('[data-tab-main]')
+    const targetId = await target.getAttribute('data-session-id')
+    if (targetId === null) throw new Error('missing target session id')
+    const tabIds = await cards().evaluateAll(nodes => nodes.map(node => node.getAttribute('data-session-id')))
+    const expectedId = tabIds[(tabIds.indexOf(targetId) + 1) % tabIds.length]
+    expect(expectedId).toBeTruthy()
     await main.focus()
     await page.keyboard.press('ArrowRight')
     const focused = await page.evaluate(() => {
@@ -340,7 +346,7 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
       const actionsRect = actions.getBoundingClientRect()
       const spaceRect = space.getBoundingClientRect()
       return {
-        focusedMain: document.activeElement === active,
+        focusedSessionId: card.getAttribute('data-session-id'),
         focusWithin: card.matches(':focus-within'),
         visibility: getComputedStyle(actions).visibility,
         spaceRight: spaceRect.right,
@@ -350,7 +356,7 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
       }
     })
     expect(focused).not.toBeNull()
-    expect(focused?.focusedMain).toBe(true)
+    expect(focused?.focusedSessionId).toBe(expectedId)
     expect(focused?.focusWithin).toBe(true)
     expect(focused?.visibility).toBe('visible')
     expect(focused?.timeDisplay).toBe('none')
@@ -360,9 +366,19 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
     const blankCards = page.locator('[data-active-tab]:not(:has([data-tab-actions]))')
     await expect.poll(() => blankCards.count(), { timeout: 10_000 }).toBe(1)
     expect(await blankCards.locator('[data-tab-main]').innerText()).toContain('New Session')
+    await blankCards.first().hover()
+    const blankHover = await blankCards.first().evaluate((card) => {
+      const main = card.querySelector('[data-tab-main]')
+      const meta = main?.children[1]
+      const time = meta?.children[2]
+      if (!(time instanceof HTMLElement)) return null
+      return { timeDisplay: getComputedStyle(time).display }
+    })
+    expect(blankHover?.timeDisplay).not.toBe('none')
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 
+  // spec: docs/plans/session-tabs-management.md (Г3)
   it('pages and wheels the tab strip, selects a hidden tab from the menu, and starts a blank session from plus', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-overflow'))
     await resetPanels()
@@ -450,6 +466,7 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 
+  // spec: docs/plans/session-tabs-management.md (Г2)
   it('archives a background tab without changing the main session and confirms deletion before removing its tab', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-archive-delete'))
     await resetPanels()
@@ -487,6 +504,7 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
     expect(tripwire.pageErrors).toEqual([])
   }, 120_000)
 
+  // spec: docs/plans/session-tabs-management.md (Г3)
   it('accepts real clicks on the fixed strip controls while the right panel is open', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-controls-right-panel'))
     await resetPanels()

@@ -69,7 +69,6 @@ function tabStatusLabel(state: DotState, t: ActiveTabsProps['t']): string {
     case 'waiting': return t('status.waitingInput')
     case 'running': return t('status.running')
     case 'unread': return t('status.unread')
-    /* v8 ignore next -- the idle state is the only remaining member. */
     case 'idle': return t('status.idle')
   }
 }
@@ -189,7 +188,7 @@ function TabCard({
         <IconCloseOutlineRegular size={12} />
       </button>
       {showActions && (
-        <div className={css.actions} data-tab-actions="">
+        <div data-tab-actions="">
           {canArchive && (
             <button
               type="button"
@@ -205,7 +204,7 @@ function TabCard({
           {canDelete && (
             <button
               type="button"
-              className={clsx(css.actionButton, css.deleteAction)}
+              className={css.actionButton}
               data-delete-action=""
               aria-label={t('actions.delete')}
               title={t('actions.delete')}
@@ -278,13 +277,18 @@ export function ActiveTabs({
   const [menuOpen, setMenuOpen] = useState(false)
   const updateEdges = useCallback(() => {
     const el = tabsRef.current
-    /* v8 ignore next -- every caller reads while the tab container is mounted. */
-    if (el === null) return
+    if (el === null) {
+      setEdges(previous => previous.left || previous.right ? { left: false, right: false } : previous)
+      return
+    }
     // 1px slack: engines report fractional scroll positions at the edges.
     const left = el.scrollLeft > 1
     const right = el.scrollLeft < el.scrollWidth - el.clientWidth - 1
     setEdges(previous => previous.left === left && previous.right === right ? previous : { left, right })
   }, [])
+  // Arrow visibility is a React render branch keyed to measured overflow, so
+  // CSS cannot express it. This pixel read follows AttachmentRail.tsx and the
+  // overflow requirement to recompute on a tab list change.
   useLayoutEffect(() => { updateEdges() }, [entryKey, updateEdges])
   useEffect(() => {
     const el = tabsRef.current
@@ -296,8 +300,8 @@ export function ActiveTabs({
     // scroll the conversation behind it, so the exclusion needs a manually
     // attached non-passive listener. A diagonal trackpad pan keeps its
     // horizontal intent; a pure vertical tick converts to a horizontal step.
-    const onWheel = (event: Event): void => {
-      if (!(event instanceof WheelEvent) || event.deltaY === 0) return
+    const onWheel = (event: WheelEvent): void => {
+      if (event.deltaY === 0) return
       const scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE
         ? WHEEL_LINE_PX
         : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? el.clientWidth : 1

@@ -519,9 +519,15 @@ describe('Open session tab strip', () => {
     expect(cssRule('[data-tab-actions]')?.get('display')).toBe('flex')
     expect(cssRule('[data-tab-actions]')?.get('gap')).toBe('2px')
     expect(cssRule('[data-tab-actions]')?.get('visibility')).toBe('hidden')
-    expect(cssRule('.tab:focus-within .meta')?.get('padding-right')).toBe('68px')
-    expect(cssRule('.tab:focus-within .updated')?.get('display')).toBe('none')
-    expect(cssRule('.tab:focus-within .separator')?.get('display')).toBe('none')
+    expect(cssRule('.tab:has([data-tab-actions]):focus-within .meta')?.get('padding-right')).toBe('68px')
+    expect(cssRule('.tab:has([data-tab-actions]):focus-within .updated')?.get('display')).toBe('none')
+    expect(cssRule('.tab:has([data-tab-actions]):focus-within .separator')?.get('display')).toBe('none')
+    expect(cssRule('.tab:has([data-tab-actions]):hover .meta')?.get('padding-right')).toBe('68px')
+    // A card without the action container keeps its time tail on hover and focus.
+    expect(cssRule('.tab:hover .meta')).toBeUndefined()
+    expect(cssRule('.tab:focus-within .meta')).toBeUndefined()
+    expect(cssRule('.tab:hover .updated')).toBeUndefined()
+    expect(cssRule('.tab:focus-within .updated')).toBeUndefined()
   })
 
   // spec: docs/plans/session-tabs-management.md (Г1)
@@ -718,6 +724,27 @@ describe('Open session tab strip', () => {
     expect(disconnect).toHaveBeenCalled()
     expect(readFileSync(resolve(process.cwd(), 'packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx'), 'utf8'))
       .not.toContain('typeof ResizeObserver')
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г3)
+  it('clears both arrows when the last open tab closes', () => {
+    const b = mount({
+      workspaces: [workspace('w', ['s1', 's2', 's3'])],
+      sessions: [summary('s1', 3), summary('s2', 2), summary('s3', 1)],
+      openTabs: ['s1', 's2', 's3'],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+    })
+    const tabs = document.querySelector<HTMLElement>('[data-active-tabs]')!
+    setStripGeometry(tabs, { clientWidth: 800, scrollWidth: 2000 })
+    tabs.scrollLeft = 500
+    fireEvent.scroll(tabs)
+    expect(screen.getByRole('button', { name: t('tab.scrollLeft') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: t('tab.scrollRight') })).toBeTruthy()
+
+    act(() => { b.openTabs.set([]) })
+    expect(document.querySelector('[data-active-tabs]')).toBeNull()
+    expect(screen.queryByRole('button', { name: t('tab.scrollLeft') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t('tab.scrollRight') })).toBeNull()
   })
 
   // spec: docs/plans/session-tabs-management.md (Г3)
