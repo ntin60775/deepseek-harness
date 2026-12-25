@@ -1,0 +1,59 @@
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-02
+
+ ✓ |web| apps/web/tests/sidebar-right.e2e.ts (24 tests) 54757ms
+       ✓ CONTROL: the old fileReferences namespace answers over the same wire  1354ms
+       ✓ starts collapsed behind a header button and squeezes the conversation when opened  1414ms
+       ✓ covers the area below the tab strip in fullscreen without changing the underlying columns  871ms
+       ✓ keeps the conversation still during fullscreen entry and installs the hidden track without animation  2802ms
+       ✓ keeps the mobile conversation title still while the right sidebar slides at 390px  3282ms
+       ✓ keeps the mobile conversation title still while the right sidebar slides at 767px  3153ms
+       ✓ keeps a capacity-closed panel closed after widening and uses fullscreen on a narrow viewport  1645ms
+       ✓ survives grip drags past both clamps on a squeezed viewport  3536ms
+       ✓ opens content once, splits, and floats it outside the column  1176ms
+       ✓ keeps each session's surface to itself across switching and page reload  4472ms
+       ✓ §9.3/§9.4 runs the whole pointer chain in a real browser  4286ms
+       ✓ resists a floating panel dragged past the viewport edges and springs it back inside  2103ms
+       ✓ expands the collapsed column when a floating panel's dock control returns its tab  2537ms
+       ✓ drops a pane whose last tab closes, and follows the last-tab rule on the surface  2604ms
+       ✓ keeps a dragged tab when a middle click is chorded with the primary button  1531ms
+       ✓ closes background and active tabs with the middle button and keeps the last guide  1552ms
+       ✓ preserves the open surface after a reload  642ms
+       ✓ aligns the selected chip clear of the fade band without measuring chips in the commit  4920ms
+       ✓ keeps a chip fully visible where a split pane is too narrow for the full fade clearance  2689ms
+       ✓ renders the shipped Chinese copy on a Chinese page  2571ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts (11 tests) 16218ms
+     ✓ keeps every open tab card 220x55 and the strip 60px with 15 and 2 tabs, including a compressed center  3180ms
+     ✓ starts the push right panel below the tab strip at 1440px  510ms
+     ✓ starts the fullscreen right panel and its dockkit tab strip below the session tab strip  995ms
+     ✓ starts the automatically fullscreen right panel below the tab strip at 720px  857ms
+     ✓ lets a real click on the rightmost visible tab card pass in fullscreen  753ms
+     ✓ makes the tab strip inert while the navigation drawer is open at 720px  337ms
+     ✓ pages and wheels the tab strip, selects a hidden tab from the menu, and starts a blank session from plus  773ms
+     ✓ archives a background tab without changing the main session and confirms deletion before removing its tab  665ms
+     ✓ accepts real clicks on the fixed strip controls while the right panel is open  642ms
+ ✓ |web| apps/web/tests/details-session-lifecycle.e2e.ts (1 test) 21519ms
+     ✓ retains each Session sidebar and applies normal, fullscreen, and capacity-close geometry  17044ms
+ ✓ |web| apps/web/tests/workspace-groups-active-strip.e2e.ts (1 test) 6970ms
+     ✓ opens the panel without selecting a session and keeps the strip, row, search, and New Session tab behavior  2969ms
+ ✓ |web| apps/web/tests/layout-bottom.e2e.ts (1 test) 5500ms
+   ✓ reserves bottom content height without remounting it on main-panel navigation  5499ms
+
+ Test Files  5 passed (5)
+      Tests  38 passed (38)
+   Start at  16:59:24
+   Duration  109.75s (transform 1.08s, setup 0ms, import 4.22s, tests 104.97s, environment 1ms)
