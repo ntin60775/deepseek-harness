@@ -23,6 +23,7 @@ async function geometry(page: Page) {
   })
 }
 
+// spec: docs/plans/session-tabs-management.md (Г1, Г6)
 it('reserves bottom content height without remounting it on main-panel navigation', async () => {
   const scaffold = await launchWebScaffold({
     extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),

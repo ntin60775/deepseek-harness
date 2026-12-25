@@ -6,11 +6,11 @@
 // calls: seeded Sessions receive Host status events.
 // spec: docs/plans/session-tabs.md (Г2, Г3)
 // spec: docs/plans/session-tabs-management.md (Г1, Г6)
-// invariant: the open-session tab strip is always visible at 60px with fixed
-// 220px cards above the main area on conversation, plugin, and task pages, tab
-// selection opens the Session without opening the left session panel, and
-// opening the panel leaves the main Session, active tab, and open tab list
-// unchanged.
+// invariant: the open-session tab strip is always visible at 60px above the
+// main area on conversation, plugin, and task pages, tabs live until explicitly
+// closed, tab selection opens the Session without opening the left session
+// panel, and opening the panel leaves the main Session, active tab, and open
+// tab list unchanged.
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'

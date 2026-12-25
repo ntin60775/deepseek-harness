@@ -495,6 +495,7 @@ describe('web e2e: shipped right Sidebar', () => {
       await expect.poll(async () => (await composer.innerText()).trim()).toBe('')
     })
 
+    // spec: docs/plans/session-tabs-management.md (Г1, Г6)
     it('starts collapsed behind a header button and squeezes the conversation when opened', async () => {
       onTestFailed(() => saveFailureShot(page, 'web-e2e-sidebar-right'))
       const frame = page.locator('[class*="frame"]').first()
@@ -636,6 +637,7 @@ describe('web e2e: shipped right Sidebar', () => {
       expect(tripwire.warnings).toEqual([])
     })
 
+    // spec: docs/plans/session-tabs-management.md (Г1, Г6)
     it('covers the area below the tab strip in fullscreen without changing the underlying columns', async () => {
       onTestFailed(() => saveFailureShot(page, 'web-e2e-sidebar-right-mode'))
       const frame = page.locator('[class*="frame"]').first()

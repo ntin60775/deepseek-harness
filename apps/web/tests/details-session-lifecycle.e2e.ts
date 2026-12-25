@@ -102,7 +102,8 @@ async function sidebarSnapshot(page: Page) {
     const panel = frame.querySelector<HTMLElement>('[data-sidebar-right-panel]')
     if (panel === null) throw new Error('Sidebar panel is not mounted')
     const tabStrip = frame.querySelector('[data-main-tabs]')
-    const tabStripBottom = tabStrip === null ? 0 : tabStrip.getBoundingClientRect().bottom
+    if (tabStrip === null) throw new Error('Main tab strip is not mounted')
+    const tabStripBottom = tabStrip.getBoundingClientRect().bottom
     const expanded = panel.hasAttribute('data-sidebar-right-open')
     const rect = panel.getBoundingClientRect()
     const style = getComputedStyle(panel)
@@ -170,6 +171,7 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
     }
   })
 
+  // spec: docs/plans/session-tabs-management.md (Г1, Г6)
   it('retains each Session sidebar and applies normal, fullscreen, and capacity-close geometry', async () => {
     onTestFailed(async () => {
       await mkdir(SHOT_DIR, { recursive: true })

@@ -3,8 +3,6 @@
 // width pressure, and is inert while the left navigation drawer is open.
 // Seeded Sessions open without model calls; later tickets extend this file.
 // spec: docs/plans/session-tabs-management.md (Г1, Г6)
-// invariant: the tab strip is always 60px high with 220x55px cards, every right
-// panel and the session panel start below it, and the open drawer makes it inert.
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'

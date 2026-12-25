@@ -264,6 +264,7 @@ describe('AppFrame', () => {
     expect(tabs.parentElement?.contains(getByTestId('main.sessions-content'))).toBe(true)
   })
 
+  // spec: docs/plans/session-tabs-management.md (Г6)
   it('keeps the main.tabs strip mounted above plugin and task global panels', () => {
     const { instance, getByTestId, frame } = mountFrame()
     const tabs = getByTestId('main.tabs-content')
@@ -843,6 +844,7 @@ describe('sidebar drawer', () => {
     expect(frame.hasAttribute('data-animating')).toBe(false)
   })
 
+  // spec: docs/plans/session-tabs-management.md (Г6)
   it('keeps the main content at full width while opening and closing the retained drawer', () => {
     frameWidth = 390
     const { frame, instance, sidebarOwner, getByTestId } = mountFrame()
