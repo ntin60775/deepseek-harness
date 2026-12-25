@@ -1,0 +1,18 @@
+Механик mechanic-01-r2 после первого раунда доработки (маршрут mechanic -> minimax-off). Код не менялся, коммитов нет.
+
+1. pnpm exec vitest run packages/client/ui-layout
+Код возврата: 0
+ Test Files  8 passed (8)
+      Tests  164 passed (164)
+
+2. pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/browser-styles.client.spec.ts packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
+Код возврата: 0
+ Test Files  3 passed (3)
+      Tests  169 passed (169)
+
+3. pnpm exec vitest run packages/client/ui-workspace/tests
+Код возврата: 0
+ Test Files  18 passed (18)
+      Tests  477 passed (477)
+
+git status --porcelain во время прогонов: только файлы issues/02, issues/README.md и tickets/session-tabs-management/leads.md (правки оркестратора по ишью). Изменений кода нет.

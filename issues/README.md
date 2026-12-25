@@ -8,3 +8,4 @@
 | id | заголовок | статус |
 |---|---|---|
 | [01](01-session-resume-v4-and-model-switch.md) | Резюм сессий: объявленные тулы на v4 и смена модели на текущем поколении | closed |
+| [02](02-slot-jsdoc-tab-strip-layout.md) | JSDoc слотов `main.tabs` и `rightbar` описывает старую геометрию полосы вкладок | open |
