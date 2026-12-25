@@ -365,6 +365,8 @@ export interface ActiveTabsInjected {
   selectSessionSpace: (spaceId: SessionPanelSpaceId) => void
   /** Close one open tab without archiving or deleting its Session. */
   closeTab: (sessionId: SessionId) => void
+  /** Save the open tab ids in their manual order, or ignore an invalid set. */
+  reorderTabs: (nextOrder: readonly SessionId[]) => void
   /** Archive a Session through the shared archive path and its confirmations. */
   archiveSession: (sessionId: SessionId) => void
   /** Ask for the shared permanent-deletion confirmation for a Session. */
@@ -431,6 +433,8 @@ export interface SessionPanelInjected {
   closeSessionPanel: () => void
   /** Select an existing Session in the main view. */
   openSession: (sessionId: SessionId) => void
+  /** Add a visible non-archived Session's tab without changing the main Session. */
+  openTabInBackground: (sessionId: SessionId) => void
   /** Run the existing new-or-reused blank Session logic for one Workspace. */
   startSession: (workspaceId?: WorkspaceId, options?: StartSessionOptions) => void
   /** Ask for inline rename of one Session row. */

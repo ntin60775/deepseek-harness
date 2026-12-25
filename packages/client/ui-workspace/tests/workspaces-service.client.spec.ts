@@ -2045,6 +2045,7 @@ describe('UiWorkspaceService', () => {
       const openSession = vi.spyOn(b.uiWorkspace, 'openSession')
       const mainRetains = b.sessions.retain.mock.calls.filter(([, options]) => options?.source === 'mainView').length
       const selectionBefore = backing.get('dsh.sessions.current')
+      const selectPanelCalls = b.selectPanel.mock.calls.length
 
       api.openTabInBackground(sid('b'))
       api.openTabInBackground(sid('b'))
@@ -2058,7 +2059,7 @@ describe('UiWorkspaceService', () => {
       expect(backing.get('dsh.sessions.current')).toBe(selectionBefore)
       expect(b.sessions.retain.mock.calls.filter(([, options]) => options?.source === 'mainView')).toHaveLength(mainRetains)
       expect(openSession).not.toHaveBeenCalled()
-      expect(b.selectPanel).not.toHaveBeenCalled()
+      expect(b.selectPanel).toHaveBeenCalledTimes(selectPanelCalls)
     })
 
     it('never gives archived or origin-hidden sessions a tab, while rewind stays visible', () => {

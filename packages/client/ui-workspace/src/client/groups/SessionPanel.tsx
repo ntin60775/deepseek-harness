@@ -202,6 +202,7 @@ interface SessionRowProps {
   home: string | undefined
   t: SessionPanelProps['t']
   onOpen: (summary: SessionSummary) => void
+  onOpenInBackground: (summary: SessionSummary) => void
   onRenameRequest: (sessionId: SessionId, currentTitle: string) => void
   onRenameCommit: (sessionId: SessionId, value: string) => void
   onRenameCancel: () => void
@@ -220,7 +221,7 @@ interface SessionRowProps {
  */
 function SessionRow({
   summary, list, statuses, status, selected, archived, pinned, editing, editInitial, now, home, t,
-  onOpen, onRenameRequest, onRenameCommit, onRenameCancel,
+  onOpen, onOpenInBackground, onRenameRequest, onRenameCommit, onRenameCancel,
   renderSlot, renderFactorySlot, useSessionAccess, useContextMenu, useContextMenuOpener,
 }: SessionRowProps) {
   const { getTriggerProps } = useContextMenu()
@@ -262,7 +263,13 @@ function SessionRow({
       aria-selected={selected}
       aria-description={archived ? t('toast.archivedNotOpenable') : undefined}
       tabIndex={0}
-      onClick={() => { onOpen(summary) }}
+      onClick={(event) => {
+        if (event.ctrlKey || event.metaKey) {
+          onOpenInBackground(summary)
+          return
+        }
+        onOpen(summary)
+      }}
       draggable={draggable}
       onDragStart={draggable
         ? (event) => {
@@ -278,6 +285,11 @@ function SessionRow({
           onOpen(summary)
         },
       }, menuOpener)}
+      onAuxClick={(event) => {
+        if (event.button !== 1) return
+        event.preventDefault()
+        onOpenInBackground(summary)
+      }}
       onPointerEnter={marquee.onPointerEnter}
       onPointerLeave={marquee.onPointerLeave}
     >
@@ -385,6 +397,7 @@ export function SessionPanel({
   useHostInfo,
   closeSessionPanel,
   openSession,
+  openTabInBackground,
   startSession,
   requestSessionRename,
   settleSessionRename,
@@ -557,6 +570,13 @@ export function SessionPanel({
     }
     openSession(summary.id)
   }, [archived, notifyArchivedNotOpenable, openSession])
+  const openRowInBackground = useCallback((summary: SessionSummary): void => {
+    if (archived.has(summary.id)) {
+      notifyArchivedNotOpenable()
+      return
+    }
+    openTabInBackground(summary.id)
+  }, [archived, notifyArchivedNotOpenable, openTabInBackground])
 
   const commitSessionRename = useCallback((sessionId: SessionId, value: string): void => {
     const next = value.trim()
@@ -688,6 +708,7 @@ export function SessionPanel({
               home={home}
               t={t}
               onOpen={openRow}
+              onOpenInBackground={openRowInBackground}
               onRenameRequest={requestSessionRename}
               onRenameCommit={commitSessionRename}
               onRenameCancel={settleSessionRename}

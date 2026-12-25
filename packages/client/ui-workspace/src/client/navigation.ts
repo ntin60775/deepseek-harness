@@ -107,6 +107,23 @@ export interface UiWorkspace {
    */
   closeTab(sessionId: SessionId): void
   /**
+   * Reorder the open tabs. The call does nothing and writes nothing when the
+   * supplied length or id set differs from the current open list. A changed valid
+   * order updates the open list and immediately persists it under
+   * `dsh.sessionTabs.v1`, regardless of catalog readiness, without changing the
+   * main Session or its active tab.
+   * @param nextOrder - new order containing exactly the currently open Session
+   * ids once each.
+   */
+  reorderTabs(nextOrder: readonly SessionId[]): void
+  /**
+   * Add a Session's tab to the end of the open list without changing the main
+   * Session, active tab, or strip scroll position. Unknown, archived,
+   * origin-hidden, and already open Sessions leave the list unchanged.
+   * @param sessionId - Session to open in the background.
+   */
+  openTabInBackground(sessionId: SessionId): void
+  /**
    * Archive a Session and clear it when it is the current selection.
    * @param sessionId - Session to archive.
    * @param options - `stopActivity` asks the Host to stop the Session's running work instead of refusing.
@@ -345,6 +362,26 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   closeTab(sessionId: SessionId): void {
     this.removeTabs([sessionId])
+  }
+
+  reorderTabs(nextOrder: readonly SessionId[]): void {
+    const current = this.openTabsStore.getSnapshot()
+    if (current.length !== nextOrder.length) return
+    const currentIds = new Set(current)
+    if (currentIds.size !== current.length) return
+    const nextIds = new Set(nextOrder)
+    if (nextIds.size !== nextOrder.length) return
+    for (const id of nextOrder) {
+      if (!currentIds.has(id)) return
+    }
+    if (nextOrder.every((id, index) => id === current[index])) return
+    const next = [...nextOrder]
+    this.openTabsStore.set(next)
+    this.writeOpenTabsStorage(next)
+  }
+
+  openTabInBackground(sessionId: SessionId): void {
+    this.ensureOpenTab(sessionId)
   }
 
   openWorkspace(
@@ -623,10 +660,20 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     if (this.catalogsReady()) this.writeOpenTabsStorage(next)
   }
 
-  private ensureOpenTab(sessionId: SessionId): void {
+  /**
+   * Add a listed visible Session to the end of the open list. The main-view path
+   * also keeps a just-shown Session whose catalog row has not arrived yet.
+   * @param sessionId - Session to append.
+   * @param allowUnlisted - keep the main Session's tab before its catalog row exists.
+   */
+  private ensureOpenTab(sessionId: SessionId, allowUnlisted = false): void {
     const summary = this.sessions.list.getSnapshot().byId[sessionId]
     const archived = this.workspaces.list.getSnapshot().archivedSessionIds
-    if (summary !== undefined && !isVisibleSession(summary, new Set(archived))) return
+    if (summary === undefined) {
+      if (!allowUnlisted) return
+    } else if (!isVisibleSession(summary, new Set(archived))) {
+      return
+    }
     const current = this.openTabsStore.getSnapshot()
     if (current.includes(sessionId)) return
     this.setOpenTabs([...current, sessionId])
@@ -752,7 +799,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     // Both main references are held here, so the previous Session moves to the recent views without a gap.
     this.recentViews.show(reference.sessionId)
     previous?.release()
-    this.ensureOpenTab(reference.sessionId)
+    this.ensureOpenTab(reference.sessionId, true)
     if (panel === 'reveal') this.ctx.layout.selectPanel(null)
   }
 

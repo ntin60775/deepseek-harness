@@ -6,12 +6,13 @@
  * click, reveals archive, delete, and session-menu actions while hovered or
  * focused, and keeps the active tab in view. The 60px strip stays mounted while
  * empty, pages its horizontally scrolling cards with edge arrows or the wheel,
- * lists every open tab in a menu, starts a new Session, and labels the empty
- * state once the Session catalog is ready.
+ * lists every open tab in a menu, reorders cards by pointer drag without
+ * remounting them, starts a new Session, and labels the empty state once the
+ * Session catalog is ready.
  */
 import {
   useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
-  type CSSProperties, type KeyboardEvent,
+  type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent,
 } from 'react'
 import clsx from 'clsx'
 import {
@@ -41,8 +42,56 @@ const WHEEL_LINE_PX = 16
 const WHEEL_TICK_LIMIT = 60
 /** Open-tab rows shown before the overflow menu scrolls its list. */
 const MENU_VISIBLE_ROWS = 12
+/** Pointer travel from the press before a tab press becomes a drag. */
+const TAB_DRAG_THRESHOLD_PX = 8
+/** Gap between tab cards; matches `.tabs` in ActiveTabs.module.css. */
+const TAB_CARD_GAP_PX = 5
+/** Neighbor travel for one crossed card during a drag. */
+const TAB_DRAG_STEP_PX = TAB_CARD_WIDTH + TAB_CARD_GAP_PX
 
 type DotState = 'waiting' | 'running' | 'unread' | 'idle'
+
+/** Visible transform state of one active tab drag. */
+interface TabDragView {
+  readonly sourceId: SessionId
+  readonly fromIndex: number
+  readonly targetIndex: number
+  readonly offset: number
+}
+
+/** One pointer press that may become a tab drag. */
+interface TabGesture {
+  readonly pointerId: number
+  readonly card: HTMLElement
+  readonly sourceId: SessionId
+  readonly fromIndex: number
+  readonly startX: number
+  readonly startY: number
+  readonly openIds: readonly SessionId[]
+  readonly entryIds: readonly SessionId[]
+  active: boolean
+  captured: boolean
+  targetIndex: number
+}
+
+/** One-shot click suppressor after a drag passed the activation threshold. */
+interface ClickSuppressor {
+  readonly sessionId: SessionId
+  readonly timer: ReturnType<typeof setTimeout>
+}
+
+/** Clamp a drag's target index to the current card range. */
+function clampDragIndex(index: number, count: number): number {
+  return Math.min(Math.max(index, 0), count - 1)
+}
+
+/** Release a captured pointer when the browser exposes pointer capture. */
+function releaseTabPointerCapture(gesture: TabGesture): void {
+  const card = gesture.card
+  if (typeof card.hasPointerCapture !== 'function' || typeof card.releasePointerCapture !== 'function') return
+  /* v8 ignore next -- jsdom omits pointer capture unless the test stubs it. */
+  if (card.hasPointerCapture(gesture.pointerId)) card.releasePointerCapture(gesture.pointerId)
+}
 
 /** Specific pending-interaction label, or nothing for an unknown kind. */
 function pendingLabel(kind: string | undefined, t: ActiveTabsProps['t']): string | undefined {
@@ -99,6 +148,9 @@ interface TabCardProps {
   status: SessionStatus | undefined
   shortcutTitle: string | undefined
   t: ActiveTabsProps['t']
+  transform: string | undefined
+  dragSource: boolean
+  consumeSuppressedClick: (sessionId: SessionId) => boolean
   onActivate: (spaceId: SessionPanelSpaceId, sessionId: SessionId) => void
   onKeyDown: (event: KeyboardEvent<HTMLElement>, index: number) => void
   onClose: (sessionId: SessionId) => void
@@ -112,6 +164,7 @@ interface TabCardProps {
 /** One open-tab card with its own menu trigger, title marquee, and action controls. */
 function TabCard({
   entry, index, selected, title, spaceTitle, updated, closeLabel, groupColor, status, shortcutTitle, t,
+  transform, dragSource, consumeSuppressedClick,
   onActivate, onKeyDown, onClose, onArchive, onDeleteRequest,
   renderFactorySlot, useSessionAccess, useContextMenu,
 }: TabCardProps) {
@@ -153,7 +206,8 @@ function TabCard({
       data-session-id={session.id}
       data-space-id={entry.spaceId}
       data-selected={selected || undefined}
-      style={{ '--gc': groupColor } as CSSProperties}
+      data-drag-source={dragSource ? '' : undefined}
+      style={{ '--gc': groupColor, ...(transform === undefined ? {} : { transform }) } as CSSProperties}
       {...cardTrigger}
       onAuxClick={(event) => {
         if (event.button !== 1) return
@@ -172,7 +226,14 @@ function TabCard({
         aria-current={selected ? 'page' : undefined}
         title={tooltip}
         {...mainTrigger}
-        onClick={() => { onActivate(entry.spaceId, session.id) }}
+        onClick={(event) => {
+          if (consumeSuppressedClick(session.id)) {
+            event.preventDefault()
+            event.stopPropagation()
+            return
+          }
+          onActivate(entry.spaceId, session.id)
+        }}
       >
         <span className={css.head}>
           <span className={css.statusDot} data-status={dotState} aria-hidden="true" />
@@ -246,6 +307,7 @@ export function ActiveTabs({
   openSession,
   selectSessionSpace,
   closeTab,
+  reorderTabs,
   archiveSession,
   requestDeleteSession,
   startSession,
@@ -284,6 +346,13 @@ export function ActiveTabs({
   const entryKey = entries.map(entry => entry.session.id).join('\u0000')
   const [edges, setEdges] = useState({ left: false, right: false })
   const [menuOpen, setMenuOpen] = useState(false)
+  const [dragView, setDragView] = useState<TabDragView | null>(null)
+  const [gestureEpoch, setGestureEpoch] = useState(0)
+  const reorderTabsRef = useRef(reorderTabs)
+  reorderTabsRef.current = reorderTabs
+  const gestureRef = useRef<TabGesture | null>(null)
+  const cancelGestureRef = useRef<(() => void) | null>(null)
+  const clickSuppressorRef = useRef<ClickSuppressor | null>(null)
   const updateEdges = useCallback(() => {
     const el = tabsRef.current
     if (el === null) {
@@ -335,6 +404,150 @@ export function ActiveTabs({
     /* v8 ignore next -- browsers provide scrollIntoView; jsdom omits it. */
     if (typeof selected.scrollIntoView === 'function') selected.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [currentId, entryKey])
+
+  const clearClickSuppressor = useCallback((): void => {
+    const suppressor = clickSuppressorRef.current
+    if (suppressor === null) return
+    clearTimeout(suppressor.timer)
+    clickSuppressorRef.current = null
+  }, [])
+  const suppressNextClick = useCallback((sessionId: SessionId): void => {
+    clearClickSuppressor()
+    const timer = setTimeout(() => {
+      if (clickSuppressorRef.current?.timer === timer) clickSuppressorRef.current = null
+    }, 0)
+    clickSuppressorRef.current = { sessionId, timer }
+  }, [clearClickSuppressor])
+  const consumeSuppressedClick = useCallback((sessionId: SessionId): boolean => {
+    const suppressor = clickSuppressorRef.current
+    if (suppressor === null || suppressor.sessionId !== sessionId) return false
+    clearClickSuppressor()
+    return true
+  }, [clearClickSuppressor])
+  useEffect(() => () => { clearClickSuppressor() }, [clearClickSuppressor])
+
+  useEffect(() => {
+    const gesture = gestureRef.current
+    if (gesture === null) return
+    const finish = (commit: boolean): void => {
+      const current = gestureRef.current
+      if (current !== gesture) return
+      gestureRef.current = null
+      cancelGestureRef.current = null
+      setDragView(null)
+      setGestureEpoch(epoch => epoch + 1)
+      if (current.captured) releaseTabPointerCapture(current)
+      if (!current.active) return
+      suppressNextClick(current.sourceId)
+      if (!commit || current.targetIndex === current.fromIndex) return
+      const targetId = current.entryIds[current.targetIndex]
+      if (targetId === undefined) return
+      const insertAt = current.openIds.indexOf(targetId)
+      if (insertAt === -1) return
+      const next = current.openIds.filter(id => id !== current.sourceId)
+      next.splice(insertAt, 0, current.sourceId)
+      reorderTabsRef.current(next)
+    }
+    const onPointerMove = (event: PointerEvent): void => {
+      const current = gestureRef.current
+      if (current !== gesture || event.pointerId !== current.pointerId) return
+      const dx = event.clientX - current.startX
+      const dy = event.clientY - current.startY
+      if (!current.active) {
+        if (Math.hypot(dx, dy) < TAB_DRAG_THRESHOLD_PX) return
+        current.active = true
+        if (typeof current.card.setPointerCapture === 'function') {
+          /* v8 ignore next -- jsdom omits pointer capture unless the test stubs it. */
+          current.card.setPointerCapture(current.pointerId)
+          current.captured = true
+        }
+      }
+      current.targetIndex = clampDragIndex(
+        current.fromIndex + Math.round(dx / TAB_DRAG_STEP_PX),
+        current.entryIds.length,
+      )
+      setDragView({
+        sourceId: current.sourceId,
+        fromIndex: current.fromIndex,
+        targetIndex: current.targetIndex,
+        offset: dx,
+      })
+    }
+    const onPointerUp = (event: PointerEvent): void => {
+      if (gestureRef.current !== gesture || event.pointerId !== gesture.pointerId) return
+      finish(true)
+    }
+    const onPointerCancel = (event: PointerEvent): void => {
+      if (gestureRef.current !== gesture || event.pointerId !== gesture.pointerId) return
+      finish(false)
+    }
+    const onLostPointerCapture = (event: PointerEvent): void => {
+      if (gestureRef.current !== gesture || event.pointerId !== gesture.pointerId) return
+      finish(false)
+    }
+    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      finish(false)
+    }
+    const onBlur = (): void => { finish(false) }
+    const cancel = (): void => { finish(false) }
+    cancelGestureRef.current = cancel
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerCancel)
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('blur', onBlur)
+    gesture.card.addEventListener('lostpointercapture', onLostPointerCapture)
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerCancel)
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('blur', onBlur)
+      gesture.card.removeEventListener('lostpointercapture', onLostPointerCapture)
+      if (cancelGestureRef.current === cancel) cancelGestureRef.current = null
+      if (gestureRef.current === gesture) {
+        gestureRef.current = null
+        if (gesture.captured) releaseTabPointerCapture(gesture)
+      }
+    }
+  }, [gestureEpoch, suppressNextClick])
+
+  useEffect(() => {
+    const gesture = gestureRef.current
+    if (gesture === null) return
+    const sameOrder = gesture.openIds.length === openIds.length
+      && gesture.openIds.every((id, index) => id === openIds[index])
+    if (!sameOrder) cancelGestureRef.current?.()
+  }, [openIds])
+
+  const startTabGesture = (event: ReactPointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0 || gestureRef.current !== null) return
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target.closest('[data-tab-main]') === null) return
+    if (target.closest('[data-tab-close], [data-tab-actions]') !== null) return
+    const card = target.closest<HTMLElement>('[data-active-tab]')
+    if (card === null) return
+    const fromIndex = entries.findIndex(entry => entry.session.id === card.getAttribute('data-session-id'))
+    const sourceId = entries[fromIndex]?.session.id
+    if (sourceId === undefined) return
+    clearClickSuppressor()
+    gestureRef.current = {
+      pointerId: event.pointerId,
+      card,
+      sourceId,
+      fromIndex,
+      startX: event.clientX,
+      startY: event.clientY,
+      openIds: [...openIds],
+      entryIds: entries.map(entry => entry.session.id),
+      active: false,
+      captured: false,
+      targetIndex: fromIndex,
+    }
+    setGestureEpoch(epoch => epoch + 1)
+  }
 
   const activate = useCallback((spaceId: SessionPanelSpaceId, sessionId: SessionId): void => {
     selectSessionSpace(spaceId)
@@ -399,11 +612,30 @@ export function ActiveTabs({
       ...(shortcut === undefined ? {} : { shortcut: { keys: shortcut.keys, aria: shortcut.aria } }),
     }
   })
+  const dragTransform = (index: number): string | undefined => {
+    if (dragView === null) return undefined
+    if (index === dragView.fromIndex) return `translateX(${dragView.offset}px)`
+    if (dragView.fromIndex < dragView.targetIndex && index > dragView.fromIndex && index <= dragView.targetIndex) {
+      return `translateX(-${TAB_DRAG_STEP_PX}px)`
+    }
+    if (dragView.targetIndex < dragView.fromIndex && index >= dragView.targetIndex && index < dragView.fromIndex) {
+      return `translateX(${TAB_DRAG_STEP_PX}px)`
+    }
+    return undefined
+  }
 
   return (
     <div className={css.strip} data-active-strip="" data-window-drag role="region" aria-label={t('tab.aria')}>
       {entries.length > 0 && (
-        <div ref={tabsRef} className={css.tabs} data-active-tabs="" role="tablist" onScroll={updateEdges}>
+        <div
+          ref={tabsRef}
+          className={css.tabs}
+          data-active-tabs=""
+          data-dragging={dragView === null ? undefined : ''}
+          role="tablist"
+          onScroll={updateEdges}
+          onPointerDown={startTabGesture}
+        >
           {entries.map((entry, index) => {
             const { spaceId, session } = entry
             const status = statuses.get(session.id)
@@ -429,6 +661,9 @@ export function ActiveTabs({
                 status={status}
                 shortcutTitle={shortcut === undefined ? undefined : keycapTitle(shortcut.keys)}
                 t={t}
+                transform={dragTransform(index)}
+                dragSource={dragView?.sourceId === session.id}
+                consumeSuppressedClick={consumeSuppressedClick}
                 onActivate={activate}
                 onKeyDown={onTabKeyDown}
                 onClose={closeTab}

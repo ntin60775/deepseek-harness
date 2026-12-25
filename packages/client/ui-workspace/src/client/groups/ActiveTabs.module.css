@@ -45,6 +45,10 @@
   scrollbar-width: none;
 }
 
+.tabs[data-dragging] {
+  user-select: none;
+}
+
 .tabs::-webkit-scrollbar {
   display: none;
 }
@@ -131,6 +135,10 @@
   opacity: 1;
 }
 
+.tab[data-drag-source] {
+  z-index: 1;
+}
+
 .tabMain {
   flex: 1;
   min-width: 0;
@@ -145,6 +153,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.tab[data-drag-source] .tabMain {
+  cursor: grabbing;
 }
 
 .tabMain:focus-visible,
