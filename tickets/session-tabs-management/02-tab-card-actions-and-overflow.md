@@ -1,5 +1,8 @@
 # Тикет 02 — Действия на карточке, непрочитанный статус и переполнение
 
+Статус: влит 2026-12-25
+Диапазон обзора: `git diff ad02967943594e5417c42d4e60a23bc373bdc559..dab8dff4a8aceff01d3c7b5b0ad71a9ccab25ddf` (`refs/ontoship/review/session-tabs-management/02/base` и `refs/ontoship/review/session-tabs-management/02/tip`).
+
 Блокеры: 01.
 Спека: [session-tabs-management.md](../../docs/plans/session-tabs-management.md), Г1 (карточка, контейнер кнопок, точка статуса), Г2, Г3, Г7 (словари и срез документации карточки).
 Гейт проекций: [00-projection-report.md](00-projection-report.md).
