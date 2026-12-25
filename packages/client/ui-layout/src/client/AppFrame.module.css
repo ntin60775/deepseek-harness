@@ -96,12 +96,11 @@
   min-height: 0;
 }
 
-/* First-row strip above every column; an empty seat renders no content and
-   reserves no height beyond its own wrapper. */
+/* First-row strip above the center and right columns; an empty seat renders
+   no content and reserves no height beyond its own wrapper. */
 .mainTabs {
   grid-column: 2 / -1;
   grid-row: 1;
-  flex: none;
   min-width: 0;
 }
 
