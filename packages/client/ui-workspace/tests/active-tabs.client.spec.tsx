@@ -990,10 +990,17 @@ describe('Open session tab strip', () => {
       expect(b.reorderTabs).not.toHaveBeenCalled()
       expect(card('s1').style.transform).toBe('')
     }
+    expect(pointerCapture.set).not.toHaveBeenCalled()
     fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100, button: 2 }))
     fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 400, clientY: 100 }))
     fireEvent(window, pointerEvent('pointerup', { pointerId: 1, clientX: 400, clientY: 100 }))
     expect(b.reorderTabs).not.toHaveBeenCalled()
+
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 400, clientY: 100 }))
+    expect(card('s1').style.transform).not.toBe('')
+    expect(pointerCapture.set).toHaveBeenCalledWith(1)
+    fireEvent(window, pointerEvent('pointerup', { pointerId: 1, clientX: 400, clientY: 100 }))
   })
 
   // spec: docs/plans/session-tabs-management.md (Г4)

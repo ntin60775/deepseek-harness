@@ -448,6 +448,11 @@ export function ActiveTabs({
       next.splice(insertAt, 0, current.sourceId)
       reorderTabsRef.current(next)
     }
+    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
+      if (event.key !== 'Escape') return
+      finish(false)
+    }
+    const onBlur = (): void => { finish(false) }
     const onPointerMove = (event: PointerEvent): void => {
       const current = gestureRef.current
       if (current !== gesture || event.pointerId !== current.pointerId) return
@@ -461,6 +466,7 @@ export function ActiveTabs({
           current.card.setPointerCapture(current.pointerId)
           current.captured = true
         }
+        window.addEventListener('keydown', onKeyDown)
       }
       current.targetIndex = clampDragIndex(
         current.fromIndex + Math.round(dx / TAB_DRAG_STEP_PX),
@@ -485,17 +491,11 @@ export function ActiveTabs({
       if (gestureRef.current !== gesture || event.pointerId !== gesture.pointerId) return
       finish(false)
     }
-    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
-      if (event.key !== 'Escape') return
-      finish(false)
-    }
-    const onBlur = (): void => { finish(false) }
     const cancel = (): void => { finish(false) }
     cancelGestureRef.current = cancel
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
     window.addEventListener('pointercancel', onPointerCancel)
-    window.addEventListener('keydown', onKeyDown)
     window.addEventListener('blur', onBlur)
     gesture.card.addEventListener('lostpointercapture', onLostPointerCapture)
     return () => {
