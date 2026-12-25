@@ -536,7 +536,11 @@ describe('RowActionToast', () => {
   it.each([t, tEn])('reports a failed archive as a warning notice', async (translate) => {
     const { notify } = await toastSurface(undefined, translate)
     notify({ kind: 'archiveFailed' })
-    expect(screen.getByRole('alert').textContent).toBe(translate('toast.archiveFailed'))
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toBe(translate('toast.archiveFailed'))
+    const glyph = alert.querySelector('[aria-hidden]')
+    expect(glyph?.querySelector('svg')).toBeTruthy()
+    expect(glyph?.className).not.toContain('success')
   })
 
   it.each([t, tEn])('reports clipboard success and failure through the global toast', async (translate) => {

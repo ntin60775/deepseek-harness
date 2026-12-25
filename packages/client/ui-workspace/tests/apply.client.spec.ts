@@ -823,6 +823,61 @@ describe('ui-workspace apply', () => {
     }
   })
 
+  // spec: docs/plans/session-tabs-management.md (Г2)
+  it('keeps the tab and Session when the archive and delete confirmations are cancelled', async () => {
+    const b = await bench()
+    b.setWorkspaces(workspaceState([workspace('w', ['one'])]))
+    b.setSessions(sessionState([summary('one', 1)]))
+    declare(b.slots, 'sidebar.workspaces', 'main.tabs', 'main.sessions', 'shell.overlay')
+    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
+    onTestFinished(() => b.ctx.fiber.dispose())
+    await settled()
+    const tabs = faceOf(b.slots.entries('main.tabs')[0]!) as ActiveTabsInjected
+    const confirm = faceOf(entry(b.slots, 'shell.overlay', 'workspace.session-archive')) as SessionArchiveConfirmInjected
+    const dialog = faceOf(entry(b.slots, 'shell.overlay', 'workspace.session-delete')) as SessionDeleteConfirmInjected
+    const toast = faceOf(entry(b.slots, 'shell.overlay', 'workspace.row-toast')) as RowToastInjected
+    const activity = [{ kind: 'turn' as const }]
+    const refusal = Object.assign(new Error('workspace session archive failed: workspace/session-active: active'), {
+      name: 'WorkspaceArchiveError',
+      rpcError: new RemoteError('workspace/session-active', 'active', { sessionId: sid('one'), activity }),
+    })
+    const archiveSession = vi.spyOn(b.ctx.uiWorkspace, 'archiveSession').mockRejectedValueOnce(refusal)
+    const deleteSession = vi.spyOn(b.ctx.uiWorkspace, 'deleteSession')
+    const stopAndDeleteSession = vi.spyOn(b.ctx.uiWorkspace, 'stopAndDeleteSession')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      tabs.openSession(sid('one'))
+      const open = tabs.hooks.openTabs.getSnapshot()
+      expect(open).toContain('one')
+
+      tabs.archiveSession(sid('one'))
+      await vi.waitFor(() => {
+        expect(confirm.hooks.archiveRequest.getSnapshot())
+          .toEqual({ sessionId: 'one', displayTitle: 'one', activity })
+      })
+      confirm.settleSessionArchive()
+      expect(confirm.hooks.archiveRequest.getSnapshot()).toBeNull()
+      expect(archiveSession).toHaveBeenCalledTimes(1)
+      expect(archiveSession).toHaveBeenCalledWith('one')
+      expect(warn).not.toHaveBeenCalled()
+      expect(toast.hooks.toast.getSnapshot()).toBeNull()
+      expect(tabs.hooks.openTabs.getSnapshot()).toEqual(open)
+      expect(b.ctx.sessions.list.getSnapshot().byId[sid('one')]).toBeDefined()
+
+      tabs.requestDeleteSession(sid('one'), 'One session')
+      expect(dialog.hooks.deleteRequest.getSnapshot())
+        .toEqual({ sessionId: sid('one'), displayTitle: 'One session' })
+      dialog.settleSessionDelete()
+      expect(dialog.hooks.deleteRequest.getSnapshot()).toBeNull()
+      expect(deleteSession).not.toHaveBeenCalled()
+      expect(stopAndDeleteSession).not.toHaveBeenCalled()
+      expect(tabs.hooks.openTabs.getSnapshot()).toEqual(open)
+      expect(b.ctx.sessions.list.getSnapshot().byId[sid('one')]).toBeDefined()
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
   it('asks the confirmation from the row and menu, then deletes through the navigation service', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces', 'main.sessions', 'shell.overlay')
