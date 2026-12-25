@@ -1,0 +1,264 @@
+Тикет 04, критерий К4.3: отмена при внешнем изменении, размонтирование и фоновое открытие из панели сессий.
+
+Проверки: отмена активного жеста при внешнем изменении openTabs; unmount() во время драга без reorderTabs и записи в localStorage; releasePointerCapture, снятие keydown/pointer-слушателей, removeEventListener для wheel с { passive: false }, observer.disconnect(); onAuxClick с button 1 и Ctrl/Meta+клик в SessionPanel.
+
+== БАЗОВЫЙ production a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f, итоговый набор тестов ==
+$ git checkout a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f -- packages/client/ui-workspace/src/client/navigation.ts packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css packages/client/ui-workspace/src/client/groups/SessionPanel.tsx packages/client/ui-workspace/src/client/index.ts packages/client/ui-workspace/src/client/contract/slots.ts
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ❯ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (29 tests | 9 failed) 702ms
+     ✓ stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs 122ms
+     ✓ keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change 21ms
+     ✓ marks the active tab from mainView without mapping a hidden main session to an ancestor tab 34ms
+     ✓ colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a 10ms
+     ✓ renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip 27ms
+     ✓ pins the invariant strip and card geometry in CSS: 60px strip, 2px block padding, 55px card, hidden scrollbar, active treatment 1ms
+     ✓ pins the fixed 220px card width in CSS with no max-width cap 1ms
+     ✓ closes a tab from its localized keyboard button and middle mouse click without activating it 23ms
+     ✓ switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view 23ms
+     ✓ renders the main selection button, the separate close button, and the action container without nested buttons 17ms
+     ✓ derives the status dot in priority order and marks unread only on an inactive tab 16ms
+     ✓ routes card actions through the shared callbacks, stops card activation, and shares one menu opener 19ms
+     ✓ hides each card action without its own access and omits the action container when nothing renders 17ms
+     ✓ renders arrows only when the strip can scroll and pages it by a viewport-minus-card step 70ms
+     ✓ recomputes the arrows from a local ResizeObserver subscription and disconnects on unmount 39ms
+     ✓ clears both arrows when the last open tab closes 27ms
+     ✓ pans the strip with a non-passive wheel listener and removes it on unmount 7ms
+     ✓ lists every open tab in the overflow menu, scrolls the selected card, and starts a session from plus 45ms
+     ✓ shows live catalog tab shortcuts in the first nine menu rows and card titles only when keys exist 73ms
+     × starts a tab drag only from data-tab-main with the primary button 20ms
+     × moves neighbors with local transforms beyond 8px and commits the reordered ids once on release 13ms
+     × suppresses the next click on the dragged card and activates the following click 8ms
+     × cancels an active drag with Escape, resets transforms, and suppresses only the next click 12ms
+     ✓ clears the click suppressor when no click follows the cancelled drag 12ms
+     × cancels an active drag on pointercancel without reordering 8ms
+     × cancels an active drag on window blur without reordering 8ms
+     × cancels an active drag when pointer capture is lost before release 8ms
+     × cancels an active drag when openTabs changes externally and keeps the external order 10ms
+     × unmounts mid-drag without reordering or storage writes and releases capture, listeners, and observers 11ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/session-panel.client.spec.tsx (26 tests | 2 failed) 1273ms
+     ✓ renders nothing while closed and opens with the selected space title, count, and search field 52ms
+     ✓ uses the localized default Workspace name for an automatically named Workspace 7ms
+     ✓ starts a Session drag with the row id and leaves blank rows undraggable 10ms
+     ✓ sorts active first, then pinned within active and idle groups, then updatedAt descending 21ms
+     ✓ filters rows by displayed name and shows localized empty copy for no matches or an empty space 18ms
+     ✓ uses the untitled label for unnamed rows, opens a session on click, and starts a session from the header 8ms
+     × opens a row in the background on middle click and Ctrl/Meta click without switching the main session 12ms
+     × does not background-open an archived row on modified or middle click 97ms
+     ✓ shows the non-archived count in the header like the Workspace card and switches to the archive count in archive view 14ms
+     ✓ selects the main Session row only while it is an open tab 7ms
+     ✓ selects no row when the main area shows no Session 4ms
+     ✓ selects no ancestor row when the main area shows a hidden-origin Session 3ms
+     ✓ keeps status indicators on non-main active rows without selecting them 8ms
+     ✓ closes from its close button and from pointer input outside the panel 13ms
+     ✓ resizes from the right edge, clamps to the minimum, and restores the persisted width 14ms
+     ✓ shows orphan sessions in the loose group, excludes archived and hidden origins, and has no new-session button 12ms
+     ✓ keeps sessions after their workspace registration is deleted and closes when a selected workspace disappears 12ms
+     ✓ shows the quick action strip and row seats for non-blank rows, hides blocked origins, and omits actions for blank rows 13ms
+     ✓ binds the shared context menu target to non-blank Session rows only 6ms
+     ✓ renames a Session inline on Enter/blur, cancels Escape, skips blank but writes unchanged titles, and reports host rejection 34ms
+     ✓ opens the inline editor from a shared rename request and refuses double-click rename without access 6ms
+     ✓ toggles the archive view, excludes archived Sessions from the normal list and name search, and returns to sessions 29ms
+     ✓ shows archived orphan Sessions only in the loose archive toggle, hides origin-hidden rows everywhere, and counts visible sessions 17ms
+     ✓ resets the archive view when the selected space changes or is selected again 26ms
+     ✓ shows the unread marker without making the row active or changing its sorted position 5ms
+     ✓ opens the Session hover card with the hover seat and directory  820ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > starts a tab drag only from data-tab-main with the primary button
+AssertionError: expected '' not to be '' // Object.is equality
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1001:44
+    999|     fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId…
+    1000|     fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clie…
+    1001|     expect(card('s1').style.transform).not.toBe('')
+       |                                            ^
+    1002|     expect(pointerCapture.set).toHaveBeenCalledWith(1)
+    1003|     fireEvent(window, pointerEvent('pointerup', { pointerId: 1, client…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > moves neighbors with local transforms beyond 8px and commits the reordered ids once on release
+AssertionError: expected '' to be 'translateX(8px)' // Object.is equality
+
+- Expected
++ Received
+
+- translateX(8px)
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1019:36
+    1017|
+    1018|     fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clie…
+    1019|     expect(source.style.transform).toBe('translateX(8px)')
+       |                                    ^
+    1020|     expect(pointerCapture.set).toHaveBeenCalledWith(1)
+    1021|     const dx = 3 * step
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > suppresses the next click on the dragged card and activates the following click
+AssertionError: expected "vi.fn()" to be called once with arguments: [ [ 's2', 's3', 's1' ] ]
+
+Number of calls: 0
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1048:27
+    1046|     fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clie…
+    1047|     fireEvent(window, pointerEvent('pointerup', { pointerId: 1, client…
+    1048|     expect(b.reorderTabs).toHaveBeenCalledExactlyOnceWith(['s2', 's3',…
+       |                           ^
+    1049|     fireEvent.click(tabButton('s1'))
+    1050|     expect(b.openSession).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag with Escape, resets transforms, and suppresses only the next click
+AssertionError: expected '' to be 'translateX(-225px)' // Object.is equality
+
+- Expected
++ Received
+
+- translateX(-225px)
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1062:40
+    1060|     fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId…
+    1061|     fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clie…
+    1062|     expect(card('s2').style.transform).toBe(`translateX(-${step}px)`)
+       |                                        ^
+    1063|     fireEvent.keyDown(window, { key: 'Escape' })
+    1064|     expect(card('s1').style.transform).toBe('')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag on pointercancel without reordering
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag on window blur without reordering
+AssertionError: expected '' to be 'translateX(-225px)' // Object.is equality
+
+- Expected
++ Received
+
+- translateX(-225px)
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1099:40
+    1097|     fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId…
+    1098|     fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clie…
+    1099|     expect(card('s2').style.transform).toBe(`translateX(-${step}px)`)
+       |                                        ^
+    1100|     fireEvent(window, makeEvent())
+    1101|     expect(card('s1').style.transform).toBe('')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag when pointer capture is lost before release
+AssertionError: expected '' to be 'translateX(-225px)' // Object.is equality
+
+- Expected
++ Received
+
+- translateX(-225px)
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1112:40
+    1110|     fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId…
+    1111|     fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clie…
+    1112|     expect(card('s2').style.transform).toBe(`translateX(-${step}px)`)
+       |                                        ^
+    1113|     fireEvent(card('s1'), pointerEvent('lostpointercapture', { pointer…
+    1114|     expect(card('s1').style.transform).toBe('')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > cancels an active drag when openTabs changes externally and keeps the external order
+AssertionError: expected '' to be 'translateX(-225px)' // Object.is equality
+
+- Expected
++ Received
+
+- translateX(-225px)
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1125:40
+    1123|     fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId…
+    1124|     fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clie…
+    1125|     expect(card('s2').style.transform).toBe(`translateX(-${step}px)`)
+       |                                        ^
+    1126|     act(() => { b.openTabs.set([sid('s1'), sid('s2'), sid('s4'), sid('…
+    1127|     expect(b.reorderTabs).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > unmounts mid-drag without reordering or storage writes and releases capture, listeners, and observers
+AssertionError: expected "vi.fn()" to be called with arguments: [ 1 ]
+
+Number of calls: 0
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1143:32
+    1141|     fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId…
+    1142|     fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clie…
+    1143|     expect(pointerCapture.set).toHaveBeenCalledWith(1)
+       |                                ^
+    1144|     const observer = observers.at(-1)!
+    1145|     const disconnect = vi.spyOn(observer, 'disconnect')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/session-panel.client.spec.tsx > Session panel > opens a row in the background on middle click and Ctrl/Meta click without switching the main session
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/client/ui-workspace/tests/session-panel.client.spec.tsx:251:37
+    249|     const middle = new MouseEvent('auxclick', { bubbles: true, cancela…
+    250|     fireEvent(row('s2'), middle)
+    251|     expect(middle.defaultPrevented).toBe(true)
+       |                                     ^
+    252|     expect(b.openTabInBackground).toHaveBeenCalledWith(sid('s2'))
+    253|     expect(b.openSession).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/session-panel.client.spec.tsx > Session panel > does not background-open an archived row on modified or middle click
+AssertionError: expected "vi.fn()" to be called 2 times, but got 1 times
+ ❯ packages/client/ui-workspace/tests/session-panel.client.spec.tsx:281:41
+    279|     expect(b.openTabInBackground).not.toHaveBeenCalled()
+    280|     expect(b.openSession).not.toHaveBeenCalled()
+    281|     expect(b.notifyArchivedNotOpenable).toHaveBeenCalledTimes(2)
+       |                                         ^
+    282|   })
+    283|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  11 failed | 44 passed (55)
+   Start at  19:27:32
+   Duration  4.53s (transform 3.30s, setup 127ms, import 5.07s, tests 1.97s, environment 1.05s)
+EXIT=1
+
+$ git checkout HEAD -- packages/client/ui-workspace/src/client && git diff --exit-code -- packages/client/ui-workspace/src/client
+EXIT=0
+
+== ИТОГОВЫЙ HEAD ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/session-panel.client.spec.tsx
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (29 tests) 725ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/session-panel.client.spec.tsx (26 tests) 1255ms
+     ✓ opens the Session hover card with the hover seat and directory  811ms
+
+ Test Files  2 passed (2)
+      Tests  55 passed (55)
+   Start at  19:27:17
+   Duration  4.53s (transform 3.33s, setup 118ms, import 5.14s, tests 1.98s, environment 1.05s)
+EXIT=0

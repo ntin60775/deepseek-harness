@@ -1,0 +1,500 @@
+Тикет 04, критерий К4.5: инвариант ручного порядка и удержания сессий.
+
+Полная команда К4.5 на базовом production красная. Причина: итоговый набор содержит новые проверки пункта К4.1. Эти проверки вызывают методы reorderTabs и openTabInBackground, которых нет на базе.
+
+Источник инварианта: docs/plans/session-tabs.md, Г1 в части, не отменённой Решением 8(а) новой спеки. Активность, updatedAt и изменения каталога не переставляют вкладки сами. Вкладки живут до явного закрытия или удаления сессии.
+Маркер: invariant: open tabs keep first-open order as the default and an explicit manual order from reorderTabs; activity, updatedAt, server pin, and reading changes never reorder them, and a visible main session keeps its tab until explicit close, removal, or hidden-origin filtering, never losing other tabs.
+
+Фильтр -t для инвариантного набора: "keeps first-open order as the default|does not reorder or drop tabs on activity|recently viewed Sessions|recent view configuration".
+
+== FULL HEAD ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-workspace/tests/recent-views.client.spec.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/recent-views.client.spec.ts (12 tests) 22ms
+stderr | packages/client/ui-workspace/tests/workspaces-service.client.spec.ts > UiWorkspaceService > open session tabs > treats stored invalid JSON as an empty open list
+session tabs storage parse failed: SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+    at JSON.parse (<anonymous>)
+    at readStoredOpenTabs (/home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/src/client/navigation.ts:821:19)
+    at UiWorkspaceService.<instance_members_initializer> (/home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/src/client/navigation.ts:231:78)
+    at new UiWorkspaceService (/home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/src/client/navigation.ts:258:5)
+    at bench (/home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts:338:23)
+    at /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts:2256:17
+    at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2025:60
+    at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (145 tests) 2397ms
+
+ Test Files  2 passed (2)
+      Tests  157 passed (157)
+   Start at  19:26:23
+   Duration  5.17s (transform 1.86s, setup 120ms, import 2.68s, tests 2.42s, environment 0ms)
+EXIT=0
+
+== FILTERED HEAD ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-workspace/tests/recent-views.client.spec.ts -t "keeps first-open order as the default|does not reorder or drop tabs on activity|recently viewed Sessions|recent view configuration"
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/recent-views.client.spec.ts (12 tests) 16ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (145 tests | 143 skipped) 16ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed | 143 skipped (157)
+   Start at  19:26:31
+   Duration  2.78s (transform 1.86s, setup 121ms, import 2.69s, tests 32ms, environment 0ms)
+EXIT=0
+
+== FULL BASE production a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f ==
+$ git checkout a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f -- packages/client/ui-workspace/src/client/navigation.ts
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-workspace/tests/recent-views.client.spec.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/recent-views.client.spec.ts (12 tests) 17ms
+stderr | packages/client/ui-workspace/tests/workspaces-service.client.spec.ts > UiWorkspaceService > open session tabs > treats stored invalid JSON as an empty open list
+session tabs storage parse failed: SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
+    at JSON.parse (<anonymous>)
+    at readStoredOpenTabs (/home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/src/client/navigation.ts:774:19)
+    at UiWorkspaceService.<instance_members_initializer> (/home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/src/client/navigation.ts:214:78)
+    at new UiWorkspaceService (/home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/src/client/navigation.ts:241:5)
+    at bench (/home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts:338:23)
+    at /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/packages/client/ui-workspace/tests/workspaces-service.client.spec.ts:2256:17
+    at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2025:60
+    at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+
+ ❯ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (145 tests | 3 failed) 2353ms
+     ✓ prepares and selects the default Workspace after both startup baselines 65ms
+     ✓ leaves an ineligible empty installation without a Session or failure notice 3ms
+     ✓ requires explicit selection when the startup Session list contains history 2ms
+     ✓ publishes a startup directory failure once without creating a Session 55ms
+     ✓ cancels startup directory preparation after session navigation 11ms
+     ✓ cancels startup directory preparation after panel navigation 7ms
+     ✓ cancels startup directory preparation after disposal navigation 7ms
+     ✓ suppresses a startup directory failure after session navigation 5ms
+     ✓ suppresses a startup directory failure after panel navigation 4ms
+     ✓ suppresses a startup directory failure after disposal navigation 3ms
+     ✓ reports Session failure without a directory error and retains the Workspace (superseded: false) 108ms
+     ✓ reports Session failure without a directory error and retains the Workspace (superseded: true) 109ms
+     ✓ retains an explicit main target before revealing its Conversation 7ms
+     ✓ keeps a left Session as a recent view until navigation returns to it or disposes 6ms
+     ✓ keeps ten recent views when the main view returns to one and ignores reselecting the current Session 3ms
+     ✓ returns to a recent view through the same generation without reopening its history 16ms
+     ✓ reconciles recent views from Session and Workspace list changes until disposal 2ms
+     ✓ keeps the current panel when retaining the target fails 2ms
+     ✓ releases a newly retained target when Workspace preparation throws 2ms
+     ✓ opens only the latest Workspace when creation finishes out of order 2ms
+     ✓ does not reopen a Workspace after a later panel or Session navigation 2ms
+     ✓ does not deliver pending Workspace and fork targets after disposal 3ms
+     ✓ keeps a creation refused after disposal silent 2ms
+     ✓ keeps a creation refused after a later navigation silent 1ms
+     ✓ ignores a rejected startup selection and stale catalog callbacks after disposal 1ms
+     ✓ does not run startup selection after a main Session was chosen while catalogs loaded 1ms
+     ✓ forks with title increment without selecting or retaining the child, and rejects failure 1ms
+     ✓ forwards migration permission undefined without retaining or selecting a Session 2ms
+     ✓ forwards migration permission false without retaining or selecting a Session 1ms
+     ✓ forwards migration permission true without retaining or selecting a Session 2ms
+     ✓ saves a Manual fork child directly above its source in its Workspace and the flat list 3ms
+     ✓ saves a Manual fork child directly above its source in Ungrouped and the flat list 1ms
+     ✓ forwards an event cut and places the child above its source 2ms
+     ✓ leads the ordinary rows with a fork of a pinned source in the saved order 1ms
+     ✓ keeps a fork position that an order already saves 2ms
+     ✓ moves a fork child that is already a member above its source 1ms
+     ✓ leaves an order that does not list the source to the supplementation rule 2ms
+     ✓ does not save a fork position after disposal 1ms
+     ✓ does not save a fork position after pending Workspace list 1ms
+     ✓ leaves Last updated without a saved order when a fork completes 1ms
+     ✓ does not supersede a pending Workspace selection when a sidebar fork completes 1ms
+     ✓ pins on the Host, then leads the Session in its group and flat saved orders; unpin leaves them 2ms
+     ✓ keeps newer saved orders when a pending pin completes 1ms
+     ✓ uses the membership current at completion when a Workspace disappears during a pending pin 2ms
+     ✓ keeps saved Workspace members whose summaries are temporarily missing when pinning in Last updated 2ms
+     ✓ reuses only an unarchived member blank and coalesces concurrent creation 2ms
+     ✓ returns New Session to the Workspace blank that holds its unsent draft 52ms
+     ✓ reuses any blank without a requested preset and only a matching blank with one 2ms
+     ✓ reports a refused explicit Session creation through the Workspace notice 106ms
+     ✓ uses only an explicit Workspace or the recent-Workspace policy for new Sessions 244ms
+     ✓ opens nothing when a New Session request has no Workspace to open 7ms
+       ✓ prepares 'plain text' on the retained target before replacing the current selection 11ms
+       ✓ prepares 'empty text' on the retained target before replacing the current selection 6ms
+       ✓ prepares 'clear without prompt' on the retained target before replacing the current selection 4ms
+       ✓ prepares 'replace without prompt' on the retained target before replacing the current selection 3ms
+       ✓ prepares 'appended text' on the retained target before replacing the current selection 3ms
+       ✓ prepares 'reference-like text' on the retained target before replacing the current selection 3ms
+       ✓ does not invoke the draft API for options that cannot change text undefined 54ms
+       ✓ does not invoke the draft API for options that cannot change text {} 4ms
+       ✓ does not invoke the draft API for options that cannot change text {"clearPreviousDraft":false} 3ms
+       ✓ does not invoke the draft API for options that cannot change text {"whenDraftExists":"append"} 3ms
+       ✓ does not invoke the draft API for options that cannot change text {"clearPreviousDraft":true,"whenDraftExists":"keep"} 3ms
+       ✓ opens the retained target when its draft is preserved 4ms
+       ✓ captures prompt text and clear intent before asynchronous Session creation 4ms
+       ✓ never initializes a pending target superseded by workspace 6ms
+       ✓ never initializes a pending target superseded by session 3ms
+       ✓ never initializes a pending target superseded by panel 3ms
+       ✓ never initializes a pending target superseded by disposal 3ms
+       ✓ keeps the previous selection and releases the target after blocked 3ms
+       ✓ keeps the previous selection and releases the target after missing conversation 2ms
+       ✓ keeps the previous selection and releases the target after missing binding 2ms
+       ✓ requests a Workspace without clearing the current selection when no Workspace is available 2ms
+       ✓ reports an unknown explicit Workspace without preparing a draft or changing selection 2ms
+     ✓ releases a prepared Workspace target when synchronous preparation supersedes it 2ms
+     ✓ opens the most recent Workspace after both startup catalogs become ready 51ms
+     ✓ uses catalog order for Workspace connects without reading the saved selection 2ms
+     ✓ does not reclaim an ineligible saved blank: {"archived":true,"cwd":"/w/a"} 53ms
+     ✓ does not reclaim an ineligible saved blank: {"archived":false,"cwd":"/other"} 55ms
+     ✓ restores a saved ungrouped blank directly 6ms
+     ✓ reclaims the saved blank before opening history, even when another blank is listed first 106ms
+     ✓ opens the Session the Host returns for the selected saved blank 57ms
+     ✓ opens the Session the Host returns for the selected workspace blank 6ms
+     ✓ reloads the projections of a blank the Host declined so a stale blank row is corrected 7ms
+     ✓ leaves the projections of a reused blank to its own follow 7ms
+     ✓ reports a failed projection reload of a declined blank without failing the connection 7ms
+     ✓ restores a saved blank under the preset it recorded 55ms
+     ✓ restores a saved blank under the preset its log recorded when the listed value lags 55ms
+     ✓ restores a saved blank under the default when its recorded preset fails with agent-preset/not-found 57ms
+     ✓ restores a saved blank under the default when its recorded preset fails with agent-preset/invalid 57ms
+     ✓ does not retry a saved blank restoration refused for another reason 57ms
+     ✓ requests the New Session preset from the Host with the reusable blank 57ms
+     ✓ coalesces only Workspace connections that request the same preset 2ms
+     ✓ does not join an earlier Workspace connection that a different preset request superseded 2ms
+     ✓ does not let saved blank restoration replace a later workspace navigation 55ms
+     ✓ does not let saved blank restoration replace a later panel navigation 57ms
+     ✓ coalesces overlapping blank acquisitions before starting history 2ms
+     ✓ does not replace a blank after a non-contention failure: Error: filesystem denied 2ms
+     ✓ does not replace a blank after a non-contention failure: failed transport 2ms
+     ✓ does not replace a blank after a non-contention failure: SessionCreateError: session create failed: gateway/internal: read failed 2ms
+     ✓ waits for a new catalog before retrying failed startup blank acquisition 106ms
+     ✓ keeps an explicit creation failure visible after a failed startup and a catalog update 111ms
+     ✓ settles empty startup without creating a Session on later catalog updates 4ms
+     ✓ clears a selected blank archived by a catalog update without reconnecting 1ms
+     ✓ does not let a pending startup Workspace replace a manual Session selection 1ms
+     ✓ keeps a chosen panel and pending navigation when initial connection finishes 2ms
+     ✓ keeps a chosen panel when the saved target becomes discoverable 1ms
+     ✓ restores a persisted subagent address without a parent catalog 2ms
+     ✓ persists a catalog-resolved address after string subagent navigation 2ms
+     ✓ reports and retries a failed persisted Session restoration 53ms
+     ✓ clears a selected Session when an external archive snapshot arrives 2ms
+     ✓ clears a selected Session after archiving it without an intervening snapshot 1ms
+     ✓ forwards archive commands and preserves failures 2ms
+     ✓ clears the selection only when a Workspace archive includes the selected Session 2ms
+     ✓ forwards unarchive commands and preserves failures 2ms
+     ✓ deletes an idle Session without touching the selection 2ms
+     ✓ closes the selection after the Host removes an idle open Session 2ms
+     ✓ asks before stopping running work and stops through the second hop, retrying the Host release 2ms
+     ✓ reports a Session held by another window without closing anything locally 1ms
+     ✓ preserves an unexpected deletion failure 1ms
+     ✓ passes directory operations to the Host and preserves structured browse failures 2ms
+       ✓ keeps first-open order as the default and reopening activates without reordering 2ms
+       ✓ does not reorder or drop tabs on activity, updatedAt, pin, or reading changes 2ms
+       × reorders a matching id set and immediately writes the manual order even before catalogs are ready 9ms
+       × writes nothing for the same order and rejects foreign, missing, or duplicated ids 3ms
+       × adds an existing visible non-archived session in the background without changing the main session 3ms
+       ✓ never gives archived or origin-hidden sessions a tab, while rewind stays visible 3ms
+       ✓ closes only the requested tab without archiving, deleting, or changing the main session when inactive 2ms
+       ✓ activates the right neighbor then the left neighbor when closing the active tab 2ms
+       ✓ clears the main session when the last tab closes and keeps the session itself 2ms
+       ✓ does not re-add a closed active tab when mainView retain republishes the catalog mid-replace 2ms
+       ✓ keeps a freshly shown main tab when its catalog row is missing at ready, then keeps it once visible 2ms
+       ✓ drops the late main tab when its catalog row is origin-hidden without losing other tabs or main view 1ms
+       ✓ removes tabs on archive, archiveSession, deleteSession, origin hiding, and catalog disappearance 2ms
+       ✓ chooses the neighbor only after applying a whole batch archive and clears main when none remain 2ms
+       ✓ chooses the left neighbor after a batch removes the active tab and every tab to its right 2ms
+       ✓ treats stored invalid JSON as an empty open list 3ms
+       ✓ treats stored null as an empty open list 1ms
+       ✓ treats stored an object as an empty open list 1ms
+       ✓ treats stored non-string entries as an empty open list 1ms
+       ✓ treats stored a bare string as an empty open list 1ms
+       ✓ restores a stored array of ids under dsh.sessionTabs.v1 in its stored order once catalogs are ready 2ms
+       ✓ neither clears nor rewrites stored tabs until both catalogs are ready, then drops unknown and archived ids 2ms
+       ✓ keeps the startup blank-session tab added by the ordinary open path 52ms
+       ✓ keeps an empty list after closing the last tab only until reload, when startup blank adds its tab 57ms
+       ✓ adds or activates the tab for startup restoration and New Session 61ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts > UiWorkspaceService > open session tabs > reorders a matching id set and immediately writes the manual order even before catalogs are ready
+TypeError: api.reorderTabs is not a function
+ ❯ packages/client/ui-workspace/tests/workspaces-service.client.spec.ts:1990:11
+    1988|       const selectionBefore = backing.get('dsh.sessions.current')
+    1989|
+    1990|       api.reorderTabs([sid('c'), sid('a'), sid('b')])
+       |           ^
+    1991|
+    1992|       expect(openTabsOf(b)).toEqual(['c', 'a', 'b'])
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts > UiWorkspaceService > open session tabs > writes nothing for the same order and rejects foreign, missing, or duplicated ids
+TypeError: api.reorderTabs is not a function
+ ❯ packages/client/ui-workspace/tests/workspaces-service.client.spec.ts:2009:13
+    2007|       const setItem = vi.spyOn(localStorage, 'setItem')
+    2008|       try {
+    2009|         api.reorderTabs([sid('a'), sid('b'), sid('c')])
+       |             ^
+    2010|         expect(setItem).not.toHaveBeenCalled()
+    2011|         expect(backing.get(tabsStorageKey)).toBe(raw)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts > UiWorkspaceService > open session tabs > adds an existing visible non-archived session in the background without changing the main session
+TypeError: api.openTabInBackground is not a function
+ ❯ packages/client/ui-workspace/tests/workspaces-service.client.spec.ts:2050:11
+    2048|       const selectPanelCalls = b.selectPanel.mock.calls.length
+    2049|
+    2050|       api.openTabInBackground(sid('b'))
+       |           ^
+    2051|       api.openTabInBackground(sid('b'))
+    2052|       api.openTabInBackground(sid('ghost'))
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  3 failed | 154 passed (157)
+   Start at  19:19:56
+   Duration  5.09s (transform 1.83s, setup 109ms, import 2.66s, tests 2.37s, environment 0ms)
+EXIT=1
+
+== FILTERED BASE production ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-workspace/tests/recent-views.client.spec.ts -t "keeps first-open order as the default|does not reorder or drop tabs on activity|recently viewed Sessions|recent view configuration"
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/recent-views.client.spec.ts (12 tests) 16ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (145 tests | 143 skipped) 16ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed | 143 skipped (157)
+   Start at  19:20:04
+   Duration  2.79s (transform 1.85s, setup 114ms, import 2.69s, tests 32ms, environment 0ms)
+EXIT=0
+
+== ВОЗВРАТ HEAD ==
+$ git checkout HEAD -- packages/client/ui-workspace/src/client/navigation.ts && git diff --exit-code -- packages/client/ui-workspace/src/client/navigation.ts
+EXIT=0
+
+== МУТАЦИОННАЯ ПРОБА ==
+Временная правка reconcileOpenTabs в navigation.ts: сортировка next по updatedAt и вызов setOpenTabs(next) в ветке next.length === open.length.
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-workspace/tests/recent-views.client.spec.ts -t "keeps first-open order as the default|does not reorder or drop tabs on activity|recently viewed Sessions|recent view configuration"
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/recent-views.client.spec.ts (12 tests) 16ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (145 tests | 1 failed | 143 skipped) 26ms
+     ↓ prepares and selects the default Workspace after both startup baselines
+     ↓ leaves an ineligible empty installation without a Session or failure notice
+     ↓ requires explicit selection when the startup Session list contains history
+     ↓ publishes a startup directory failure once without creating a Session
+     ↓ cancels startup directory preparation after session navigation
+     ↓ cancels startup directory preparation after panel navigation
+     ↓ cancels startup directory preparation after disposal navigation
+     ↓ suppresses a startup directory failure after session navigation
+     ↓ suppresses a startup directory failure after panel navigation
+     ↓ suppresses a startup directory failure after disposal navigation
+     ↓ reports Session failure without a directory error and retains the Workspace (superseded: false)
+     ↓ reports Session failure without a directory error and retains the Workspace (superseded: true)
+     ↓ retains an explicit main target before revealing its Conversation
+     ↓ keeps a left Session as a recent view until navigation returns to it or disposes
+     ↓ keeps ten recent views when the main view returns to one and ignores reselecting the current Session
+     ↓ returns to a recent view through the same generation without reopening its history
+     ↓ reconciles recent views from Session and Workspace list changes until disposal
+     ↓ keeps the current panel when retaining the target fails
+     ↓ releases a newly retained target when Workspace preparation throws
+     ↓ opens only the latest Workspace when creation finishes out of order
+     ↓ does not reopen a Workspace after a later panel or Session navigation
+     ↓ does not deliver pending Workspace and fork targets after disposal
+     ↓ keeps a creation refused after disposal silent
+     ↓ keeps a creation refused after a later navigation silent
+     ↓ ignores a rejected startup selection and stale catalog callbacks after disposal
+     ↓ does not run startup selection after a main Session was chosen while catalogs loaded
+     ↓ forks with title increment without selecting or retaining the child, and rejects failure
+     ↓ forwards migration permission undefined without retaining or selecting a Session
+     ↓ forwards migration permission false without retaining or selecting a Session
+     ↓ forwards migration permission true without retaining or selecting a Session
+     ↓ saves a Manual fork child directly above its source in its Workspace and the flat list
+     ↓ saves a Manual fork child directly above its source in Ungrouped and the flat list
+     ↓ forwards an event cut and places the child above its source
+     ↓ leads the ordinary rows with a fork of a pinned source in the saved order
+     ↓ keeps a fork position that an order already saves
+     ↓ moves a fork child that is already a member above its source
+     ↓ leaves an order that does not list the source to the supplementation rule
+     ↓ does not save a fork position after disposal
+     ↓ does not save a fork position after pending Workspace list
+     ↓ leaves Last updated without a saved order when a fork completes
+     ↓ does not supersede a pending Workspace selection when a sidebar fork completes
+     ↓ pins on the Host, then leads the Session in its group and flat saved orders; unpin leaves them
+     ↓ keeps newer saved orders when a pending pin completes
+     ↓ uses the membership current at completion when a Workspace disappears during a pending pin
+     ↓ keeps saved Workspace members whose summaries are temporarily missing when pinning in Last updated
+     ↓ reuses only an unarchived member blank and coalesces concurrent creation
+     ↓ returns New Session to the Workspace blank that holds its unsent draft
+     ↓ reuses any blank without a requested preset and only a matching blank with one
+     ↓ reports a refused explicit Session creation through the Workspace notice
+     ↓ uses only an explicit Workspace or the recent-Workspace policy for new Sessions
+     ↓ opens nothing when a New Session request has no Workspace to open
+       ↓ prepares 'plain text' on the retained target before replacing the current selection
+       ↓ prepares 'empty text' on the retained target before replacing the current selection
+       ↓ prepares 'clear without prompt' on the retained target before replacing the current selection
+       ↓ prepares 'replace without prompt' on the retained target before replacing the current selection
+       ↓ prepares 'appended text' on the retained target before replacing the current selection
+       ↓ prepares 'reference-like text' on the retained target before replacing the current selection
+       ↓ does not invoke the draft API for options that cannot change text undefined
+       ↓ does not invoke the draft API for options that cannot change text {}
+       ↓ does not invoke the draft API for options that cannot change text {"clearPreviousDraft":false}
+       ↓ does not invoke the draft API for options that cannot change text {"whenDraftExists":"append"}
+       ↓ does not invoke the draft API for options that cannot change text {"clearPreviousDraft":true,"whenDraftExists":"keep"}
+       ↓ opens the retained target when its draft is preserved
+       ↓ captures prompt text and clear intent before asynchronous Session creation
+       ↓ never initializes a pending target superseded by workspace
+       ↓ never initializes a pending target superseded by session
+       ↓ never initializes a pending target superseded by panel
+       ↓ never initializes a pending target superseded by disposal
+       ↓ keeps the previous selection and releases the target after blocked
+       ↓ keeps the previous selection and releases the target after missing conversation
+       ↓ keeps the previous selection and releases the target after missing binding
+       ↓ requests a Workspace without clearing the current selection when no Workspace is available
+       ↓ reports an unknown explicit Workspace without preparing a draft or changing selection
+     ↓ releases a prepared Workspace target when synchronous preparation supersedes it
+     ↓ opens the most recent Workspace after both startup catalogs become ready
+     ↓ uses catalog order for Workspace connects without reading the saved selection
+     ↓ does not reclaim an ineligible saved blank: {"archived":true,"cwd":"/w/a"}
+     ↓ does not reclaim an ineligible saved blank: {"archived":false,"cwd":"/other"}
+     ↓ restores a saved ungrouped blank directly
+     ↓ reclaims the saved blank before opening history, even when another blank is listed first
+     ↓ opens the Session the Host returns for the selected saved blank
+     ↓ opens the Session the Host returns for the selected workspace blank
+     ↓ reloads the projections of a blank the Host declined so a stale blank row is corrected
+     ↓ leaves the projections of a reused blank to its own follow
+     ↓ reports a failed projection reload of a declined blank without failing the connection
+     ↓ restores a saved blank under the preset it recorded
+     ↓ restores a saved blank under the preset its log recorded when the listed value lags
+     ↓ restores a saved blank under the default when its recorded preset fails with agent-preset/not-found
+     ↓ restores a saved blank under the default when its recorded preset fails with agent-preset/invalid
+     ↓ does not retry a saved blank restoration refused for another reason
+     ↓ requests the New Session preset from the Host with the reusable blank
+     ↓ coalesces only Workspace connections that request the same preset
+     ↓ does not join an earlier Workspace connection that a different preset request superseded
+     ↓ does not let saved blank restoration replace a later workspace navigation
+     ↓ does not let saved blank restoration replace a later panel navigation
+     ↓ coalesces overlapping blank acquisitions before starting history
+     ↓ does not replace a blank after a non-contention failure: Error: filesystem denied
+     ↓ does not replace a blank after a non-contention failure: failed transport
+     ↓ does not replace a blank after a non-contention failure: SessionCreateError: session create failed: gateway/internal: read failed
+     ↓ waits for a new catalog before retrying failed startup blank acquisition
+     ↓ keeps an explicit creation failure visible after a failed startup and a catalog update
+     ↓ settles empty startup without creating a Session on later catalog updates
+     ↓ clears a selected blank archived by a catalog update without reconnecting
+     ↓ does not let a pending startup Workspace replace a manual Session selection
+     ↓ keeps a chosen panel and pending navigation when initial connection finishes
+     ↓ keeps a chosen panel when the saved target becomes discoverable
+     ↓ restores a persisted subagent address without a parent catalog
+     ↓ persists a catalog-resolved address after string subagent navigation
+     ↓ reports and retries a failed persisted Session restoration
+     ↓ clears a selected Session when an external archive snapshot arrives
+     ↓ clears a selected Session after archiving it without an intervening snapshot
+     ↓ forwards archive commands and preserves failures
+     ↓ clears the selection only when a Workspace archive includes the selected Session
+     ↓ forwards unarchive commands and preserves failures
+     ↓ deletes an idle Session without touching the selection
+     ↓ closes the selection after the Host removes an idle open Session
+     ↓ asks before stopping running work and stops through the second hop, retrying the Host release
+     ↓ reports a Session held by another window without closing anything locally
+     ↓ preserves an unexpected deletion failure
+     ↓ passes directory operations to the Host and preserves structured browse failures
+       ✓ keeps first-open order as the default and reopening activates without reordering 12ms
+       × does not reorder or drop tabs on activity, updatedAt, pin, or reading changes 11ms
+       ↓ reorders a matching id set and immediately writes the manual order even before catalogs are ready
+       ↓ writes nothing for the same order and rejects foreign, missing, or duplicated ids
+       ↓ adds an existing visible non-archived session in the background without changing the main session
+       ↓ never gives archived or origin-hidden sessions a tab, while rewind stays visible
+       ↓ closes only the requested tab without archiving, deleting, or changing the main session when inactive
+       ↓ activates the right neighbor then the left neighbor when closing the active tab
+       ↓ clears the main session when the last tab closes and keeps the session itself
+       ↓ does not re-add a closed active tab when mainView retain republishes the catalog mid-replace
+       ↓ keeps a freshly shown main tab when its catalog row is missing at ready, then keeps it once visible
+       ↓ drops the late main tab when its catalog row is origin-hidden without losing other tabs or main view
+       ↓ removes tabs on archive, archiveSession, deleteSession, origin hiding, and catalog disappearance
+       ↓ chooses the neighbor only after applying a whole batch archive and clears main when none remain
+       ↓ chooses the left neighbor after a batch removes the active tab and every tab to its right
+       ↓ treats stored invalid JSON as an empty open list
+       ↓ treats stored null as an empty open list
+       ↓ treats stored an object as an empty open list
+       ↓ treats stored non-string entries as an empty open list
+       ↓ treats stored a bare string as an empty open list
+       ↓ restores a stored array of ids under dsh.sessionTabs.v1 in its stored order once catalogs are ready
+       ↓ neither clears nor rewrites stored tabs until both catalogs are ready, then drops unknown and archived ids
+       ↓ keeps the startup blank-session tab added by the ordinary open path
+       ↓ keeps an empty list after closing the last tab only until reload, when startup blank adds its tab
+       ↓ adds or activates the tab for startup restoration and New Session
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts > UiWorkspaceService > open session tabs > does not reorder or drop tabs on activity, updatedAt, pin, or reading changes
+AssertionError: expected [ 'c', 'b', 'a' ] to deeply equal [ 'a', 'b', 'c' ]
+
+- Expected
++ Received
+
+  [
+-   "a",
+-   "b",
+    "c",
++   "b",
++   "a",
+  ]
+
+ ❯ packages/client/ui-workspace/tests/workspaces-service.client.spec.ts:1978:29
+    1976|         [sid('b'), { running: false, pendingInteraction: undefined, co…
+    1977|       ]))
+    1978|       expect(openTabsOf(b)).toEqual(['a', 'b', 'c'])
+       |                             ^
+    1979|     })
+    1980|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 13 passed | 143 skipped (157)
+   Start at  19:26:47
+   Duration  2.76s (transform 1.82s, setup 111ms, import 2.66s, tests 42ms, environment 0ms)
+EXIT=1
+
+== ВОССТАНОВЛЕНИЕ ПОСЛЕ МУТАЦИИ ==
+$ git checkout HEAD -- packages/client/ui-workspace/src/client/navigation.ts && git diff --exit-code -- packages/client/ui-workspace/src/client/navigation.ts
+EXIT=0
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/workspaces-service.client.spec.ts packages/client/ui-workspace/tests/recent-views.client.spec.ts -t "keeps first-open order as the default|does not reorder or drop tabs on activity|recently viewed Sessions|recent view configuration"
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ✓ |thread-safe| packages/client/ui-workspace/tests/recent-views.client.spec.ts (12 tests) 16ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (145 tests | 143 skipped) 16ms
+
+ Test Files  2 passed (2)
+      Tests  14 passed | 143 skipped (157)
+   Start at  19:26:52
+   Duration  2.75s (transform 1.82s, setup 107ms, import 2.66s, tests 33ms, environment 0ms)
+EXIT=0

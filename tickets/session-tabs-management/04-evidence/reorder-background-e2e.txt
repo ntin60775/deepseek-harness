@@ -1,0 +1,182 @@
+Тикет 04, критерий К4.4: keyless e2e перестановки и фонового открытия на собранном клиенте.
+
+== БАЗОВАЯ сборка на a4e7dd1f2f17a54b7b7b1f94fd9b5689350d5e7f с добавленными тестами ==
+$ nice -n 19 pnpm run build
+$ tsx scripts/build.ts --stage-dsh-docs
+build: TypeScript compiler typescript6 6.0.3
+run-gates: build running 10 gate(s) with 6 worker(s) from 6 local default worker(s) of 12 CPU(s).
+run-gates: start native addon
+run-gates: start Host Typert
+run-gates: PASS native addon (0.76s)
+run-gates: PASS Host Typert (10.08s)
+run-gates: start host compiler
+run-gates: PASS host compiler (78.47s)
+run-gates: start Host bundle
+run-gates: start host aggregate check
+run-gates: PASS Host bundle (13.28s)
+run-gates: start Desktop bundle
+run-gates: PASS Desktop bundle (2.41s)
+run-gates: start client compiler
+run-gates: PASS host aggregate check (94.86s)
+run-gates: PASS client compiler (79.83s)
+run-gates: start Client bundle
+run-gates: start client aggregate check
+run-gates: PASS Client bundle (16.02s)
+run-gates: start Web build
+run-gates: PASS Web build (3.59s)
+run-gates: PASS client aggregate check (71.56s)
+
+run-gates: 10 passed, 0 failed, 0 skipped in 255.64s.
+build: staged published docs into apps/cli/docs in 0.6s
+build: recorded 463 client artifact(s) with 3 public value(s)
+EXIT=0
+
+$ nice -n 19 pnpm exec vitest run --maxWorkers=1 --config vitest.web.config.ts apps/web/tests/session-tabs-management.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ❯ |web| apps/web/tests/session-tabs-management.e2e.ts (14 tests | 2 failed) 28175ms
+     ✓ keeps every open tab card 220x55 and the strip 60px with 15 and 2 tabs, including a compressed center  3115ms
+     ✓ starts the push right panel below the tab strip at 1440px  471ms
+     ✓ starts the fullscreen right panel and its dockkit tab strip below the session tab strip  975ms
+     ✓ starts the automatically fullscreen right panel below the tab strip at 720px  866ms
+     ✓ lets a real click on the rightmost visible tab card pass in fullscreen  660ms
+     ✓ starts the session panel below the tab strip 127ms
+     ✓ makes the tab strip inert while the navigation drawer is open at 720px  307ms
+     ✓ reveals card actions on hover and keyboard focus while keeping the space title clear, and omits them on the blank card 245ms
+     ✓ pages and wheels the tab strip, selects a hidden tab from the menu, and starts a blank session from plus  924ms
+     ✓ archives a background tab without changing the main session and confirms deletion before removing its tab  712ms
+     ✓ accepts real clicks on the fixed strip controls while the right panel is open  602ms
+     ✓ switches and closes open tabs from the composer and shows the live tab shortcut in the all-tabs menu  1238ms
+     × opens sessions in the background from middle and Control clicks without switching the main session 10250ms
+     × reorders a background tab by pointer drag and restores the manual order after reload 552ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > opens sessions in the background from middle and Control clicks without switching the main session
+AssertionError: expected 4 to be 5 // Object.is equality
+
+- Expected
++ Received
+
+- 5
++ 4
+
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:621:69
+    619|
+    620|       await sessionPanel().locator(`[data-row-key="session:${middleId}…
+    621|       await expect.poll(() => cards().count(), { timeout: 10_000 }).to…
+       |                                                                     ^
+    622|       expect(await page.locator('[data-active-tab][data-selected]').ge…
+    623|
+
+Caused by: Error: Matcher did not succeed in time.
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:621:7
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > reorders a background tab by pointer drag and restores the manual order after reload
+AssertionError: expected '' to be 'translateX(-225px)' // Object.is equality
+
+- Expected
++ Received
+
+- translateX(-225px)
+
+ ❯ apps/web/tests/session-tabs-management.e2e.ts:696:31
+    694|     const neighborTransform = await page.locator(`[data-active-tab][da…
+    695|       .evaluate(element => element.style.transform)
+    696|     expect(neighborTransform).toBe('translateX(-225px)')
+       |                               ^
+    697|     expect(await page.locator(`[data-active-tab][data-session-id="${so…
+    698|       .evaluate(element => element.style.transform)).not.toBe('')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 12 passed (14)
+   Start at  19:07:41
+   Duration  29.91s (transform 961ms, setup 0ms, import 1.63s, tests 28.18s, environment 0ms)
+EXIT=1
+
+== ИТОГОВАЯ сборка ==
+$ nice -n 19 pnpm run build
+$ tsx scripts/build.ts --stage-dsh-docs
+build: TypeScript compiler typescript6 6.0.3
+run-gates: build running 10 gate(s) with 6 worker(s) from 6 local default worker(s) of 12 CPU(s).
+run-gates: start native addon
+run-gates: start Host Typert
+run-gates: PASS native addon (0.65s)
+run-gates: PASS Host Typert (10.66s)
+run-gates: start host compiler
+run-gates: PASS host compiler (0.98s)
+run-gates: start Host bundle
+run-gates: start host aggregate check
+run-gates: PASS Host bundle (13.61s)
+run-gates: start Desktop bundle
+run-gates: PASS Desktop bundle (2.36s)
+run-gates: start client compiler
+run-gates: PASS host aggregate check (17.28s)
+run-gates: PASS client compiler (2.00s)
+run-gates: start Client bundle
+run-gates: start client aggregate check
+run-gates: PASS client aggregate check (8.00s)
+run-gates: PASS Client bundle (15.69s)
+run-gates: start Web build
+run-gates: PASS Web build (3.38s)
+
+run-gates: 10 passed, 0 failed, 0 skipped in 48.67s.
+build: staged published docs into apps/cli/docs in 0.4s
+build: recorded 463 client artifact(s) with 2 public value(s)
+EXIT=0
+
+$ nice -n 19 pnpm exec vitest run --maxWorkers=1 --config vitest.web.config.ts apps/web/tests/session-tabs-management.e2e.ts
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts (14 tests) 18828ms
+     ✓ keeps every open tab card 220x55 and the strip 60px with 15 and 2 tabs, including a compressed center  2978ms
+     ✓ starts the push right panel below the tab strip at 1440px  501ms
+     ✓ starts the fullscreen right panel and its dockkit tab strip below the session tab strip  954ms
+     ✓ starts the automatically fullscreen right panel below the tab strip at 720px  903ms
+     ✓ lets a real click on the rightmost visible tab card pass in fullscreen  721ms
+     ✓ pages and wheels the tab strip, selects a hidden tab from the menu, and starts a blank session from plus  813ms
+     ✓ archives a background tab without changing the main session and confirms deletion before removing its tab  687ms
+     ✓ accepts real clicks on the fixed strip controls while the right panel is open  595ms
+     ✓ switches and closes open tabs from the composer and shows the live tab shortcut in the all-tabs menu  1346ms
+     ✓ reorders a background tab by pointer drag and restores the manual order after reload  983ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  19:25:52
+   Duration  20.53s (transform 939ms, setup 0ms, import 1.59s, tests 18.83s, environment 0ms)
+EXIT=0
