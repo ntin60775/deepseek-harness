@@ -21,3 +21,22 @@
 ## Примечания
 
 Тикет идёт после тикетов 02 и 03, потому что зависит от итоговой DOM-разметки карточки (`data-tab-main` без кнопок управления внутри) и разделяет общие файлы `navigation.ts`, `contract/slots.ts` и `index.ts` с расширением интерфейса в тикете 03 — параллельное ведение запрещено. После успешного `reorderTabs` порядок не переупорядочивается обратно `ensureOpenTab` или стартовой синхронизацией (они только добавляют недостающие id и удаляют невалидные, сохраняя относительный порядок уже открытых). Base-proof новых проверок фиксируется в evidence до внесения правок реализации. Файл `workspace-groups-active-strip.e2e.ts` в этом тикете не редактируется. `package.json` и манифест `dsh.client` не меняются.
+
+Панель: reviewer-spec → minimax-high, high; reviewer-tests → minimax-high, high; reviewer-code → minimax-high, high; reviewer-kb — пропуск (пустая область: в диффе ветки нет изменённых документов KB в `docs/`, индексов папок или runbook; парная правка README `ui-workspace` проверена ревьюером спеки и гейтом пар).
+
+## Прогон панели 1 — агрегат
+
+- Прогон один, три роли с непустой областью стартовали параллельно без рассрочки и повторов.
+- Находки с дедупликацией:
+  - P2 — `packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1074` — новый spec-тест очистки подавителя по таймеру зелёный на базе без всякого перетаскивания и подавления (нет позитивного контроля, что до таймера клик действительно гасится). Заметил: `reviewer-tests`.
+  - P2 — `packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1013` — нет проверки `pointerup` и последующего обычного `click` при смещении меньше порога 8 px (одна точка указана отдельным P3 ревьюером спеки — объединено и поднято до P2). Заметили: `reviewer-tests` и `reviewer-spec`.
+  - P2 — `tickets/session-tabs-management/04-evidence/reorder-service-unit.txt:1` — в логах доказательств нет явного разбора расхождений ожидание/факт или строки «не было» по правилу `quality-rule.md`. Заметил: `reviewer-tests`.
+  - P2 — `packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:6` — файловый маркер `invariant:` всё ещё говорит только про `insertion order` и не отражает ручной порядок. Заметили: `reviewer-spec` и `reviewer-code`.
+  - P2 — `packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx:401` (также `:405` у `reviewer-spec`) — эффект `scrollIntoView` с зависимостью `entryKey` срабатывает при добавлении фоновой вкладки и меняет скролл полосы, хотя Г4 требует сохранять текущий скролл полосы при фоновом открытии. Заметили: `reviewer-code` и `reviewer-spec`.
+  - P3 — `packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx:3` — ведущий JSDoc модуля всё ещё говорит про `insertion order` без ручного порядка. Заметил: `reviewer-spec`.
+  - P3 — `packages/client/ui-workspace/src/client/groups.ts:439` — JSDoc `@returns` функции `openTabEntries` говорит «in first-open order», хотя функция возвращает записи в переданном `openIds` порядке (файл вне перечня скобок тикета, но это точечная синхронизация JSDoc контракта — оркестратор разрешает правку одной строки JSDoc без изменения кода). Заметил: `reviewer-spec`.
+  - P3 — `packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css:116` — `transform` соседних карточек при драге применяется без плавного `transition` (демо-путь обещает плавный сдвиг). Заметил: `reviewer-spec`.
+  - P3 — `packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx:529` — проверка `closest('[data-tab-close], [data-tab-actions]')` недостижима после проверки `closest('[data-tab-main]') === null`, поскольку эти элементы лежат вне `data-tab-main`. Заметил: `reviewer-code`.
+  - P3 — `packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:1007` — в спеках жеста нет стабов `getBoundingClientRect` и `clientWidth`, явно названных в К4.2. Заметил: `reviewer-tests`.
+  - P3 — `apps/web/tests/session-tabs-management.e2e.ts:617` — сценарий фонового открытия зависит от вкладок, закрытых предыдущими сценариями файла, и не самодостаточен при одиночном запуске. Заметил: `reviewer-tests`.
+  - P3 — `tickets/session-tabs-management/04-evidence/reorder-background-e2e.txt:3` — в логе базового e2e нет явной команды/вывода git, доказывающей, что production-код сборки был ровно базовым (возврат production не выполнялся, потому что сборка сделана до правок реализации — нужно записать это фактически и приложить `git diff` проверку исходников). Заметил: `reviewer-tests`.
