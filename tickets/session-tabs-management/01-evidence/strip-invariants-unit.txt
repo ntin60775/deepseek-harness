@@ -1,4 +1,12 @@
-### BASE (original ticket base commit) — K1.3 invariant tests
+### Примечание к доказательству К1.3
+Полная команда К1.3 на базовом production красная.
+Причина: итоговый набор тестов содержит новые spec-проверки К1.1 и К1.2.
+На базе эти spec-проверки обязаны падать.
+Инвариантные проверки на одном и том же итоговом наборе из 173 тестов зелёные на базе и на HEAD.
+Мутационная проба height `60px` -> `61px` даёт код 1.
+
+### 1. БАЗОВЫЙ production (3 файла из 408a494d5bff1ffdd4d2ce514b62df1270e636e6) — полная команда К1.3
+$ git checkout 408a494d5bff1ffdd4d2ce514b62df1270e636e6 -- packages/client/ui-layout/src/client/AppFrame.tsx packages/client/ui-layout/src/client/AppFrame.module.css packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
 $ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-layout/tests
 The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
 The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
@@ -6,78 +14,446 @@ The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths r
 
  RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
 
- ✓ |thread-safe| packages/client/ui-layout/tests/service.client.spec.ts (6 tests) 11ms
- ✓ |thread-safe| packages/client/ui-layout/tests/layout-store.client.spec.ts (50 tests) 24ms
- ✓ |thread-safe| packages/client/ui-layout/tests/theme-presenter.client.spec.ts (9 tests) 174ms
- ✓ |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts (5 tests) 7ms
+ ❯ |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts (7 tests | 2 failed) 15ms
+     ✓ paints a transparent fill layer over the glass outside fullscreen and the Web sidebar fill inside it 2ms
+     ✓ transitions the registered fill color without positioning the column 1ms
+     ✓ keeps the fill layer over the reduced-transparency backing 0ms
+     ✓ switches the fill immediately when reduced motion is requested 0ms
+     ✓ leaves the open drawer untransformed so fixed descendants escape its clip 0ms
+     × places the tab strip in the first row and the columns in the second row 7ms
+     × anchors both resize handles at the second row without a hardcoded first-row offset 1ms
  ✓ |thread-safe| packages/client/ui-layout/tests/columns.client.spec.ts (17 tests) 7ms
- ✓ |thread-safe| packages/client/ui-layout/tests/document-title.client.spec.tsx (4 tests) 29ms
- ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (8 tests) 239ms
- ✓ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests) 376ms
- ✓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests) 1142ms
-
- Test Files  9 passed (9)
-      Tests  170 passed (170)
-   Start at  14:28:19
-   Duration  5.39s (transform 7.09s, setup 535ms, import 12.34s, tests 2.01s, environment 5.42s)
-
-EXIT=0
-
-### AFTER implementation — K1.3 invariant tests
-$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-layout/tests
-The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
-The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
-The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
-
- RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
-
- ✓ |thread-safe| packages/client/ui-layout/tests/layout-store.client.spec.ts (50 tests) 31ms
- ✓ |thread-safe| packages/client/ui-layout/tests/theme-presenter.client.spec.ts (9 tests) 184ms
- ✓ |thread-safe| packages/client/ui-layout/tests/service.client.spec.ts (6 tests) 13ms
- ✓ |thread-safe| packages/client/ui-layout/tests/columns.client.spec.ts (17 tests) 10ms
- ✓ |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts (7 tests) 9ms
- ✓ |thread-safe| packages/client/ui-layout/tests/document-title.client.spec.tsx (4 tests) 37ms
- ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (8 tests) 246ms
- ✓ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests) 385ms
- ✓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests) 1164ms
-
- Test Files  9 passed (9)
-      Tests  172 passed (172)
-   Start at  15:00:31
-   Duration  5.49s (transform 7.06s, setup 727ms, import 12.30s, tests 2.08s, environment 6.05s)
-
-EXIT=0
-
-### MUTATION probe — K1.3 strip height 60px changed to 61px, then restored
-$ edit packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css (.strip height: 60px -> 61px)
-$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-layout/tests
-The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
-The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
-The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
-
- RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
-
- ✓ |thread-safe| packages/client/ui-layout/tests/layout-store.client.spec.ts (50 tests) 25ms
- ✓ |thread-safe| packages/client/ui-layout/tests/theme-presenter.client.spec.ts (9 tests) 180ms
  ✓ |thread-safe| packages/client/ui-layout/tests/service.client.spec.ts (6 tests) 9ms
- ✓ |thread-safe| packages/client/ui-layout/tests/columns.client.spec.ts (17 tests) 8ms
- ✓ |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts (7 tests) 9ms
- ✓ |thread-safe| packages/client/ui-layout/tests/document-title.client.spec.tsx (4 tests) 30ms
- ❯ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (8 tests | 1 failed) 247ms
-     ✓ stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs 124ms
-     ✓ keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change 15ms
-     ✓ marks the active tab from mainView without mapping a hidden main session to an ancestor tab 28ms
-     ✓ colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a 7ms
-     ✓ renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip 29ms
-     × pins strip and card geometry in CSS: 60px strip, 2px block padding, 220x55 card, hidden scrollbar, active treatment 5ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/layout-store.client.spec.ts (50 tests) 24ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/theme-presenter.client.spec.ts (9 tests) 137ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/document-title.client.spec.tsx (4 tests) 33ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (9 tests | 1 failed) 256ms
+     ✓ stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs 126ms
+     ✓ keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change 16ms
+     ✓ marks the active tab from mainView without mapping a hidden main session to an ancestor tab 27ms
+     ✓ colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a 6ms
+     ✓ renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip 27ms
+     ✓ pins the invariant strip and card geometry in CSS: 60px strip, 2px block padding, 55px card, hidden scrollbar, active treatment 1ms
+     × pins the fixed 220px card width in CSS with no max-width cap 5ms
      ✓ closes a tab from its localized keyboard button and middle mouse click without activating it 17ms
-     ✓ switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view 20ms
- ✓ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests) 373ms
- ✓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests) 1182ms
+     ✓ switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view 28ms
+ ❯ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests | 3 failed) 394ms
+     ✓ gives the centre the full width while no plugin occupies the sidebar 51ms
+     ✓ localizes the product title without a configured build title 4ms
+     ✓ follows the selected durable Session title 6ms
+     ✓ renders owner props for the default sidebar and prospective right panel 4ms
+     ✓ mounts the main.sessions overlay seat inside the center column beside the main panel 6ms
+     × mounts the main.tabs strip directly in the frame first row, outside the center column 16ms
+     × keeps the main.tabs strip mounted above plugin and task global panels 7ms
+     ✓ renders the column and bottom outlets without a current Session 4ms
+     ✓ renders both occupants before workspace baselines settle 4ms
+     ✓ keeps Windows caption controls mounted at 1920px with a zero-width collapsed column 6ms
+     ✓ keeps Windows caption controls mounted at 390px with a zero-width collapsed column 5ms
+     ✓ keeps the closed sidebar mounted at its 56px rail without a handle 5ms
+     ✓ mounts the shell.leading seat only while the darwin collapse hides the column 7ms
+     ✓ switches only the keyed main outlet when the active panel changes 4ms
+     ✓ centers the sidebar while folded in landscape and restores its width without remounting 16ms
+     ✓ measures the frame, not the window, before choosing the first-open preference 13ms
+     ✓ shrinks the right panel to 300px, drops its track, and only then squeezes center 11ms
+     ✓ uses the post-collapse left rail to permit a narrow first opening 5ms
+     ✓ reports eligibility at 768px 3ms
+     ✓ reports eligibility at 767px 3ms
+     ✓ reports eligibility at 700px 4ms
+     ✓ reports eligibility at 699px 3ms
+     ✓ does not anticipate another left collapse after the right panel is already shown 4ms
+     ✓ auto-collapses only below 1024px and preserves the wide sidebar preference 8ms
+     ✓ re-expands a wide-closed sidebar at the default width while narrow 5ms
+     ✓ releases the fullscreen track with the instant marker while clearing fullscreen 5ms
+     ✓ marks restoration instant without suppressing the following normal close 5ms
+     ✓ reenables normal transitions after setSidebar 4ms
+     ✓ reenables normal transitions after toggleSidebar 4ms
+     ✓ reenables normal transitions after setRightbar 3ms
+     ✓ reenables normal transitions after viewport 3ms
+     ✓ reenables normal transitions after open 4ms
+     ✓ eases tracks only across a discrete toggle, never for viewport updates 5ms
+     ✓ lands the responsive auto-collapse instantly, keeping user toggles eased 4ms
+     ✓ skips drawer entry motion from a collapsed rail while retaining explicit toggle motion 10ms
+     ✓ retains drawer entry motion when resizing an expanded sidebar 3ms
+     ✓ animates the rightbar track flip and settles by timeout without a transition end 6ms
+     ✓ keeps fullscreen suppression independent from resetting the instant marker 4ms
+     ✓ preserves normal tracks through fullscreen and hides the outer resize handle 8ms
+     ✓ inserts a fullscreen track and its transition-suppression marker in the same render 4ms
+     ✓ retains fullscreen without a track when normal columns cannot fit 3ms
+     ✓ keeps resolved panel width independent of the requested track 8ms
+     ✓ updates columns during the gesture and freezes the drag-start width 5ms
+     ✓ tells the sidebar its width eases with the tracks only outside a drag 5ms
+     ✓ starts a conceded right drag at its actual width, shared by panel and track 7ms
+     ✓ keeps a conceded right preference on a press without travel 8ms
+     ✓ widens to the 70% limit and shrinks to 300px through pointer input 11ms
+     ✓ commits the pointerup coordinate and cancels its pending animation frame 5ms
+     ✓ ignores uncaptured motion, secondary buttons, and a second pointer 6ms
+     ✓ ends pointercancel without committing queued motion 5ms
+     ✓ ends lostpointercapture without committing queued motion 4ms
+     ✓ cancels a pending drag on fullscreen 6ms
+     ✓ cancels a pending drag on close 7ms
+     ✓ cancels a pending drag on unmount 4ms
+     ✓ coalesces observer reports and publishes the latest frame measurement 12ms
+     ✓ retains the last positive measurement while the frame is hidden 2ms
+     ✓ disconnects the observer and prevents queued or late reports after unmount 3ms
+     ✓ cancels an unfinished drawer toggle animation at the rail breakpoint 4ms
+     × keeps the main content at full width while opening and closing the retained drawer 5ms
+     ✓ closes the drawer on navigation and restores the rail at 768px 7ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests) 1223ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts > AppFrame.module.css > places the tab strip in the first row and the columns in the second row
+AssertionError: expected 'position: relative; display: grid; gr…' to contain 'grid-template-rows: auto minmax(0, 1f…'
+
+Expected: "grid-template-rows: auto minmax(0, 1fr) auto;"
+Received: "position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; box-sizing: border-box; overflow: hidden; background: var(--dsw-alias-bg-base);"
+
+ ❯ packages/client/ui-layout/tests/app-frame-styles.client.spec.ts:67:28
+     65|   // spec: docs/plans/session-tabs-management.md (Г6)
+     66|   it('places the tab strip in the first row and the columns in the sec…
+     67|     expect(rule('.frame')).toContain('grid-template-rows: auto minmax(…
+       |                            ^
+     68|     expect(rule('.mainTabs')).toContain('grid-column: 2 / -1;')
+     69|     expect(rule('.mainTabs')).toContain('grid-row: 1;')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts > AppFrame.module.css > anchors both resize handles at the second row without a hardcoded first-row offset
+AssertionError: expected 'position: absolute; grid-area: 1 / 1 …' to contain 'grid-area: 2 / 1 / 3 / -1;'
+
+Expected: "grid-area: 2 / 1 / 3 / -1;"
+Received: "position: absolute; grid-area: 1 / 1 / 2 / -1; top: 0; bottom: 0; width: 8px; margin-left: -4px; cursor: col-resize; z-index: 11; touch-action: none;"
+
+ ❯ packages/client/ui-layout/tests/app-frame-styles.client.spec.ts:83:20
+     81|   it('anchors both resize handles at the second row without a hardcode…
+     82|     const handle = rule('.handle') ?? ''
+     83|     expect(handle).toContain('grid-area: 2 / 1 / 3 / -1;')
+       |                    ^
+     84|     expect(handle).not.toContain('grid-area: 1 / 1 / 2 / -1')
+     85|     expect(handle).not.toContain('60px')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx > AppFrame > mounts the main.tabs strip directly in the frame first row, outside the center column
+AssertionError: expected <div class="_centerCol_c17aef">…(3)</div> to be <div class="_frame_c17aef" …(2)>…(6)</div> // Object.is equality
+
+- Expected
++ Received
+
+@@ -1,18 +1,6 @@
+  <div
+-   class="_frame_c17aef"
+-   data-rightbar-collapsed="true"
+-   style="grid-template-columns: 280px minmax(0px, 1fr) minmax(0px, 0px);"
+- >
+-   <div
+-     class="_sidebarCol_c17aef"
+-   >
+-     <div
+-       data-testid="sidebar-content"
+-     />
+-   </div>
+-   <div
+    class="_centerCol_c17aef"
+  >
+    <div
+      class="_mainTabs_c17aef"
+      data-main-tabs="true"
+@@ -33,38 +21,8 @@
+      class="_mainSessions_c17aef"
+      data-main-sessions="true"
+    >
+      <div
+        data-testid="main.sessions-content"
+-       />
+-     </div>
+-   </div>
+-   <div
+-     class="_rightbarCol_c17aef"
+-     data-rightbar-col="true"
+-   >
+-     <div
+-       data-testid="rightbar-content"
+-     />
+-   </div>
+-   <div
+-     class="_bottomRow_c17aef"
+-     data-shell-bottom="true"
+-   >
+-     <div
+-       data-testid="shell.bottom-content"
+-     />
+-   </div>
+-   <div
+-     class="_overlayLayer_c17aef"
+-     data-shell-overlay="true"
+-   >
+-     <div
+-       data-testid="shell.overlay-content"
+      />
+    </div>
+-   <div
+-     class="_handle_c17aef"
+-     data-side="sidebar"
+-     style="left: 280px;"
+-   />
+  </div>
+
+ ❯ packages/client/ui-layout/tests/app-frame.client.spec.tsx:259:32
+    257|     if (tabs === null) throw new Error('main.tabs seat is missing')
+    258|     const center = getByTestId('main.sessions-content').closest('[data…
+    259|     expect(tabs.parentElement).toBe(frame)
+       |                                ^
+    260|     expect(center?.contains(tabs)).toBe(false)
+    261|     expect(center?.contains(main)).toBe(true)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx > AppFrame > keeps the main.tabs strip mounted above plugin and task global panels
+AssertionError: expected <div class="_centerCol_c17aef">…(3)</div> to be <div class="_frame_c17aef" …(2)>…(6)</div> // Object.is equality
+
+- Expected
++ Received
+
+@@ -1,18 +1,6 @@
+  <div
+-   class="_frame_c17aef"
+-   data-rightbar-collapsed="true"
+-   style="grid-template-columns: 280px minmax(0px, 1fr) minmax(0px, 0px);"
+- >
+-   <div
+-     class="_sidebarCol_c17aef"
+-   >
+-     <div
+-       data-testid="sidebar-content"
+-     />
+-   </div>
+-   <div
+    class="_centerCol_c17aef"
+  >
+    <div
+      class="_mainTabs_c17aef"
+      data-main-tabs="true"
+@@ -34,38 +22,8 @@
+      class="_mainSessions_c17aef"
+      data-main-sessions="true"
+    >
+      <div
+        data-testid="main.sessions-content"
+-       />
+-     </div>
+-   </div>
+-   <div
+-     class="_rightbarCol_c17aef"
+-     data-rightbar-col="true"
+-   >
+-     <div
+-       data-testid="rightbar-content"
+-     />
+-   </div>
+-   <div
+-     class="_bottomRow_c17aef"
+-     data-shell-bottom="true"
+-   >
+-     <div
+-       data-testid="shell.bottom-content"
+-     />
+-   </div>
+-   <div
+-     class="_overlayLayer_c17aef"
+-     data-shell-overlay="true"
+-   >
+-     <div
+-       data-testid="shell.overlay-content"
+      />
+    </div>
+-   <div
+-     class="_handle_c17aef"
+-     data-side="sidebar"
+-     style="left: 280px;"
+-   />
+  </div>
+
+ ❯ packages/client/ui-layout/tests/app-frame.client.spec.tsx:276:35
+    274|       expect(getByTestId('main.tabs-content')).toBe(tabs)
+    275|       const seat = tabs.closest('[data-main-tabs]')
+    276|       expect(seat?.parentElement).toBe(frame)
+       |                                   ^
+    277|       expect(seat?.nextElementSibling?.contains(getByTestId('main-cont…
+    278|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx > sidebar drawer > keeps the main content at full width while opening and closing the retained drawer
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ packages/client/ui-layout/tests/app-frame.client.spec.tsx:867:41
+    865|     expect(sidebarOwner().collapsed).toBe(false)
+    866|     expect(sidebar.parentElement?.hasAttribute('inert')).toBe(false)
+    867|     expect(tabs?.hasAttribute('inert')).toBe(true)
+       |                                         ^
+    868|     expect(main.closest('[inert]')).not.toBeNull()
+    869|     expect(leading.closest('[inert]')).not.toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > pins the fixed 220px card width in CSS with no max-width cap
+AssertionError: expected '0 0 244px' to be 'none' // Object.is equality
+
+Expected: "none"
+Received: "0 0 244px"
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:318:42
+    316|   // spec: docs/plans/session-tabs-management.md (Г1)
+    317|   it('pins the fixed 220px card width in CSS with no max-width cap', (…
+    318|     expect(cssRule('.tab')?.get('flex')).toBe('none')
+       |                                          ^
+    319|     expect(cssRule('.tab')?.get('width')).toBe('220px')
+    320|     expect(cssRule('.tab')?.get('max-width')).toBeUndefined()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  3 failed | 6 passed (9)
+      Tests  6 failed | 167 passed (173)
+   Start at  15:27:35
+   Duration  13.20s (transform 13.81s, setup 525ms, import 27.02s, tests 2.10s, environment 28.30s)
+
+EXIT=1
+$ git checkout HEAD -- packages/client/ui-layout/src/client/AppFrame.tsx packages/client/ui-layout/src/client/AppFrame.module.css packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
+$ git diff --exit-code -- packages/client/ui-layout/src/client/AppFrame.tsx packages/client/ui-layout/src/client/AppFrame.module.css packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
+RESTORE_DIFF_EXIT=0
+
+Ожидаемые падения (spec-проверки К1.1 и К1.2, на базе обязаны падать):
+- packages/client/ui-layout/tests/app-frame-styles.client.spec.ts > AppFrame.module.css > places the tab strip in the first row and the columns in the second row
+- packages/client/ui-layout/tests/app-frame-styles.client.spec.ts > AppFrame.module.css > anchors both resize handles at the second row without a hardcoded first-row offset
+- packages/client/ui-layout/tests/app-frame.client.spec.tsx > AppFrame > mounts the main.tabs strip directly in the frame first row, outside the center column
+- packages/client/ui-layout/tests/app-frame.client.spec.tsx > AppFrame > keeps the main.tabs strip mounted above plugin and task global panels
+- packages/client/ui-layout/tests/app-frame.client.spec.tsx > sidebar drawer > keeps the main content at full width while opening and closing the retained drawer
+- packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > pins the fixed 220px card width in CSS with no max-width cap
+Остальные 167 тестов прошли, включая все инвариантные проверки.
+
+### 2. ТОЧЕЧНЫЙ инвариантный прогон через `-t` фильтр
+Фильтр: `stays a 60px strip|keeps open visible tabs|marks the active tab from mainView|colors borders and active line inputs|renders two rows|pins the invariant strip|closes a tab from its localized|switches Session on click`
+Под фильтр попадают 8 инвариантных проверок из `active-tabs.client.spec.tsx` (весь файл, кроме spec-проверки ширины 220px).
+Файлы `packages/client/ui-layout/tests` при этом фильтре пропускаются: источник инварианта К1.3 — маркер `invariant:` в `active-tabs.client.spec.tsx` и сценарий `workspace-groups-active-strip.e2e.ts`.
+
+#### 2a. БАЗОВЫЙ production (3 файла из 408a494d5bff1ffdd4d2ce514b62df1270e636e6)
+$ git checkout 408a494d5bff1ffdd4d2ce514b62df1270e636e6 -- packages/client/ui-layout/src/client/AppFrame.tsx packages/client/ui-layout/src/client/AppFrame.module.css packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-layout/tests -t "stays a 60px strip|keeps open visible tabs|marks the active tab from mainView|colors borders and active line inputs|renders two rows|pins the invariant strip|closes a tab from its localized|switches Session on click"
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ↓ |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts (7 tests | 7 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/layout-store.client.spec.ts (50 tests | 50 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/theme-presenter.client.spec.ts (9 tests | 9 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/columns.client.spec.ts (17 tests | 17 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/service.client.spec.ts (6 tests | 6 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/document-title.client.spec.tsx (4 tests | 4 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests | 60 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests | 11 skipped)
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (9 tests | 1 skipped) 227ms
+
+ Test Files  1 passed | 8 skipped (9)
+      Tests  8 passed | 165 skipped (173)
+   Start at  15:27:58
+   Duration  12.80s (transform 15.13s, setup 687ms, import 28.97s, tests 227ms, environment 31.06s)
+
+EXIT=0
+$ git checkout HEAD -- packages/client/ui-layout/src/client/AppFrame.tsx packages/client/ui-layout/src/client/AppFrame.module.css packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
+$ git diff --exit-code -- packages/client/ui-layout/src/client/AppFrame.tsx packages/client/ui-layout/src/client/AppFrame.module.css packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
+RESTORE_DIFF_EXIT=0
+
+#### 2b. HEAD
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-layout/tests -t "stays a 60px strip|keeps open visible tabs|marks the active tab from mainView|colors borders and active line inputs|renders two rows|pins the invariant strip|closes a tab from its localized|switches Session on click"
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ↓ |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts (7 tests | 7 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/columns.client.spec.ts (17 tests | 17 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/service.client.spec.ts (6 tests | 6 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/layout-store.client.spec.ts (50 tests | 50 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/theme-presenter.client.spec.ts (9 tests | 9 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/document-title.client.spec.tsx (4 tests | 4 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests | 60 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests | 11 skipped)
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (9 tests | 1 skipped) 242ms
+
+ Test Files  1 passed | 8 skipped (9)
+      Tests  8 passed | 165 skipped (173)
+   Start at  15:28:14
+   Duration  4.03s (transform 6.62s, setup 444ms, import 11.60s, tests 242ms, environment 4.32s)
+
+EXIT=0
+
+### 3. HEAD — полная команда К1.3
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-layout/tests
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ✓ |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts (7 tests) 12ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/columns.client.spec.ts (17 tests) 9ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/service.client.spec.ts (6 tests) 9ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/layout-store.client.spec.ts (50 tests) 24ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/theme-presenter.client.spec.ts (9 tests) 133ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/document-title.client.spec.tsx (4 tests) 40ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (9 tests) 247ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests) 363ms
+ ✓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests) 1264ms
+
+ Test Files  9 passed (9)
+      Tests  173 passed (173)
+   Start at  15:28:28
+   Duration  5.33s (transform 7.82s, setup 496ms, import 12.47s, tests 2.10s, environment 4.42s)
+
+EXIT=0
+
+### 4. МУТАЦИОННАЯ ПРОБА — `.strip` height `60px` -> `61px`
+$ edit packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css (.strip height: 60px -> 61px)
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-layout/tests -t "stays a 60px strip|keeps open visible tabs|marks the active tab from mainView|colors borders and active line inputs|renders two rows|pins the invariant strip|closes a tab from its localized|switches Session on click"
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
+
+ ↓ |thread-safe| packages/client/ui-layout/tests/layout-store.client.spec.ts (50 tests | 50 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/theme-presenter.client.spec.ts (9 tests | 9 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts (7 tests | 7 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/service.client.spec.ts (6 tests | 6 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/columns.client.spec.ts (17 tests | 17 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/document-title.client.spec.tsx (4 tests | 4 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests | 60 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests | 11 skipped)
+ ❯ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (9 tests | 1 failed | 1 skipped) 214ms
+     ✓ stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs 111ms
+     ✓ keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change 13ms
+     ✓ marks the active tab from mainView without mapping a hidden main session to an ancestor tab 22ms
+     ✓ colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a 6ms
+     ✓ renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip 25ms
+     × pins the invariant strip and card geometry in CSS: 60px strip, 2px block padding, 55px card, hidden scrollbar, active treatment 5ms
+     ↓ pins the fixed 220px card width in CSS with no max-width cap
+     ✓ closes a tab from its localized keyboard button and middle mouse click without activating it 14ms
+     ✓ switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view 17ms
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
 
- FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > pins strip and card geometry in CSS: 60px strip, 2px block padding, 220x55 card, hidden scrollbar, active treatment
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > pins the invariant strip and card geometry in CSS: 60px strip, 2px block padding, 55px card, hidden scrollbar, active treatment
 AssertionError: expected '61px' to be '60px' // Object.is equality
 
 Expected: "60px"
@@ -85,7 +461,7 @@ Received: "61px"
 
  ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:298:46
     296|
-    297|   it('pins strip and card geometry in CSS: 60px strip, 2px block paddi…
+    297|   it('pins the invariant strip and card geometry in CSS: 60px strip, 2…
     298|     expect(cssRule('.strip')?.get('height')).toBe('60px')
        |                                              ^
     299|     expect(cssRule('.strip')?.get('padding')).toBe('2px 10px 2px max(1…
@@ -94,26 +470,35 @@ Received: "61px"
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
 
 
- Test Files  1 failed | 8 passed (9)
-      Tests  1 failed | 171 passed (172)
-   Start at  15:00:48
-   Duration  5.06s (transform 6.82s, setup 578ms, import 11.57s, tests 2.06s, environment 4.51s)
+ Test Files  1 failed | 8 skipped (9)
+      Tests  1 failed | 7 passed | 165 skipped (173)
+   Start at  15:28:37
+   Duration  4.25s (transform 7.87s, setup 754ms, import 12.59s, tests 214ms, environment 4.61s)
 
 EXIT=1
-
-RESTORE: .strip height 61px -> 60px
+$ git checkout HEAD -- packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
 $ git diff --exit-code -- packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
 RESTORE_DIFF_EXIT=0
-$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-layout/tests
+$ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-layout/tests -t "stays a 60px strip|keeps open visible tabs|marks the active tab from mainView|colors borders and active line inputs|renders two rows|pins the invariant strip|closes a tab from its localized|switches Session on click"
 The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
 The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
 The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
- ✓ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests) 412ms
- ✓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests) 1232ms
 
- Test Files  9 passed (9)
-      Tests  172 passed (172)
-   Start at  15:01:04
-   Duration  5.40s (transform 7.44s, setup 569ms, import 12.73s, tests 2.18s, environment 4.45s)
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
 
-RESTORED_TEST_EXIT=0
+ ↓ |thread-safe| packages/client/ui-layout/tests/app-frame-styles.client.spec.ts (7 tests | 7 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/columns.client.spec.ts (17 tests | 17 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/service.client.spec.ts (6 tests | 6 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/layout-store.client.spec.ts (50 tests | 50 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/theme-presenter.client.spec.ts (9 tests | 9 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/document-title.client.spec.tsx (4 tests | 4 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/app-frame.client.spec.tsx (60 tests | 60 skipped)
+ ↓ |thread-safe| packages/client/ui-layout/tests/apply.client.spec.ts (11 tests | 11 skipped)
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (9 tests | 1 skipped) 215ms
+
+ Test Files  1 passed | 8 skipped (9)
+      Tests  8 passed | 165 skipped (173)
+   Start at  15:28:43
+   Duration  4.19s (transform 7.76s, setup 766ms, import 12.37s, tests 215ms, environment 4.10s)
+
+EXIT=0

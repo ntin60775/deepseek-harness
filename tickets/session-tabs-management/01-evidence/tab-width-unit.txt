@@ -1,4 +1,9 @@
-### BASE (original ticket base commit) — K1.2 before implementation
+### Примечание
+Инвариантную геометрию проверяет отдельный тест, ширину 220px — тест `pins the fixed 220px card width in CSS with no max-width cap`.
+Оба прогона сняты на одном итоговом наборе из 169 тестов.
+
+### BASE production (ActiveTabs.module.css из 408a494d5bff1ffdd4d2ce514b62df1270e636e6) — K1.2
+$ git checkout 408a494d5bff1ffdd4d2ce514b62df1270e636e6 -- packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
 $ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/browser-styles.client.spec.ts packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
 The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
 The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
@@ -14,26 +19,27 @@ The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths r
      ✓ fills the column height left by the pinned navigation, also while searching 1ms
      ✓ keeps 2px between rows and 4px between workspace groups 1ms
      ✓ draws drag targets as a leading chevron joined to the insertion line 1ms
-     ✓ keeps the overflow control, search field, and row heights 1ms
+     ✓ keeps the overflow control, search field, and row heights 2ms
      ✓ shares action spacing and inset backgrounds without moving the title column 2ms
      ✓ extends native row action targets while retaining the compact layout footprint 1ms
-     ✓ enables header spacing transitions only for search gestures in wide layout 0ms
+     ✓ enables header spacing transitions only for search gestures in wide layout 1ms
      ✓ aligns the expanded search field without changing list scroll ownership 1ms
      ✓ marquees a clipped session title on row hover 0ms
      ✓ pins both rail controls to the shared left anchor during the column slide 0ms
      ✓ keeps the Session quick actions visible on every row instead of revealing them on hover 0ms
      ✓ enlarges the Session panel action strip and marks the delete glyph 1ms
      ✓ lets the Session panel width follow the dragged preference and expose its edge handle 0ms
-     × keeps the open-session tab strip at 60px with a horizontally scrollable 220px card row 6ms
- ❯ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (8 tests | 1 failed) 232ms
-     ✓ stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs 116ms
+     × keeps the open-session tab strip at 60px with a horizontally scrollable 220px card row 7ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (9 tests | 1 failed) 226ms
+     ✓ stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs 112ms
      ✓ keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change 13ms
-     ✓ marks the active tab from mainView without mapping a hidden main session to an ancestor tab 23ms
-     ✓ colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a 7ms
-     ✓ renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip 29ms
-     × pins strip and card geometry in CSS: 60px strip, 2px block padding, 220x55 card, hidden scrollbar, active treatment 6ms
-     ✓ closes a tab from its localized keyboard button and middle mouse click without activating it 17ms
-     ✓ switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view 19ms
+     ✓ marks the active tab from mainView without mapping a hidden main session to an ancestor tab 26ms
+     ✓ colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a 6ms
+     ✓ renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip 27ms
+     ✓ pins the invariant strip and card geometry in CSS: 60px strip, 2px block padding, 55px card, hidden scrollbar, active treatment 1ms
+     × pins the fixed 220px card width in CSS with no max-width cap 5ms
+     ✓ closes a tab from its localized keyboard button and middle mouse click without activating it 15ms
+     ✓ switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view 18ms
 stderr | packages/client/ui-workspace/tests/workspaces-service.client.spec.ts > UiWorkspaceService > open session tabs > treats stored invalid JSON as an empty open list
 session tabs storage parse failed: SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
     at JSON.parse (<anonymous>)
@@ -47,23 +53,23 @@ session tabs storage parse failed: SyntaxError: Expected property name or '}' in
     at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
     at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
 
- ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (142 tests) 2240ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (142 tests) 2454ms
 
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
 
- FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > pins strip and card geometry in CSS: 60px strip, 2px block padding, 220x55 card, hidden scrollbar, active treatment
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > pins the fixed 220px card width in CSS with no max-width cap
 AssertionError: expected '0 0 244px' to be 'none' // Object.is equality
 
 Expected: "none"
 Received: "0 0 244px"
 
- ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:303:42
-    301|     expect(cssRule('.tabs')?.get('scrollbar-width')).toBe('none')
-    302|     expect(cssRule('.tabs::-webkit-scrollbar')?.get('display')).toBe('…
-    303|     expect(cssRule('.tab')?.get('flex')).toBe('none')
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:318:42
+    316|   // spec: docs/plans/session-tabs-management.md (Г1)
+    317|   it('pins the fixed 220px card width in CSS with no max-width cap', (…
+    318|     expect(cssRule('.tab')?.get('flex')).toBe('none')
        |                                          ^
-    304|     expect(cssRule('.tab')?.get('width')).toBe('220px')
-    305|     // A long title must not raise the flex item's automatic minimum a…
+    319|     expect(cssRule('.tab')?.get('width')).toBe('220px')
+    320|     expect(cssRule('.tab')?.get('max-width')).toBeUndefined()
 
 ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
 
@@ -85,13 +91,16 @@ Received: "0 0 244px"
 
 
  Test Files  2 failed | 1 passed (3)
-      Tests  2 failed | 166 passed (168)
-   Start at  14:37:49
-   Duration  6.86s (transform 5.71s, setup 368ms, import 8.32s, tests 2.50s, environment 597ms)
+      Tests  2 failed | 167 passed (169)
+   Start at  15:29:07
+   Duration  6.34s (transform 4.86s, setup 158ms, import 7.10s, tests 2.70s, environment 601ms)
 
 EXIT=1
+$ git checkout HEAD -- packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
+$ git diff --exit-code -- packages/client/ui-workspace/src/client/groups/ActiveTabs.module.css
+RESTORE_DIFF_EXIT=0
 
-### AFTER implementation — K1.2
+### HEAD — K1.2
 $ pnpm exec vitest run packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/browser-styles.client.spec.ts packages/client/ui-workspace/tests/workspaces-service.client.spec.ts
 The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
 The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
@@ -99,8 +108,8 @@ The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths r
 
  RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01
 
- ✓ |thread-safe| packages/client/ui-workspace/tests/browser-styles.client.spec.ts (18 tests) 21ms
- ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (8 tests) 223ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/browser-styles.client.spec.ts (18 tests) 19ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (9 tests) 210ms
 stderr | packages/client/ui-workspace/tests/workspaces-service.client.spec.ts > UiWorkspaceService > open session tabs > treats stored invalid JSON as an empty open list
 session tabs storage parse failed: SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)
     at JSON.parse (<anonymous>)
@@ -114,11 +123,11 @@ session tabs storage parse failed: SyntaxError: Expected property name or '}' in
     at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
     at file:///home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-01/node_modules/.pnpm/@vitest+runner@4.1.11/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
 
- ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (142 tests) 2421ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/workspaces-service.client.spec.ts (142 tests) 2416ms
 
  Test Files  3 passed (3)
-      Tests  168 passed (168)
-   Start at  14:49:00
-   Duration  6.13s (transform 4.61s, setup 180ms, import 6.73s, tests 2.66s, environment 571ms)
+      Tests  169 passed (169)
+   Start at  15:29:16
+   Duration  6.34s (transform 4.94s, setup 178ms, import 7.13s, tests 2.65s, environment 583ms)
 
 EXIT=0
