@@ -180,3 +180,28 @@ The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths r
    Start at  19:25:52
    Duration  20.53s (transform 939ms, setup 0ms, import 1.59s, tests 18.83s, environment 0ms)
 EXIT=0
+
+== ИТОГОВЫЙ HEAD, явный список тестов ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=1 --config vitest.web.config.ts --reporter=verbose apps/web/tests/session-tabs-management.e2e.ts
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-04
+
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > keeps every open tab card 220x55 and the strip 60px with 15 and 2 tabs, including a compressed center 2934ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > starts the push right panel below the tab strip at 1440px 541ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > starts the fullscreen right panel and its dockkit tab strip below the session tab strip 950ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > starts the automatically fullscreen right panel below the tab strip at 720px 890ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > lets a real click on the rightmost visible tab card pass in fullscreen 702ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > starts the session panel below the tab strip 159ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > makes the tab strip inert while the navigation drawer is open at 720px 268ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > reveals card actions on hover and keyboard focus while keeping the space title clear, and omits them on the blank card 230ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > pages and wheels the tab strip, selects a hidden tab from the menu, and starts a blank session from plus 797ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > archives a background tab without changing the main session and confirms deletion before removing its tab 630ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > accepts real clicks on the fixed strip controls while the right panel is open 660ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > switches and closes open tabs from the composer and shows the live tab shortcut in the all-tabs menu 1296ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > opens sessions in the background from middle and Control clicks without switching the main session 290ms
+ ✓ |web| apps/web/tests/session-tabs-management.e2e.ts > web e2e: session tab strip layout and right-panel placement > reorders a background tab by pointer drag and restores the manual order after reload 887ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  19:29:43
+   Duration  19.81s (transform 977ms, setup 0ms, import 1.58s, tests 18.13s, environment 0ms)
+EXIT=0
