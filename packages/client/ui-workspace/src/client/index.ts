@@ -239,7 +239,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     if (state.spaceId !== spaceId) sessionPanel.set({ ...state, spaceId })
   }
   const openTab = (target: SessionTarget): void => {
-    const sessionId = typeof target === 'string' ? target : target.sessionId
+    const sessionId = typeof target === 'string' ? target : target.childSessionId
     const workspace = workspaces.list.getSnapshot().items.find(row => row.sessionIds.includes(sessionId))
     selectSessionSpace(workspace?.workspaceId ?? LOOSE_SPACE_KEY)
     uiWorkspace.openSession(target)
