@@ -1,5 +1,7 @@
 # Тикет 01 — Полоса выше правой панели и ширина вкладок 220 px
 
+Статус: влит 2026-12-25
+
 Блокеры: нет.
 Спека: [session-tabs-management.md](../../docs/plans/session-tabs-management.md), Г6, ширина и высота из Г1, срез документации и тестов из Г7.
 Гейт проекций: [00-projection-report.md](00-projection-report.md).
