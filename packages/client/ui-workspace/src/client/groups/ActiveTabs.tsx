@@ -1,14 +1,16 @@
 /**
  * Open-session tab strip filling the central column's `main.tabs` slot above
- * the selected main panel. Open tabs stay mounted in insertion order across
- * chat, plugin, and task pages and after activity ends; each card switches its
- * Session without opening the session panel, closes from its button or a middle
- * click, reveals archive, delete, and session-menu actions while hovered or
- * focused, and keeps the active tab in view. The 60px strip stays mounted while
- * empty, pages its horizontally scrolling cards with edge arrows or the wheel,
- * lists every open tab in a menu, reorders cards by pointer drag without
- * remounting them, starts a new Session, and labels the empty state once the
- * Session catalog is ready.
+ * the selected main panel. Open tabs stay mounted in their saved order, which
+ * is the opening order by default and changes only through manual reordering,
+ * across chat, plugin, and task pages and after activity ends; activity, update
+ * time, pin, and reading never reorder them. Each card switches its Session
+ * without opening the session panel, closes from its button or a middle click,
+ * reveals archive, delete, and session-menu actions while hovered or focused,
+ * and keeps the active tab in view. The 60px strip stays mounted while empty,
+ * pages its horizontally scrolling cards with edge arrows or the wheel, lists
+ * every open tab in a menu, reorders cards by pointer drag without remounting
+ * them, starts a new Session, and labels the empty state once the Session
+ * catalog is ready.
  */
 import {
   useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
@@ -403,7 +405,7 @@ export function ActiveTabs({
     if (selected === null || selected === undefined) return
     /* v8 ignore next -- browsers provide scrollIntoView; jsdom omits it. */
     if (typeof selected.scrollIntoView === 'function') selected.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [currentId, entryKey])
+  }, [currentId])
 
   const clearClickSuppressor = useCallback((): void => {
     const suppressor = clickSuppressorRef.current

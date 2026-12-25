@@ -436,7 +436,7 @@ export function activeTabColor(layout: WorkspaceGroupsLayout, spaceId: SessionPa
  * @param workspaces - registered Workspaces.
  * @param list - Session catalog snapshot.
  * @param archived - registry-global archive set.
- * @returns tab entries in first-open order with each Session's owning space.
+ * @returns tab entries in the supplied open-tab order with each Session's owning space.
  */
 export function openTabEntries(
   openIds: readonly SessionId[],

@@ -2,12 +2,13 @@
 /**
  * Open-session tab strip component behavior and card geometry.
  * spec: docs/plans/session-tabs.md (Г3)
- * spec: docs/plans/session-tabs-management.md (Г1, Г6)
+ * spec: docs/plans/session-tabs-management.md (Г1, Г4, Г6)
  * invariant: the main.tabs strip is always mounted at 60px with a 2px block
- * inset and 55px cards, and lists open visible Sessions in insertion order,
- * keeping tabs after activity ends, with group-colored two-line cards, a 10px
- * status dot without status pills, and tab switching without opening the
- * session panel.
+ * inset and 55px cards, and shows open visible Sessions in their current saved
+ * `openTabs` order: open order by default, changed only by an explicit manual
+ * reorder and never by activity or time; tabs live until closed, and switching
+ * a tab never opens the session panel, with group-colored two-line cards and a
+ * 10px status dot without status pills.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -41,8 +42,11 @@ const gid = (id: string) => id as GroupId
 
 let pointerCapture = { set: vi.fn(), release: vi.fn(), has: vi.fn(() => true) }
 const pointerCaptureDescriptors = new Map<string, PropertyDescriptor | undefined>()
+let restoreTabGeometry: (() => void) | undefined
 
 afterEach(() => {
+  restoreTabGeometry?.()
+  restoreTabGeometry = undefined
   cleanup()
   for (const [name, descriptor] of pointerCaptureDescriptors) {
     if (descriptor === undefined) Reflect.deleteProperty(Element.prototype, name)
@@ -237,12 +241,46 @@ function tabDragStep(): number {
 }
 
 function mountDraggable(ids: readonly string[]) {
-  return mount({
+  const mounted = mount({
     workspaces: [workspace('w', ids)],
     sessions: ids.map((id, index) => summary(id, ids.length - index)),
     openTabs: ids,
     layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
   })
+  stubTabGeometry()
+  return mounted
+}
+
+/** Deterministic card and strip geometry for gesture tests; restored after each test. */
+function stubTabGeometry(): void {
+  const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'getBoundingClientRect')
+  const original = HTMLElement.prototype.getBoundingClientRect
+  const step = tabDragStep()
+  Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', {
+    configurable: true,
+    writable: true,
+    value: function getBoundingClientRect(this: HTMLElement): DOMRect {
+      if (!this.matches('[data-active-tab]')) return original.call(this)
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-active-tab]'))
+      const index = cards.indexOf(this)
+      const left = index < 0 ? 0 : index * step
+      return {
+        x: left, y: 0, left, top: 0, right: left + 220, bottom: 55, width: 220, height: 55,
+        toJSON: () => ({}),
+      } as DOMRect
+    },
+  })
+  const container = document.querySelector<HTMLElement>('[data-active-tabs]')
+  if (container !== null) {
+    Object.defineProperty(container, 'clientWidth', {
+      configurable: true,
+      value: container.querySelectorAll('[data-active-tab]').length * step,
+    })
+  }
+  restoreTabGeometry = () => {
+    if (descriptor === undefined) Reflect.deleteProperty(HTMLElement.prototype, 'getBoundingClientRect')
+    else Object.defineProperty(HTMLElement.prototype, 'getBoundingClientRect', descriptor)
+  }
 }
 
 function setStripGeometry(element: HTMLElement, widths: { clientWidth: number; scrollWidth: number }): void {
@@ -897,6 +935,44 @@ describe('Open session tab strip', () => {
     }
   })
 
+  // spec: docs/plans/session-tabs-management.md (Г4)
+  it('keeps the strip scroll when a tab is added in the background and scrolls when the main tab changes', () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value: function (this: Element) { scrollIntoView(this) },
+    })
+    try {
+      const rows = (main: string): SessionSummary[] => ['s1', 's2', 's3'].map((id, index) =>
+        summary(id, 3 - index, {
+          title: `Tab ${id}`,
+          ...(id === main ? { retainedBy: { mainView: 1 } } : {}),
+        }))
+      const b = mount({
+        workspaces: [workspace('w', ['s1', 's2', 's3'])],
+        sessions: rows('s1'),
+        openTabs: ['s1', 's2'],
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+      })
+      expect(scrollIntoView).toHaveBeenCalled()
+      scrollIntoView.mockClear()
+
+      act(() => { b.openTabs.set([sid('s1'), sid('s2'), sid('s3')]) })
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      expect(card('s1').hasAttribute('data-selected')).toBe(true)
+      expect(card('s3').hasAttribute('data-selected')).toBe(false)
+
+      act(() => { b.sessions.set(sessionState(rows('s2'))) })
+      expect(scrollIntoView).toHaveBeenCalled()
+      expect(scrollIntoView.mock.calls.at(-1)?.[0]).toBe(card('s2'))
+    } finally {
+      if (original === undefined) Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+      else Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)
+    }
+  })
+
   // spec: docs/plans/session-tabs-management.md (Г5)
   it('shows live catalog tab shortcuts in the first nine menu rows and card titles only when keys exist', () => {
     const sessions = Array.from({ length: 10 }, (_, index) =>
@@ -1036,6 +1112,20 @@ describe('Open session tab strip', () => {
     expect(source.style.transform).toBe('')
     expect(card('s2').style.transform).toBe('')
     expect(pointerCapture.release).toHaveBeenCalledWith(1)
+
+    // A press that stays under the 8px threshold stays a click, keeps the
+    // order, and is not swallowed by the finished drag's suppressor.
+    fireEvent.click(tabButton('s1'))
+    expect(b.openSession).not.toHaveBeenCalled()
+    fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+    fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 107, clientY: 100 }))
+    expect(card('s1').style.transform).toBe('')
+    expect(b.reorderTabs).toHaveBeenCalledTimes(1)
+    fireEvent(window, pointerEvent('pointerup', { pointerId: 1, clientX: 107, clientY: 100 }))
+    fireEvent.click(tabButton('s1'))
+    expect(b.openSession).toHaveBeenCalledExactlyOnceWith(sid('s1'))
+    expect(b.selectSessionSpace).toHaveBeenCalledWith('w')
+    expect(b.reorderTabs).toHaveBeenCalledExactlyOnceWith(['s2', 's3', 's4', 's1', 's5'])
   })
 
   // spec: docs/plans/session-tabs-management.md (Г4)
@@ -1071,11 +1161,16 @@ describe('Open session tab strip', () => {
   })
 
   // spec: docs/plans/session-tabs-management.md (Г4)
-  it('clears the click suppressor when no click follows the cancelled drag', () => {
+  it('suppresses the click after a cancelled drag and clears the suppressor when no click follows', () => {
     vi.useFakeTimers()
     try {
       const b = mountDraggable(['s1', 's2', 's3'])
       const step = tabDragStep()
+      fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
+      fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + step, clientY: 100 }))
+      fireEvent.keyDown(window, { key: 'Escape' })
+      fireEvent.click(tabButton('s1'))
+      expect(b.openSession).not.toHaveBeenCalled()
       fireEvent(tabButton('s1'), pointerEvent('pointerdown', { pointerId: 1, clientX: 100, clientY: 100 }))
       fireEvent(window, pointerEvent('pointermove', { pointerId: 1, clientX: 100 + step, clientY: 100 }))
       fireEvent.keyDown(window, { key: 'Escape' })

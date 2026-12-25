@@ -139,6 +139,20 @@
   z-index: 1;
 }
 
+.tabs[data-dragging] .tab {
+  transition: transform 0.15s ease, background 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.tabs[data-dragging] .tab[data-drag-source] {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs[data-dragging] .tab {
+    transition: none;
+  }
+}
+
 .tabMain {
   flex: 1;
   min-width: 0;
