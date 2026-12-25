@@ -74,6 +74,11 @@ function tabStatusLabel(state: DotState, t: ActiveTabsProps['t']): string {
   }
 }
 
+/** Join keycaps with `+`; a Windows key list already carries separate `+` entries. */
+function keycapTitle(keys: readonly string[]): string {
+  return keys.filter(key => key !== '+').join('+')
+}
+
 /** Smooth paging unless the user asked for reduced motion. */
 function pageBehavior(): ScrollBehavior {
   // jsdom (the unit lane) implements no matchMedia despite lib.dom's
@@ -375,17 +380,18 @@ export function ActiveTabs({
     setMenuOpen(false)
     activate(entry.spaceId, entry.session.id)
   }, [activate, entries])
-  const tabShortcut = (index: number) => {
-    const entry = index < 9
-      ? shortcuts.find(row => row.id === (`session.tab${index + 1}` as ShortcutCommandId))
-      : undefined
-    return entry !== undefined && entry.keys.length > 0 ? entry : undefined
-  }
+  const tabShortcuts = useMemo(
+    () => Array.from({ length: 9 }, (_, index) => {
+      const entry = shortcuts.find(row => row.id === (`session.tab${index + 1}` as ShortcutCommandId))
+      return entry !== undefined && entry.keys.length > 0 ? entry : undefined
+    }),
+    [shortcuts],
+  )
   const now = Date.now()
   const menuItems = entries.map((entry, index) => {
     const status = statuses.get(entry.session.id)
     const state = tabDotState(status, status?.running ?? entry.session.running, entry.session.id === currentId)
-    const shortcut = tabShortcut(index)
+    const shortcut = tabShortcuts[index]
     return {
       id: entry.session.id,
       label: sessionRowTitle(entry.session, t),
@@ -408,7 +414,7 @@ export function ActiveTabs({
             const updated = t('tab.updated', { t: sessionTimeLabel(session.updatedAt, now, t) })
             const closeLabel = t('tab.close', { title })
             const selected = session.id === currentId
-            const shortcut = tabShortcut(index)
+            const shortcut = tabShortcuts[index]
             return (
               <TabCard
                 key={session.id}
@@ -421,7 +427,7 @@ export function ActiveTabs({
                 closeLabel={closeLabel}
                 groupColor={activeTabColor(layout, spaceId)}
                 status={status}
-                shortcutTitle={shortcut?.keys.join('')}
+                shortcutTitle={shortcut === undefined ? undefined : keycapTitle(shortcut.keys)}
                 t={t}
                 onActivate={activate}
                 onKeyDown={onTabKeyDown}

@@ -3,6 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { SessionForkError } from '@deepseek-ai/dsh-api-session-controller/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ShortcutBinding, ShortcutCommand, ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
+import type { ShortcutProfile } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { UiWorkspace } from './navigation.ts'
@@ -74,26 +75,27 @@ export function installWorkspaceShortcuts(
   const addReason = () => ctx.slots.entries('sidebar.workspaces.directoryFlow').length === 0
     ? t('shortcut.noPicker')
     : controls.state.getSnapshot().directoryBusy ? t('shortcut.directoryBusy') : null
+  const registerCommand = (id: string, label: () => string, aliases: string[],
+    defaults: ShortcutCommand['defaults'], modals: readonly string[], resolve: ShortcutCommand['resolve']): void => {
+    ctx.effect(() => ctx.shortcuts.register({
+      id: id as ShortcutCommandId, label, aliases, defaults,
+      regions: ['page', 'editable'], modals, resolve,
+    }), `ui-workspace: ${id}`)
+  }
   const register = (id: string, label: () => string, aliases: string[], code: string,
     modifiers: ('primary' | 'alt' | 'shift')[], webModifiers: ('primary' | 'alt' | 'shift')[], resolve: ShortcutCommand['resolve']): void => {
-    ctx.effect(() => ctx.shortcuts.register({
-      id: id as ShortcutCommandId, label, aliases, defaults: {
-        'desktop:macos': { code, modifiers }, 'desktop:windows': { code, modifiers }, 'desktop:linux': { code, modifiers },
-        'web:macos': { code, modifiers: webModifiers }, 'web:windows': { code, modifiers: webModifiers },
-      },
-      regions: ['page', 'editable'], modals: ['sidebar'], resolve,
-    }), `ui-workspace: ${id}`)
+    registerCommand(id, label, aliases, {
+      'desktop:macos': { code, modifiers }, 'desktop:windows': { code, modifiers }, 'desktop:linux': { code, modifiers },
+      'web:macos': { code, modifiers: webModifiers }, 'web:windows': { code, modifiers: webModifiers },
+    }, ['sidebar'], resolve)
   }
   const registerTab = (id: string, label: () => string, aliases: string[], code: string,
     modifiers: ('primary' | 'alt' | 'shift')[], resolve: ShortcutCommand['resolve']): void => {
-    const defaults: Record<keyof ShortcutCommand['defaults'], ShortcutBinding> = {
+    const defaults: Record<ShortcutProfile, ShortcutBinding> = {
       'desktop:macos': { code, modifiers }, 'desktop:windows': { code, modifiers }, 'desktop:linux': { code, modifiers },
       'web:macos': { code, modifiers }, 'web:windows': { code, modifiers }, 'web:linux': { code, modifiers },
     }
-    ctx.effect(() => ctx.shortcuts.register({
-      id: id as ShortcutCommandId, label, aliases, defaults,
-      regions: ['page', 'editable'], modals: ['sidebar'], resolve,
-    }), `ui-workspace: ${id}`)
+    registerCommand(id, label, aliases, defaults, ['sidebar'], resolve)
   }
   register('session.new', () => t('session.new'), ['new session', 'new chat'], 'KeyN', ['primary'], ['primary', 'alt'],
     () => ({ status: 'handled', run: () => { navigation.startSession() } }))
@@ -132,17 +134,13 @@ export function installWorkspaceShortcuts(
         archiveSession(target.id)
       } }
   })
-  ctx.effect(() => ctx.shortcuts.register({
-    id: 'session.toggleRead' as ShortcutCommandId,
-    label: () => t('shortcut.toggleRead'), aliases: ['mark as read', 'mark as unread', 'toggle unread'],
-    defaults: {
+  registerCommand('session.toggleRead', () => t('shortcut.toggleRead'),
+    ['mark as read', 'mark as unread', 'toggle unread'], {
       'desktop:macos': { code: 'KeyU', modifiers: ['primary', 'shift'] },
       'desktop:windows': { code: 'KeyU', modifiers: ['primary', 'shift'] },
       'web:macos': { code: 'KeyU', modifiers: ['primary', 'shift'] },
       'web:windows': { code: 'KeyU', modifiers: ['primary', 'shift'] },
-    },
-    regions: ['page', 'editable'], modals: [],
-    resolve: (context) => {
+    }, [], (context) => {
       const target = current()
       if (target === undefined || target.blank) return { status: 'blocked', reason: t('shortcut.noSession') }
       // Like the row menu, a Peer that may not mark reading has no reading command.
@@ -156,8 +154,7 @@ export function installWorkspaceShortcuts(
       if (!status.readingReady.getSnapshot()) return { status: 'blocked', reason: t('shortcut.readingUnavailable') }
       const unread = status.getSnapshot().get(target.id)?.completionUnread === true
       return { status: 'handled', run: () => { markSession(target.id, !unread) } }
-    },
-  }), 'ui-workspace: session.toggleRead')
+    })
 
   const resolveTab = (number: number): ReturnType<ShortcutCommand['resolve']> => {
     const tabs = navigation.openTabs.getSnapshot()
@@ -181,12 +178,11 @@ export function installWorkspaceShortcuts(
   }
   const resolveClose = (): ReturnType<ShortcutCommand['resolve']> => {
     const tabs = navigation.openTabs.getSnapshot()
-    if (tabs.length === 0) return { status: 'blocked', reason: t('shortcut.noSession') }
-    const target = current()
-    if (target === undefined || !tabs.includes(target.id)) {
+    const target = activeTabSessionId(ctx.sessions.list.getSnapshot(), tabs)
+    if (target === undefined) {
       return { status: 'blocked', reason: t('shortcut.noSession') }
     }
-    return { status: 'handled', run: () => { navigation.closeTab(target.id) } }
+    return { status: 'handled', run: () => { navigation.closeTab(target) } }
   }
   const tabShortcuts = [
     { label: 'shortcut.tab1', alias: 'shortcut.tab1.alias', code: 'Digit1' },

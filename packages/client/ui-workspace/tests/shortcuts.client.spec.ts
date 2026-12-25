@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /** Workspace commands capture their business target before the dispatcher executes them. */
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -7,9 +8,12 @@ import { RemoteError } from '@deepseek-ai/dsh-client-test-runtime'
 import type { SessionListState, SessionSummary, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import { SessionForkError } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import type { ShortcutCommand, ShortcutCommandId, ShortcutGesture, ShortcutPlatform } from '@deepseek-ai/dsh-client-shortcuts/client'
+import type { ShortcutCommand, ShortcutGesture, ShortcutPlatform } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { PanelInfo, MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import { ShortcutRegistry } from '../../shortcuts/src/client/registry.ts'
+import { apply as applyLayout } from '../../ui-layout/src/client/index.ts'
+import { apply as applySidebarBrowser } from '../../ui-sidebar-browser/src/client/index.ts'
+import { registerSidebarShortcuts } from '../../ui-sidebar-right/src/client/shortcuts.ts'
 import { provideSessionStatus } from './session-status.client.ts'
 import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from '../src/client/shortcuts.ts'
 import { en, zh } from '../src/client/locales.ts'
@@ -33,24 +37,55 @@ const TAB_COMMAND_IDS = [
   'session.tab6', 'session.tab7', 'session.tab8', 'session.tab9',
   'session.nextTab', 'session.prevTab', 'session.closeTab',
 ] as const
-/**
- * Defaults copied from the real competing commands: `page.close` in
- * `ui-sidebar-right/src/client/shortcuts.ts`, `sidebar.left.toggle` in
- * `ui-layout/src/client/index.ts`, and `browser.new` in
- * `ui-sidebar-browser/src/client/index.ts`. Their desktop defaults use the
- * code with `primary`; `web:macos` and `web:windows` use `primary` + `alt`.
- */
-function competingCommand(id: string, code: string): ShortcutCommand {
-  const desktop = { code, modifiers: ['primary'] } as const
-  const web = { code, modifiers: ['primary', 'alt'] } as const
-  return {
-    id: id as ShortcutCommandId, label: () => id, aliases: [],
-    defaults: {
-      'desktop:macos': desktop, 'desktop:windows': desktop, 'desktop:linux': desktop,
-      'web:macos': web, 'web:windows': web,
+/** Register the real competing commands from their owning packages in production form. */
+function registerCompetingCommands(registry: ShortcutRegistry): void {
+  const register = (command: ShortcutCommand): (() => void) => registry.register(command)
+  registerSidebarShortcuts(
+    { register, runtime: registry.runtime },
+    {
+      splitBlock: () => undefined,
+      commandTarget: () => undefined,
+      isTargetCurrent: () => false,
+      toggleExpanded: () => {},
+      focusedTarget: () => undefined,
+      canCloseTarget: () => false,
+      closeTarget: () => {},
+    } as never,
+    ((key: string) => key) as never,
+    () => {},
+  )
+  const layoutCtx = {
+    locale: { register: () => () => {}, bind: () => (key: string) => key },
+    effect: (effect: () => unknown) => { effect() },
+    slots: { entries: () => [], provideRoot: () => () => {}, register: () => () => {}, subscribe: () => () => {} },
+    reflect: { provide: () => async () => {} },
+    shortcuts: { register },
+    theme: {
+      getTheme: () => ({
+        preference: 'light',
+        fontSizes: { text: 16, code: 14, terminal: 14 },
+        fontFamilies: { text: '', code: '', terminal: '' },
+        active: { colorScheme: 'light', tokens: {} },
+        themes: [],
+        revision: 0,
+      }),
     },
-    regions: ['page', 'editable', 'terminal'], modals: [], resolve: () => ({ status: 'pass' }),
+    on: () => () => {},
   }
+  applyLayout(layoutCtx as never)
+  const browserCtx = {
+    locale: { bind: () => (key: string) => key, register: () => () => {} },
+    inject: (_names: readonly string[], callback: (scope: unknown) => void) => { callback(browserCtx) },
+    effect: (effect: () => unknown) => { effect() },
+    shortcuts: { register },
+    sidebarRight: { openTabs: createSnapshotStore<readonly unknown[]>([]) },
+    sidebarRightTabs: { register: () => () => {} },
+    slots: {
+      inject: (_name: string, register: () => unknown) => { register() },
+      register: () => () => {},
+    },
+  }
+  applySidebarBrowser(browserCtx as never)
 }
 async function bench(
   runtime: 'web' | 'desktop' = 'desktop',
@@ -77,10 +112,9 @@ async function bench(
   ctx.provide('sessions', { list, binding: (id: SessionId) => bindings.get(id) })
   const panelInfo = createSnapshotStore<PanelInfo>({ activePanelId: null })
   ctx.provide('layout', { panelInfo })
-  const workspaces = createSnapshotStore<{
-    readonly archivedSessionIds: readonly SessionId[]
-    readonly items: readonly { readonly workspaceId: string; readonly sessionIds: readonly SessionId[] }[]
-  }>({ archivedSessionIds: [], items: [{ workspaceId: 'w', sessionIds: [sid('a'), sid('b')] }] })
+  const workspaces = createSnapshotStore<{ readonly archivedSessionIds: readonly SessionId[] }>(
+    { archivedSessionIds: [] },
+  )
   ctx.provide('workspaces', { list: workspaces } as never)
   const status = provideSessionStatus(ctx)
   const access = createSnapshotStore(true)
@@ -99,11 +133,7 @@ async function bench(
   const controls = createWorkspaceShortcutControls()
   const reportForkFailure = vi.fn()
   const markSession = vi.fn()
-  if (options.competitors === true) {
-    registry.register(competingCommand('page.close', 'KeyW'))
-    registry.register(competingCommand('sidebar.left.toggle', 'KeyB'))
-    registry.register(competingCommand('browser.new', 'KeyT'))
-  }
+  if (options.competitors === true) registerCompetingCommands(registry)
   const fiber = ctx.plugin((scoped) => {
     installWorkspaceShortcuts(scoped, navigation, controls,
       (id) => { void navigation.archiveSession(id) }, reportForkFailure, markSession)
@@ -185,6 +215,26 @@ describe('workspace shortcut ownership', () => {
   ] as const)('registers the twelve tab commands on $runtime/$platform beside the real competing defaults', async ({ runtime, platform }) => {
     const b = await bench(runtime, platform, { competitors: true })
     const catalog = b.registry.catalog.getSnapshot()
+    const expectedCompetitors: Record<string, string | undefined> = runtime === 'web' && platform === 'linux'
+      ? { 'page.close': undefined, 'sidebar.right.toggle': undefined, 'sidebar.left.toggle': undefined, 'browser.new': undefined }
+      : runtime === 'web'
+        ? {
+          'page.close': platform === 'macos' ? 'Alt+Meta+W' : 'Control+Alt+W',
+          'sidebar.right.toggle': platform === 'macos' ? 'Shift+Meta+B' : 'Control+Shift+B',
+          'sidebar.left.toggle': platform === 'macos' ? 'Alt+Meta+B' : 'Control+Alt+B',
+          'browser.new': platform === 'macos' ? 'Alt+Meta+T' : 'Control+Alt+T',
+        }
+        : {
+          'page.close': platform === 'macos' ? 'Meta+W' : 'Control+W',
+          'sidebar.right.toggle': platform === 'macos' ? 'Alt+Meta+B' : 'Control+Alt+B',
+          'sidebar.left.toggle': platform === 'macos' ? 'Meta+B' : 'Control+B',
+          'browser.new': platform === 'macos' ? 'Meta+T' : 'Control+T',
+        }
+    for (const [id, aria] of Object.entries(expectedCompetitors)) {
+      const row = catalog.find(candidate => candidate.id === id)
+      expect(row).toBeDefined()
+      expect(row?.aria).toBe(aria)
+    }
     for (const id of TAB_COMMAND_IDS) {
       const row = catalog.find(candidate => candidate.id === id)
       expect(row).toBeDefined()
@@ -478,9 +528,9 @@ it('blocks reading shortcuts while unavailable or outside the main Conversation 
   b.panelInfo.set({ activePanelId: 'plugins' as MainPanelId })
   expect(command.resolve(context)).toMatchObject({ status: 'blocked', reason: en['shortcut.closePanel'] })
   b.panelInfo.set({ activePanelId: null })
-  b.workspaces.set({ archivedSessionIds: [sid('a')], items: [] })
+  b.workspaces.set({ archivedSessionIds: [sid('a')] })
   expect(command.resolve(context)).toMatchObject({ status: 'blocked', reason: en['shortcut.archivedReading'] })
-  b.workspaces.set({ archivedSessionIds: [], items: [] })
+  b.workspaces.set({ archivedSessionIds: [] })
   b.list.set({ ...b.list.getSnapshot(), byId: { [sid('a')]: { ...row('a', true), blank: true } } })
   expect(command.resolve(context)).toMatchObject({ status: 'blocked', reason: en['shortcut.noSession'] })
   b.select('none')

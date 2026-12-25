@@ -343,12 +343,6 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     this.replaceMain(target, this.lifetime.signal, 'reveal')
   }
 
-  /**
-   * Close one open tab without archiving or deleting its Session. Closing the
-   * active tab activates its right neighbor, then its left neighbor, or clears
-   * the main Session when it was the last open tab.
-   * @param sessionId - Session whose open tab closes.
-   */
   closeTab(sessionId: SessionId): void {
     this.removeTabs([sessionId])
   }

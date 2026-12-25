@@ -128,7 +128,7 @@ function mount(options: {
       </button>
     )
   }) as ActiveTabsProps['renderFactorySlot']
-  const props = {
+  const props: ActiveTabsProps = {
     useSessions: bindSnapshotSelector(sessions),
     useSessionStatus: bindSnapshotSelector(statuses),
     useWorkspaces: bindSnapshotSelector(workspaces),
@@ -150,7 +150,7 @@ function mount(options: {
     requestDeleteSession,
     startSession,
     t: options.translate ?? t,
-  } as ActiveTabsProps
+  }
   const view = render(<ActiveTabs {...props} />)
   return {
     view, props, sessions, workspaces, statuses, groups, openTabs, shortcuts, openSession, selectSessionSpace, closeTab,
@@ -844,15 +844,34 @@ describe('Open session tab strip', () => {
   it('shows live catalog tab shortcuts in the first nine menu rows and card titles only when keys exist', () => {
     const sessions = Array.from({ length: 10 }, (_, index) =>
       summary(`s${index + 1}`, 100 - index, { title: `Tab ${index + 1}` }))
+    const keycase = (index: number): {
+      keys: readonly string[]
+      aria: string | undefined
+      expectedTitle: string
+      modifiers: readonly ('control' | 'alt' | 'meta')[]
+    } => {
+      if (index === 7) return { keys: [], aria: undefined, expectedTitle: '', modifiers: [] }
+      const number = String(index + 1)
+      if (index % 3 === 0) {
+        return { keys: ['Ctrl', 'Alt', number], aria: `Control+Alt+${number}`,
+          expectedTitle: `Ctrl+Alt+${number}`, modifiers: ['control', 'alt'] }
+      }
+      if (index % 3 === 1) {
+        return { keys: ['Ctrl', '+', 'Alt', '+', number], aria: `Control+Alt+${number}`,
+          expectedTitle: `Ctrl+Alt+${number}`, modifiers: ['control', 'alt'] }
+      }
+      return { keys: ['⌃', '⌥', number], aria: `Alt+Meta+${number}`,
+        expectedTitle: `⌃+⌥+${number}`, modifiers: ['alt', 'meta'] }
+    }
     const shortcuts: ShortcutCatalogEntry[] = Array.from({ length: 9 }, (_, index) => {
-      const keys = index === 7 ? [] : ['Alt', 'Meta', String(index + 1)]
+      const { keys, aria, modifiers } = keycase(index)
       return {
         id: `session.tab${index + 1}` as ShortcutCatalogEntry['id'],
         label: `Go to tab ${index + 1}`,
         aliases: [],
         keys,
-        aria: keys.length === 0 ? undefined : `Alt+Meta+${index + 1}`,
-        binding: keys.length === 0 ? null : { code: `Digit${index + 1}`, modifiers: ['alt', 'meta'] },
+        aria,
+        binding: keys.length === 0 ? null : { code: `Digit${index + 1}`, modifiers },
         modified: false,
         conflicts: [],
         issue: null,
@@ -871,8 +890,13 @@ describe('Open session tab strip', () => {
     expect(component).not.toMatch(/Ctrl\+Alt\+/)
     for (let index = 0; index < 10; index++) {
       const title = tabButton(`s${index + 1}`).getAttribute('title') ?? ''
-      if (index < 7 || index === 8) expect(title).toContain(`AltMeta${index + 1}`)
-      else expect(title).not.toContain('AltMeta')
+      if (index < 7 || index === 8) {
+        const { expectedTitle } = keycase(index)
+        expect(title).toContain(expectedTitle)
+        expect(title).not.toContain(expectedTitle.replaceAll('+', ''))
+      } else {
+        expect(title).not.toMatch(/Ctrl\+Alt|⌃\+⌥/)
+      }
     }
     fireEvent.click(screen.getByRole('button', { name: t('tab.menu') }))
     const menu = document.querySelector<HTMLElement>('[role="menu"]')
@@ -883,8 +907,9 @@ describe('Open session tab strip', () => {
       const item = items[index]!
       const kbd = [...item.querySelectorAll('kbd')].map(node => node.textContent)
       if (index < 7 || index === 8) {
-        expect(item.getAttribute('aria-keyshortcuts')).toBe(`Alt+Meta+${index + 1}`)
-        expect(kbd).toEqual(['Alt', 'Meta', String(index + 1)])
+        const { keys, aria } = keycase(index)
+        expect(item.getAttribute('aria-keyshortcuts')).toBe(aria)
+        expect(kbd).toEqual(keys)
       } else {
         expect(item.getAttribute('aria-keyshortcuts')).toBeNull()
         expect(kbd).toEqual([])

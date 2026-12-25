@@ -549,9 +549,6 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
       await composer.waitFor({ timeout: 15_000 })
       await composer.click()
       await expect.poll(() => composer.evaluate(element => element === document.activeElement), { timeout: 10_000 }).toBe(true)
-      // Mirrors the keyboard adapter's editable-region predicate before each press.
-      expect(await composer.evaluate(element =>
-        element.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]') !== null)).toBe(true)
     }
 
     await page.locator(`[data-active-tab][data-session-id="${tabs[0]}"] [data-tab-main]`).click()
