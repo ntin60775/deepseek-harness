@@ -1,6 +1,7 @@
 # Тикет 01 — Полоса выше правой панели и ширина вкладок 220 px
 
 Статус: влит 2026-12-25
+Диапазон обзора: `git diff 408a494d5bff1ffdd4d2ce514b62df1270e636e6..d070c1da8cf897952bf2e740a5f93358bc6a6d59` (`refs/ontoship/review/session-tabs-management/01/base` и `refs/ontoship/review/session-tabs-management/01/tip`).
 
 Блокеры: нет.
 Спека: [session-tabs-management.md](../../docs/plans/session-tabs-management.md), Г6, ширина и высота из Г1, срез документации и тестов из Г7.
