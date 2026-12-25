@@ -608,9 +608,11 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
     await page.locator(`[data-groups-scroll] [data-space-id="${workspaceId}"]`).first().click()
     await sessionPanel().waitFor({ timeout: 15_000 })
     try {
-      const mainId = String(SEEDED[0]!)
-      const middleId = String(SEEDED[1]!)
-      const ctrlId = String(SEEDED[2]!)
+      const rowIds = await sessionPanel().locator('[data-row-key^="session:"]').evaluateAll(elements =>
+        elements.map(element => (element.getAttribute('data-row-key') ?? '').replace('session:', '')))
+      const candidates = rowIds.filter(id => SEEDED.some(seeded => String(seeded) === id)).slice(0, 3)
+      expect(candidates).toHaveLength(3)
+      const [mainId, middleId, ctrlId] = candidates as [string, string, string]
       const selectedId = () => page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')
       await sessionPanel().locator(`[data-row-key="session:${mainId}"]`).click()
       await expect.poll(selectedId, { timeout: 10_000 }).toBe(mainId)
