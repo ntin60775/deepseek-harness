@@ -428,3 +428,69 @@ $ git diff --exit-code
 git diff --exit-code exit: 0
 $ git status --short
 status lines: 0
+
+== Updated final K3.2 run after the second-round test changes ==
+The competition test now registers the real production commands in the same registry:
+`page.close` and `sidebar.right.toggle` through `registerSidebarShortcuts` from
+packages/client/ui-sidebar-right/src/client/shortcuts.ts, `sidebar.left.toggle` through the real
+ui-layout `apply`, and `browser.new` through the real ui-sidebar-browser `apply`.
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/shortcuts.client.spec.ts packages/client/shortcuts
+exit code: 0
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-03
+
+ ✓ |thread-safe| packages/client/shortcuts/tests/service.client.spec.ts (14 tests) 401ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts (42 tests) 546ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/storage.client.spec.ts (2 tests) 61ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/native.client.spec.ts (6 tests) 68ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/dom.client.spec.ts (15 tests) 57ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/desktop-chords.client.spec.ts (12 tests) 24ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/registry.client.spec.ts (19 tests) 22ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/fixed-input.client.spec.ts (7 tests) 51ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/persistence.client.spec.ts (10 tests) 23ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/configuration.client.spec.ts (27 tests) 18ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/config.host.spec.ts (2 tests) 8ms
+
+ Test Files  11 passed (11)
+      Tests  156 passed (156)
+   Start at  18:41:39
+   Duration  6.90s (transform 3.83s, setup 261ms, import 7.64s, tests 1.28s, environment 3.21s)
+
+== Conflict mutation re-check after real competitor registration ==
+The session.closeTab default was temporarily changed from KeyW primary+alt+shift to KeyW primary+alt.
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/shortcuts.client.spec.ts -t "registers the twelve tab commands on 'web'/'macos'"
+exit code: 1
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'web'/'macos' beside the real competing defaults
+Error: Conflicting shortcut defaults: session.closeTab and page.close (web:macos)
+ ❯ ShortcutRegistry.register packages/client/shortcuts/src/client/registry.ts:98:19
+     96|           const other = resolveShortcutDefault(existing, runtime, plat…
+     97|           if (other !== undefined && overlappingBindings(binding, norm…
+     98|             throw new Error(`Conflicting shortcut defaults: ${command.…
+       |                   ^
+     99|           }
+    100|         }
+ ❯ Object.register packages/client/ui-workspace/tests/shortcuts.client.spec.ts:101:21
+ ❯ Fiber.<anonymous> packages/client/ui-workspace/src/client/shortcuts.ts:80:36
+ ❯ vendor/cordis/src/fiber.ts:394:45
+ ❯ registerCommand packages/client/ui-workspace/src/client/shortcuts.ts:80:9
+ ❯ registerTab packages/client/ui-workspace/src/client/shortcuts.ts:98:5
+ ❯ installWorkspaceShortcuts packages/client/ui-workspace/src/client/shortcuts.ts:205:3
+ ❯ Object.callback packages/client/ui-workspace/tests/shortcuts.client.spec.ts:138:5
+ ❯ Fiber.execute vendor/cordis/src/fiber.ts:286:28
+ ❯ vendor/cordis/src/fiber.ts:394:45
+ ❯ bench packages/client/ui-workspace/tests/shortcuts.client.spec.ts:137:21
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:216:21
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 41 skipped (42)
+
+== Rollback of the mutation ==
+$ git checkout HEAD -- packages/client/ui-workspace/src/client/shortcuts.ts
+$ git diff --exit-code -- packages/client/ui-workspace/src/client/shortcuts.ts
+DIFF_EXIT:0
+$ git status --porcelain
+ M tickets/session-tabs-management/03-evidence/hints-and-locales.txt
+ M tickets/session-tabs-management/03-evidence/shortcut-golden-diff.txt

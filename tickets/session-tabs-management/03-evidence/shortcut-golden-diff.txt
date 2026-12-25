@@ -279,8 +279,95 @@ $ git diff --unified=0 fa17ab69704446748223f9f8fb646d1ccd3321ed -- apps/web/test
 $ git diff --unified=0 fa17ab69704446748223f9f8fb646d1ccd3321ed -- apps/web/tests/expected | grep '^+' | grep -v '^+++' | wc -l
 108
 
-$ git diff --unified=0 fa17ab69704446748223f9f8fb646d1ccd3321ed -- apps/web/tests/expected | grep '^+' | grep -v '^+++' | grep -Ev '<new-command pattern>'
-OK: every added line belongs to a new tab command (button/text/listitem)
+$ cat /tmp/verify-shortcut-golden-added-lines.go
+// Verify that a unified diff adds only the twelve tab shortcut rows to the
+// Keyboard shortcuts golden files and removes nothing.
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"strings"
+)
+
+func main() {
+	data, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "read stdin:", err)
+		os.Exit(2)
+	}
+	english := []string{"Close tab", "Next tab", "Previous tab"}
+	for n := 1; n <= 9; n++ {
+		english = append(english, fmt.Sprintf("Go to tab %d", n))
+	}
+	chinese := []string{"关闭会话标签", "下一个会话标签", "上一个会话标签"}
+	for n := 1; n <= 9; n++ {
+		chinese = append(chinese, fmt.Sprintf("转到会话标签 %d", n))
+	}
+	buttons := map[string]bool{}
+	texts := map[string]bool{}
+	addTexts := func(label, mac, windows string) {
+		texts["- text: "+label+" "+mac] = true
+		texts["- text: "+label+" "+windows] = true
+	}
+	for _, label := range english {
+		buttons[`- button "Edit shortcut for `+label+`"`] = true
+	}
+	for _, label := range chinese {
+		buttons[`- button "修改`+label+`快捷键"`] = true
+	}
+	addTexts("Close tab", "⌥ ⇧ ⌘ W", "Ctrl + Alt + Shift + W")
+	addTexts("Next tab", "⌥ ⌘ ]", "Ctrl + Alt + ]")
+	addTexts("Previous tab", "⌥ ⌘ [", "Ctrl + Alt + [")
+	for n := 1; n <= 9; n++ {
+		addTexts(fmt.Sprintf("Go to tab %d", n), fmt.Sprintf("⌥ ⌘ %d", n), fmt.Sprintf("Ctrl + Alt + %d", n))
+	}
+	addTexts("关闭会话标签", "⌥ ⇧ ⌘ W", "Ctrl + Alt + Shift + W")
+	addTexts("下一个会话标签", "⌥ ⌘ ]", "Ctrl + Alt + ]")
+	addTexts("上一个会话标签", "⌥ ⌘ [", "Ctrl + Alt + [")
+	for n := 1; n <= 9; n++ {
+		addTexts(fmt.Sprintf("转到会话标签 %d", n), fmt.Sprintf("⌥ ⌘ %d", n), fmt.Sprintf("Ctrl + Alt + %d", n))
+	}
+	added := 0
+	bad := 0
+	for number, raw := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		switch {
+		case strings.HasPrefix(raw, "+++"), strings.HasPrefix(raw, "---"):
+			continue
+		case strings.HasPrefix(raw, "+"):
+			added++
+			body := strings.TrimSpace(raw[1:])
+			if body == "- listitem:" || buttons[body] || texts[body] {
+				continue
+			}
+			bad++
+			fmt.Printf("invalid added line %d: %q\n", number+1, raw)
+		case strings.HasPrefix(raw, "-"):
+			bad++
+			fmt.Printf("removed line %d: %q\n", number+1, raw)
+		}
+	}
+	if added == 0 {
+		fmt.Println("no added lines found")
+		os.Exit(1)
+	}
+	if bad > 0 {
+		fmt.Printf("FAIL: %d invalid or removed line(s); %d added line(s) checked\n", bad, added)
+		os.Exit(1)
+	}
+	fmt.Printf("OK: all %d added lines are tab shortcut listitem, button, or text rows; no removed lines\n", added)
+}
+
+$ git diff --unified=0 fa17ab69704446748223f9f8fb646d1ccd3321ed -- apps/web/tests/expected | go run /tmp/verify-shortcut-golden-added-lines.go
+exit code: 0
+OK: all 108 added lines are tab shortcut listitem, button, or text rows; no removed lines
+
+$ { git diff --unified=0 fa17ab69704446748223f9f8fb646d1ccd3321ed -- apps/web/tests/expected; printf '+        - text: existing command changed\n'; } | go run /tmp/verify-shortcut-golden-added-lines.go
+exit code: 1
+invalid added line 124: "+        - text: existing command changed"
+FAIL: 1 invalid or removed line(s); 109 added line(s) checked
+stderr: exit status 1
 
 $ git status --short snapshots/
 
