@@ -1,0 +1,430 @@
+Тикет 03, критерий К3.2: регистрация 12 команд вкладок на всех шести профилях, диспоуз ctx.effect, контрольная мутация.
+
+== Stage A: base proof (tests added before implementation) ==
+Base commit: fa17ab69704446748223f9f8fb646d1ccd3321ed.
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/shortcuts.client.spec.ts packages/client/ui-workspace/tests/active-tabs.client.spec.tsx packages/client/ui-workspace/tests/groups-locales.client.spec.ts
+exit code: 1
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-03
+
+ ❯ |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts (42 tests | 16 failed) 297ms
+     ✓ refuses rename and archive without a selected Session and keeps a busy picker closed 19ms
+     ✓ allows session.new from the drawer and blocks it behind another dialog 5ms
+     ✓ allows session.search from the drawer and blocks it behind another dialog 4ms
+     ✓ allows workspace.add from the drawer and blocks it behind another dialog 4ms
+     ✓ allows session.rename from the drawer and blocks it behind another dialog 4ms
+     ✓ allows session.fork from the drawer and blocks it behind another dialog 9ms
+     ✓ allows session.archive from the drawer and blocks it behind another dialog 4ms
+     × registers commands with Desktop and Web defaults and removes registrations with the plugin 11ms
+     × registers the twelve tab commands on 'web'/'macos' beside the real competing defaults 5ms
+     × registers the twelve tab commands on 'web'/'windows' beside the real competing defaults 5ms
+     × registers the twelve tab commands on 'web'/'linux' beside the real competing defaults 3ms
+     × registers the twelve tab commands on 'desktop'/'macos' beside the real competing defaults 4ms
+     × registers the twelve tab commands on 'desktop'/'windows' beside the real competing defaults 4ms
+     × registers the twelve tab commands on 'desktop'/'linux' beside the real competing defaults 4ms
+     × keeps the terminal region contract for tab gestures on 'web'/'macos' 5ms
+     × keeps the terminal region contract for tab gestures on 'web'/'windows' 4ms
+     × keeps the terminal region contract for tab gestures on 'web'/'linux' 3ms
+     × keeps the terminal region contract for tab gestures on 'desktop'/'linux' 4ms
+     × keeps the terminal region contract for tab gestures on 'desktop'/'windows' 5ms
+     × keeps the terminal region contract for tab gestures on 'desktop'/'macos' 4ms
+     × resolves numbered tab commands from the current open tabs and blocks missing numbers and empty lists 3ms
+     × cycles next and previous tabs and selects an edge when no active tab is in the list 5ms
+     × closes the active Session tab only when it is open and never archives or deletes it 5ms
+     ✓ uses the shared three-key rename binding on 'web'/'macos' 5ms
+     ✓ uses the shared three-key rename binding on 'web'/'windows' 5ms
+     ✓ uses the shared three-key rename binding on 'desktop'/'macos' 5ms
+     ✓ uses the shared three-key rename binding on 'desktop'/'windows' 5ms
+     ✓ renames only a nonblank main Conversation without an obscuring modal on web 5ms
+     ✓ renames only a nonblank main Conversation without an obscuring modal on desktop 5ms
+     ✓ uses the owner for new/search/add from terminals and modals while preserving repeat and directory occupancy 4ms
+     ✓ captures rename and archive targets while the main Session changes 3ms
+     ✓ leaves loaded history unchanged when commands mount, Sessions change, or Fork runs 3ms
+     ✓ captures the source Session and lets the Host choose its last completed turn 3ms
+     ✓ blocks absent or blank Sessions and permits retry while running after the Host refuses a fork 105ms
+   ✓ opens an empty rename draft for unnamed history instead of its directory label 3ms
+   ✓ toggles the main Session reading state with the desktop/macos binding 3ms
+   ✓ toggles the main Session reading state with the web/macos binding 3ms
+   ✓ toggles the main Session reading state with the desktop/windows binding 3ms
+   ✓ toggles the main Session reading state with the web/windows binding 3ms
+   ✓ leaves Linux desktop reading bindings available for customization without a default 2ms
+   ✓ leaves Linux web reading bindings available for customization without a default 2ms
+   ✓ blocks reading shortcuts while unavailable or outside the main Conversation and passes without mark access 3ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts (8 tests | 1 failed) 17ms
+     ✓ has every new key in all eight dictionaries with non-empty localized copy 5ms
+     ✓ keeps the same key set in every dictionary as English 2ms
+     ✓ keeps the reserved synthetic group names required by the spec in every dictionary 1ms
+     ✓ names the aggregated pending tab status in all eight dictionaries 0ms
+     ✓ ships open-strip empty, close, and strip aria strings in all eight dictionaries using session wording 2ms
+     ✓ ships the overflow controls, new-session button, and archive-failure notice in all eight dictionaries 1ms
+     ✓ preserves the existing session panel status strings unchanged 0ms
+     × ships the twelve tab shortcut labels, aliases, and missing-tab notice in all eight dictionaries 4ms
+ ❯ |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx (19 tests | 1 failed) 493ms
+     ✓ stays a 60px strip without caption before catalog readiness, then shows localized empty caption at ready with zero tabs 115ms
+     ✓ keeps open visible tabs in insertion order after activity, updatedAt, and unseen active sessions change 17ms
+     ✓ marks the active tab from mainView without mapping a hidden main session to an ancestor tab 30ms
+     ✓ colors borders and active line inputs by group color, reserved No group, and loose #8f7f6a 9ms
+     ✓ renders two rows with a theme-colored 10px status dot and no status pill, keeping full status in tooltip 23ms
+     ✓ pins the invariant strip and card geometry in CSS: 60px strip, 2px block padding, 55px card, hidden scrollbar, active treatment 1ms
+     ✓ pins the fixed 220px card width in CSS with no max-width cap 0ms
+     ✓ closes a tab from its localized keyboard button and middle mouse click without activating it 18ms
+     ✓ switches Session on click and Arrow/Home/End/Enter/Space without touching panel visibility, and scrolls active into view 20ms
+     ✓ renders the main selection button, the separate close button, and the action container without nested buttons 15ms
+     ✓ derives the status dot in priority order and marks unread only on an inactive tab 14ms
+     ✓ routes card actions through the shared callbacks, stops card activation, and shares one menu opener 15ms
+     ✓ hides each card action without its own access and omits the action container when nothing renders 9ms
+     ✓ renders arrows only when the strip can scroll and pages it by a viewport-minus-card step 71ms
+     ✓ recomputes the arrows from a local ResizeObserver subscription and disconnects on unmount 36ms
+     ✓ clears both arrows when the last open tab closes 25ms
+     ✓ pans the strip with a non-passive wheel listener and removes it on unmount 7ms
+     ✓ lists every open tab in the overflow menu, scrolls the selected card, and starts a session from plus 42ms
+     × shows live catalog tab shortcuts in the first nine menu rows and card titles only when keys exist 23ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 18 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/active-tabs.client.spec.tsx > Open session tab strip > shows live catalog tab shortcuts in the first nine menu rows and card titles only when keys exist
+AssertionError: expected 'Tab 1 · w · 空闲 · 更新于 57年' to contain 'AltMeta1'
+
+Expected: "AltMeta1"
+Received: "Tab 1 · w · 空闲 · 更新于 57年"
+
+ ❯ packages/client/ui-workspace/tests/active-tabs.client.spec.tsx:874:36
+    872|     for (let index = 0; index < 10; index++) {
+    873|       const title = tabButton(`s${index + 1}`).getAttribute('title') ?…
+    874|       if (index < 7) expect(title).toContain(`AltMeta${index + 1}`)
+       |                                    ^
+    875|       else expect(title).not.toContain('AltMeta')
+    876|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/18]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/groups-locales.client.spec.ts > workspace group and panel dictionaries > ships the twelve tab shortcut labels, aliases, and missing-tab notice in all eight dictionaries
+AssertionError: zh shortcut.tabMissing: expected '' to be truthy
+
+- Expected:
+true
+
++ Received:
+""
+
+ ❯ packages/client/ui-workspace/tests/groups-locales.client.spec.ts:159:85
+    157|     }
+    158|     for (const [language, dictionary] of Object.entries(dictionaries))…
+    159|       for (const key of keys) expect(textOf(dictionary, key), `${langu…
+       |                                                                                     ^
+    160|     }
+    161|     expect(textOf(en, 'shortcut.tab1')).toBe('Go to tab 1')
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/18]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers commands with Desktop and Web defaults and removes registrations with the plugin
+AssertionError: expected [ 'session.new', …(6) ] to deeply equal [ 'session.new', …(18) ]
+
+- Expected
++ Received
+
+@@ -4,18 +4,6 @@
+    "workspace.add",
+    "session.rename",
+    "session.fork",
+    "session.archive",
+    "session.toggleRead",
+-   "session.tab1",
+-   "session.tab2",
+-   "session.tab3",
+-   "session.tab4",
+-   "session.tab5",
+-   "session.tab6",
+-   "session.tab7",
+-   "session.tab8",
+-   "session.tab9",
+-   "session.nextTab",
+-   "session.prevTab",
+-   "session.closeTab",
+  ]
+
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:146:65
+    144|   it('registers commands with Desktop and Web defaults and removes reg…
+    145|     const b = await bench()
+    146|     expect(b.registry.catalog.getSnapshot().map(row => row.id)).toEqua…
+       |                                                                 ^
+    147|       'session.new', 'session.search', 'workspace.add', 'session.renam…
+    148|       'session.toggleRead', 'session.tab1', 'session.tab2', 'session.t…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/18]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'web'/'macos' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'web'/'windows' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'web'/'linux' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'desktop'/'macos' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'desktop'/'windows' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'desktop'/'linux' beside the real competing defaults
+AssertionError: expected undefined to be defined
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:190:19
+    188|     for (const id of TAB_COMMAND_IDS) {
+    189|       const row = catalog.find(candidate => candidate.id === id)
+    190|       expect(row).toBeDefined()
+       |                   ^
+    191|       expect(row?.binding).not.toBeNull()
+    192|       expect(row?.keys.length ?? 0).toBeGreaterThan(0)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/18]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'web'/'macos'
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'web'/'windows'
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'web'/'linux'
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'desktop'/'linux'
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'b' ]
+
+Number of calls: 0
+
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:227:38
+    225|       }
+    226|     }
+    227|     expect(b.navigation.openSession).toHaveBeenCalledWith(sid('b'))
+       |                                      ^
+    228|     if (passes) {
+    229|       expect(b.navigation.closeTab).not.toHaveBeenCalled()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/18]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'desktop'/'windows'
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'desktop'/'macos'
+AssertionError: expected 'pass' to be 'handled' // Object.is equality
+
+Expected: "handled"
+Received: "pass"
+
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:223:31
+    221|         expect(consume).not.toHaveBeenCalled()
+    222|       } else {
+    223|         expect(result.status).toBe('handled')
+       |                               ^
+    224|         expect(consume).toHaveBeenCalledOnce()
+    225|       }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/18]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > resolves numbered tab commands from the current open tabs and blocks missing numbers and empty lists
+TypeError: Cannot read properties of undefined (reading 'resolve')
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:239:54
+    237|     const b = await bench()
+    238|     b.openTabs.set([sid('a'), sid('b'), sid('c')])
+    239|     const resolution = b.commands.get('session.tab2')!.resolve(context)
+       |                                                      ^
+    240|     expect(resolution.status).toBe('handled')
+    241|     if (resolution.status === 'handled') resolution.run()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/18]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > cycles next and previous tabs and selects an edge when no active tab is in the list
+TypeError: Cannot read properties of undefined (reading 'resolve')
+ ❯ invoke packages/client/ui-workspace/tests/shortcuts.client.spec.ts:268:44
+    266|     }
+    267|     const invoke = (id: string): void => {
+    268|       const resolution = b.commands.get(id)!.resolve(context)
+       |                                            ^
+    269|       expect(resolution.status).toBe('handled')
+    270|       if (resolution.status === 'handled') resolution.run()
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:274:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/18]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > closes the active Session tab only when it is open and never archives or deletes it
+TypeError: Cannot read properties of undefined (reading 'resolve')
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:302:58
+    300|     b.select('a')
+    301|     b.openTabs.set([sid('a'), sid('b')])
+    302|     const resolution = b.commands.get('session.closeTab')!.resolve(con…
+       |                                                          ^
+    303|     expect(resolution.status).toBe('handled')
+    304|     if (resolution.status === 'handled') resolution.run()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/18]⎯
+
+
+ Test Files  3 failed (3)
+      Tests  18 failed | 51 passed (69)
+   Start at  17:54:58
+   Duration  4.53s (transform 4.15s, setup 115ms, import 6.37s, tests 808ms, environment 733ms)
+
+
+== Final: required K3.2 command (shortcuts spec and client shortcuts package) ==
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/shortcuts.client.spec.ts packages/client/shortcuts
+exit code: 0
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-03
+
+ ✓ |thread-safe| packages/client/shortcuts/tests/configuration.client.spec.ts (27 tests) 21ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/registry.client.spec.ts (19 tests) 32ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/dom.client.spec.ts (15 tests) 79ms
+ ✓ |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts (42 tests) 458ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/native.client.spec.ts (6 tests) 76ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/service.client.spec.ts (14 tests) 404ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/persistence.client.spec.ts (10 tests) 21ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/desktop-chords.client.spec.ts (12 tests) 24ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/fixed-input.client.spec.ts (7 tests) 55ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/config.host.spec.ts (2 tests) 9ms
+ ✓ |thread-safe| packages/client/shortcuts/tests/storage.client.spec.ts (2 tests) 61ms
+
+ Test Files  11 passed (11)
+      Tests  156 passed (156)
+   Start at  17:59:10
+   Duration  7.38s (transform 4.33s, setup 325ms, import 8.73s, tests 1.24s, environment 2.89s)
+
+
+== Mutation control: session.closeTab default changed from KeyW primary+alt+shift to KeyW primary+alt ==
+The mutation makes session.closeTab conflict with the real page.close web defaults (web:macos/web:windows).
+$ nice -n 19 pnpm exec vitest run --maxWorkers=2 packages/client/ui-workspace/tests/shortcuts.client.spec.ts
+exit code: 1
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+The plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the resolve.tsconfigPaths option. You can remove the plugin and set resolve.tsconfigPaths: true in your Vite config instead.
+
+ RUN  v4.1.11 /home/prog7/home/dev/contrib/forks/deepseek-harness/.agents/worktrees/session-tabs-management-03
+
+ ❯ |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts (42 tests | 13 failed) 468ms
+     ✓ refuses rename and archive without a selected Session and keeps a busy picker closed 24ms
+     ✓ allows session.new from the drawer and blocks it behind another dialog 9ms
+     ✓ allows session.search from the drawer and blocks it behind another dialog 7ms
+     ✓ allows workspace.add from the drawer and blocks it behind another dialog 7ms
+     ✓ allows session.rename from the drawer and blocks it behind another dialog 9ms
+     ✓ allows session.fork from the drawer and blocks it behind another dialog 8ms
+     ✓ allows session.archive from the drawer and blocks it behind another dialog 8ms
+     × registers commands with Desktop and Web defaults and removes registrations with the plugin 23ms
+     × registers the twelve tab commands on 'web'/'macos' beside the real competing defaults 13ms
+     × registers the twelve tab commands on 'web'/'windows' beside the real competing defaults 13ms
+     × registers the twelve tab commands on 'web'/'linux' beside the real competing defaults 8ms
+     × registers the twelve tab commands on 'desktop'/'macos' beside the real competing defaults 7ms
+     × registers the twelve tab commands on 'desktop'/'windows' beside the real competing defaults 7ms
+     × registers the twelve tab commands on 'desktop'/'linux' beside the real competing defaults 8ms
+     × keeps the terminal region contract for tab gestures on 'web'/'macos' 9ms
+     × keeps the terminal region contract for tab gestures on 'web'/'windows' 10ms
+     × keeps the terminal region contract for tab gestures on 'web'/'linux' 7ms
+     × keeps the terminal region contract for tab gestures on 'desktop'/'linux' 8ms
+     × keeps the terminal region contract for tab gestures on 'desktop'/'windows' 12ms
+     × keeps the terminal region contract for tab gestures on 'desktop'/'macos' 9ms
+     ✓ resolves numbered tab commands from the current open tabs and blocks missing numbers and empty lists 13ms
+     ✓ cycles next and previous tabs and selects an edge when no active tab is in the list 6ms
+     ✓ closes the active Session tab only when it is open and never archives or deletes it 6ms
+     ✓ uses the shared three-key rename binding on 'web'/'macos' 6ms
+     ✓ uses the shared three-key rename binding on 'web'/'windows' 6ms
+     ✓ uses the shared three-key rename binding on 'desktop'/'macos' 9ms
+     ✓ uses the shared three-key rename binding on 'desktop'/'windows' 9ms
+     ✓ renames only a nonblank main Conversation without an obscuring modal on web 8ms
+     ✓ renames only a nonblank main Conversation without an obscuring modal on desktop 7ms
+     ✓ uses the owner for new/search/add from terminals and modals while preserving repeat and directory occupancy 6ms
+     ✓ captures rename and archive targets while the main Session changes 6ms
+     ✓ leaves loaded history unchanged when commands mount, Sessions change, or Fork runs 7ms
+     ✓ captures the source Session and lets the Host choose its last completed turn 5ms
+     ✓ blocks absent or blank Sessions and permits retry while running after the Host refuses a fork 109ms
+   ✓ opens an empty rename draft for unnamed history instead of its directory label 8ms
+   ✓ toggles the main Session reading state with the desktop/macos binding 8ms
+   ✓ toggles the main Session reading state with the web/macos binding 9ms
+   ✓ toggles the main Session reading state with the desktop/windows binding 8ms
+   ✓ toggles the main Session reading state with the web/windows binding 7ms
+   ✓ leaves Linux desktop reading bindings available for customization without a default 5ms
+   ✓ leaves Linux web reading bindings available for customization without a default 4ms
+   ✓ blocks reading shortcuts while unavailable or outside the main Conversation and passes without mark access 6ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 13 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers commands with Desktop and Web defaults and removes registrations with the plugin
+AssertionError: expected [ 'Alt+Meta+N', 'Alt+Meta+K', …(17) ] to deeply equal [ 'Alt+Meta+N', 'Alt+Meta+K', …(17) ]
+
+- Expected
++ Received
+
+@@ -15,7 +15,7 @@
+    "Alt+Meta+7",
+    "Alt+Meta+8",
+    "Alt+Meta+9",
+    "Alt+Meta+]",
+    "Alt+Meta+[",
+-   "Alt+Shift+Meta+W",
++   "Alt+Meta+W",
+  ]
+
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:154:69
+    152|     expect(b.registry.catalog.getSnapshot().every(row => row.keys.leng…
+    153|     const web = await bench('web')
+    154|     expect(web.registry.catalog.getSnapshot().map(row => row.aria)).to…
+       |                                                                     ^
+    155|       'Alt+Meta+N', 'Alt+Meta+K', 'Alt+Meta+O', 'Alt+Meta+G', 'Shift+M…
+    156|       'Shift+Meta+U', 'Alt+Meta+1', 'Alt+Meta+2', 'Alt+Meta+3', 'Alt+M…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/13]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'web'/'macos' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'web'/'windows' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'web'/'linux' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'desktop'/'macos' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'desktop'/'windows' beside the real competing defaults
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > registers the twelve tab commands on 'desktop'/'linux' beside the real competing defaults
+Error: Conflicting shortcut defaults: session.closeTab and page.close (web:macos)
+ ❯ ShortcutRegistry.register packages/client/shortcuts/src/client/registry.ts:98:19
+     96|           const other = resolveShortcutDefault(existing, runtime, plat…
+     97|           if (other !== undefined && overlappingBindings(binding, norm…
+     98|             throw new Error(`Conflicting shortcut defaults: ${command.…
+       |                   ^
+     99|           }
+    100|         }
+ ❯ Object.register packages/client/ui-workspace/tests/shortcuts.client.spec.ts:66:21
+ ❯ Fiber.<anonymous> packages/client/ui-workspace/src/client/shortcuts.ts:93:36
+ ❯ vendor/cordis/src/fiber.ts:394:45
+ ❯ registerTab packages/client/ui-workspace/src/client/shortcuts.ts:93:9
+ ❯ installWorkspaceShortcuts packages/client/ui-workspace/src/client/shortcuts.ts:209:3
+ ❯ Object.callback packages/client/ui-workspace/tests/shortcuts.client.spec.ts:108:5
+ ❯ Fiber.execute vendor/cordis/src/fiber.ts:286:28
+ ❯ vendor/cordis/src/fiber.ts:394:45
+ ❯ bench packages/client/ui-workspace/tests/shortcuts.client.spec.ts:107:21
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:186:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/13]⎯
+
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'web'/'macos'
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'web'/'windows'
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'web'/'linux'
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'desktop'/'linux'
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'desktop'/'windows'
+ FAIL  |thread-safe| packages/client/ui-workspace/tests/shortcuts.client.spec.ts > workspace shortcut ownership > keeps the terminal region contract for tab gestures on 'desktop'/'macos'
+Error: Conflicting shortcut defaults: session.closeTab and page.close (web:macos)
+ ❯ ShortcutRegistry.register packages/client/shortcuts/src/client/registry.ts:98:19
+     96|           const other = resolveShortcutDefault(existing, runtime, plat…
+     97|           if (other !== undefined && overlappingBindings(binding, norm…
+     98|             throw new Error(`Conflicting shortcut defaults: ${command.…
+       |                   ^
+     99|           }
+    100|         }
+ ❯ Object.register packages/client/ui-workspace/tests/shortcuts.client.spec.ts:66:21
+ ❯ Fiber.<anonymous> packages/client/ui-workspace/src/client/shortcuts.ts:93:36
+ ❯ vendor/cordis/src/fiber.ts:394:45
+ ❯ registerTab packages/client/ui-workspace/src/client/shortcuts.ts:93:9
+ ❯ installWorkspaceShortcuts packages/client/ui-workspace/src/client/shortcuts.ts:209:3
+ ❯ Object.callback packages/client/ui-workspace/tests/shortcuts.client.spec.ts:108:5
+ ❯ Fiber.execute vendor/cordis/src/fiber.ts:286:28
+ ❯ vendor/cordis/src/fiber.ts:394:45
+ ❯ bench packages/client/ui-workspace/tests/shortcuts.client.spec.ts:107:21
+ ❯ packages/client/ui-workspace/tests/shortcuts.client.spec.ts:207:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/13]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  13 failed | 29 passed (42)
+   Start at  17:59:36
+   Duration  3.42s (transform 1.83s, setup 61ms, import 2.77s, tests 468ms, environment 0ms)
+
+
+== Rollback of the mutation ==
+$ git checkout -- packages/client/ui-workspace/src/client/shortcuts.ts
+$ git diff --exit-code
+git diff --exit-code exit: 0
+$ git status --short
+status lines: 0
