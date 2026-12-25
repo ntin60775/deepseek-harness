@@ -604,11 +604,13 @@ describe('web e2e: shipped right Sidebar', () => {
       expect(await filesTab.locator('[data-dockkit-tab-close]').count()).toBe(1)
       const guideTab = column.locator('[data-dockkit-tab]').filter({ hasText: 'Start' })
       expect(await guideTab.locator('[data-dockkit-tab-close]').count()).toBe(1)
-      // A pane shorter than the guide scrolls it from the compass to the last capsule.
+      // A pane shorter than the guide scrolls it from the compass to the last
+      // capsule; the 60px session tab strip sits above the panel, so 300px
+      // leaves the guide the same 202px pane the scenario needs.
       const viewport = page.viewportSize()
       if (viewport === null) throw new Error('expected a fixed viewport')
       const guide = column.locator('[data-sidebar-right-guide]')
-      await page.setViewportSize({ width: viewport.width, height: 240 })
+      await page.setViewportSize({ width: viewport.width, height: 300 })
       try {
         await expect.poll(async () => await guide.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true)
         expect(await guide.evaluate(node => node.scrollTop)).toBe(0)
@@ -634,7 +636,7 @@ describe('web e2e: shipped right Sidebar', () => {
       expect(tripwire.warnings).toEqual([])
     })
 
-    it('covers the viewport in fullscreen without changing the underlying columns', async () => {
+    it('covers the area below the tab strip in fullscreen without changing the underlying columns', async () => {
       onTestFailed(() => saveFailureShot(page, 'web-e2e-sidebar-right-mode'))
       const frame = page.locator('[class*="frame"]').first()
       const column = page.locator('[data-rightbar-col]')

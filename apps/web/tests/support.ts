@@ -827,14 +827,23 @@ export async function hideSessionPanel(page: Page): Promise<void> {
   await expect.poll(() => toggle.getAttribute('aria-expanded')).toBe('false')
 }
 
+/** Height of the session tab strip that occupies the frame's first grid row. */
+const SESSION_TAB_STRIP_HEIGHT = 60
+
 /**
- * The right Sidebar's fullscreen panel box: 1px wider than the viewport, so the
- * first column's divider sits past the window's left edge where the frame clips it.
+ * The right Sidebar's fullscreen panel box: it starts below the session tab
+ * strip and is 1px wider than the viewport, so the first column's divider sits
+ * past the window's left edge where the frame clips it.
  * @param viewport - the page viewport size.
  * @returns the panel's expected bounding box.
  */
 export function fullscreenBox(viewport: { width: number; height: number }): { x: number; y: number; width: number; height: number } {
-  return { x: -1, y: 0, width: viewport.width + 1, height: viewport.height }
+  return {
+    x: -1,
+    y: SESSION_TAB_STRIP_HEIGHT,
+    width: viewport.width + 1,
+    height: viewport.height - SESSION_TAB_STRIP_HEIGHT,
+  }
 }
 
 /**

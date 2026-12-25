@@ -2,10 +2,12 @@
 /**
  * Open-session tab strip component behavior and card geometry.
  * spec: docs/plans/session-tabs.md (Г3)
+ * spec: docs/plans/session-tabs-management.md (Г1, Г6)
  * invariant: the main.tabs strip is always mounted at 60px with a 2px block
- * inset and lists open visible Sessions in insertion order, keeping tabs after
- * activity ends, with group-colored two-line cards, a 10px status dot without
- * status pills, and tab switching without opening the session panel.
+ * inset and fixed 220px cards, and lists open visible Sessions in insertion
+ * order, keeping tabs after activity ends, with group-colored two-line cards,
+ * a 10px status dot without status pills, and tab switching without opening
+ * the session panel.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -292,17 +294,18 @@ describe('Open session tab strip', () => {
     expect(cssRule('.pillWaiting')).toBeUndefined()
   })
 
-  it('pins strip and card geometry in CSS: 60px strip, 2px block padding, 244x55 card, hidden scrollbar, active treatment', () => {
+  it('pins strip and card geometry in CSS: 60px strip, 2px block padding, 220x55 card, hidden scrollbar, active treatment', () => {
     expect(cssRule('.strip')?.get('height')).toBe('60px')
     expect(cssRule('.strip')?.get('padding')).toBe('2px 10px 2px max(12px, var(--dsh-frame-leading-clearance, 0px))')
     expect(cssRule('.tabs')?.get('overflow-x')).toBe('auto')
     expect(cssRule('.tabs')?.get('scrollbar-width')).toBe('none')
     expect(cssRule('.tabs::-webkit-scrollbar')?.get('display')).toBe('none')
-    expect(cssRule('.tab')?.get('flex')).toBe('0 0 244px')
+    expect(cssRule('.tab')?.get('flex')).toBe('none')
+    expect(cssRule('.tab')?.get('width')).toBe('220px')
     // A long title must not raise the flex item's automatic minimum above the
     // fixed card width and stretch one card over its neighbours.
     expect(cssRule('.tab')?.get('min-width')).toBe('0')
-    expect(cssRule('.tab')?.get('max-width')).toBe('100%')
+    expect(cssRule('.tab')?.get('max-width')).toBeUndefined()
     expect(cssRule('.tab')?.get('height')).toBe('55px')
     expect(cssRule('.tab')?.get('opacity')).toBe('0.82')
     expect(cssRule('.tabSelected')?.get('opacity')).toBe('1')

@@ -51,11 +51,16 @@ it('reserves bottom content height without remounting it on main-panel navigatio
           bottom: viewportHeight - height,
         })
         const chrome = { top: caption, height: viewportHeight - caption - height, bottom: viewportHeight - height }
+        const belowTabs = {
+          top: caption + stripHeight,
+          height: viewportHeight - caption - stripHeight - height,
+          bottom: viewportHeight - height,
+        }
         expect(result.sidebar).toEqual(page.viewportSize()!.width < 768
           ? { top: 0, height: viewportHeight, bottom: viewportHeight } : chrome)
-        expect(result.rightbar).toEqual(chrome)
+        expect(result.rightbar).toEqual(belowTabs)
         expect(result.overlay).toEqual({ top: 0, height: viewportHeight, bottom: viewportHeight })
-        for (const handle of result.handles) expect(handle).toEqual(chrome)
+        for (const handle of result.handles) expect(handle).toEqual(belowTabs)
         expect(result.pageHeight).toBe(viewportHeight)
         return result
       }

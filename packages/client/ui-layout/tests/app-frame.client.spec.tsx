@@ -246,28 +246,33 @@ describe('AppFrame', () => {
     expect(overlay?.previousElementSibling?.contains(getByTestId('main-content'))).toBe(true)
   })
 
-  it('mounts the main.tabs strip above the selected main panel in the center column', () => {
-    const { getByTestId, slotCalls } = mountFrame()
+  // spec: docs/plans/session-tabs-management.md (Г6)
+  it('mounts the main.tabs strip directly in the frame first row, outside the center column', () => {
+    const { getByTestId, slotCalls, frame } = mountFrame()
     expect(slotCalls.find(c => c.key === 'main.tabs')).toEqual({
       key: 'main.tabs', props: {}, options: undefined,
     })
-    const tabs = getByTestId('main.tabs-content').closest('[data-main-tabs]')
+    const tabs = getByTestId('main.tabs-content').closest<HTMLElement>('[data-main-tabs]')
     const main = getByTestId('main-content')
-    expect(tabs).not.toBeNull()
-    expect(tabs?.nextElementSibling?.contains(main)).toBe(true)
+    if (tabs === null) throw new Error('main.tabs seat is missing')
+    const center = getByTestId('main.sessions-content').closest('[data-main-sessions]')?.parentElement
+    expect(tabs.parentElement).toBe(frame)
+    expect(center?.contains(tabs)).toBe(false)
+    expect(center?.contains(main)).toBe(true)
+    expect(tabs.nextElementSibling?.contains(main)).toBe(true)
     // The strip stays outside every main-panel choice, so it renders on global pages too.
-    expect(tabs?.parentElement?.contains(getByTestId('main.sessions-content'))).toBe(true)
+    expect(tabs.parentElement?.contains(getByTestId('main.sessions-content'))).toBe(true)
   })
 
   it('keeps the main.tabs strip mounted above plugin and task global panels', () => {
-    const { instance, getByTestId } = mountFrame()
+    const { instance, getByTestId, frame } = mountFrame()
     const tabs = getByTestId('main.tabs-content')
     for (const panelId of ['plugins', 'schedules'] as MainPanelId[]) {
       act(() => { instance.actions.selectPanel(panelId) })
       expect(getByTestId('main-content').getAttribute('data-entry-key')).toBe(panelId)
       expect(getByTestId('main.tabs-content')).toBe(tabs)
       const seat = tabs.closest('[data-main-tabs]')
-      expect(seat?.parentElement?.contains(getByTestId('main-content'))).toBe(true)
+      expect(seat?.parentElement).toBe(frame)
       expect(seat?.nextElementSibling?.contains(getByTestId('main-content'))).toBe(true)
     }
   })
@@ -843,10 +848,12 @@ describe('sidebar drawer', () => {
     const { frame, instance, sidebarOwner, getByTestId } = mountFrame()
     const sidebar = getByTestId('sidebar-content')
     const main = getByTestId('main-content')
+    const tabs = frame.querySelector('[data-main-tabs]')
     const leading = getByTestId('shell.leading-content')
     expect(tracks(frame)).toEqual([0, 0])
     expect(sidebarOwner()).toEqual({ collapsed: true, width: 280, drawer: true, animating: false })
     expect(sidebar.parentElement?.hasAttribute('inert')).toBe(true)
+    expect(tabs?.hasAttribute('inert')).toBe(false)
     const mask = frame.querySelector('[data-sidebar-mask]')
     expect(mask).not.toBeNull()
     fireEvent.click(mask!)
@@ -855,11 +862,13 @@ describe('sidebar drawer', () => {
     expect(tracks(frame)).toEqual([0, 0])
     expect(sidebarOwner().collapsed).toBe(false)
     expect(sidebar.parentElement?.hasAttribute('inert')).toBe(false)
+    expect(tabs?.hasAttribute('inert')).toBe(true)
     expect(main.closest('[inert]')).not.toBeNull()
     expect(leading.closest('[inert]')).not.toBeNull()
     expect(frame.querySelector('[data-side="sidebar"]')).toBeNull()
     fireEvent.click(frame.querySelector('[aria-hidden="true"]')!)
     expect(sidebarOwner().collapsed).toBe(true)
+    expect(tabs?.hasAttribute('inert')).toBe(false)
     expect(main.closest('[inert]')).toBeNull()
     expect(getByTestId('sidebar-content')).toBe(sidebar)
     expect(getByTestId('main-content')).toBe(main)

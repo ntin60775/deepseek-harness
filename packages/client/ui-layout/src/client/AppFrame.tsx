@@ -340,9 +340,9 @@ export function AppFrame({
         {...inertProps(drawer && sidebarCollapsed)}>
         {sidebar}
       </div>
+      <div className={css.mainTabs} data-main-tabs {...inertProps(drawerOpen)}>{mainTabs}</div>
       <>
         <CenterColumn inert={drawerOpen}>
-          <div className={css.mainTabs} data-main-tabs>{mainTabs}</div>
           {main}
           <div className={css.mainSessions} data-main-sessions>{renderSlot('main.sessions', {})}</div>
         </CenterColumn>

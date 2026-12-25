@@ -61,4 +61,27 @@ describe('AppFrame.module.css', () => {
   it('leaves the open drawer untransformed so fixed descendants escape its clip', () => {
     expect(rule('.frame[data-sidebar-drawer] .sidebarCol', 'transform:')).toContain('transform: none;')
   })
+
+  // spec: docs/plans/session-tabs-management.md (Г6)
+  it('places the tab strip in the first row and the columns in the second row', () => {
+    expect(rule('.frame')).toContain('grid-template-rows: auto minmax(0, 1fr) auto;')
+    expect(rule('.mainTabs')).toContain('grid-column: 2 / -1;')
+    expect(rule('.mainTabs')).toContain('grid-row: 1;')
+    expect(rule('.sidebarCol')).toContain('grid-column: 1;')
+    expect(rule('.sidebarCol')).toContain('grid-row: 1 / 3;')
+    expect(rule('.centerCol')).toContain('grid-column: 2;')
+    expect(rule('.centerCol')).toContain('grid-row: 2;')
+    expect(rule('.rightbarCol')).toContain('grid-column: 3;')
+    expect(rule('.rightbarCol')).toContain('grid-row: 2;')
+    expect(rule('.bottomRow')).toContain('grid-column: 1 / -1;')
+    expect(rule('.bottomRow')).toContain('grid-row: 3;')
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г6)
+  it('anchors both resize handles at the second row without a hardcoded first-row offset', () => {
+    const handle = rule('.handle') ?? ''
+    expect(handle).toContain('grid-area: 2 / 1 / 3 / -1;')
+    expect(handle).not.toContain('grid-area: 1 / 1 / 2 / -1')
+    expect(handle).not.toContain('60px')
+  })
 })

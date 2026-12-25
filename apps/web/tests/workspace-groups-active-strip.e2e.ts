@@ -1,14 +1,16 @@
 // Web e2e scenario: the open-session tab strip above the main area stays 60px
-// across chat, plugin, and task pages and the empty state, keeps tabs after
-// activity ends, switches Sessions without opening the session panel, and
-// closes tabs. The session panel opens without selecting a Session, and rows,
-// search, and New Session open or activate tabs. Zero model calls: seeded
-// Sessions receive Host status events.
+// with fixed 220px cards across chat, plugin, and task pages and the empty
+// state, keeps tabs after activity ends, switches Sessions without opening the
+// session panel, and closes tabs. The session panel opens without selecting a
+// Session, and rows, search, and New Session open or activate tabs. Zero model
+// calls: seeded Sessions receive Host status events.
 // spec: docs/plans/session-tabs.md (Г2, Г3)
-// invariant: the open-session tab strip is always visible at 60px above the
-// main area on conversation, plugin, and task pages, tab selection opens the
-// Session without opening the left session panel, and opening the panel leaves
-// the main Session, active tab, and open tab list unchanged.
+// spec: docs/plans/session-tabs-management.md (Г1, Г6)
+// invariant: the open-session tab strip is always visible at 60px with fixed
+// 220px cards above the main area on conversation, plugin, and task pages, tab
+// selection opens the Session without opening the left session panel, and
+// opening the panel leaves the main Session, active tab, and open tab list
+// unchanged.
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -155,7 +157,7 @@ describe('web e2e: open-session tab strip across main pages', () => {
     expect([...insertionOrder].sort()).toEqual([FIRST, SECOND].sort())
     expect(await stripHeight()).toBe(60)
     const cardBox = await page.locator(`[data-active-tab][data-session-id="${SECOND}"]`).boundingBox()
-    expect(Math.round(cardBox?.width ?? 0)).toBe(244)
+    expect(Math.round(cardBox?.width ?? 0)).toBe(220)
     expect(Math.round(cardBox?.height ?? 0)).toBe(55)
     const dotBox = await page.locator(`[data-active-tab][data-session-id="${SECOND}"] [data-status]`).boundingBox()
     expect(Math.round(dotBox?.width ?? 0)).toBe(10)
@@ -166,7 +168,7 @@ describe('web e2e: open-session tab strip across main pages', () => {
     })
     expect(stripPadding).toEqual({ top: '2px', bottom: '2px' })
 
-    // A long title must not stretch a fixed 244px card at narrow width: the
+    // A long title must not stretch a fixed 220px card at narrow width: the
     // title truncates inside the card and never overlaps its close button.
     const originalViewport = page.viewportSize()
     await scaffold.ctx.sessionController.rename({
@@ -180,7 +182,7 @@ describe('web e2e: open-session tab strip across main pages', () => {
     await page.setViewportSize({ width: 640, height: 1000 })
     await expect.poll(async () =>
       Math.round((await page.locator(`[data-active-tab][data-session-id="${FIRST}"]`).boundingBox())?.width ?? 0),
-    { timeout: 10_000 }).toBe(244)
+    { timeout: 10_000 }).toBe(220)
     const longTitle = page.locator(
       `[data-active-tab][data-session-id="${FIRST}"] [data-tab-main] > span:first-child > span:not([data-status])`,
     )

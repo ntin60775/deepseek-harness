@@ -249,7 +249,8 @@ describe('WorkspaceBrowser.module.css list', () => {
   })
 
   // spec: docs/plans/session-tabs.md (Г3)
-  it('keeps the open-session tab strip at 60px with a horizontally scrollable 244px card row', () => {
+  // spec: docs/plans/session-tabs-management.md (Г1)
+  it('keeps the open-session tab strip at 60px with a horizontally scrollable 220px card row', () => {
     expect(declarationsFrom(activeTabsCss, '.strip')?.get('height')).toBe('60px')
     expect(declarationsFrom(activeTabsCss, '.strip')?.get('padding'))
       .toBe('2px 10px 2px max(12px, var(--dsh-frame-leading-clearance, 0px))')
@@ -258,7 +259,9 @@ describe('WorkspaceBrowser.module.css list', () => {
     expect(tabs?.get('overflow-x')).toBe('auto')
     expect(tabs?.get('min-width')).toBe('0')
     expect(tabs?.get('scrollbar-width')).toBe('none')
-    expect(declarationsFrom(activeTabsCss, '.tab')?.get('flex')).toBe('0 0 244px')
+    expect(declarationsFrom(activeTabsCss, '.tab')?.get('flex')).toBe('none')
+    expect(declarationsFrom(activeTabsCss, '.tab')?.get('width')).toBe('220px')
+    expect(declarationsFrom(activeTabsCss, '.tab')?.get('max-width')).toBeUndefined()
     expect(declarationsFrom(activeTabsCss, '.tab')?.get('height')).toBe('55px')
   })
 })

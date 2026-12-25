@@ -28,9 +28,9 @@
 
 .tab {
   --gc: var(--dsw-alias-border-l3);
-  flex: 0 0 244px;
+  flex: none;
+  width: 220px;
   min-width: 0;
-  max-width: 100%;
   height: 55px;
   box-sizing: border-box;
   display: flex;

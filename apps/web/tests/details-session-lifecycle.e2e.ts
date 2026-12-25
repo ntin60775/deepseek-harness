@@ -101,6 +101,8 @@ async function sidebarSnapshot(page: Page) {
   const geometry = await appFrame(page).evaluate((frame) => {
     const panel = frame.querySelector<HTMLElement>('[data-sidebar-right-panel]')
     if (panel === null) throw new Error('Sidebar panel is not mounted')
+    const tabStrip = frame.querySelector('[data-main-tabs]')
+    const tabStripBottom = tabStrip === null ? 0 : tabStrip.getBoundingClientRect().bottom
     const expanded = panel.hasAttribute('data-sidebar-right-open')
     const rect = panel.getBoundingClientRect()
     const style = getComputedStyle(panel)
@@ -113,8 +115,9 @@ async function sidebarSnapshot(page: Page) {
       mode: panel.getAttribute('data-sidebar-right-panel'),
       panelContentWidth: expanded ? Math.round(Number.parseFloat(style.width)) : 0,
       panelOuterWidth: expanded ? Math.round(rect.width) : 0,
-      coversViewport: expanded && rect.x === -1 && rect.y === 0
-        && Math.round(rect.width) === window.innerWidth + 1 && Math.round(rect.height) === window.innerHeight,
+      coversViewport: expanded && rect.x === -1 && Math.round(rect.y) === Math.round(tabStripBottom)
+        && Math.round(rect.width) === window.innerWidth + 1
+        && Math.round(rect.height) === Math.round(window.innerHeight - tabStripBottom),
       resizeHandleWidth: handle === null ? 0 : Math.round(handle.getBoundingClientRect().width),
       expandedDirectories: [...panel.querySelectorAll('[data-files-entry="directory"] button[aria-expanded="true"]')]
         .map(button => button.textContent?.trim()),
