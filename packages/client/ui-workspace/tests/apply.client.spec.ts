@@ -490,7 +490,7 @@ describe('ui-workspace apply', () => {
     const rowToastEntry = entry(b.slots, 'shell.overlay', 'workspace.row-toast')
     expect(rowToastEntry.store).toBeUndefined()
     expect(b.slots.entries('workspace.toast').map(row => row.options.key)).toEqual([
-      'readingFailed',
+      'readingFailed', 'archiveFailed',
       'sessionIdCopied', 'sessionIdCopyFailed', 'pinFailed', 'unpinFailed', 'groupFailed',
       'sessionRenameFailed', 'workspaceRenameFailed', 'archivedNotOpenable',
       'defaultWorkspaceFailed', 'shortcutForkFailed', 'createFailed', 'forkRequiresOpen', 'archived', 'stoppedAndArchived',
@@ -701,7 +701,8 @@ describe('ui-workspace apply', () => {
     expect(view.getSnapshot().sessionOrderByAccount).toEqual({})
   })
 
-  it('archives through the navigation service and raises the archived notice; Host rejections are console diagnostics', async () => {
+  // spec: docs/plans/session-tabs-management.md (Г2)
+  it('archives through the navigation service and raises the archived notice or the archive-failure notice', async () => {
     const b = await bench()
     declare(b.slots, 'sidebar.workspaces', 'main.sessions', 'shell.overlay')
     await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
@@ -730,13 +731,58 @@ describe('ui-workspace apply', () => {
     try {
       archive.archiveSession(sid('two'))
       await vi.waitFor(() => { expect(warn).toHaveBeenCalledWith('session archive rejected:', archiveRejection) })
+      await vi.waitFor(() => { expect(toast.hooks.toast.getSnapshot()).toMatchObject({ kind: 'archiveFailed' }) })
       archive.unarchiveSession(sid('two'))
       await vi.waitFor(() => { expect(warn).toHaveBeenCalledWith('session unarchive rejected:', unarchiveRejection) })
     } finally {
       warn.mockRestore()
     }
-    // A rejected archive raises no notice.
-    expect(toast.hooks.toast.getSnapshot()).toEqual({ kind: 'archived', sessionId: 'one', seq: 1 })
+    expect(toast.hooks.toast.getSnapshot()).toMatchObject({ kind: 'archiveFailed' })
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г2)
+  it('reports archive failure from the tab card and the session panel while keeping the tab open', async () => {
+    const b = await bench()
+    b.setWorkspaces(workspaceState([workspace('w', ['one'])]))
+    b.setSessions(sessionState([summary('one', 1)]))
+    declare(b.slots, 'sidebar.workspaces', 'main.tabs', 'main.sessions', 'shell.overlay')
+    await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
+    onTestFinished(() => b.ctx.fiber.dispose())
+    await settled()
+    const tabs = faceOf(b.slots.entries('main.tabs')[0]!) as ActiveTabsInjected
+    const row = faceOf(entry(b.slots, ROW_ACTION, 'archive')) as ArchiveSessionInjected
+    const dialog = faceOf(entry(b.slots, 'shell.overlay', 'workspace.session-delete')) as SessionDeleteConfirmInjected
+    const toast = faceOf(entry(b.slots, 'shell.overlay', 'workspace.row-toast')) as RowToastInjected
+    const archiveSession = vi.spyOn(b.ctx.uiWorkspace, 'archiveSession').mockRejectedValue(new Error('wire down'))
+    const startSession = vi.spyOn(b.ctx.uiWorkspace, 'startSession').mockImplementation(() => undefined)
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      tabs.openSession(sid('one'))
+      const openAfterSelecting = tabs.hooks.openTabs.getSnapshot()
+      expect(openAfterSelecting).toContain('one')
+
+      tabs.archiveSession(sid('one'))
+      await vi.waitFor(() => {
+        expect(toast.hooks.toast.getSnapshot()).toMatchObject({ kind: 'archiveFailed' })
+      })
+      expect(archiveSession).toHaveBeenLastCalledWith('one')
+      expect(tabs.hooks.openTabs.getSnapshot()).toEqual(openAfterSelecting)
+      expect(warn).toHaveBeenCalledWith('session archive rejected:', expect.any(Error))
+
+      row.archiveSession(sid('one'))
+      await vi.waitFor(() => {
+        expect(toast.hooks.toast.getSnapshot()).toMatchObject({ kind: 'archiveFailed', seq: 2 })
+      })
+      expect(tabs.hooks.openTabs.getSnapshot()).toEqual(openAfterSelecting)
+
+      tabs.requestDeleteSession(sid('one'), 'One session')
+      expect(dialog.hooks.deleteRequest.getSnapshot()).toEqual({ sessionId: sid('one'), displayTitle: 'One session' })
+      tabs.startSession()
+      expect(startSession).toHaveBeenCalledTimes(1)
+      expect(startSession).toHaveBeenLastCalledWith(undefined)
+    } finally {
+      warn.mockRestore()
+    }
   })
 
   it('turns the Host\'s running-work refusal into the stop-and-archive confirmation, which archives with stopActivity', async () => {

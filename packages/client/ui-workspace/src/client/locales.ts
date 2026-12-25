@@ -171,6 +171,7 @@ export const zh = {
   'menu.markRead': '标为已读',
   'menu.markUnread': '标为未读',
   'toast.readingFailed': '未能确认阅读状态，请重试',
+  'toast.archiveFailed': '归档失败，请稍后重试',
   'hover.created': '创建于 {time}',
   'hover.copied': '已复制',
   'date.ymd': '{y}年{m}月{d}日',
@@ -185,6 +186,10 @@ export const zh = {
   'tab.empty': '没有打开的会话',
   'tab.close': '关闭会话 {title}',
   'tab.updated': '更新于 {t}',
+  'tab.menu': '所有打开的标签',
+  'tab.new': '新会话',
+  'tab.scrollLeft': '向左滚动标签',
+  'tab.scrollRight': '向右滚动标签',
 } satisfies Record<string, string>
 
 /** The workspace namespace key union. */
@@ -357,6 +362,7 @@ export const en = {
   'menu.markRead': 'Mark as read',
   'menu.markUnread': 'Mark as unread',
   'toast.readingFailed': 'Could not confirm reading state. Try again.',
+  'toast.archiveFailed': 'Archive failed. Try again later.',
   'hover.created': 'Created {time}',
   'hover.copied': 'Copied',
   'date.ymd': '{y}-{m}-{d}',
@@ -371,6 +377,10 @@ export const en = {
   'tab.empty': 'No open sessions',
   'tab.close': 'Close session {title}',
   'tab.updated': 'Updated {t}',
+  'tab.menu': 'All open tabs',
+  'tab.new': 'New session',
+  'tab.scrollLeft': 'Scroll tabs left',
+  'tab.scrollRight': 'Scroll tabs right',
 } satisfies Record<WorkspaceKey, string>
 
 /** Japanese copy, checked against the English keys. */
@@ -540,6 +550,7 @@ export const ja = {
   'menu.markRead': '既読にする',
   'menu.markUnread': '未読にする',
   'toast.readingFailed': '既読状態を確認できませんでした。再試行してください。',
+  'toast.archiveFailed': 'アーカイブに失敗しました。後でもう一度お試しください。',
   'hover.created': '作成日時 {time}',
   'hover.copied': 'コピーしました',
   'date.ymd': '{y}-{m}-{d}',
@@ -554,6 +565,10 @@ export const ja = {
   'tab.empty': '開いているセッションはありません',
   'tab.close': 'セッション「{title}」を閉じる',
   'tab.updated': '更新 {t}',
+  'tab.menu': 'すべての開いているタブ',
+  'tab.new': '新しいセッション',
+  'tab.scrollLeft': 'タブを左にスクロール',
+  'tab.scrollRight': 'タブを右にスクロール',
 } satisfies Record<keyof typeof en, string>
 
 /** Spanish dictionary, checked against the English keys. */
@@ -723,6 +738,7 @@ export const es = {
   'menu.markRead': 'Marcar como leído',
   'menu.markUnread': 'Marcar como no leído',
   'toast.readingFailed': 'No se pudo confirmar el estado de lectura. Inténtalo de nuevo.',
+  'toast.archiveFailed': 'No se pudo archivar. Inténtalo de nuevo más tarde.',
   'hover.created': 'Creado {time}',
   'hover.copied': 'Copiado',
   'date.ymd': '{y}-{m}-{d}',
@@ -737,6 +753,10 @@ export const es = {
   'tab.empty': 'No hay sesiones abiertas',
   'tab.close': 'Cerrar sesión {title}',
   'tab.updated': 'Actualizado {t}',
+  'tab.menu': 'Todas las pestañas abiertas',
+  'tab.new': 'Nueva sesión',
+  'tab.scrollLeft': 'Desplazar pestañas a la izquierda',
+  'tab.scrollRight': 'Desplazar pestañas a la derecha',
 } satisfies Record<keyof typeof en, string>
 
 /** French dictionary, checked against the English keys. */
@@ -906,6 +926,7 @@ export const fr = {
   'menu.markRead': 'Marquer comme lu',
   'menu.markUnread': 'Marquer comme non lu',
   'toast.readingFailed': 'Impossible de confirmer le statut de lecture. Réessayez.',
+  'toast.archiveFailed': 'L’archivage a échoué. Réessayez plus tard.',
   'hover.created': 'Créé {time}',
   'hover.copied': 'Copié',
   'date.ymd': '{y}-{m}-{d}',
@@ -920,6 +941,10 @@ export const fr = {
   'tab.empty': 'Aucune session ouverte',
   'tab.close': 'Fermer la session {title}',
   'tab.updated': 'Mis à jour {t}',
+  'tab.menu': 'Tous les onglets ouverts',
+  'tab.new': 'Nouvelle séance',
+  'tab.scrollLeft': 'Faire défiler les onglets vers la gauche',
+  'tab.scrollRight': 'Faire défiler les onglets vers la droite',
 } satisfies Record<keyof typeof en, string>
 
 /** German dictionary, checked against the English keys. */
@@ -1089,6 +1114,7 @@ export const de = {
   'menu.markRead': 'Als gelesen markieren',
   'menu.markUnread': 'Als ungelesen markieren',
   'toast.readingFailed': 'Der Lesestatus konnte nicht bestätigt werden. Versuche es erneut.',
+  'toast.archiveFailed': 'Archivieren fehlgeschlagen. Versuchen Sie es später erneut.',
   'hover.created': 'Erstellt {time}',
   'hover.copied': 'Kopiert',
   'date.ymd': '{y}-{m}-{d}',
@@ -1103,6 +1129,10 @@ export const de = {
   'tab.empty': 'Keine geöffneten Sitzungen',
   'tab.close': 'Sitzung {title} schließen',
   'tab.updated': 'Aktualisiert {t}',
+  'tab.menu': 'Alle geöffneten Tabs',
+  'tab.new': 'Neue Sitzung',
+  'tab.scrollLeft': 'Tabs nach links scrollen',
+  'tab.scrollRight': 'Tabs nach rechts scrollen',
 } satisfies Record<keyof typeof en, string>
 
 /** Russian dictionary, checked against the English keys. */
@@ -1272,6 +1302,7 @@ export const ru = {
   'menu.markRead': 'Отметить как прочитанное',
   'menu.markUnread': 'Отметить как непрочитанное',
   'toast.readingFailed': 'Не удалось подтвердить статус прочтения. Повторите попытку.',
+  'toast.archiveFailed': 'Не удалось архивировать сессию. Повторите попытку позже.',
   'hover.created': 'Создано {time}',
   'hover.copied': 'Скопировано',
   'date.ymd': '{y}-{m}-{d}',
@@ -1286,6 +1317,10 @@ export const ru = {
   'tab.empty': 'Нет открытых сессий',
   'tab.close': 'Закрыть сессию {title}',
   'tab.updated': 'обновлено {t}',
+  'tab.menu': 'Все открытые вкладки',
+  'tab.new': 'Новая сессия',
+  'tab.scrollLeft': 'Прокрутить вкладки влево',
+  'tab.scrollRight': 'Прокрутить вкладки вправо',
 } satisfies Record<keyof typeof en, string>
 
 /** Portuguese dictionary, checked against the English keys. */
@@ -1455,6 +1490,7 @@ export const pt = {
   'menu.markRead': 'Marcar como lido',
   'menu.markUnread': 'Marcar como não lido',
   'toast.readingFailed': 'Não foi possível confirmar o estado de leitura. Tente novamente.',
+  'toast.archiveFailed': 'Não foi possível arquivar. Tente novamente mais tarde.',
   'hover.created': 'Criado {time}',
   'hover.copied': 'Copiado',
   'date.ymd': '{y}-{m}-{d}',
@@ -1469,4 +1505,8 @@ export const pt = {
   'tab.empty': 'Nenhuma sessão aberta',
   'tab.close': 'Fechar sessão {title}',
   'tab.updated': 'Atualizado {t}',
+  'tab.menu': 'Todas as abas abertas',
+  'tab.new': 'Nova sessão',
+  'tab.scrollLeft': 'Rolar abas para a esquerda',
+  'tab.scrollRight': 'Rolar abas para a direita',
 } satisfies Record<keyof typeof en, string>

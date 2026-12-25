@@ -31,6 +31,11 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
   const rightPanel = () => page.locator('[data-rightbar-col] [data-sidebar-right-panel]')
   const rightPanelOpen = () => page.locator('[data-rightbar-col] [data-sidebar-right-open]')
   const sessionPanel = () => page.locator('[data-workspace-session-panel]')
+  const tabsScroll = () => page.locator('[data-active-tabs]')
+  const scrollLeftButton = () => strip().getByRole('button', { name: 'Scroll tabs left', exact: true })
+  const scrollRightButton = () => strip().getByRole('button', { name: 'Scroll tabs right', exact: true })
+  const allTabsButton = () => strip().getByRole('button', { name: 'All open tabs', exact: true })
+  const newSessionButton = () => strip().getByRole('button', { name: 'New session', exact: true })
 
   async function closeSessionPanel(): Promise<void> {
     if (await sessionPanel().count() === 0) return
@@ -288,4 +293,222 @@ describe('web e2e: session tab strip layout and right-panel placement', () => {
     await page.setViewportSize({ width: 1440, height: 1000 })
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
+
+  it('reveals card actions on hover and keyboard focus while keeping the space title clear, and omits them on the blank card', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-card-actions'))
+    await resetPanels()
+    const target = page.locator('[data-active-tab]:not([data-selected]):has([data-tab-actions])').first()
+    await target.hover()
+    const hovered = await target.evaluate((card) => {
+      const main = card.querySelector('[data-tab-main]')
+      const actions = card.querySelector('[data-tab-actions]')
+      const meta = main?.children[1]
+      const space = meta?.children[0]
+      const time = meta?.children[2]
+      if (!(main instanceof HTMLElement) || !(actions instanceof HTMLElement)
+        || !(space instanceof HTMLElement) || !(time instanceof HTMLElement)) return null
+      const actionsRect = actions.getBoundingClientRect()
+      const spaceRect = space.getBoundingClientRect()
+      return {
+        visibility: getComputedStyle(actions).visibility,
+        spaceRight: spaceRect.right,
+        actionsLeft: actionsRect.left,
+        spaceWidth: spaceRect.width,
+        timeVisibility: getComputedStyle(time).visibility,
+      }
+    })
+    expect(hovered).not.toBeNull()
+    expect(hovered?.visibility).toBe('visible')
+    expect(hovered?.timeVisibility).toBe('hidden')
+    expect(hovered?.spaceWidth).toBeGreaterThanOrEqual(130)
+    expect(hovered?.spaceRight ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(hovered?.actionsLeft ?? 0)
+
+    await page.mouse.move(0, 0)
+    const main = target.locator('[data-tab-main]')
+    await main.focus()
+    await page.keyboard.press('ArrowRight')
+    const focused = await page.evaluate(() => {
+      const active = document.activeElement
+      if (!(active instanceof HTMLElement) || !active.hasAttribute('data-tab-main')) return null
+      const card = active.closest('[data-active-tab]')
+      const actions = card?.querySelector('[data-tab-actions]')
+      const meta = active.children[1]
+      const space = meta?.children[0]
+      const time = meta?.children[2]
+      if (!(card instanceof HTMLElement) || !(actions instanceof HTMLElement)
+        || !(space instanceof HTMLElement) || !(time instanceof HTMLElement)) return null
+      const actionsRect = actions.getBoundingClientRect()
+      const spaceRect = space.getBoundingClientRect()
+      return {
+        focusedMain: document.activeElement === active,
+        focusWithin: card.matches(':focus-within'),
+        visibility: getComputedStyle(actions).visibility,
+        spaceRight: spaceRect.right,
+        actionsLeft: actionsRect.left,
+        spaceWidth: spaceRect.width,
+        timeVisibility: getComputedStyle(time).visibility,
+      }
+    })
+    expect(focused).not.toBeNull()
+    expect(focused?.focusedMain).toBe(true)
+    expect(focused?.focusWithin).toBe(true)
+    expect(focused?.visibility).toBe('visible')
+    expect(focused?.timeVisibility).toBe('hidden')
+    expect(focused?.spaceWidth).toBeGreaterThanOrEqual(130)
+    expect(focused?.spaceRight ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(focused?.actionsLeft ?? 0)
+
+    const blankCards = page.locator('[data-active-tab]:not(:has([data-tab-actions]))')
+    await expect.poll(() => blankCards.count(), { timeout: 10_000 }).toBe(1)
+    expect(await blankCards.locator('[data-tab-main]').innerText()).toContain('New session')
+    expect(tripwire.pageErrors).toEqual([])
+  }, 60_000)
+
+  it('pages and wheels the tab strip, selects a hidden tab from the menu, and starts a blank session from plus', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-overflow'))
+    await resetPanels()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    try {
+      const scroller = tabsScroll()
+      const geometry = await scroller.evaluate(element => ({
+        scrollLeft: element.scrollLeft,
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      }))
+      expect(geometry.scrollWidth).toBeGreaterThan(geometry.clientWidth)
+      const stripBox = await strip().boundingBox()
+      const menuBox = await allTabsButton().boundingBox()
+      const plusBox = await newSessionButton().boundingBox()
+      expect((menuBox?.x ?? Number.POSITIVE_INFINITY) + (menuBox?.width ?? 0))
+        .toBeLessThanOrEqual((stripBox?.x ?? 0) + (stripBox?.width ?? 0) + 1)
+      expect((plusBox?.x ?? Number.POSITIVE_INFINITY) + (plusBox?.width ?? 0))
+        .toBeLessThanOrEqual((stripBox?.x ?? 0) + (stripBox?.width ?? 0) + 1)
+
+      await scroller.evaluate((element) => { element.scrollLeft = 0 })
+      await expect.poll(() => scroller.evaluate(element => element.scrollLeft), { timeout: 10_000 }).toBe(0)
+      await scrollRightButton().click()
+      await expect.poll(() => scroller.evaluate(element => element.scrollLeft), { timeout: 10_000 }).toBeGreaterThan(0)
+      const afterRight = await scroller.evaluate(element => element.scrollLeft)
+      await scrollLeftButton().click()
+      await expect.poll(() => scroller.evaluate(element => element.scrollLeft), { timeout: 10_000 })
+        .toBeLessThan(afterRight)
+
+      const box = await scroller.boundingBox()
+      const chatScrollTop = await page.locator('[data-conversation-scroll]').first().evaluate(element => element.scrollTop)
+      await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2)
+      const beforeWheel = await scroller.evaluate(element => element.scrollLeft)
+      await page.mouse.wheel(0, 240)
+      await expect.poll(() => scroller.evaluate(element => element.scrollLeft), { timeout: 10_000 })
+        .not.toBe(beforeWheel)
+      expect(await page.locator('[data-conversation-scroll]').first().evaluate(element => element.scrollTop))
+        .toBe(chatScrollTop)
+
+      const firstId = await cards().first().getAttribute('data-session-id')
+      expect(firstId).not.toBeNull()
+      await scroller.evaluate((element) => { element.scrollLeft = element.scrollWidth })
+      await expect.poll(() => scroller.evaluate(element => element.scrollLeft), { timeout: 10_000 })
+        .toBeGreaterThan(0)
+      const firstVisible = await page.locator(`[data-active-tab][data-session-id="${firstId}"]`).evaluate((card) => {
+        const scrollerElement = card.closest('[data-active-tabs]')
+        if (!(scrollerElement instanceof HTMLElement)) return false
+        const cardRect = card.getBoundingClientRect()
+        const scrollerRect = scrollerElement.getBoundingClientRect()
+        return cardRect.left >= scrollerRect.left - 1 && cardRect.right <= scrollerRect.right + 1
+      })
+      expect(firstVisible).toBe(false)
+
+      await allTabsButton().click()
+      const menu = page.locator('[role="menu"]')
+      await menu.waitFor({ timeout: 10_000 })
+      const firstItem = menu.getByRole('menuitem').first()
+      await firstItem.click()
+      await expect.poll(() => page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id'), { timeout: 10_000 })
+        .toBe(firstId)
+      await expect.poll(async () => await page.locator(`[data-active-tab][data-session-id="${firstId}"]`).evaluate((card) => {
+        const scrollerElement = card.closest('[data-active-tabs]')
+        if (!(scrollerElement instanceof HTMLElement)) return false
+        const cardRect = card.getBoundingClientRect()
+        const scrollerRect = scrollerElement.getBoundingClientRect()
+        return cardRect.left >= scrollerRect.left - 1 && cardRect.right <= scrollerRect.right + 1
+      }), { timeout: 10_000 }).toBe(true)
+
+      const seededTarget = page.locator(`[data-active-tab][data-session-id="${SEEDED[0]}"]`)
+      await seededTarget.locator('[data-tab-main]').click()
+      await expect.poll(() => page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id'), { timeout: 10_000 })
+        .toBe(SEEDED[0])
+      expect(await seededTarget.getAttribute('data-space-id')).toBe(workspaceId)
+      await newSessionButton().click()
+      await expect.poll(async () => await page.locator('[data-active-tab][data-selected]').evaluate(card => ({
+        title: card.querySelector('[data-tab-main]')?.textContent ?? '',
+        space: card.getAttribute('data-space-id'),
+      })), { timeout: 15_000 }).toMatchObject({ space: workspaceId })
+      await expect.poll(async () => await page.locator('[data-active-tab][data-selected]')
+        .evaluate(card => card.querySelector('[data-tab-main]')?.textContent ?? ''), { timeout: 15_000 })
+        .toContain('New session')
+    } finally {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+    }
+    expect(tripwire.pageErrors).toEqual([])
+  }, 120_000)
+
+  it('archives a background tab without changing the main session and confirms deletion before removing its tab', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-archive-delete'))
+    await resetPanels()
+    const mainBefore = await page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')
+    expect(mainBefore).not.toBeNull()
+
+    const archived = page.locator(`[data-active-tab][data-session-id="${SEEDED[0]}"]`)
+    await archived.hover()
+    await archived.getByRole('button', { name: 'Archive', exact: true }).click()
+    await expect.poll(() => archived.count(), { timeout: 15_000 }).toBe(0)
+    expect(await page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')).toBe(mainBefore)
+
+    const doomedId = SEEDED[1]
+    const doomed = page.locator(`[data-active-tab][data-session-id="${doomedId}"]`)
+    await doomed.hover()
+    await doomed.getByRole('button', { name: 'Delete session', exact: true }).click()
+    const dialog = page.locator('[role="dialog"]')
+    await dialog.waitFor({ timeout: 10_000 })
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect.poll(() => dialog.count(), { timeout: 10_000 }).toBe(0)
+    await expect.poll(() => doomed.count(), { timeout: 10_000 }).toBe(1)
+    await page.locator(`[data-groups-scroll] [data-space-id="${workspaceId}"]`).first().click()
+    await sessionPanel().waitFor({ timeout: 15_000 })
+    await expect.poll(() => sessionPanel().locator(`[data-row-key="session:${doomedId}"]`).count(), { timeout: 10_000 })
+      .toBe(1)
+    await closeSessionPanel()
+
+    await doomed.hover()
+    await doomed.getByRole('button', { name: 'Delete session', exact: true }).click()
+    await dialog.waitFor({ timeout: 10_000 })
+    await dialog.getByRole('button', { name: 'Delete session', exact: true }).click()
+    await expect.poll(() => doomed.count(), { timeout: 15_000 }).toBe(0)
+    await expect.poll(() => dialog.count(), { timeout: 10_000 }).toBe(0)
+    expect(await page.locator('[data-active-tab][data-selected]').getAttribute('data-session-id')).toBe(mainBefore)
+    expect(tripwire.pageErrors).toEqual([])
+  }, 120_000)
+
+  it('accepts real clicks on the fixed strip controls while the right panel is open', async () => {
+    onTestFailed(() => saveFailureShot(page, 'web-e2e-session-tabs-controls-right-panel'))
+    await resetPanels()
+    await ensureRightPanelMode('push')
+    await allTabsButton().click()
+    await page.locator('[role="menu"]').waitFor({ timeout: 10_000 })
+    await page.keyboard.press('Escape')
+    await expect.poll(() => page.locator('[role="menu"]').count(), { timeout: 10_000 }).toBe(0)
+    await ensureRightPanelMode('fullscreen')
+    await allTabsButton().click()
+    await page.locator('[role="menu"]').waitFor({ timeout: 10_000 })
+    await page.keyboard.press('Escape')
+    await expect.poll(() => page.locator('[role="menu"]').count(), { timeout: 10_000 }).toBe(0)
+    await newSessionButton().click()
+    await expect.poll(async () => await page.locator('[data-active-tab][data-selected]').evaluate(card => ({
+      title: card.querySelector('[data-tab-main]')?.textContent ?? '',
+      space: card.getAttribute('data-space-id'),
+    })), { timeout: 15_000 }).toMatchObject({ space: workspaceId })
+    await expect.poll(async () => await page.locator('[data-active-tab][data-selected]')
+      .evaluate(card => card.querySelector('[data-tab-main]')?.textContent ?? ''), { timeout: 15_000 })
+      .toContain('New session')
+    await closeRightPanel()
+    expect(tripwire.pageErrors).toEqual([])
+  }, 120_000)
 })

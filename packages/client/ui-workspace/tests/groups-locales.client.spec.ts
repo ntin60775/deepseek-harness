@@ -11,6 +11,7 @@ const NEW_KEYS = [
   'group.drag', 'group.empty', 'group.ungroupedEmpty', 'group.activeSessions', 'group.sessionCount', 'group.renameHint',
   'group.moveTo', 'panel.aria', 'panel.close', 'panel.empty', 'panel.noMatches', 'toast.groupFailed',
   'status.waitingInput', 'tab.aria', 'tab.updated', 'tab.empty', 'tab.close',
+  'tab.menu', 'tab.new', 'tab.scrollLeft', 'tab.scrollRight', 'toast.archiveFailed',
   'search.error',
 ] as const
 
@@ -90,6 +91,24 @@ describe('workspace group and panel dictionaries', () => {
       expect(ru[localeKey]).toMatch(/сесси/)
       expect(ru[localeKey]).not.toMatch(/сеанс/i)
       expect(en[localeKey]).toMatch(/session/i)
+    }
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г3, Г7)
+  it('ships the overflow controls, new-session button, and archive-failure notice in all eight dictionaries', () => {
+    for (const [language, dictionary] of Object.entries(dictionaries)) {
+      for (const key of ['tab.menu', 'tab.new', 'tab.scrollLeft', 'tab.scrollRight', 'toast.archiveFailed'] as const) {
+        expect(dictionary[key], `${language} ${key}`).toBeTruthy()
+      }
+    }
+    expect(en['tab.menu']).toBe('All open tabs')
+    expect(en['tab.new']).toBe('New session')
+    expect(en['tab.scrollLeft']).toBe('Scroll tabs left')
+    expect(en['tab.scrollRight']).toBe('Scroll tabs right')
+    expect(en['toast.archiveFailed']).toBe('Archive failed. Try again later.')
+    for (const key of ['toast.archiveFailed', 'tab.new'] as const) {
+      expect(ru[key]).toMatch(/сесси/)
+      expect(ru[key]).not.toMatch(/сеанс/i)
     }
   })
 

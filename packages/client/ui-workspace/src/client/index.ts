@@ -316,6 +316,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
         const activity = activeSessionRefusal(reason)
         if (activity === undefined) {
           console.warn('session archive rejected:', reason)
+          notify({ kind: 'archiveFailed' })
           return
         }
         const displayTitle = sessions.list.getSnapshot().byId[sessionId]?.displayTitle ?? sessionId
@@ -565,6 +566,9 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     openSession,
     selectSessionSpace,
     closeTab: (sessionId) => { uiWorkspace.closeTab(sessionId) },
+    archiveSession: archiveInjected().archiveSession,
+    requestDeleteSession: deleteInjected().requestDeleteSession,
+    startSession: (workspaceId) => { uiWorkspace.startSession(workspaceId) },
   })
   ctx.slots.inject('main.tabs', () => ctx.slots.register({
     name: 'main.tabs',

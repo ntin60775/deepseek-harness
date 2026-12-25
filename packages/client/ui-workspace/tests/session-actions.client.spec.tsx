@@ -532,6 +532,13 @@ describe('RowActionToast', () => {
     expect(screen.getByRole('alert').textContent).toBe(translate('toast.readingFailed'))
   })
 
+  // spec: docs/plans/session-tabs-management.md (Г2)
+  it.each([t, tEn])('reports a failed archive as a warning notice', async (translate) => {
+    const { notify } = await toastSurface(undefined, translate)
+    notify({ kind: 'archiveFailed' })
+    expect(screen.getByRole('alert').textContent).toBe(translate('toast.archiveFailed'))
+  })
+
   it.each([t, tEn])('reports clipboard success and failure through the global toast', async (translate) => {
     const { notify } = await toastSurface(undefined, translate)
     notify({ kind: 'sessionIdCopied' })

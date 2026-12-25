@@ -14,6 +14,7 @@ import { resolve } from 'node:path'
 import { contextMenuHook, responsiveHooks, themeHooks, allowAllAccess, bindSnapshotSelector, makeTranslate } from '@deepseek-ai/dsh-client-test-runtime'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { GlobalStandardProps } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { ContextMenuTarget, MenuPoint } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { SessionListState, SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
@@ -37,7 +38,11 @@ const sid = (id: string) => id as SessionId
 const wid = (id: string) => id as WorkspaceId
 const gid = (id: string) => id as GroupId
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 beforeEach(() => { localStorage.clear() })
 
 const summary = (id: string, updatedAt: number, overrides: Partial<SessionSummary> = {}): SessionSummary => ({
@@ -84,6 +89,9 @@ function mount(options: {
   openTabs?: readonly string[]
   phase?: SessionListState['phase']
   translate?: ActiveTabsProps['t']
+  menuAvailable?: boolean
+  contextMenuOpen?: (target: ContextMenuTarget, point: MenuPoint, opener?: string) => void
+  useSessionAccess?: ActiveTabsProps['useSessionAccess']
 } = {}) {
   const sessions = createSnapshotStore<SessionListState>(sessionState(options.sessions ?? [], options.phase ?? 'ready'))
   const workspaces = createSnapshotStore<WorkspaceSnapshot>(workspaceState(options.workspaces ?? [], options.archived))
@@ -93,6 +101,30 @@ function mount(options: {
   const openSession = vi.fn()
   const selectSessionSpace = vi.fn()
   const closeTab = vi.fn()
+  const archiveSession = vi.fn()
+  const requestDeleteSession = vi.fn()
+  const startSession = vi.fn()
+  const factoryCalls: {
+    name: string
+    props: { target: ContextMenuTarget; label: string; size?: string; opener?: string }
+  }[] = []
+  const renderFactorySlot = ((
+    name: string,
+    props: { target: ContextMenuTarget; label: string; size?: string; opener?: string },
+  ) => {
+    factoryCalls.push({ name, props })
+    if (name !== 'contextMenu.button' || options.menuAvailable === false) return null
+    return (
+      <button
+        type="button"
+        data-context-menu-trigger=""
+        aria-label={props.label}
+        onClick={() => { options.contextMenuOpen?.(props.target, { x: 10, y: 10 }, props.opener) }}
+      >
+        ⋯
+      </button>
+    )
+  }) as ActiveTabsProps['renderFactorySlot']
   const props: ActiveTabsProps = {
     useSessions: bindSnapshotSelector(sessions),
     useSessionStatus: bindSnapshotSelector(statuses),
@@ -100,18 +132,26 @@ function mount(options: {
     useWorkspaceGroups: bindSnapshotSelector(groups),
     useOpenTabs: bindSnapshotSelector(openTabs),
     ...allowAllAccess,
+    ...options.useSessionAccess === undefined ? {} : { useSessionAccess: options.useSessionAccess },
     useSessionRetainInfo: () => undefined,
     usePanelInfo,
-    useContextMenu: contextMenuHook(),
+    useContextMenu: options.contextMenuOpen === undefined ? contextMenuHook() : contextMenuHook(options.contextMenuOpen),
     ...responsiveHooks(), ...themeHooks(),
     useResource,
+    renderFactorySlot,
     openSession,
     selectSessionSpace,
     closeTab,
+    archiveSession,
+    requestDeleteSession,
+    startSession,
     t: options.translate ?? t,
   }
   const view = render(<ActiveTabs {...props} />)
-  return { view, props, sessions, workspaces, statuses, groups, openTabs, openSession, selectSessionSpace, closeTab }
+  return {
+    view, props, sessions, workspaces, statuses, groups, openTabs, openSession, selectSessionSpace, closeTab,
+    archiveSession, requestDeleteSession, startSession, factoryCalls,
+  }
 }
 
 function tabIds(): (string | null)[] {
@@ -142,6 +182,33 @@ function cssRule(selector: string): Map<string, string> | undefined {
     }
   }
   return found.size === 0 ? undefined : found
+}
+
+function setStripGeometry(element: HTMLElement, widths: { clientWidth: number; scrollWidth: number }): void {
+  Object.defineProperty(element, 'clientWidth', { configurable: true, value: widths.clientWidth })
+  Object.defineProperty(element, 'scrollWidth', { configurable: true, value: widths.scrollWidth })
+}
+
+function stubResizeObserver(): StubResizeObserver[] {
+  const instances: StubResizeObserver[] = []
+  class Stub implements ResizeObserver {
+    readonly elements: Element[] = []
+    readonly callback: ResizeObserverCallback
+    constructor(callback: ResizeObserverCallback) {
+      this.callback = callback
+      instances.push(this)
+    }
+    observe(target: Element, _options?: ResizeObserverOptions): void { this.elements.push(target) }
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  vi.stubGlobal('ResizeObserver', Stub)
+  return instances
+}
+
+interface StubResizeObserver extends ResizeObserver {
+  readonly elements: Element[]
+  readonly callback: ResizeObserverCallback
 }
 
 describe('Open session tab strip', () => {
@@ -400,6 +467,341 @@ describe('Open session tab strip', () => {
       expect(scrolled.at(-1)?.closest('[data-active-tab]')).toBe(card('s2'))
       // The whole card scrolls so its close button cannot stay clipped off-screen.
       expect(scrolled.at(-1)?.hasAttribute('data-active-tab')).toBe(true)
+    } finally {
+      if (original === undefined) Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+      else Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)
+    }
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г1)
+  it('renders the main selection button, the separate close button, and the action container without nested buttons', () => {
+    mount({
+      workspaces: [workspace('w', ['s1', 'blank'])],
+      sessions: [
+        summary('s1', 2, { title: 'First title' }),
+        summary('blank', 1, { title: '', blank: true }),
+      ],
+      openTabs: ['s1', 'blank'],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+    })
+    const normal = card('s1')
+    const main = tabButton('s1')
+    expect(normal.querySelector('button button')).toBeNull()
+    expect(main.querySelector('[data-tab-close]')).toBeNull()
+    expect(main.querySelector('[data-tab-actions]')).toBeNull()
+    const close = normal.querySelector<HTMLElement>('[data-tab-close]')
+    expect(close?.parentElement).toBe(normal)
+    expect(normal.querySelector('[data-tab-close] [data-tab-actions]')).toBeNull()
+    const actions = normal.querySelector<HTMLElement>('[data-tab-actions]')
+    expect(actions).not.toBeNull()
+    expect(actions?.parentElement).toBe(normal)
+    expect(main.contains(actions)).toBe(false)
+    expect(within(actions!).getAllByRole('button')).toHaveLength(3)
+    expect(within(actions!).getByRole('button', { name: t('actions.archive') })).toBeTruthy()
+    expect(within(actions!).getByRole('button', { name: t('actions.delete') })).toBeTruthy()
+    expect(actions?.querySelector('[data-delete-action]')).not.toBeNull()
+
+    const blank = card('blank')
+    expect(blank.querySelector('[data-tab-actions]')).toBeNull()
+    expect(blank.querySelector('[data-tab-close]')).not.toBeNull()
+
+    expect(cssRule('.tab')?.get('position')).toBe('relative')
+    expect(cssRule('.close')?.get('position')).toBe('absolute')
+    expect(cssRule('.close')?.get('top')).toBe('2px')
+    expect(cssRule('.close')?.get('right')).toBe('3px')
+    expect(cssRule('.close')?.get('width')).toBe('20px')
+    expect(cssRule('.close')?.get('height')).toBe('20px')
+    expect(cssRule('[data-tab-actions]')?.get('position')).toBe('absolute')
+    expect(cssRule('[data-tab-actions]')?.get('bottom')).toBe('3px')
+    expect(cssRule('[data-tab-actions]')?.get('right')).toBe('3px')
+    expect(cssRule('[data-tab-actions]')?.get('height')).toBe('20px')
+    expect(cssRule('[data-tab-actions]')?.get('display')).toBe('flex')
+    expect(cssRule('[data-tab-actions]')?.get('gap')).toBe('2px')
+    expect(cssRule('[data-tab-actions]')?.get('visibility')).toBe('hidden')
+    expect(cssRule('.tab:focus-within .meta')?.get('padding-right')).toBe('68px')
+    expect(cssRule('.tab:focus-within .updated')?.get('visibility')).toBe('hidden')
+    expect(cssRule('.tab:focus-within .separator')?.get('visibility')).toBe('hidden')
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г1)
+  it('derives the status dot in priority order and marks unread only on an inactive tab', () => {
+    const statuses: SessionStatusSnapshot = new Map([
+      [sid('wait'), status({ pendingInteraction: pendingApproval(sid('wait')), running: true, completionUnread: true })],
+      [sid('run'), status({ running: true, completionUnread: true })],
+      [sid('unread'), status({ completionUnread: true })],
+      [sid('selected-unread'), status({ completionUnread: true })],
+      [sid('idle'), status()],
+    ])
+    mount({
+      workspaces: [workspace('w', ['wait', 'run', 'unread', 'selected-unread', 'idle'])],
+      sessions: [
+        summary('wait', 5),
+        summary('run', 4),
+        summary('unread', 3),
+        summary('selected-unread', 2, { retainedBy: { mainView: 1 } }),
+        summary('idle', 1),
+      ],
+      openTabs: ['wait', 'run', 'unread', 'selected-unread', 'idle'],
+      statuses,
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+    })
+    const dot = (id: string): string | null | undefined =>
+      card(id).querySelector('[data-status]')?.getAttribute('data-status')
+    expect(dot('wait')).toBe('waiting')
+    expect(dot('run')).toBe('running')
+    expect(dot('unread')).toBe('unread')
+    expect(dot('selected-unread')).toBe('idle')
+    expect(dot('idle')).toBe('idle')
+    expect(tabButton('unread').getAttribute('title')).toContain(t('status.unread'))
+    expect(cssRule(".statusDot[data-status='unread']")?.get('background'))
+      .toBe('var(--dsw-alias-state-success-primary)')
+    expect(cssRule(".statusDot[data-status='running']")?.get('background'))
+      .toBe('var(--dsw-alias-state-business-primary)')
+    expect(cssRule(".statusDot[data-status='waiting']")?.get('background'))
+      .toBe('var(--dsw-alias-state-warn-primary)')
+    expect(cssRule('.statusDot')?.get('background')).toBe('var(--dsw-alias-state-idle-primary)')
+    expect(card('unread').style.getPropertyValue('--gc')).toBe('#6e6e76')
+    expect(cssRule('.pill')).toBeUndefined()
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г2)
+  it('routes card actions through the shared callbacks, stops card activation, and shares one menu opener', () => {
+    const opened: { target: ContextMenuTarget; opener: string | undefined }[] = []
+    const b = mount({
+      workspaces: [workspace('w', ['s1', 'blank'])],
+      sessions: [summary('s1', 2, { title: 'First title' }), summary('blank', 1, { title: '', blank: true })],
+      openTabs: ['s1', 'blank'],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+      contextMenuOpen: (target, _point, opener) => { opened.push({ target, opener }) },
+    })
+    const actions = card('s1').querySelector<HTMLElement>('[data-tab-actions]')!
+    const archive = within(actions).getByRole('button', { name: t('actions.archive') })
+    const remove = within(actions).getByRole('button', { name: t('actions.delete') })
+    fireEvent.pointerDown(archive)
+    fireEvent.click(archive)
+    expect(b.archiveSession).toHaveBeenCalledExactlyOnceWith(sid('s1'))
+    expect(b.openSession).not.toHaveBeenCalled()
+    expect(b.closeTab).not.toHaveBeenCalled()
+    fireEvent.pointerDown(remove)
+    fireEvent.click(remove)
+    expect(b.requestDeleteSession).toHaveBeenCalledExactlyOnceWith(sid('s1'), 'First title')
+    expect(b.openSession).not.toHaveBeenCalled()
+    expect(b.closeTab).not.toHaveBeenCalled()
+    expect(b.openTabs.getSnapshot()).toEqual(['s1', 'blank'])
+
+    const menuCall = b.factoryCalls.find(call => call.name === 'contextMenu.button')
+    expect(menuCall?.props.target).toEqual({
+      kind: 'session', value: { sessionId: sid('s1'), displayTitle: 'First title' },
+    })
+    expect(menuCall?.props.label).toBe(t('actions.session.aria', { name: 'First title' }))
+    expect(menuCall?.props.size).toBe('row')
+    expect(typeof menuCall?.props.opener).toBe('string')
+    const opener = menuCall?.props.opener
+    fireEvent.click(actions.querySelector('[data-context-menu-trigger]')!)
+    expect(opened).toHaveLength(1)
+    expect(opened[0]?.target).toEqual({
+      kind: 'session', value: { sessionId: sid('s1'), displayTitle: 'First title' },
+    })
+    expect(opened[0]?.opener).toBe(opener)
+
+    fireEvent.contextMenu(tabButton('s1'))
+    expect(opened).toHaveLength(2)
+    expect(opened[1]?.target).toEqual({
+      kind: 'session', value: { sessionId: sid('s1'), displayTitle: 'First title' },
+    })
+    expect(opened[1]?.opener).toBe(opener)
+
+    const blankCalls = b.factoryCalls.filter(call => call.props.target.kind === 'session'
+      && call.props.target.value.sessionId === sid('blank'))
+    expect(blankCalls).toEqual([])
+    fireEvent.contextMenu(tabButton('blank'))
+    expect(opened).toHaveLength(2)
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г2)
+  it('hides each card action without its own access and omits the action container when nothing renders', () => {
+    const useSessionAccess = vi.fn((_id: SessionId, action: string) => action !== 'workspace/archiveSession')
+    mount({
+      workspaces: [workspace('w', ['s1'])],
+      sessions: [summary('s1', 1)],
+      openTabs: ['s1'],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+      useSessionAccess,
+    })
+    const actions = card('s1').querySelector<HTMLElement>('[data-tab-actions]')
+    expect(actions).not.toBeNull()
+    expect(within(actions!).queryByRole('button', { name: t('actions.archive') })).toBeNull()
+    expect(within(actions!).getByRole('button', { name: t('actions.delete') })).toBeTruthy()
+    expect(within(actions!).getByRole('button', { name: t('actions.session.aria', { name: 's1' }) })).toBeTruthy()
+    expect(useSessionAccess).toHaveBeenCalledWith(sid('s1'), 'workspace/archiveSession')
+    expect(useSessionAccess).toHaveBeenCalledWith(sid('s1'), 'session/delete')
+
+    cleanup()
+    mount({
+      workspaces: [workspace('w', ['s1'])],
+      sessions: [summary('s1', 1)],
+      openTabs: ['s1'],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+      useSessionAccess: () => false,
+      menuAvailable: false,
+    })
+    expect(card('s1').querySelector('[data-tab-actions]')).toBeNull()
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г3)
+  it('renders arrows only when the strip can scroll and pages it by a viewport-minus-card step', () => {
+    const scrollBy = vi.fn()
+    const originalScrollBy = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollBy')
+    Object.defineProperty(Element.prototype, 'scrollBy', { configurable: true, writable: true, value: scrollBy })
+    try {
+      mount({
+        workspaces: [workspace('w', ['s1', 's2', 's3'])],
+        sessions: [summary('s1', 3), summary('s2', 2), summary('s3', 1)],
+        openTabs: ['s1', 's2', 's3'],
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+      })
+      const tabs = document.querySelector<HTMLElement>('[data-active-tabs]')!
+      setStripGeometry(tabs, { clientWidth: 800, scrollWidth: 800 })
+      tabs.scrollLeft = 0
+      fireEvent.scroll(tabs)
+      expect(screen.queryByRole('button', { name: t('tab.scrollLeft') })).toBeNull()
+      expect(screen.queryByRole('button', { name: t('tab.scrollRight') })).toBeNull()
+
+      setStripGeometry(tabs, { clientWidth: 800, scrollWidth: 2000 })
+      tabs.scrollLeft = 0
+      fireEvent.scroll(tabs)
+      expect(screen.queryByRole('button', { name: t('tab.scrollLeft') })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: t('tab.scrollRight') }))
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 580, behavior: 'smooth' })
+
+      tabs.scrollLeft = 1200
+      fireEvent.scroll(tabs)
+      expect(screen.queryByRole('button', { name: t('tab.scrollRight') })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: t('tab.scrollLeft') }))
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: -580, behavior: 'smooth' })
+
+      tabs.scrollLeft = 500
+      fireEvent.scroll(tabs)
+      expect(screen.getByRole('button', { name: t('tab.scrollLeft') })).toBeTruthy()
+      expect(screen.getByRole('button', { name: t('tab.scrollRight') })).toBeTruthy()
+      vi.stubGlobal('matchMedia', () => ({ matches: true }))
+      fireEvent.click(screen.getByRole('button', { name: t('tab.scrollRight') }))
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 580, behavior: 'auto' })
+    } finally {
+      if (originalScrollBy === undefined) Reflect.deleteProperty(Element.prototype, 'scrollBy')
+      else Object.defineProperty(Element.prototype, 'scrollBy', originalScrollBy)
+    }
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г3)
+  it('recomputes the arrows from a local ResizeObserver subscription and disconnects on unmount', () => {
+    const observers = stubResizeObserver()
+    const view = mount({
+      workspaces: [workspace('w', ['s1', 's2', 's3'])],
+      sessions: [summary('s1', 3), summary('s2', 2), summary('s3', 1)],
+      openTabs: ['s1', 's2', 's3'],
+      layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+    })
+    const tabs = document.querySelector<HTMLElement>('[data-active-tabs]')!
+    const observer = observers.at(-1)!
+    expect(observer.elements).toContain(tabs)
+    expect(screen.queryByRole('button', { name: t('tab.scrollRight') })).toBeNull()
+    setStripGeometry(tabs, { clientWidth: 800, scrollWidth: 2000 })
+    act(() => { observer.callback([], observer) })
+    expect(screen.getByRole('button', { name: t('tab.scrollRight') })).toBeTruthy()
+    setStripGeometry(tabs, { clientWidth: 800, scrollWidth: 800 })
+    act(() => { observer.callback([], observer) })
+    expect(screen.queryByRole('button', { name: t('tab.scrollRight') })).toBeNull()
+    const disconnect = vi.spyOn(observer, 'disconnect')
+    view.view.unmount()
+    expect(disconnect).toHaveBeenCalled()
+    expect(readFileSync(resolve(process.cwd(), 'packages/client/ui-workspace/src/client/groups/ActiveTabs.tsx'), 'utf8'))
+      .not.toContain('typeof ResizeObserver')
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г3)
+  it('pans the strip with a non-passive wheel listener and removes it on unmount', () => {
+    const scrollBy = vi.fn()
+    const originalScrollBy = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollBy')
+    Object.defineProperty(Element.prototype, 'scrollBy', { configurable: true, writable: true, value: scrollBy })
+    const remove = vi.spyOn(Element.prototype, 'removeEventListener')
+    try {
+      const b = mount({
+        workspaces: [workspace('w', ['s1', 's2', 's3'])],
+        sessions: [summary('s1', 3), summary('s2', 2), summary('s3', 1)],
+        openTabs: ['s1', 's2', 's3'],
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+      })
+      const tabs = document.querySelector<HTMLElement>('[data-active-tabs]')!
+      const wheel = new WheelEvent('wheel', { deltaY: 240, deltaMode: 0, cancelable: true })
+      tabs.dispatchEvent(wheel)
+      expect(wheel.defaultPrevented).toBe(true)
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 60, behavior: 'auto' })
+
+      const line = new WheelEvent('wheel', { deltaY: 2, deltaMode: 1, cancelable: true })
+      tabs.dispatchEvent(line)
+      expect(line.defaultPrevented).toBe(true)
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: 32, behavior: 'auto' })
+
+      b.view.unmount()
+      expect(remove).toHaveBeenCalledWith('wheel', expect.any(Function), { passive: false })
+      scrollBy.mockClear()
+      tabs.dispatchEvent(new WheelEvent('wheel', { deltaY: 240, cancelable: true }))
+      expect(scrollBy).not.toHaveBeenCalled()
+    } finally {
+      if (originalScrollBy === undefined) Reflect.deleteProperty(Element.prototype, 'scrollBy')
+      else Object.defineProperty(Element.prototype, 'scrollBy', originalScrollBy)
+    }
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г3)
+  it('lists every open tab in the overflow menu, scrolls the selected card, and starts a session from plus', () => {
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+    const scrolled: Element[] = []
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value: function scrollIntoView(this: Element) { scrolled.push(this) },
+    })
+    try {
+      const b = mount({
+        workspaces: [workspace('w', ['s1', 's2', 's3'])],
+        sessions: [
+          summary('s1', 3, { title: 'First title', retainedBy: { mainView: 1 } }),
+          summary('s2', 2, { title: 'Second title' }),
+          summary('s3', 1, { title: 'Third title' }),
+        ],
+        openTabs: ['s1', 's2', 's3'],
+        layout: { groups: [], ungroupedWorkspaceIds: [wid('w')] },
+      })
+      fireEvent.click(screen.getByRole('button', { name: t('tab.menu') }))
+      const menu = document.querySelector<HTMLElement>('[role="menu"]')
+      expect(menu).not.toBeNull()
+      expect(menu?.getAttribute('data-anchor-align')).toBe('end')
+      expect(menu?.closest('body')).not.toBeNull()
+      expect(Number(menu?.style.getPropertyValue('--dsh-menu-visible-rows'))).toBeGreaterThan(0)
+      expect(menu?.querySelector('input')).toBeNull()
+      const items = within(menu!).getAllByRole('menuitem')
+      expect(items.map(item => item.textContent)).toEqual(['First title', 'Second title', 'Third title'])
+      expect(items[0]?.querySelector('svg')).not.toBeNull()
+      expect(items[1]?.querySelector('svg')).toBeNull()
+
+      fireEvent.click(items[1]!)
+      expect(b.openSession).toHaveBeenLastCalledWith(sid('s2'))
+      expect(b.selectSessionSpace).toHaveBeenLastCalledWith('w')
+      expect(document.querySelector('[role="menu"]')).toBeNull()
+      act(() => {
+        b.sessions.set(sessionState([
+          summary('s1', 3, { title: 'First title' }),
+          summary('s2', 2, { title: 'Second title', retainedBy: { mainView: 1 } }),
+          summary('s3', 1, { title: 'Third title' }),
+        ]))
+      })
+      expect(scrolled.at(-1)?.closest('[data-active-tab]')).toBe(card('s2'))
+
+      fireEvent.click(screen.getByRole('button', { name: t('tab.new') }))
+      expect(b.startSession).toHaveBeenCalledTimes(1)
+      expect(b.startSession.mock.calls[0]).toEqual([])
     } finally {
       if (original === undefined) Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
       else Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original)

@@ -363,6 +363,12 @@ export interface ActiveTabsInjected {
   selectSessionSpace: (spaceId: SessionPanelSpaceId) => void
   /** Close one open tab without archiving or deleting its Session. */
   closeTab: (sessionId: SessionId) => void
+  /** Archive a Session through the shared archive path and its confirmations. */
+  archiveSession: (sessionId: SessionId) => void
+  /** Ask for the shared permanent-deletion confirmation for a Session. */
+  requestDeleteSession: (sessionId: SessionId, displayTitle: string) => void
+  /** Start a new Session through the shared new-session path, optionally in one Workspace. */
+  startSession: (workspaceId?: WorkspaceId) => void
 }
 
 /**
@@ -464,6 +470,7 @@ export type SessionPanelProps =
 /** Full props of the open-session tab strip occupying `main.tabs`. */
 export type ActiveTabsProps =
   PropsRuntime<'main.tabs'>
+  & PropsRenderFactories
   & Omit<ActiveTabsInjected, 'hooks'>
   & PropsHooks<ActiveTabsInjected['hooks']>
   & PropsLocale<'workspace'>
@@ -494,6 +501,8 @@ export type RowToast =
   /** Archiving a Workspace's Sessions failed for any other reason. */
   | { kind: 'workspaceSessionsArchiveFailed' }
   | { kind: 'readingFailed' }
+  /** Archiving one Session failed for a reason other than running work. */
+  | { kind: 'archiveFailed' }
   | { kind: 'sessionIdCopied' }
   | { kind: 'sessionIdCopyFailed' }
   | { kind: 'pinFailed' }
