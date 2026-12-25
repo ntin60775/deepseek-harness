@@ -28,11 +28,20 @@ const SYNTHETIC_NAMES = {
 } as const
 
 describe('workspace group and panel dictionaries', () => {
+  // spec: docs/plans/session-tabs-management.md (Г7)
   it('has every new key in all eight dictionaries with non-empty localized copy', () => {
     for (const [language, dictionary] of Object.entries(dictionaries)) {
       for (const key of NEW_KEYS) {
         expect(dictionary[key], `${language} ${key}`).toBeTruthy()
       }
+    }
+  })
+
+  // spec: docs/plans/session-tabs-management.md (Г7)
+  it('keeps the same key set in every dictionary as English', () => {
+    const englishKeys = Object.keys(en).sort()
+    for (const [language, dictionary] of Object.entries(dictionaries)) {
+      expect(Object.keys(dictionary).sort(), language).toEqual(englishKeys)
     }
   })
 
